@@ -1,10 +1,65 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Loop — Teroir</title>
-<style>html,body,#root{margin:0;height:100%;background:#0b0710;font-family:"Space Grotesk",system-ui,sans-serif}
-.cap{position:fixed;left:6vw;max-width:min(88vw,15ch);bottom:9vh;font:700 clamp(27px,5.6vw,74px)/1 'Space Grotesk',system-ui,sans-serif;letter-spacing:-.03em;color:#2c3f63;pointer-events:none;text-shadow:0 1px 0 rgba(255,250,240,.6)}
-.cap.dark{color:#fff;text-shadow:0 0 18px rgba(255,80,200,.7)}
-.tag{position:fixed;top:16px;left:16px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:7px 10px;border-radius:99px;background:rgba(255,255,255,.75);color:#2c3f63}</style>  <script type="module" crossorigin src="/world/assets/index-slJLXg-R.js"></script>
+<meta name="description" content="A look at where Teroir is headed: every business is a house, and their agents meet through one door.">
+<link rel="icon" href="/brand/favicon.png" type="image/png" sizes="32x32">
+<style>
+:root{--ink:#2c3f63}
+html,body{margin:0;height:100%;background:#f4ecdc;color:var(--ink);font-family:"Space Grotesk",system-ui,sans-serif}
+#stage{position:fixed;inset:0}
+#poster{position:fixed;inset:0;background:#f4ecdc url(./poster.webp) center/cover no-repeat;transition:opacity .6s;pointer-events:none}
+body.live #poster{opacity:0}
+.tag{position:fixed;top:16px;left:16px;font:700 12px/1 "Space Grotesk",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:8px 11px;border-radius:99px;background:rgba(255,255,255,.8);color:var(--ink);z-index:3}
+#snd{position:fixed;top:10px;right:16px;z-index:3;display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:99px;border:0;background:rgba(255,255,255,.8);color:var(--ink);cursor:pointer}
+#beats{list-style:none;margin:0;padding:0}
+#beats li{position:fixed;left:6vw;bottom:9vh;max-width:min(88vw,15ch);font:700 clamp(27px,5.6vw,74px)/1 "Space Grotesk",system-ui,sans-serif;letter-spacing:-.03em;opacity:0;pointer-events:none;z-index:2;color:var(--ink);text-shadow:0 1px 0 rgba(255,250,240,.6)}
+#beats li.n{color:#fff;text-shadow:0 0 18px rgba(255,80,200,.75)}
+#flash{position:fixed;inset:0;background:#f6f1ff;opacity:0;pointer-events:none;z-index:1}
+#card{position:fixed;right:16px;bottom:16px;z-index:4;display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.92);box-shadow:0 8px 30px rgba(20,20,60,.18);transform:translateY(140%);transition:transform .6s}
+#card.on{transform:none}
+#card a{font:700 16px/1.2 "Space Grotesk",system-ui,sans-serif;color:var(--ink);text-decoration:none}
+#card a:focus-visible,#snd:focus-visible{outline:3px solid #ff5fd2;outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* reduced motion: seven still frames with their captions, no animation */
+#stills{display:none}
+body.still{height:auto;overflow:auto}
+body.still #stage,body.still #poster,body.still #beats,body.still #flash,body.still #snd{display:none}
+body.still #stills{display:block;padding:64px 16px 120px;max-width:900px;margin:0 auto}
+body.still #stills figure{margin:0 0 28px}
+body.still #stills img{width:100%;height:auto;border-radius:12px;display:block}
+body.still #stills figcaption{font:700 clamp(22px,4vw,34px)/1.1 "Space Grotesk",system-ui,sans-serif;margin-top:10px}
+body.still #card{position:static;transform:none;margin:0 auto;max-width:900px;box-shadow:none}
+#snd[aria-pressed=true] #sndw{opacity:1}
+</style>  <script type="module" crossorigin src="/world/assets/index-CluWl41F.js"></script>
   <link rel="stylesheet" crossorigin href="/world/assets/index-Mky0z_xV.css">
 </head>
-<body><div id="root"></div></body></html>
+<body>
+<div id="poster" aria-hidden="true"></div>
+<div id="stage" aria-hidden="true"></div>
+<p class="tag">Where we're headed</p>
+<button id="snd" type="button" aria-pressed="false" aria-label="Sound"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path id="sndw" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".25"/></svg></button>
+<h1 class="sr">The Loop: a look at where Teroir is headed</h1>
+<ol id="beats" aria-label="The story, in seven steps">
+  <li data-a="-0.02" data-b="0.10">Every business is a house.</li>
+  <li class="n" data-a="0.375" data-b="0.44">A request leaves.</li>
+  <li class="n" data-a="0.44" data-b="0.50">Checked against your rules.</li>
+  <li class="n" data-a="0.50" data-b="0.56">A person approves.</li>
+  <li class="n" data-a="0.56" data-b="0.62">A signed receipt returns.</li>
+  <li class="n" data-a="0.62" data-b="0.70">Bad actors stopped at the edge.</li>
+  <li class="n" data-a="0.70" data-b="0.785">One door between agents.</li>
+</ol>
+<div id="flash" aria-hidden="true"></div>
+<section id="stills" aria-label="Still frames">
+  <figure><img src="./stills/1.webp" alt="Two pastel Miami houses face each other across a palm-lined street by the ocean, drawn like a blueprint." width="1440" height="900" loading="lazy"><figcaption>Every business is a house.</figcaption></figure>
+  <figure><img src="./stills/2.webp" alt="Inside, a light glows on a desk where a computer screen shows a neon grid." width="1440" height="900" loading="lazy"><figcaption>A request leaves.</figcaption></figure>
+  <figure><img src="./stills/3.webp" alt="A glowing pulse passes through a green ring between two neon shapes." width="1440" height="900" loading="lazy"><figcaption>Checked against your rules.</figcaption></figure>
+  <figure><img src="./stills/4.webp" alt="A face sign lights up above a neon wrench." width="1440" height="900" loading="lazy"><figcaption>A person approves.</figcaption></figure>
+  <figure><img src="./stills/5.webp" alt="An amber pulse rides back along the line to the neon house." width="1440" height="900" loading="lazy"><figcaption>A signed receipt returns.</figcaption></figure>
+  <figure><img src="./stills/6.webp" alt="Tall amber guardians ring a red glitching shape." width="1440" height="900" loading="lazy"><figcaption>Bad actors stopped at the edge.</figcaption></figure>
+  <figure><img src="./stills/7.webp" alt="A neon door stands open at the edge of the grid." width="1440" height="900" loading="lazy"><figcaption>One door between agents.</figcaption></figure>
+</section>
+<nav id="card" aria-label="Next steps">
+  <a href="https://agent.teroir.com/connect">See how the door works →</a>
+  <a href="https://cal.com/wyatt-teroir/30min?utm_source=world">Talk to Wyatt →</a>
+</nav>
+</body></html>

@@ -3,6 +3,8 @@ import * as THREE from 'three'
 import { Edges } from '@react-three/drei'
 import { BP } from './palette'
 import { HeroHouse, Dimensions } from './Deco'
+import { Bedroom } from './Bedroom'
+const MOBILE = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches
 
 // Flat pastel fill + thin ink edges: the blueprint look.
 export function Ink({ geo, args, color, pos, rot, scale, children, edge = BP.ink, thresh = 15 }) {
@@ -92,14 +94,16 @@ export function Sky() {
   return <mesh material={mat}><sphereGeometry args={[480, 32, 16]} /></mesh>
 }
 
-export function Outside() {
+// interiors: the two bedrooms inside the hero houses (left out of the window's own render of the street).
+// live: which monitor renders the real network right now ('main', 'neighbour' or none).
+export function Outside({ interiors = true, live = null }) {
   const grid = useMemo(() => gridTexture(24), []); const sea = useMemo(seaTexture, [])
   return (
     <group>
       <Sky />
       <hemisphereLight args={['#fff1e0', '#c9cfee', 1.45]} />
       <directionalLight position={[-55, 18, 22]} intensity={1.9} color="#ffd29e" castShadow
-        shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-radius={4}
+        shadow-mapSize={MOBILE ? [1024, 1024] : [2048, 2048]} shadow-bias={-0.0004} shadow-radius={4}
         shadow-camera-left={-45} shadow-camera-right={45} shadow-camera-top={30} shadow-camera-bottom={-30} shadow-camera-near={1} shadow-camera-far={160} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.2, 0]} receiveShadow><planeGeometry args={[200, 80]} /><shadowMaterial color="#6a4a7a" opacity={0.28} /></mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}><planeGeometry args={[400, 400]} /><meshBasicMaterial map={grid} /></mesh>
@@ -109,12 +113,16 @@ export function Outside() {
       <mesh position={[0, 0.09, 5.5]} receiveShadow><boxGeometry args={[200, 0.18, 2]} /><meshLambertMaterial color={BP.paper} /></mesh>
       <mesh position={[0, 0.09, -5.5]} receiveShadow><boxGeometry args={[200, 0.18, 2]} /><meshLambertMaterial color={BP.paper} /></mesh>
       {/* houses face each other across the street */}
-      <HeroHouse position={[-3, 0, 12]} rotation={Math.PI} body={BP.peach} accent={BP.pink} trim={BP.foam} />
+      <HeroHouse position={[-3, 0, 12]} rotation={Math.PI} body={BP.peach} accent={BP.pink} trim={BP.foam}>
+        {interiors && <Bedroom live={live === 'main'} view={{ pos: [-1.0, 6.2, 6.4], look: [3, 4.0, -12] }} />}
+      </HeroHouse>
       <Dimensions position={[-3, 0, 12]} rotation={Math.PI} />
-      <HeroHouse position={[3, 0, -12]} rotation={0} body={BP.foam} accent={BP.sky} trim={BP.peach} />
+      <HeroHouse position={[3, 0, -12]} rotation={0} body={BP.foam} accent={BP.sky} trim={BP.peach}>
+        {interiors && <Bedroom live={live === 'neighbour'} />}
+      </HeroHouse>
       <group scale={0.7}><House position={[-40, 0, -17]} body="#f7e6ea" accent="#fbf3e8" /><House position={[40, 0, 17]} rotation={Math.PI} body="#e8f3f8" accent="#fbf3e8" />
       <House position={[-62, 0, 17]} rotation={Math.PI} body="#e6f1e9" accent="#efe6d6" /><House position={[62, 0, -17]} body="#f7e5d6" accent="#efe6d6" /></group>
-      {[-34, -18, 30, 44].map((x, i) => <Palm key={'a' + i} position={[x, 0, 6.6]} lean={0.18 + (i % 3) * 0.06} rot={i * 1.3} h={6 + (i % 2) * 1.5} />)}
+      {[-34, -18, 22, 40].map((x, i) => <Palm key={'a' + i} position={[x, 0, 6.6]} lean={0.18 + (i % 3) * 0.06} rot={i * 1.3} h={6 + (i % 2) * 1.5} />)}
       {[-40, -16, 14, 30].map((x, i) => <Palm key={'b' + i} position={[x, 0, -6.6]} lean={0.2 + (i % 2) * 0.07} rot={2 + i} h={6.5 + (i % 3)} />)}
       {/* beach + ocean behind the far row */}
       <mesh position={[0, 0.05, -30]}><boxGeometry args={[400, 0.1, 14]} /><meshLambertMaterial color={BP.sand} /></mesh>

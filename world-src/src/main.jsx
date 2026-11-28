@@ -1,53 +1,75 @@
 import { createRoot } from 'react-dom/client'
 import '@fontsource/space-grotesk/latin-700.css'
 import { Canvas, useThree } from '@react-three/fiber'
-import { useRef } from 'react'
+import { ScrollControls } from '@react-three/drei'
 import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing'
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import * as THREE from 'three'
 import { Outside } from './Outside'
-import { Bedroom } from './Bedroom'
 import { Network } from './Network'
+import { Rig } from './Rig'
+import { sound } from './sound'
 
-// Look test: ?shot=miami | bedroom | network renders one still.
-const shot = new URLSearchParams(location.search).get('shot') || 'miami'
+const q = new URLSearchParams(location.search)
+// still mode (?o=0.42): one frame at that scroll offset. capture mode (?capture): frames on request, for recordings.
+const capture = q.has('capture')
+const fixed = capture ? 'capture' : q.has('o') ? +q.get('o') : null
 const portrait = innerWidth < innerHeight
-// Portrait phones: pull back and re-aim so the subject stays in the narrow frame.
-const CAMS_P = {
-  miami: { pos: [8, 52, 30], look: [0, 0, -1], fov: 52 },
-  bedroom: { pos: [0.7, 1.75, 0.9], look: [-0.1, 1.3, -2.6], fov: 72 },
-  network: { pos: [2, 8, 17], look: [0, 2, -12], fov: 70 },
-}
-const CAMS = {
-  miami: { pos: [38, 13, 2], look: [-2, 4, 0], fov: 40 },
-  bedroom: { pos: [1.2, 1.8, 0.2], look: [-1.0, 1.3, -2.4], fov: 58 },
-  network: { pos: [3, 7, 14], look: [0, 2, -12], fov: 55 },
-}
-function Cam() {
-  const { camera } = useThree(); const c = (portrait ? CAMS_P : CAMS)[shot]
-  useEffect(() => { camera.position.set(...c.pos); camera.fov = c.fov; camera.updateProjectionMatrix(); camera.lookAt(...c.look) }, [])
+const mobile = matchMedia('(pointer: coarse)').matches
+
+function Ready() { // still mode: a few frames on demand, then flag ready for the screenshot
+  const { invalidate, advance } = useThree(); const n = useRef(0)
+  useEffect(() => {
+    if (capture) { // the recorder sets the offset, then waits for two painted frames
+      window.__o = 0
+      window.__frame = (o) => new Promise((res) => { window.__o = o; invalidate(); requestAnimationFrame(() => { invalidate(); requestAnimationFrame(() => requestAnimationFrame(res)) }) })
+      setTimeout(() => { window.__ready = true }, 2500); return
+    }
+    const t = () => { if (n.current++ < 5) { invalidate(); setTimeout(t, 400) } else window.__ready = true }; t()
+  }, [])
   return null
 }
-// Still mode: render a few frames on demand, then flag ready (software GL can't keep up with a live loop).
-function Ready() {
-  const { invalidate, gl } = useThree(); const n = useRef(0)
-  useEffect(() => { const tick = () => { if (n.current++ < 4) { invalidate(); setTimeout(tick, 400) } else window.__ready = true }; tick() }, [])
+function FirstFrame() { // hide the poster once the scene has painted
+  const done = useRef(false)
+  useThree(); useEffect(() => { requestAnimationFrame(() => requestAnimationFrame(() => { if (!done.current) { done.current = true; document.body.classList.add('live') } })) }, [])
   return null
 }
-function Scene() {
-  if (shot === 'network') return <Network beat={0.32} />
-  if (shot === 'bedroom') return <><color attach="background" args={['#f4ecdc']} /><Bedroom beat={0.32} /></>
-  return <><fog attach="fog" args={['#f9d3b8', 70, 380]} /><Outside /></>
+
+function World() {
+  const [world, setWorld] = useState('outside'), [live, setLive] = useState(null)
+  const rig = <Rig fixed={fixed} onWorld={setWorld} onLive={setLive} />
+  const { scene } = useThree()
+  useEffect(() => { // each world brings its own sky and haze
+    if (world === 'outside') { scene.background = null; scene.fog = new THREE.Fog('#f9d3b8', 70, 380) }
+    else { scene.background = new THREE.Color('#07020d'); scene.fog = new THREE.Fog('#07020d', 30, 150) }
+  }, [world])
+  return (<>
+    {world === 'outside' ? <Outside live={live} /> : <Network o="scroll" background={false} key="net" />}
+    {rig}
+  </>)
 }
-const CAP = { miami: 'Every business is a house.', bedroom: '', network: 'A request leaves.' }
-const dark = shot !== 'miami' && shot !== 'bedroom'
-createRoot(document.getElementById('root')).render(<>
-  <Canvas shadows frameloop="demand" dpr={[1, 1.5]} gl={{ antialias: true, preserveDrawingBuffer: true }} camera={{ near: 0.05, far: 600 }}>
-    <Cam /><Scene /><Ready />
-    <EffectComposer>
-      <Bloom mipmapBlur luminanceThreshold={1} intensity={shot === 'network' ? 1.3 : 0.8} />
-      <Vignette offset={0.3} darkness={0.45} />
-    </EffectComposer>
-  </Canvas>
-  <div className={'cap' + (dark ? ' dark' : '')}>{CAP[shot]}</div>
-  <div className="tag">Where we're headed</div>
-</>)
+
+// The network world reads the scroll offset through the rig's shared ref.
+function App() {
+  return (
+    <Canvas shadows={{ type: 2 }} frameloop={fixed == null ? 'always' : 'demand'} dpr={[1, mobile ? 1.5 : 2]}
+      gl={{ antialias: !mobile, preserveDrawingBuffer: fixed != null, powerPreference: 'high-performance' }}
+      camera={{ near: 0.05, far: 900, fov: portrait ? 64 : 44 }}>
+      {fixed == null
+        ? <ScrollControls pages={12} infinite damping={0.25}><World /></ScrollControls>
+        : <World />}
+      <EffectComposer multisampling={0} resolutionScale={mobile ? 0.5 : 1}>
+        <Bloom mipmapBlur luminanceThreshold={1} intensity={1.1} />
+        <Vignette offset={0.3} darkness={0.4} />
+      </EffectComposer>
+      {fixed != null ? <Ready /> : <FirstFrame />}
+    </Canvas>
+  )
+}
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches && fixed == null
+if (reduce) document.body.classList.add('still')
+else createRoot(document.getElementById('stage')).render(<App />)
+
+const btn = document.getElementById('snd')
+if (btn) btn.addEventListener('click', () => { const on = sound.toggle(); btn.setAttribute('aria-pressed', String(on)) })
