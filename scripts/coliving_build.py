@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """teroir.com/coliving/<city>: one landing page per sales-push market (orchestration/plans/sales-push-2026-11.md),
 for co-living and PadSplit operators. Each page: the More Doors, Same Team offer, the first project's result (FACTS),
-a book-a-call email link and an optional "keep me posted" email field (the same list as before, tagged with the city;
+a Cal.com book-a-call button and an optional "keep me posted" email field (the same list as before, tagged with the city;
 the /founding page is retired and founding is call-only now, Wyatt 11-20).
 No prices. The city is named only as who the page is for; the results always say Houston and DFW, where they happened.
 Pages stay noindex (meta here + X-Robots-Tag in vercel.json) until copy review passes.
@@ -31,7 +31,6 @@ def page(slug, city, where):
             'while running on HouKee, housekeeping for co-living houses.')
     result = ('HouKee, housekeeping for co-living houses, ran their 218 rooms right here in Houston and DFW.' if where == 'home'
               else 'HouKee, housekeeping for co-living houses, ran their 218 rooms in Houston and DFW.')
-    mail = 'mailto:wyatt@teroir.com?' + urllib.parse.urlencode({'subject': f'More Doors, Same Team: a call ({city})'}, quote_via=urllib.parse.quote)
     src = f'coliving-{slug}'
     return f'''<!doctype html>
 <html lang="en">
@@ -94,8 +93,8 @@ def page(slug, city, where):
       </div>
 
       <div class="cv-act">
-        <a class="btn btn-primary" href="{e(mail)}">Email Wyatt to book a 15-minute call <span aria-hidden="true">→</span></a>
-        <p class="tk-note">You'll get 2 or 3 times back by email.</p>
+        <a class="btn btn-primary" href="https://cal.com/wyatt-teroir/30min?utm_source=coliving">Pick a time for a phone call with Wyatt <span aria-hidden="true">→</span></a>
+        <p class="tk-note">Wyatt will call you at the number you enter.</p>
       </div>
 
       <form class="wl cv-keep" id="cv-keep" action="/api/waitlist?list=founding&amp;mode=updates" method="post">
