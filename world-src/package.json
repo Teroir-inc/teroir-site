@@ -2,14 +2,21 @@
   "name": "teroir-world",
   "private": true,
   "type": "module",
-  "scripts": { "build": "vite build", "dev": "vite" },
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite"
+  },
   "dependencies": {
-    "three": "0.170.0",
+    "@fontsource/space-grotesk": "5.1.0",
+    "@react-three/drei": "9.117.3",
+    "@react-three/fiber": "8.17.10",
+    "@react-three/postprocessing": "2.16.3",
     "react": "18.3.1",
     "react-dom": "18.3.1",
-    "@react-three/fiber": "8.17.10",
-    "@react-three/drei": "9.117.3",
-    "@react-three/postprocessing": "2.16.3"
+    "three": "0.170.0"
   },
-  "devDependencies": { "vite": "5.4.11", "@vitejs/plugin-react": "4.3.4" }
+  "devDependencies": {
+    "@vitejs/plugin-react": "4.3.4",
+    "vite": "5.4.11"
+  }
 }

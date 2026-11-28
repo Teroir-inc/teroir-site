@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client'
+import '@fontsource/space-grotesk/latin-700.css'
 import { Canvas, useThree } from '@react-three/fiber'
 import { useRef } from 'react'
 import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing'
@@ -9,13 +10,20 @@ import { Network } from './Network'
 
 // Look test: ?shot=miami | bedroom | network renders one still.
 const shot = new URLSearchParams(location.search).get('shot') || 'miami'
+const portrait = innerWidth < innerHeight
+// Portrait phones: pull back and re-aim so the subject stays in the narrow frame.
+const CAMS_P = {
+  miami: { pos: [8, 52, 30], look: [0, 0, -1], fov: 52 },
+  bedroom: { pos: [0.7, 1.75, 0.9], look: [-0.1, 1.3, -2.6], fov: 72 },
+  network: { pos: [2, 8, 17], look: [0, 2, -12], fov: 70 },
+}
 const CAMS = {
-  miami: { pos: [30, 30, 46], look: [0, 0, -16], fov: 44 },
-  bedroom: { pos: [-1.1, 1.6, 1.2], look: [0, 1.3, -2.6], fov: 52 },
+  miami: { pos: [38, 13, 2], look: [-2, 4, 0], fov: 40 },
+  bedroom: { pos: [1.2, 1.8, 0.2], look: [-1.0, 1.3, -2.4], fov: 58 },
   network: { pos: [3, 7, 14], look: [0, 2, -12], fov: 55 },
 }
 function Cam() {
-  const { camera } = useThree(); const c = CAMS[shot]
+  const { camera } = useThree(); const c = (portrait ? CAMS_P : CAMS)[shot]
   useEffect(() => { camera.position.set(...c.pos); camera.fov = c.fov; camera.updateProjectionMatrix(); camera.lookAt(...c.look) }, [])
   return null
 }
@@ -28,12 +36,12 @@ function Ready() {
 function Scene() {
   if (shot === 'network') return <Network beat={0.32} />
   if (shot === 'bedroom') return <><color attach="background" args={['#f4ecdc']} /><Bedroom beat={0.32} /></>
-  return <><fog attach="fog" args={['#fbd6bd', 120, 470]} /><Outside /></>
+  return <><fog attach="fog" args={['#f9d3b8', 70, 380]} /><Outside /></>
 }
-const CAP = { miami: 'Every business is a house.', bedroom: 'Look closer.', network: 'A request leaves.' }
+const CAP = { miami: 'Every business is a house.', bedroom: '', network: 'A request leaves.' }
 const dark = shot !== 'miami' && shot !== 'bedroom'
 createRoot(document.getElementById('root')).render(<>
-  <Canvas frameloop="demand" dpr={[1, 1.5]} gl={{ antialias: true, preserveDrawingBuffer: true }} camera={{ near: 0.05, far: 600 }}>
+  <Canvas shadows frameloop="demand" dpr={[1, 1.5]} gl={{ antialias: true, preserveDrawingBuffer: true }} camera={{ near: 0.05, far: 600 }}>
     <Cam /><Scene /><Ready />
     <EffectComposer>
       <Bloom mipmapBlur luminanceThreshold={1} intensity={shot === 'network' ? 1.3 : 0.8} />
@@ -41,5 +49,5 @@ createRoot(document.getElementById('root')).render(<>
     </EffectComposer>
   </Canvas>
   <div className={'cap' + (dark ? ' dark' : '')}>{CAP[shot]}</div>
-  <div className="tag">A look at where we're headed</div>
+  <div className="tag">Where we're headed</div>
 </>)

@@ -2,12 +2,13 @@ import { useMemo } from 'react'
 import * as THREE from 'three'
 import { Edges } from '@react-three/drei'
 import { BP } from './palette'
+import { HeroHouse, Dimensions } from './Deco'
 
 // Flat pastel fill + thin ink edges: the blueprint look.
 export function Ink({ geo, args, color, pos, rot, scale, children, edge = BP.ink, thresh = 15 }) {
   const G = geo || 'boxGeometry'
   return (
-    <mesh position={pos} rotation={rot} scale={scale}>
+    <mesh position={pos} rotation={rot} scale={scale} castShadow>
       <G args={args} />
       <meshLambertMaterial color={color} flatShading />
       <Edges color={edge} threshold={thresh} />
@@ -96,23 +97,27 @@ export function Outside() {
   return (
     <group>
       <Sky />
-      <hemisphereLight args={['#fff4e6', '#c9d7ee', 1.6]} />
-      <directionalLight position={[-30, 40, 25]} intensity={1.4} color="#ffe0bd" />
+      <hemisphereLight args={['#fff1e0', '#c9cfee', 1.45]} />
+      <directionalLight position={[-55, 18, 22]} intensity={1.9} color="#ffd29e" castShadow
+        shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-radius={4}
+        shadow-camera-left={-45} shadow-camera-right={45} shadow-camera-top={30} shadow-camera-bottom={-30} shadow-camera-near={1} shadow-camera-far={160} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.2, 0]} receiveShadow><planeGeometry args={[200, 80]} /><shadowMaterial color="#6a4a7a" opacity={0.28} /></mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}><planeGeometry args={[400, 400]} /><meshBasicMaterial map={grid} /></mesh>
       {/* street + sidewalks + centre dashes */}
-      <Ink args={[200, 0.06, 9]} color={BP.road} pos={[0, 0.03, 0]} />
+      <mesh position={[0, 0.03, 0]} receiveShadow><boxGeometry args={[200, 0.06, 9]} /><meshLambertMaterial color={BP.road} /></mesh>
       {Array.from({ length: 24 }, (_, i) => <mesh key={i} position={[-92 + i * 8, 0.08, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[3, 0.25]} /><meshBasicMaterial color="#fff" /></mesh>)}
-      <Ink args={[200, 0.18, 2]} color={BP.paper} pos={[0, 0.09, 5.5]} />
-      <Ink args={[200, 0.18, 2]} color={BP.paper} pos={[0, 0.09, -5.5]} />
+      <mesh position={[0, 0.09, 5.5]} receiveShadow><boxGeometry args={[200, 0.18, 2]} /><meshLambertMaterial color={BP.paper} /></mesh>
+      <mesh position={[0, 0.09, -5.5]} receiveShadow><boxGeometry args={[200, 0.18, 2]} /><meshLambertMaterial color={BP.paper} /></mesh>
       {/* houses face each other across the street */}
-      <House position={[-4, 0, 12]} rotation={Math.PI} body={BP.peach} accent={BP.pink} />
-      <House position={[4, 0, -12]} rotation={0} body={BP.foam} accent={BP.sky} />
-      <House position={[-26, 0, -12]} rotation={0} body={BP.pink} accent={BP.peach} />
-      <House position={[26, 0, 12]} rotation={Math.PI} body={BP.sky} accent={BP.foam} />
-      {[-34, -14, 6, 16, 36].map((x, i) => <Palm key={'a' + i} position={[x, 0, 6.6]} lean={0.18 + (i % 3) * 0.06} rot={i * 1.3} h={6 + (i % 2) * 1.5} />)}
+      <HeroHouse position={[-3, 0, 12]} rotation={Math.PI} body={BP.peach} accent={BP.pink} trim={BP.foam} />
+      <Dimensions position={[-3, 0, 12]} rotation={Math.PI} />
+      <HeroHouse position={[3, 0, -12]} rotation={0} body={BP.foam} accent={BP.sky} trim={BP.peach} />
+      <group scale={0.7}><House position={[-40, 0, -17]} body="#f7e6ea" accent="#fbf3e8" /><House position={[40, 0, 17]} rotation={Math.PI} body="#e8f3f8" accent="#fbf3e8" />
+      <House position={[-62, 0, 17]} rotation={Math.PI} body="#e6f1e9" accent="#efe6d6" /><House position={[62, 0, -17]} body="#f7e5d6" accent="#efe6d6" /></group>
+      {[-34, -18, 30, 44].map((x, i) => <Palm key={'a' + i} position={[x, 0, 6.6]} lean={0.18 + (i % 3) * 0.06} rot={i * 1.3} h={6 + (i % 2) * 1.5} />)}
       {[-40, -16, 14, 30].map((x, i) => <Palm key={'b' + i} position={[x, 0, -6.6]} lean={0.2 + (i % 2) * 0.07} rot={2 + i} h={6.5 + (i % 3)} />)}
       {/* beach + ocean behind the far row */}
-      <Ink args={[400, 0.1, 14]} color={BP.sand} pos={[0, 0.05, -30]} />
+      <mesh position={[0, 0.05, -30]}><boxGeometry args={[400, 0.1, 14]} /><meshLambertMaterial color={BP.sand} /></mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.12, -227]}><planeGeometry args={[900, 380]} /><meshBasicMaterial map={sea} /></mesh>
     </group>
   )
