@@ -97,6 +97,9 @@ FORBIDDEN = {
     # FACTS 2026-11-20 / DECISIONS 2026-11-21: PM.BOS is the internal codename; public copy says HouKee or .BOS
     'internal codename PM.BOS': r'\bPM\.BOS\b',
     'unfilled placeholder': r'__[A-Z][A-Z0-9_]*__',
+    # Owner rule 2026-11-25 (sell a service): no workload counts. Outcomes like '11 -> 29 properties' are fine.
+    'workload number': r'\b\d+(?:\.\d+)?\s?[x\u00d7]\s*(?:the\s+)?(?:weekly|member|tenant|messages?|chores?|workload|tickets?|photos?)'
+                       r'|\b\d[\d,]*\+?\s+(?:tickets?|photos?|messages?|chores?)\s+(?:tracked|processed|analy[sz]ed|handled|sent|a week)',
 }
 # a served file that may still carry it until its replacement ships (empty: the new /vision, #82, has none)
 CODENAME_WAIVER = set()
@@ -151,6 +154,7 @@ CONTROL = {
     'every fine from photo proof': ['Every fine from photo proof.'],
     'internal codename PM.BOS': ['Building PM.BOS.', 'Your week in PM.BOS', 'Request PM.BOS early access'],
     'unfilled placeholder': ['<a href="__BOOKING_URL__?x=1">', 'Call __PHONE__'],
+    'workload number': ['2.8\u00d7 the weekly workload.', '8x member messages a week', '2.8x weekly chores, same team', '900+ tickets tracked', '1,200 photos processed', '500 messages sent'],
 }
 CLEAN_PUBLIC = 'Building HouKee. HouKee, housekeeping for co-living houses. .BOS, set up for each kind of business. Your .BOS inbox.'
 CLEAN = (
@@ -165,7 +169,7 @@ CLEAN = (
     'from posting to receipt: who sees what, who signs, and what each side keeps. PM.BOS, our first pack, has been '
     'live since May 2026. It will wrap the software and agents you already use. From the photo records. Your record will '
     'stay with you. Both sides will sign each receipt. '
-    '2.8× the weekly workload. 900+ tickets tracked. Coffee roaster. Ads will never change ranking, ratings or '
+    'Coffee roaster. 11 → 29 properties, no new hires. 2.6× the portfolio; 218 rooms. Chore completion 63% → 73%. Ads will never change ranking, ratings or '
     "the gate's decisions. Fees are never taken from funds in transit. Fines assessed from the photo records. "
     # FACTS 2026-11-19 approved forms
     'It ran 218 rooms in Houston and DFW. HouKee is built for PadSplit hosts. Use PadSplit? HouKee is built for '
