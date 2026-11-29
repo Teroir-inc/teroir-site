@@ -16,9 +16,6 @@ const capture = q.has('capture')
 const fixed = capture ? 'capture' : q.has('o') ? +q.get('o') : null
 const portrait = innerWidth < innerHeight
 const mobile = matchMedia('(pointer: coarse)').matches
-// A private partner link may name the first business: ?node=XX.BOS (2-4 capitals, then .BOS). Nothing else is shown,
-// and the public page names no product. The name lives only in the link, never in this code.
-const label = /^[A-Z]{2,4}\.BOS$/.test(q.get('node') || '') ? q.get('node') : null
 
 function Ready() { // still mode: a few frames on demand, then flag ready for the screenshot
   const { invalidate, advance, gl } = useThree(); const n = useRef(0)
@@ -47,7 +44,7 @@ function World() {
     else { scene.background = new THREE.Color('#07020d'); scene.fog = new THREE.Fog('#07020d', 30, 150) }
   }, [world])
   return (<>
-    {world === 'outside' ? <Outside live={live} /> : <Network o="scroll" background={false} key="net" label={label} />}
+    {world === 'outside' ? <Outside live={live} /> : <Network o="scroll" background={false} key="net" />}
     {rig}
   </>)
 }
