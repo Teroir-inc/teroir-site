@@ -76,7 +76,7 @@ export function Rig({ fixed = null, onWorld, onLive }) {
     const live = o > 0.15 && o < 0.36 ? 'main' : o > 0.77 && o < 0.88 ? 'neighbour' : null
     if (live !== s.live) { s.live = live; onLive(live) }
     for (const li of beats) {
-      const a = +li.dataset.a, b = +li.dataset.b, f = 0.018
+      const a = +li.dataset.a, b = +li.dataset.b, f = 0.012
       li.style.opacity = Math.min(1, Math.max(0, Math.min((o - a) / f, (b - o) / f)))
     }
     const flash = $('flash'); if (flash) flash.style.opacity = Math.max(0, 1 - Math.abs(o - 0.80) / 0.02).toFixed(3)
