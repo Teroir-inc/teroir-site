@@ -118,6 +118,8 @@ FORBIDDEN = {
     'every fine from photo proof': r'every fine (?:from|by|via|with) (?:the )?photo',
     # FACTS 2026-11-20 / DECISIONS 2026-11-21: PM.BOS is the internal codename; public copy says HouKee or .BOS
     'internal codename PM.BOS': r'\bPM\.BOS\b',
+    # owner 11-29: no .BOS in public copy at all (orchestrator-1a 11-30)
+    '.BOS in public': r'(?<![\w/])\.BOS\b',
     'unfilled placeholder': r'__[A-Z][A-Z0-9_]*__',
     # Owner rule 2026-11-25 (sell a service): no workload counts. Outcomes like '11 -> 29 properties' are fine.
     'workload number': r'\b\d+(?:\.\d+)?\s?[x\u00d7]\s*(?:the\s+)?(?:weekly|member|tenant|messages?|chores?|workload|tickets?|photos?)'
@@ -190,10 +192,11 @@ CONTROL = {
     'fees (unapproved wording)': ['A small fee on each payment.', 'Fees come out of the payment.'],
     'every fine from photo proof': ['Every fine from photo proof.'],
     'internal codename PM.BOS': ['Building PM.BOS.', 'Your week in PM.BOS', 'Request PM.BOS early access'],
+    '.BOS in public': ['It lands in your .BOS inbox.', '.BOS is our family of tools.', 'set up in .BOS with you', 'The .BOS family.'],
     'unfilled placeholder': ['<a href="__BOOKING_URL__?x=1">', 'Call __PHONE__'],
     'workload number': ['2.8\u00d7 the weekly workload.', '8x member messages a week', '2.8x weekly chores, same team', '900+ tickets tracked', '1,200 photos processed', '500 messages sent'],
 }
-CLEAN_PUBLIC = 'Building HouKee. HouKee, housekeeping for co-living houses. .BOS, set up for each kind of business. Your .BOS inbox.'
+CLEAN_PUBLIC = 'Building HouKee. HouKee, housekeeping for co-living houses. Your inbox. Your rules.'
 CLEAN = (
     f'{ONE_LINER} {" ".join(STACK)} The network — Teroir ¶ A network where agents meet. Your agent, meet theirs. '
     'PM.BOS has run a real portfolio since May 2026. The first pack has run a real business. Your identity, record and '
@@ -222,7 +225,7 @@ def self_test():
     for label, pat in FORBIDDEN.items():
         for probe in CONTROL[label]:
             assert re.search(pat, probe, re.I), f'control failed for {label}: {probe!r}'
-        clean = CLEAN_PUBLIC if label == 'internal codename PM.BOS' else CLEAN   # CLEAN quotes the old PM.BOS lines on purpose
+        clean = CLEAN_PUBLIC if label in ('internal codename PM.BOS', '.BOS in public') else CLEAN   # CLEAN quotes the old PM.BOS lines on purpose
         assert not re.search(pat, clean, re.I), f'false positive for {label}: {re.search(pat, clean, re.I).group(0)!r}'
     # The whole scan on a page with one bad line must fail, and on the same page without it must pass.
     good = f'<html><head><meta name="description" content="x"></head><body><p>{ONE_LINER}</p></body></html>'
@@ -261,7 +264,7 @@ def scan_text(name, text):
     seen = visible(name, raw)
     hits = []
     for label, pat in FORBIDDEN.items():
-        if label == 'internal codename PM.BOS' and name in CODENAME_WAIVER:
+        if label in ('internal codename PM.BOS', '.BOS in public') and name in CODENAME_WAIVER:
             continue
         # PadSplit is checked in the source too, so a link or file name cannot carry it either; so is an unfilled
         # placeholder in a page (a dead __BOOKING_URL__ link would pass a visible-text check).

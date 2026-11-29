@@ -1,6 +1,6 @@
 // teroir.com/vision: one request's journey through the Teroir world (scripts/vision_world.py draws the world).
 // Scroll (or tap Next) moves the request along #route: a neon packet in the agent world, a pencil job card once it
-// crosses .BOS, a neon check mark on its way back up. The camera follows it. Hotspots open short cards.
+// crosses the rules line, a neon check mark on its way back up. The camera follows it. Hotspots open short cards.
 // ?tour=1 plays the whole journey on its own (for the reel): steady pace, no scrollbar, end state held.
 // Reduced motion: no camera, no timeline; the page shows the stops as stills (CSS), and this script only wires cards.
 (() => {
@@ -24,7 +24,7 @@
   const WW = 800, WH = 2600;
   // the stops: where on the route (0-1), the request's state there, the line on screen (≤8 words)
   const STOPS = JSON.parse(document.getElementById('vw-stops').textContent);
-  // the request's state by route position: packet until .BOS, job card until the records, then a check mark
+  // the request's state by route position: packet until the rules line, job card until the records, then a check mark
   const stateAt = f => (f < STOPS[1].at + .012 ? 'packet' : f < STOPS[STOPS.length - 2].at + .01 ? 'card' : 'check');
 
   let scale = 1;
@@ -48,7 +48,7 @@
     const tx = Math.min(0, Math.max(vw - WW * scale, vw / 2 - cx * scale));
     const ty = Math.min(0, Math.max(vh - WH * scale, vh * .42 - cy * scale));
     world.style.transform = `translate(${tx}px, ${ty}px)`;
-    // .BOS stays readable: the chip rides the boundary line but is pinned inside the screen
+    // the rules-line label stays readable: the chip rides the boundary line but is pinned inside the screen
     const by = ty + 1000 * scale;
     bos.style.transform = `translate(16px, ${Math.max(10, by - 40)}px)`; bos.style.opacity = by > 30 && by < vh - 30 ? 1 : 0;
     // the story's states: fixed at the house, the record cards once the job reaches the records
