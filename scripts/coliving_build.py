@@ -27,7 +27,7 @@ CITIES = [
 
 def page(slug, city, where):
     title = f'More doors, same team, for {city} co-living operators — Teroir'
-    desc = (f'For co-living and PadSplit hosts in {city}. One team grew from 11 to 29 properties with no new hires.')
+    desc = (f'For co-living and PadSplit hosts in {city}. Wyatt Horton and his team answer members fast, help keep chores done and keep every repair on track. One team grew from 11 to 29 properties with no new hires.')
     result = ('They ran 218 rooms right here in Texas.' if where == 'home'
               else 'They ran 218 rooms in Texas.')
     src = f'coliving-{slug}'
@@ -81,16 +81,20 @@ def page(slug, city, where):
       <div class="cta-glow" aria-hidden="true"></div>
       <span class="cta-k">More Doors, Same Team · for {e(city)} co-living operators</span>
       <h1 id="cv-h">Run more doors with the team you have.</h1>
+      <p class="cta-lead">Wyatt Horton and his team take member messages and repairs off your plate.</p>
+
+      <div class="cta-grid">
+        <div><span class="cta-k">Members</span><p>We answer members fast.</p></div>
+        <div><span class="cta-k">Chores</span><p>We help keep chores done in every house.</p></div>
+        <div><span class="cta-k">Repairs</span><p>We keep every repair on track.</p></div>
+        <div><span class="cta-k">You</span><p>We keep you posted on what needs you.</p></div>
+        <div><span class="cta-k">Check-in</span><p>You work with Wyatt directly, with a check-in each week.</p></div>
+      </div>
+
       <p class="cta-lead">One co-living team grew from 11 to 29 properties with no new hires. {e(result)} That was May to October 2026.</p>
 
       <div class="cta-grid">
-        <div><span class="cta-k">Properties, same team</span><p><b class="cv-big">11 → 29</b> 2.6x, with no new hires</p></div>
-      </div>
-
-      <p class="cta-lead">Chores, tenant texts, maintenance requests and fines sit in one place.</p>
-
-      <div class="cta-grid">
-        <div><span class="cta-k">The offer</span><p>More Doors, Same Team: chores, tenant texts and maintenance requests for your houses in one place, so your team can run more doors.</p></div>
+        <div><span class="cta-k">Properties, same team</span><p><b class="cv-big">11 → 29</b> 2.6x the portfolio</p></div>
       </div>
 
       <div class="cv-act">
