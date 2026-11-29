@@ -3,7 +3,7 @@
 for co-living and PadSplit operators. Each page: the More Doors, Same Team offer, the first project's result (FACTS),
 a Cal.com book-a-call button and an optional "keep me posted" email field (the same list as before, tagged with the city;
 the /founding page is retired and founding is call-only now, Wyatt 11-20).
-No prices. The city is named only as who the page is for; the results always say Houston and DFW, where they happened.
+No prices. The city is named only as who the page is for; the results say Texas, where they happened (no city in results, orchestrator-1a 11-29).
 Pages stay noindex (meta here + X-Robots-Tag in vercel.json) until copy review passes.
 
     python3 scripts/coliving_build.py      # writes coliving/*.html
@@ -29,8 +29,8 @@ def page(slug, city, where):
     title = f'More doors, same team, for {city} co-living operators — Teroir'
     desc = (f'For co-living and PadSplit hosts in {city}. One team grew from 11 to 29 properties with no new hires '
             'while running on HouKee, housekeeping for co-living houses.')
-    result = ('HouKee, housekeeping for co-living houses, ran their 218 rooms right here in Houston and DFW.' if where == 'home'
-              else 'HouKee, housekeeping for co-living houses, ran their 218 rooms in Houston and DFW.')
+    result = ('HouKee, housekeeping for co-living houses, ran their 218 rooms right here in Texas.' if where == 'home'
+              else 'HouKee, housekeeping for co-living houses, ran their 218 rooms in Texas.')
     src = f'coliving-{slug}'
     return f'''<!doctype html>
 <html lang="en">
@@ -116,7 +116,7 @@ def page(slug, city, where):
           }} catch {{ m.textContent = 'Something went wrong. Please email wyatt@teroir.com.'; }}
           b.disabled = false; }}); }})();
       </script>
-      <p class="rec-note">These numbers come from one team in Houston and DFW, May to October 2026. They are not typical results. Yours may differ. <a href="/property-management">See the case study</a>.</p>
+      <p class="rec-note">These numbers come from one team in Texas, May to October 2026. They are not typical results. Yours may differ. <a href="/property-management">See the case study</a>.</p>
     </div>
   </div>
 </section>
