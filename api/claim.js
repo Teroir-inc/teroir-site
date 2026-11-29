@@ -5,7 +5,10 @@ const E = require('./_email');
 const Q = require('./_queue');
 const S = require('./_share');
 
-// The claimer's email (html + text). Every link is on www.wyattworldwide.com: teroir.com/free redirects there anyway.
+// Wyatt's booking page. ref says where the booking came from (Cal.com keeps UTM out of its webhook; see _booking.js).
+const CAL = 'https://cal.com/wyatt-teroir/30min';
+
+// The claimer's email (html + text). Every link except the booking one is on www.wyattworldwide.com: teroir.com/free redirects there anyway.
 const freeEmail = ({ guide, link, pass, offer, share }) => E.renderEmail({
   preheader: `Your free guide: ${guide.title}`,
   kicker: 'free day pass',
@@ -13,6 +16,7 @@ const freeEmail = ({ guide, link, pass, offer, share }) => E.renderEmail({
   intro: [`Hey, it's Wyatt. Here's your free guide, "${guide.title}".`],
   buttons: [
     { label: 'Download the guide', url: link, note: guide.title, primary: true },
+    { label: 'Book a call with Wyatt', url: `${CAL}?ref=ww-email`, note: 'Want AI set up in your business? Pick a time to talk' },
     { label: 'Open Free Street', url: pass, note: 'Your Free Street pass · no login needed' },
     { label: 'Get any guide for $29 — 24 hours', url: offer, note: 'For the next 24 hours, any of the longer guides is $29' },
     ...(share ? [{ label: 'Get your share link', url: share, note: 'When 3 friends claim a guide with it, you pick a longer guide free' }] : []),
