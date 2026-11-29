@@ -1,7 +1,7 @@
-# usage: stills.py <repo root> <out dir> [shots...]  -- renders /world/?shot=X at phone + desktop sizes
+# usage: stills.py <repo root> <out dir> [shots...]  -- renders /world/?shot=X at phone + desktop sizes  (look-test era; the current page uses ?o= and ?capture, see stillset/record)
 import sys, os, threading, http.server, functools
 from playwright.sync_api import sync_playwright
-root, out = sys.argv[1], sys.argv[2]; shots = sys.argv[3:] or ['miami', 'bedroom', 'network']
+root, out = sys.argv[1], sys.argv[2]; shots = sys.argv[3:] or ['street', 'bedroom', 'network']
 os.makedirs(out, exist_ok=True)
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass

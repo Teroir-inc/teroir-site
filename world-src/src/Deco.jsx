@@ -1,15 +1,15 @@
 import { RoundedBox, Edges, Line } from '@react-three/drei'
-import { useMemo } from 'react'
+import { useOwned } from './useOwned.js'
 import * as THREE from 'three'
 import { BP } from './palette'
 
 // The upper floor's front wall, with a real opening where the bedroom window is (the camera flies through it).
 function FrontWall({ color }) {
-  const geo = useMemo(() => {
+  const geo = useOwned(() => {
     const s = new THREE.Shape(); s.moveTo(-4.6, 4.0); s.lineTo(3.4, 4.0); s.lineTo(3.4, 7.6); s.lineTo(-4.6, 7.6); s.lineTo(-4.6, 4.0)
     const h = new THREE.Path(); h.moveTo(-2.9, 4.75); h.lineTo(0.1, 4.75); h.lineTo(0.1, 6.65); h.lineTo(-2.9, 6.65); h.lineTo(-2.9, 4.75); s.holes.push(h)
     return new THREE.ExtrudeGeometry(s, { depth: 0.2, bevelEnabled: false })
-  }, [])
+  })
   return <mesh geometry={geo} position={[0, 0, 3.0]} castShadow receiveShadow><meshLambertMaterial color={color} /><Edges color={BP.ink} lineWidth={INK} threshold={20} /></mesh>
 }
 
