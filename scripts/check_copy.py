@@ -96,7 +96,7 @@ FORBIDDEN = {
                      r'|\b\d{2,}[- ]rooms?\b'
                      # round 3: bare multipliers, percent growth, other spellings
                      r'|\b\d+(?:\.\d+)? ?[x×](?![\w-])|\b\d+\.\d+ times\b|\btripl\w*|\bgrew (?:by )?\d+ ?(?:%|percent)|\b\d+ ?% (?:increase|growth)'
-                     r'|\b11 ?[-–] ?(?:to[-–])?29\b|\b11-to-29\b|from 11 to twenty|eleven (?:to|→) (?:29|twenty)|\b29[- ](?:properties|houses|doors|homes)\b'),
+                     r'|(?<!\d[-–])\b11 ?[-–] ?(?:to[-–])?29\b|\b11-to-29\b|from 11 to twenty|eleven (?:to|→) (?:29|twenty)|\b29[- ](?:properties|houses|doors|homes)\b'),
     'revenue label': r'pre-revenue|revenue status',
     '70-second demo': r'70[- ]?s(?:ec(?:ond)?)?\b',
     # FACTS 2026-11-19: "built for PadSplit hosts" and in-progress compatibility wording are fine; never "works with
@@ -208,6 +208,7 @@ CLEAN = (
     'stay with you. Both sides will sign each receipt. '
     'Coffee roaster. Chore completion 63% → 73%. Ads will never change ranking, ratings or '
     "the gate's decisions. Fees are never taken from funds in transit. Fines assessed from the photo records. "
+    'Posted 2026-11-29. posts/2026-11-29-ask-what-if. 2026–11–29. '  # dates are not 11→29 claims
     # FACTS 2026-11-19 approved forms
     'For Houston and DFW co-living operators. Co-living and PadSplit hosts in Houston and DFW. coliving-houston-dfw /coliving/houston-dfw. One team in Texas. Grew from 11 houses to 29. HouKee is built for PadSplit hosts. Use PadSplit? HouKee is built for '
     "PadSplit hosts. Compatibility is in progress. HouKee for PadSplit users. Use AppFolio? We're working on HouKee "
