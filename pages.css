@@ -255,5 +255,5 @@ a.pg-card:hover{border-color:rgba(15,42,32,.4)}
 .cv-keep{position:relative;max-width:560px;padding-top:20px;border-top:1px solid var(--line-2)}
 .cv-row{display:flex;gap:10px;align-items:center}
 .cv-row input{flex:1;min-width:0}
-.cv-act .btn{max-width:100%;white-space:normal;text-align:center}
+.cv-act .btn{max-width:100%;white-space:nowrap;text-align:center} /* a pill label never wraps */
 .tk-go{white-space:nowrap} /* a pill label never wraps */

@@ -76,7 +76,14 @@ FORBIDDEN = {
     # FACTS: metro names only as "Houston and DFW" (never a city on its own, never the client's properties).
     # 11-29 (orchestrator-1a): the CLIENT's location is private. "Houston and DFW" passes only as a target-market page's
     # audience ("for Houston and DFW co-living operators", "hosts in Houston and DFW"); anywhere else it fails.
-    'cities': r'(?<![Ff]or )(?<!hosts in )\bHouston and DFW\b|\bHouston\b(?! and DFW)(?!-dfw)|Dallas|Fort Worth',   # the /coliving/houston-dfw URL slug is not a claim
+    # 11-29 review: only the two exact audience forms pass; bare "DFW" and "Houston-dfw" fail; the URL slug and src tag pass.
+    'cities': (r'(?<!PadSplit hosts in )(?<!For )\bHouston and DFW\b|(?<=For )Houston and DFW\b(?! co-living operators)'
+               r'|(?<![/-])\bHouston\b(?! and DFW)|(?<!Houston and )(?<![-])\bDFW\b|Dallas|Fort Worth'),
+    # 11-29 (owner + review): no portfolio growth, no multipliers, no room counts on teroir.com
+    # (the backed ww blog line "from 11 houses to 29" is worded differently on purpose and stays).
+    # 11-29 (owner): "same team / no new hires" is NOT SUPPORTED, in any wording.
+    'same team': r'same team|no new hires|without (?:hiring|adding staff)|(?:with|using) the (?:team|people|staff) you (?:already )?have|people they already have',
+    'growth claim': r'\b11 ?(?:→|->|to) ?29\b|\b\d+(?:\.\d+)? ?[x×] the portfolio|\b3x\b|\b\d{2,} rooms\b',
     'revenue label': r'pre-revenue|revenue status',
     '70-second demo': r'70[- ]?s(?:ec(?:ond)?)?\b',
     # FACTS 2026-11-19: "built for PadSplit hosts" and in-progress compatibility wording are fine; never "works with
@@ -140,7 +147,13 @@ CONTROL = {
     '490 of 901': ['490 of 901.'],
     'repair tickets': ['901 repair tickets.'],
     'cities': ['Houston.', 'In Houston, Texas.', 'Dallas.', 'Fort Worth.', 'Houston and Dallas.',
-               'It ran 218 rooms in Houston and DFW.', 'One team in Houston and DFW, May to October 2026.'],
+               'It ran 218 rooms in Houston and DFW.', 'One team in Houston and DFW, May to October 2026.',
+               'for the operator for Houston and DFW.', "The client's hosts in Houston and DFW.", 'Our client runs DFW houses.',
+               'The Houston-dfw metro.'],
+    'same team': ['More doors, same team.', '11 → 29 properties, no new hires.', 'Grow without hiring.', 'Run more doors with the team you have.',
+                  'with the people they already have'],
+    'growth claim': ['11 → 29 properties', 'One team grew from 11 to 29 properties.', '2.6x the portfolio', '2.6× the portfolio',
+                     'It ran 218 rooms in Texas.', 'Grow 3x.'],
     'revenue label': ['Pre-revenue.'],
     '70-second demo': ['Watch the 70-second demo.'],
     'data out of PadSplit': ['We\'re working on bringing your properties, rooms and members from PadSplit into PM.BOS.',
@@ -172,10 +185,10 @@ CLEAN = (
     'from posting to receipt: who sees what, who signs, and what each side keeps. PM.BOS, our first pack, has been '
     'live since May 2026. It will wrap the software and agents you already use. From the photo records. Your record will '
     'stay with you. Both sides will sign each receipt. '
-    'Coffee roaster. 11 → 29 properties, no new hires. 2.6× the portfolio; 218 rooms. Chore completion 63% → 73%. Ads will never change ranking, ratings or '
+    'Coffee roaster. Chore completion 63% → 73%. Ads will never change ranking, ratings or '
     "the gate's decisions. Fees are never taken from funds in transit. Fines assessed from the photo records. "
     # FACTS 2026-11-19 approved forms
-    'For Houston and DFW co-living operators. Co-living and PadSplit hosts in Houston and DFW. It ran 218 rooms in Texas. HouKee is built for PadSplit hosts. Use PadSplit? HouKee is built for '
+    'For Houston and DFW co-living operators. Co-living and PadSplit hosts in Houston and DFW. coliving-houston-dfw /coliving/houston-dfw. One team in Texas. Grew from 11 houses to 29. HouKee is built for PadSplit hosts. Use PadSplit? HouKee is built for '
     "PadSplit hosts. Compatibility is in progress. HouKee for PadSplit users. Use AppFolio? We're working on HouKee "
     "compatibility with AppFolio. Software we're working on compatibility with: "
     'https://teroir.com/coliving/houston-dfw. PadSplit, Hostaway and more. Compatibility in progress. The software you already run on. Co-living or PadSplit host. "key": "X-Robots-Tag".'

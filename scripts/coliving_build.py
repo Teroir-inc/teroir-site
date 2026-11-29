@@ -27,9 +27,7 @@ CITIES = [
 
 def page(slug, city, where):
     title = f'For {city} co-living operators — Teroir'
-    desc = (f'For co-living and PadSplit hosts in {city}. Wyatt Horton and his team answer members fast, help keep chores done and keep every repair on track. One team grew from 11 to 29 properties.')
-    result = ('They ran 218 rooms right here in Texas.' if where == 'home'
-              else 'They ran 218 rooms in Texas.')
+    desc = (f'For co-living and PadSplit hosts in {city}. Wyatt Horton and his team answer members fast, help keep chores done and keep every repair on track.')
     src = f'coliving-{slug}'
     return f'''<!doctype html>
 <html lang="en">
@@ -80,7 +78,7 @@ def page(slug, city, where):
     <div class="cta">
       <div class="cta-glow" aria-hidden="true"></div>
       <span class="cta-k">For {e(city)} co-living operators</span>
-      <h1 id="cv-h">Run more doors with the team you have.</h1>
+      <h1 id="cv-h">Co-living, run by agents.</h1>
       <p class="cta-lead">Wyatt Horton and his team take member messages and repairs off your plate.</p>
 
       <div class="cta-grid">
@@ -91,14 +89,10 @@ def page(slug, city, where):
         <div><span class="cta-k">Check-in</span><p>You work with Wyatt directly, with a check-in each week.</p></div>
       </div>
 
-      <p class="cta-lead">One co-living team grew from 11 to 29 properties. {e(result)} That was May to October 2026.</p>
-
-      <div class="cta-grid">
-        <div><span class="cta-k">Properties</span><p><b class="cv-big">11 → 29</b> 2.6x the portfolio</p></div>
-      </div>
+      <p class="cta-lead">We built chore and maintenance automations, plus member conversations, for a PadSplit co-living operator.</p>
 
       <div class="cv-act">
-        <a class="btn btn-primary" href="https://cal.com/wyatt-teroir/30min?utm_source=coliving">Pick a time for a phone call with Wyatt <span aria-hidden="true">→</span></a>
+        <a class="btn btn-primary" href="https://cal.com/wyatt-teroir/30min?utm_source=coliving">Pick a time to talk <span aria-hidden="true">→</span></a>
         <p class="tk-note">Wyatt will call you at the number you enter.</p>
       </div>
 
@@ -121,7 +115,7 @@ def page(slug, city, where):
           }} catch {{ m.textContent = 'Something went wrong. Please email wyatt@teroir.com.'; }}
           b.disabled = false; }}); }})();
       </script>
-      <p class="rec-note">These numbers come from one team in Texas, May to October 2026. They are not typical results. Yours may differ. <a href="/property-management">See the case study</a>.</p>
+      <p class="rec-note"><a href="/property-management">See what we build for property managers</a>.</p>
     </div>
   </div>
 </section>
