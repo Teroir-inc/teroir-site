@@ -68,3 +68,5 @@ Types: N = number, C = capability, S = service promise.
 Notes:
 - "Live today" rows 36-38 are MET for the first operator. Item 7 covers what a new operator would hit.
 - The pmbos branch docs/sales-readiness (docs/SALES_READINESS.md, 2026-11-12) reaches the same conclusions on items 2, 6, 7, 8 and 15-18 and sizes the work. I re-checked its key citations above.
+
+> 2026-11-29 (orchestrator-1a, after the lead-dev + ops stats check): "no new hires" / "same team" is NOT SUPPORTED. Rows 29, 30 and 32 above no longer stand; the claim is removed from teroir.com and wyattworldwide.com. History kept as written.
