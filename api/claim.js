@@ -8,7 +8,7 @@ const S = require('./_share');
 // Wyatt's booking page. ref says where the booking came from (Cal.com keeps UTM out of its webhook; see _booking.js).
 const CAL = 'https://cal.com/wyatt-teroir/30min';
 
-// The claimer's email (html + text). Every link is on www.wyattworldwide.com: teroir.com/free redirects there anyway.
+// The claimer's email (html + text). Every link except the booking one is on www.wyattworldwide.com: teroir.com/free redirects there anyway.
 const freeEmail = ({ guide, link, pass, offer, share }) => E.renderEmail({
   preheader: `Your free guide: ${guide.title}`,
   kicker: 'free day pass',

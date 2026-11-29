@@ -39,6 +39,7 @@
 </style>
 <script>document.documentElement.classList.add('js')</script>
 <script src="main.js" defer></script>
+<script>/* page-view counts: send only the page, plus src/utm_* tags (links can carry emailed tokens or lead ids) */window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};va('beforeSend',function(e){try{var u=new URL(e.url),k=new URLSearchParams();u.searchParams.forEach(function(v,n){if(/^(src|utm_[a-z]+)$/.test(n))k.set(n,v.slice(0,60))});u.search=k.toString();u.hash='';return Object.assign({},e,{url:u.href})}catch(x){return null}});</script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
@@ -106,7 +107,7 @@
         <tr><td>Twilio</td><td>Sending and receiving demo texts, and registering our texting brand as carriers require</td><td>Mobile numbers and message content; our business details</td></tr>
         <tr><td>Anthropic, our AI provider</td><td>Writing the demo replies</td><td>The text of your messages (not your mobile number)</td></tr>
         <tr><td>Cloudflare</td><td>Hosting the demo line and its demo pages</td><td>Demo texts and replies, mobile numbers, server logs</td></tr>
-        <tr><td>Vercel</td><td>Hosting teroir.com</td><td>Website form entries, server logs, page view counts</td></tr>
+        <tr><td>Vercel</td><td>Hosting teroir.com and wyattworldwide.com</td><td>Website form entries, server logs, page view counts</td></tr>
         <tr><td>Upstash</td><td>Storing waitlist and invite sign-ups, and stopping abuse</td><td>Website form entries, referral counts, and a scrambled (hashed) form of your IP address</td></tr>
         <tr><td>Google (Gemini)</td><td>Making images in our invite-only design tool</td><td>What you type and the photos you upload there</td></tr>
         <tr><td>Resend</td><td>Sending our emails and passing form entries to our team</td><td>Your name and email, what you sent us</td></tr>

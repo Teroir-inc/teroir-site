@@ -5,9 +5,12 @@
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
   // Booking links: Cal.com keeps UTM out of its webhook, so the source rides on the booking's hidden ref question.
-  // An incoming ?ref= (a lead id from an email) passes through unchanged; anything else becomes site-<where they came from>.
+  // An incoming ?ref= (a lead id from an email) passes through exactly as given, and is kept for the visit (sessionStorage),
+  // so a click-through to /talk still carries it. Anything else becomes site-<where they came from>.
   {
     const qs = new URLSearchParams(location.search);
+    let lead = /^[A-Za-z0-9_.-]{1,64}$/.test(qs.get('ref') || '') ? qs.get('ref') : '';
+    try { if (lead) sessionStorage.setItem('lead-ref', lead); else lead = sessionStorage.getItem('lead-ref') || ''; } catch {}
     const clean = v => String(v || '').toLowerCase().replace(/[^a-z0-9.-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
     let away = '';
     try { // another site: its hostname; one of our pages: that page (home, property-management, vision...)
@@ -17,7 +20,6 @@
     $$('a[href^="https://cal.com/wyatt-teroir/"]').forEach(a => {
       const u = new URL(a.href);
       if (u.searchParams.get('ref')) return;
-      const lead = clean(qs.get('ref'));
       const from = clean(qs.get('src') || qs.get('utm_source') || away) || clean(u.searchParams.get('utm_source')) || 'direct';
       u.searchParams.set('ref', lead || `site-${from}`);
       a.href = u.toString();
