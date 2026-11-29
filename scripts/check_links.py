@@ -32,7 +32,7 @@ ids = lambda f: set(re.findall(r'\bid="([^"]+)"', (R/f).read_text()))
 pages = [p.name for p in R.glob('*.html') if served(p.name)]
 bad = checked = 0
 probe_ok = (resolve('/talk') == ('talk.html',) and resolve('/nope') is None
-            and resolve('/demo') == ('property-management.html', 'demo') and resolve('/blog') == EXTERNAL)
+            and resolve('/demo') == ('property-management.html',) and resolve('/blog') == EXTERNAL)
 redir['/__probe'] = '/__missing#x'; probe_ok = probe_ok and resolve('/__probe') is None; del redir['/__probe']  # a dead redirect is caught, not a crash
 print('instrument control:', 'ok' if probe_ok else 'BROKEN'); bad += not probe_ok
 for page in sorted(pages):

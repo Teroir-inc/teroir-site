@@ -27,10 +27,9 @@ CITIES = [
 
 def page(slug, city, where):
     title = f'More doors, same team, for {city} co-living operators — Teroir'
-    desc = (f'For co-living and PadSplit hosts in {city}. One team grew from 11 to 29 properties with no new hires '
-            'while running on HouKee, housekeeping for co-living houses.')
-    result = ('HouKee, housekeeping for co-living houses, ran their 218 rooms right here in Texas.' if where == 'home'
-              else 'HouKee, housekeeping for co-living houses, ran their 218 rooms in Texas.')
+    desc = (f'For co-living and PadSplit hosts in {city}. One team grew from 11 to 29 properties with no new hires.')
+    result = ('They ran 218 rooms right here in Texas.' if where == 'home'
+              else 'They ran 218 rooms in Texas.')
     src = f'coliving-{slug}'
     return f'''<!doctype html>
 <html lang="en">
@@ -82,7 +81,7 @@ def page(slug, city, where):
       <div class="cta-glow" aria-hidden="true"></div>
       <span class="cta-k">More Doors, Same Team · for {e(city)} co-living operators</span>
       <h1 id="cv-h">Run more doors with the team you have.</h1>
-      <p class="cta-lead">One co-living team grew from 11 to 29 properties with no new hires. {e(result)} That was May to October 2026. HouKee is built for PadSplit hosts.</p>
+      <p class="cta-lead">One co-living team grew from 11 to 29 properties with no new hires. {e(result)} That was May to October 2026.</p>
 
       <div class="cta-grid">
         <div><span class="cta-k">Properties, same team</span><p><b class="cv-big">11 → 29</b> 2.6x, with no new hires</p></div>
@@ -91,7 +90,7 @@ def page(slug, city, where):
       <p class="cta-lead">Chores, tenant texts, maintenance requests and fines sit in one place.</p>
 
       <div class="cta-grid">
-        <div><span class="cta-k">The offer</span><p>More Doors, Same Team: HouKee set up for your houses, so your team can run more doors.</p></div>
+        <div><span class="cta-k">The offer</span><p>More Doors, Same Team: chores, tenant texts and maintenance requests for your houses in one place, so your team can run more doors.</p></div>
       </div>
 
       <div class="cv-act">
@@ -105,7 +104,7 @@ def page(slug, city, where):
         <label class="wl-hp" aria-hidden="true">Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label>
         <input type="hidden" name="mode" value="updates"><input type="hidden" name="src" value="{src}"><input type="hidden" name="t" id="cv-t">
         <p class="wl-msg" id="cv-msg" role="status" aria-live="polite"></p>
-        <p class="rec-note">We'll only email you about HouKee. Reply any time to leave the list.</p>
+        <p class="rec-note">We'll only email you about More Doors, Same Team. Reply any time to leave the list.</p>
       </form>
       <script>
       (() => {{ const f = document.getElementById('cv-keep'), m = document.getElementById('cv-msg');

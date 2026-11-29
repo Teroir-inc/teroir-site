@@ -90,17 +90,17 @@
   },
   {
    "source": "/demo",
-   "destination": "/property-management#demo",
+   "destination": "/property-management",
    "permanent": false
   },
   {
    "source": "/Demo",
-   "destination": "/property-management#demo",
+   "destination": "/property-management",
    "permanent": false
   },
   {
    "source": "/DEMO",
-   "destination": "/property-management#demo",
+   "destination": "/property-management",
    "permanent": false
   },
   {
