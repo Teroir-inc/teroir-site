@@ -29,8 +29,8 @@ def page(slug, city, where):
     title = f'More doors, same team, for {city} co-living operators — Teroir'
     desc = (f'For co-living and PadSplit hosts in {city}. One team grew from 11 to 29 properties '
             'while running on HouKee, housekeeping for co-living houses.')
-    result = ('HouKee, housekeeping for co-living houses, ran their 218 rooms right here in Houston and DFW.' if where == 'home'
-              else 'HouKee, housekeeping for co-living houses, ran their 218 rooms in Houston and DFW.')
+    result = ('HouKee, housekeeping for co-living houses, ran their 218 rooms right here in Texas.' if where == 'home'
+              else 'HouKee, housekeeping for co-living houses, ran their 218 rooms in Texas.')
     src = f'coliving-{slug}'
     return f'''<!doctype html>
 <html lang="en">
@@ -116,7 +116,7 @@ def page(slug, city, where):
           }} catch {{ m.textContent = 'Something went wrong. Please email wyatt@teroir.com.'; }}
           b.disabled = false; }}); }})();
       </script>
-      <p class="rec-note">These numbers come from one team in Houston and DFW, May to October 2026. They are not typical results. Yours may differ. <a href="/property-management">See the case study</a>.</p>
+      <p class="rec-note">These numbers come from one team in Texas, May to October 2026. They are not typical results. Yours may differ. <a href="/property-management">See the case study</a>.</p>
     </div>
   </div>
 </section>

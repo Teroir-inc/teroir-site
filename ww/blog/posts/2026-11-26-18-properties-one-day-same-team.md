@@ -8,7 +8,7 @@ a team i built a system for took on 18 new properties in one day. i watched it h
 
 ## the day it happened
 
-my property system started as just a private tool for a single co-living operator in houston and dfw. in june that team took on 18 new properties in a single day.
+my property system started as just a private tool for a single co-living operator in texas. in june that team took on 18 new properties in a single day.
 
 my system ran their weekly operations while their portfolio grew from 11 houses to 29. we onboarded 18 of those houses in a single day.
 
