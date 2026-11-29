@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """teroir.com/coliving/<city>: one landing page per sales-push market (orchestration/plans/sales-push-2026-11.md),
-for co-living and PadSplit operators. Each page: the More Doors, Same Team offer, the first project's result (FACTS),
+for co-living and PadSplit operators. Each page: the co-living offer, the first project's result (FACTS),
 a Cal.com book-a-call button and an optional "keep me posted" email field (the same list as before, tagged with the city;
 the /founding page is retired and founding is call-only now, Wyatt 11-20).
 No prices. The city is named only as who the page is for; the results say Texas, where they happened (no city in results, orchestrator-1a 11-29).
@@ -26,10 +26,8 @@ CITIES = [
 
 
 def page(slug, city, where):
-    title = f'More doors, same team, for {city} co-living operators — Teroir'
-    desc = (f'For co-living and PadSplit hosts in {city}. Wyatt Horton and his team answer members fast, help keep chores done and keep every repair on track. One team grew from 11 to 29 properties with no new hires.')
-    result = ('They ran 218 rooms right here in Texas.' if where == 'home'
-              else 'They ran 218 rooms in Texas.')
+    title = f'For {city} co-living operators — Teroir'
+    desc = (f'For co-living and PadSplit hosts in {city}. Wyatt Horton and his team answer members fast, help keep chores done and keep every repair on track.')
     src = f'coliving-{slug}'
     return f'''<!doctype html>
 <html lang="en">
@@ -53,7 +51,7 @@ def page(slug, city, where):
 <link rel="icon" href="/brand/favicon.png" type="image/png" sizes="32x32">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="/pages.css">
 <script>document.documentElement.classList.add('js')</script>
@@ -79,8 +77,8 @@ def page(slug, city, where):
   <div class="wrap">
     <div class="cta">
       <div class="cta-glow" aria-hidden="true"></div>
-      <span class="cta-k">More Doors, Same Team · for {e(city)} co-living operators</span>
-      <h1 id="cv-h">Run more doors with the team you have.</h1>
+      <span class="cta-k">For {e(city)} co-living operators</span>
+      <h1 id="cv-h">Co-living, run by agents.</h1>
       <p class="cta-lead">Wyatt Horton and his team take member messages and repairs off your plate.</p>
 
       <div class="cta-grid">
@@ -91,14 +89,10 @@ def page(slug, city, where):
         <div><span class="cta-k">Check-in</span><p>You work with Wyatt directly, with a check-in each week.</p></div>
       </div>
 
-      <p class="cta-lead">One co-living team grew from 11 to 29 properties with no new hires. {e(result)} That was May to October 2026.</p>
-
-      <div class="cta-grid">
-        <div><span class="cta-k">Properties, same team</span><p><b class="cv-big">11 → 29</b> 2.6x the portfolio</p></div>
-      </div>
+      <p class="cta-lead">We built chore and maintenance automations, plus member conversations, for a PadSplit co-living operator.</p>
 
       <div class="cv-act">
-        <a class="btn btn-primary" href="https://cal.com/wyatt-teroir/30min?utm_source=coliving">Pick a time for a phone call with Wyatt <span aria-hidden="true">→</span></a>
+        <a class="btn btn-primary" href="https://cal.com/wyatt-teroir/30min?utm_source=coliving">Pick a time to talk <span aria-hidden="true">→</span></a>
         <p class="tk-note">Wyatt will call you at the number you enter.</p>
       </div>
 
@@ -108,7 +102,7 @@ def page(slug, city, where):
         <label class="wl-hp" aria-hidden="true">Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label>
         <input type="hidden" name="mode" value="updates"><input type="hidden" name="src" value="{src}"><input type="hidden" name="t" id="cv-t">
         <p class="wl-msg" id="cv-msg" role="status" aria-live="polite"></p>
-        <p class="rec-note">We'll only email you about More Doors, Same Team. Reply any time to leave the list.</p>
+        <p class="rec-note">We'll only email you about this. Reply any time to leave the list.</p>
       </form>
       <script>
       (() => {{ const f = document.getElementById('cv-keep'), m = document.getElementById('cv-msg');
@@ -121,7 +115,7 @@ def page(slug, city, where):
           }} catch {{ m.textContent = 'Something went wrong. Please email wyatt@teroir.com.'; }}
           b.disabled = false; }}); }})();
       </script>
-      <p class="rec-note">These numbers come from one team in Texas, May to October 2026. They are not typical results. Yours may differ. <a href="/property-management">See the case study</a>.</p>
+      <p class="rec-note"><a href="/property-management">See what we build for property managers</a>.</p>
     </div>
   </div>
 </section>

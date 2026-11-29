@@ -72,7 +72,7 @@ page = f'''<!doctype html>
 <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="pages.css">
 <style>
@@ -98,7 +98,7 @@ page = f'''<!doctype html>
   <div class="wrap nav-in">
     <a class="brand" href="/" aria-label="Teroir — home"><img src="brand/logo.svg" alt="Teroir" width="97" height="30">
     </a>
-    <nav class="links pg" aria-label="Pages"><a href="/property-management">Case study</a><a href="/talk?for=coaching">Coaching</a><a href="/vision">Vision</a></nav>
+    <nav class="links pg" aria-label="Pages"><a class="lg" href="/#today">What it does</a><a href="/#offer">The offer</a><a href="/property-management">Property management</a></nav>
     <a class="btn btn-sm btn-ghost" href="/talk">Talk to us</a>
   </div>
 </header>
@@ -110,7 +110,7 @@ page = f'''<!doctype html>
   <div class="wrap hero-in">
     <div class="hero-copy">
       <p class="eyebrow reveal">Software compatibility</p>
-      <h1 class="reveal">Run more doors with the team you have. <em>We're working on compatibility with the software you already use.</em></h1>
+      <h1 class="reveal">Keep the software you already use. <em>We're working on compatibility with it.</em></h1>
       <p class="lead reveal">Meet HouKee, housekeeping for co-living houses. It keeps tenant texts, maintenance requests, chores and fines in one place. We're working on compatibility with the software you already run on.</p>
       <div class="ctas reveal"><a class="btn btn-primary" href="#systems">See your software <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="/property-management">Read the case study</a></div>
     </div>
@@ -143,7 +143,7 @@ page = f'''<!doctype html>
     <a class="brand" href="#top" aria-label="Back to top"><img src="brand/logo.svg" alt="Teroir" width="84" height="26" loading="lazy">
     </a>
     <p>© 2026 Teroir</p>
-    <nav class="foot-links" aria-label="Pages"><a href="/">Home</a><a href="/property-management">Property management</a><a href="/vision">Vision</a><a href="/talk">Talk to us</a></nav>
+    <nav class="foot-links" aria-label="Pages"><a href="/">Home</a><a href="/property-management">Property management</a><a href="/talk">Talk to us</a></nav>
     <p><a href="mailto:wyatt@teroir.com?subject=Teroir">wyatt@teroir.com</a></p>
   </div>
 </footer>

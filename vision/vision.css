@@ -1,5 +1,5 @@
 /* teroir.com/vision: the Teroir world. Page chrome is teroir.com; the world is the boundary sketch (brand sheet
-   "sketch_variant"): night wireframe above, .BOS at the boundary, pencil on parchment below. Phone first. */
+   "sketch_variant"): night wireframe above, the rules line at the boundary, pencil on parchment below. Phone first. */
 .vw-page{background:#F6F4EE}
 .vw-intro{padding:40px 20px 18px;max-width:720px;margin:0 auto}
 .vw-k{font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
@@ -88,7 +88,7 @@
 .vw-stack li{margin:6px 0}
 .vw-raise{margin:40px 0 16px;font-size:18px;font-weight:600}
 
-/* .BOS: pinned on screen, riding the boundary line */
+/* the rules-line label: pinned on screen, riding the boundary line */
 .vw-bos{position:absolute;left:0;top:0;z-index:3;transform:none;transition:opacity .3s}
 /* the sink: leaking until the house stop, then fixed */
 .vw-sink{position:absolute;z-index:2;width:calc(160px * var(--s));transform-origin:0 0}

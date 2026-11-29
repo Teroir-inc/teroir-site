@@ -19,7 +19,7 @@ e = html.escape
 # the stops: one short line each (≤8 words)
 LINES = [
     "Soon, a member's AI asks: fix my leaking sink.",
-    "It lands in your .BOS inbox.",
+    "It lands in your inbox.",
     "Your rules say what the AI may do.",
     "You approve it in one tap.",
     "A plumber will get the job card.",

@@ -40,6 +40,24 @@
      "value": "noindex, nofollow"
     }
    ]
+  },
+  {
+   "source": "/vision",
+   "headers": [
+    {
+     "key": "X-Robots-Tag",
+     "value": "noindex, nofollow"
+    }
+   ]
+  },
+  {
+   "source": "/vision/(.*)",
+   "headers": [
+    {
+     "key": "X-Robots-Tag",
+     "value": "noindex, nofollow"
+    }
+   ]
   }
  ],
  "redirects": [
@@ -404,7 +422,10 @@
    "source": "/yard",
    "destination": "/api/yard"
   },
-    { "source": "/api/booking", "destination": "/api/stripe-webhook?src=cal" }
+  {
+   "source": "/api/booking",
+   "destination": "/api/stripe-webhook?src=cal"
+  }
  ],
  "crons": [
   {
