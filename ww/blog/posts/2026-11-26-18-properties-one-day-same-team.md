@@ -12,7 +12,7 @@ my property system started as just a private tool for a single co-living operato
 
 my system ran their weekly operations while their portfolio grew from 11 houses to 29. we onboarded 18 of those houses in a single day.
 
-so how does a small team take on that much at once?
+so what does a day like that take?
 
 ## what the numbers show
 
@@ -49,7 +49,7 @@ start with one task. once it's done right without you, pick the next one. that's
 
 ## what i say at dinner now
 
-when someone at the table asks what i do, this is my answer: i help small teams do more with the people they already have. it's short, and people get it.
+when someone at the table asks what i do, this is my answer: i help small teams keep up with big ones. it's short, and people get it.
 
 more from me here:
 
