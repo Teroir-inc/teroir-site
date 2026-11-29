@@ -82,8 +82,14 @@ FORBIDDEN = {
     # 11-29 (owner + review): no portfolio growth, no multipliers, no room counts on teroir.com
     # (the backed ww blog line "from 11 houses to 29" is worded differently on purpose and stays).
     # 11-29 (owner): "same team / no new hires" is NOT SUPPORTED, in any wording.
-    'same team': r'same team|no new hires|without (?:hiring|adding staff)|(?:with|using) the (?:team|people|staff) you (?:already )?have|people they already have',
-    'growth claim': r'\b11 ?(?:→|->|to) ?29\b|\b\d+(?:\.\d+)? ?[x×] the portfolio|\b3x\b|\b\d{2,} rooms\b',
+    # The live blog URL slug "18-properties-one-day-same-team" stays (orchestrator 11-29: the URL works, the text is fixed).
+    'same team': (r'(?<!one-day-)same[- ](?:team|staff|crew|people)\b|no (?:new|extra|additional) (?:hires|staff|headcount)|without (?:(?:more|extra|new|adding) )?(?:office )?(?:staff|hiring|headcount)'
+                  r'|w/o hiring|(?:with|using) (?:the|your) (?:current |existing )?(?:team|people|staff|crew)(?: (?:you|they)(?: already)? (?:have|\'ve got))?\b(?! (?:check|decide|say|approve|review))'
+                  r'|people they already have'),
+    # The one owner-backed blog line ("…grew from 11 houses to 29…") is exempt by its exact wording only.
+    'growth claim': (r'\b11(?:&nbsp;|\s)?(?:→|->|to)(?:&nbsp;|\s)?29\b|\b11 (?!houses to 29)\w+ to 29\b|\bto 29 (?:properties|houses|doors)\b|eleven to twenty'
+                     r'|\b\d+(?:\.\d+)? ?(?:[x×]|times) (?:the |growth|portfolio)|\b3x\b|\btripled\b|three times the|\bgrew \d+ ?%'
+                     r'|\b\d{2,}[- ]rooms?\b'),
     'revenue label': r'pre-revenue|revenue status',
     '70-second demo': r'70[- ]?s(?:ec(?:ond)?)?\b',
     # FACTS 2026-11-19: "built for PadSplit hosts" and in-progress compatibility wording are fine; never "works with
@@ -150,10 +156,13 @@ CONTROL = {
                'It ran 218 rooms in Houston and DFW.', 'One team in Houston and DFW, May to October 2026.',
                'for the operator for Houston and DFW.', "The client's hosts in Houston and DFW.", 'Our client runs DFW houses.',
                'The Houston-dfw metro.'],
-    'same team': ['More doors, same team.', '11 → 29 properties, no new hires.', 'Grow without hiring.', 'Run more doors with the team you have.',
+    'same team': ['Same-team growth.', 'No extra hires.', 'No new staff.', 'Without more office staff.', 'Same crew.', 'With your current team.',
+                  'Grow w/o hiring.', 'Without adding headcount.', "With the team you've got.", 'get more done with the team they have.', 'More doors, same team.', '11 → 29 properties, no new hires.', 'Grow without hiring.', 'Run more doors with the team you have.',
                   'with the people they already have'],
     'growth claim': ['11 → 29 properties', 'One team grew from 11 to 29 properties.', '2.6x the portfolio', '2.6× the portfolio',
-                     'It ran 218 rooms in Texas.', 'Grow 3x.'],
+                     'It ran 218 rooms in Texas.', 'Grow 3x.', 'eleven to twenty-nine', 'from 11 doors to 29', '29 properties now: up to 29 properties',
+                     'a 218-room portfolio', '2.6x growth', '2.6 times the portfolio', 'tripled the portfolio', 'three times the portfolio',
+                     '11&nbsp;→&nbsp;29', 'The portfolio grew 164%.'],
     'revenue label': ['Pre-revenue.'],
     '70-second demo': ['Watch the 70-second demo.'],
     'data out of PadSplit': ['We\'re working on bringing your properties, rooms and members from PadSplit into PM.BOS.',
