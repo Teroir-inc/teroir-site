@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """teroir.com/coliving/<city>: one landing page per sales-push market (orchestration/plans/sales-push-2026-11.md),
-for co-living and PadSplit operators. Each page: the More Doors, Same Team offer, the first project's result (FACTS),
+for co-living and PadSplit operators. Each page: the co-living offer, the first project's result (FACTS),
 a Cal.com book-a-call button and an optional "keep me posted" email field (the same list as before, tagged with the city;
 the /founding page is retired and founding is call-only now, Wyatt 11-20).
 No prices. The city is named only as who the page is for; the results say Texas, where they happened (no city in results, orchestrator-1a 11-29).
@@ -26,8 +26,8 @@ CITIES = [
 
 
 def page(slug, city, where):
-    title = f'More doors, same team, for {city} co-living operators — Teroir'
-    desc = (f'For co-living and PadSplit hosts in {city}. Wyatt Horton and his team answer members fast, help keep chores done and keep every repair on track. One team grew from 11 to 29 properties with no new hires.')
+    title = f'For {city} co-living operators — Teroir'
+    desc = (f'For co-living and PadSplit hosts in {city}. Wyatt Horton and his team answer members fast, help keep chores done and keep every repair on track. One team grew from 11 to 29 properties.')
     result = ('They ran 218 rooms right here in Texas.' if where == 'home'
               else 'They ran 218 rooms in Texas.')
     src = f'coliving-{slug}'
@@ -79,7 +79,7 @@ def page(slug, city, where):
   <div class="wrap">
     <div class="cta">
       <div class="cta-glow" aria-hidden="true"></div>
-      <span class="cta-k">More Doors, Same Team · for {e(city)} co-living operators</span>
+      <span class="cta-k">For {e(city)} co-living operators</span>
       <h1 id="cv-h">Run more doors with the team you have.</h1>
       <p class="cta-lead">Wyatt Horton and his team take member messages and repairs off your plate.</p>
 
@@ -91,10 +91,10 @@ def page(slug, city, where):
         <div><span class="cta-k">Check-in</span><p>You work with Wyatt directly, with a check-in each week.</p></div>
       </div>
 
-      <p class="cta-lead">One co-living team grew from 11 to 29 properties with no new hires. {e(result)} That was May to October 2026.</p>
+      <p class="cta-lead">One co-living team grew from 11 to 29 properties. {e(result)} That was May to October 2026.</p>
 
       <div class="cta-grid">
-        <div><span class="cta-k">Properties, same team</span><p><b class="cv-big">11 → 29</b> 2.6x the portfolio</p></div>
+        <div><span class="cta-k">Properties</span><p><b class="cv-big">11 → 29</b> 2.6x the portfolio</p></div>
       </div>
 
       <div class="cv-act">
@@ -108,7 +108,7 @@ def page(slug, city, where):
         <label class="wl-hp" aria-hidden="true">Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label>
         <input type="hidden" name="mode" value="updates"><input type="hidden" name="src" value="{src}"><input type="hidden" name="t" id="cv-t">
         <p class="wl-msg" id="cv-msg" role="status" aria-live="polite"></p>
-        <p class="rec-note">We'll only email you about More Doors, Same Team. Reply any time to leave the list.</p>
+        <p class="rec-note">We'll only email you about this. Reply any time to leave the list.</p>
       </form>
       <script>
       (() => {{ const f = document.getElementById('cv-keep'), m = document.getElementById('cv-msg');
