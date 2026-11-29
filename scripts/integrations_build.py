@@ -59,14 +59,14 @@ page = f'''<!doctype html>
 <meta property="og:url" content="https://teroir.com/integrations">
 <meta property="og:title" content="{e(TITLE)}">
 <meta property="og:description" content="{e(desc)}">
-<meta property="og:image" content="https://teroir.com/og-demo.png">
+<meta property="og:image" content="https://teroir.com/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Teroir's Housekeeping assistant answering a question, with a play button.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{e(TITLE)}">
 <meta name="twitter:description" content="{e(desc)}">
-<meta name="twitter:image" content="https://teroir.com/og-demo.png">
+<meta name="twitter:image" content="https://teroir.com/og.png">
 <link rel="icon" href="brand/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="brand/favicon.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
