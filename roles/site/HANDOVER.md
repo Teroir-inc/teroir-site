@@ -13,7 +13,7 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 ## Owner decisions 11-25 to 11-29 that bind this repo
 - PRODUCT FREEZE until the first paying client. Site work = marketing, fixes to broken public paths, security/privacy.
 - IDENTITY canon: orchestration/IDENTITY.md. "Teroir is building a trusted network where businesses and AI agents
-  work together." Being-built items say "we're building"/"coming". Never "Teroir network". PM.BOS never in public copy
+  work together." Being-built items say "we're building"/"coming". Never "Teroir network". The internal product codename never appears in public copy
   (check_copy bans it); say HouKee / .BOS / "property management is our first market".
 - HUMAN ROLE (rewritten 11-29, owner): in public/sales copy Wyatt is the person who handles the client's work
   ("weekly check-in with Wyatt" is fine). Don't lead with or emphasize AI, agents or tools on service pages
@@ -42,15 +42,19 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 - Self-test bookings: ref starting "site-selftest" are skipped by ops' booking_poll (no store, no ping; ops #76).
 
 ## In progress / holds
+- PRODUCTION IS ROLLED BACK (owner, 11-29): teroir.com + wyattworldwide.com serve the 11-28 deploy dpl_DJkT6X47 (d84fc2d,
+  #103), promoted by hand (Hobby can't instant-rollback further). Auto-assign of production domains is OFF: main merges
+  build but do NOT go live. Fix forward: one preview with phone-first screenshots to Wyatt via the PA; promote only on
+  his yes, then set autoAssignCustomDomains back to true. Everything below "Live" describes main, not production.
 - THE LOOP (teroir.com/world), PR #104, branch loop-world, worktree /root/scratch-site/loop/wt. HELD for merge.
   Wyatt's notes (11-29): "scrolling through the monitor of the PC is not immersive enough and the internal matrix zone
   puts the camera way too close to the action". Fixing now:
   - monitor dive: screen fills the frame, scanlines + bloom, FOV kick, fall onto the grid;
   - network leg high and wide (no close-ups), glide between beats;
-  - partner story: tenant leak -> house -> door (rules) -> owner's person approves -> plumber's agent -> signed
+  - story: tenant leak -> house -> door (rules) -> owner's person approves -> plumber's agent -> signed
     receipt; cleaner/insurer dimmed as "coming".
-  - Partner tag: teroir.com/world?node=PM.BOS (strict ^[A-Z]{2,4}\.BOS$; the codename lives only in the link, never in
-    this public repo). Approved by orchestrator-1a 11-29. Record a partner video for Wyatt's meeting.
+  - Optional first-node tag: ?node=<partner tag> (strict ^[A-Z]{2,4}\.BOS$; the tag lives only in the link; the
+    orchestrator has it). Approved by orchestrator-1a 11-29.
   - Then: independent review, phone + desktop recordings to orchestrator-1a; merge after Wyatt's OK.
   - After #104 merges: small PR adding "See where we're headed ->" on /vision to /world.
 - HOMEPAGE restructure (next after the Loop): three parts: (1) the service, Wyatt as your person, outcomes first;
