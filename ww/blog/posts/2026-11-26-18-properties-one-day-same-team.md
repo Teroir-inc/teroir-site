@@ -1,28 +1,28 @@
 ---
-title: "how a team took on 18 new properties in one day with no new hires"
+title: "how a team took on 18 new properties in one day"
 date: 2026-11-26
 slug: 18-properties-one-day-same-team
 description: "the day a co-living team i built a system for took on 18 properties at once, and what a small team can learn from it."
 ---
-a team i built a system for took on 18 new properties in one day. same team. no new hires. i watched it happen.
+a team i built a system for took on 18 new properties in one day. i watched it happen.
 
 ## the day it happened
 
 my property system started as just a private tool for a single co-living operator in houston and dfw. in june that team took on 18 new properties in a single day.
 
-from start to finish the portfolio grew from 11 properties to 29, and from 83 rooms to 218. the team stayed the same.
+my system ran their weekly operations while their portfolio grew from 11 houses to 29. we onboarded 18 of those houses in a single day.
 
-so how does a small team take on that much at once?
+so what does a day like that take?
 
 ## what the numbers show
 
-here is what grew while the team stayed the same size:
+here is what the system handled as the portfolio grew:
 
 - weekly chores went from 53 to 147
 - messages to members went from about 60 a week to about 500 a week, sent automatically
 - tickets from member texts, reviews and staff were tracked and handled in one place
 
-none of that is flashy. it's the stuff that piles up fast when you grow. with it in hand, the team could say yes to 18 houses in a day instead of saying wait.
+none of that is flashy. it's the stuff that piles up fast when you grow.
 
 ## here's my take
 
@@ -49,7 +49,7 @@ start with one task. once it's done right without you, pick the next one. that's
 
 ## what i say at dinner now
 
-when someone at the table asks what i do, this is my answer: i help small teams do more with the people they already have. it's short, and people get it.
+when someone at the table asks what i do, this is my answer: i help small teams keep up with big ones. it's short, and people get it.
 
 more from me here:
 
