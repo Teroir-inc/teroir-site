@@ -83,13 +83,20 @@ FORBIDDEN = {
     # (the backed ww blog line "from 11 houses to 29" is worded differently on purpose and stays).
     # 11-29 (owner): "same team / no new hires" is NOT SUPPORTED, in any wording.
     # The live blog URL slug "18-properties-one-day-same-team" stays (orchestrator 11-29: the URL works, the text is fixed).
-    'same team': (r'(?<!one-day-)same[- ](?:team|staff|crew|people)\b|no (?:new|extra|additional) (?:hires|staff|headcount)|without (?:(?:more|extra|new|adding) )?(?:office )?(?:staff|hiring|headcount)'
+    'same team': (r'(?<!18-properties-one-day-)same[- ](?:teams?|staff|crew|people)\b(?!-?\w)|no (?:new|extra|additional|added) (?:hires|staff|headcount)|without (?:(?:more|extra|new|adding) )?(?:office )?(?:staff|hiring|headcount)'
                   r'|w/o hiring|(?:with|using) (?:the|your) (?:current |existing )?(?:team|people|staff|crew)(?: (?:you|they)(?: already)? (?:have|\'ve got))?\b(?! (?:check|decide|say|approve|review))'
-                  r'|people they already have'),
+                  r'|people they already have'
+                  # round 3: more ways to say it
+                  r'|no (?:new |added |more )?(?:people|hires|employees)\b|(?:no need|having) to hire|hire no one|w/o (?:hiring|adding)'
+                  r'|without (?:having to |any )?(?:hire\b|new hires|(?:more|extra|new) (?:people|employees)|adding to the team|expanding the team)'
+                  r'|same (?:headcount|employees)\b|with just your team'),
     # The one owner-backed blog line ("…grew from 11 houses to 29…") is exempt by its exact wording only.
     'growth claim': (r'\b11(?:&nbsp;|\s)?(?:→|->|to)(?:&nbsp;|\s)?29\b|\b11 (?!houses to 29)\w+ to 29\b|\bto 29 (?:properties|houses|doors)\b|eleven to twenty'
                      r'|\b\d+(?:\.\d+)? ?(?:[x×]|times) (?:the |growth|portfolio)|\b3x\b|\btripled\b|three times the|\bgrew \d+ ?%'
-                     r'|\b\d{2,}[- ]rooms?\b'),
+                     r'|\b\d{2,}[- ]rooms?\b'
+                     # round 3: bare multipliers, percent growth, other spellings
+                     r'|\b\d+(?:\.\d+)? ?[x×](?![\w-])|\b\d+\.\d+ times\b|\btripl\w*|\bgrew (?:by )?\d+ ?(?:%|percent)|\b\d+ ?% (?:increase|growth)'
+                     r'|\b11 ?[-–] ?(?:to[-–])?29\b|\b11-to-29\b|from 11 to twenty|eleven (?:to|→) (?:29|twenty)|\b29[- ](?:properties|houses|doors|homes)\b'),
     'revenue label': r'pre-revenue|revenue status',
     '70-second demo': r'70[- ]?s(?:ec(?:ond)?)?\b',
     # FACTS 2026-11-19: "built for PadSplit hosts" and in-progress compatibility wording are fine; never "works with
@@ -158,11 +165,16 @@ CONTROL = {
                'The Houston-dfw metro.'],
     'same team': ['Same-team growth.', 'No extra hires.', 'No new staff.', 'Without more office staff.', 'Same crew.', 'With your current team.',
                   'Grow w/o hiring.', 'Without adding headcount.', "With the team you've got.", 'get more done with the team they have.', 'More doors, same team.', '11 → 29 properties, no new hires.', 'Grow without hiring.', 'Run more doors with the team you have.',
-                  'with the people they already have'],
+                  'with the people they already have', 'no hires needed', 'no need to hire', 'no more hires', 'hire no one',
+                  'without having to hire', 'without any new hires', 'without new employees', 'without more people', 'without extra people',
+                  'without adding to the team', 'without expanding the team', 'no new people', 'no added staff', 'w/o adding staff',
+                  'same headcount', 'same employees', 'same teams', 'with just your team'],
     'growth claim': ['11 → 29 properties', 'One team grew from 11 to 29 properties.', '2.6x the portfolio', '2.6× the portfolio',
                      'It ran 218 rooms in Texas.', 'Grow 3x.', 'eleven to twenty-nine', 'from 11 doors to 29', '29 properties now: up to 29 properties',
                      'a 218-room portfolio', '2.6x growth', '2.6 times the portfolio', 'tripled the portfolio', 'three times the portfolio',
-                     '11&nbsp;→&nbsp;29', 'The portfolio grew 164%.'],
+                     '11&nbsp;→&nbsp;29', 'The portfolio grew 164%.', '2.6x', '2.6X', '2.6 times', '3 x', 'tripling', 'grew 164 percent',
+                     'grew by 164%', 'a 164% increase', '163% growth', '11-to-29', '11–29', 'from 11 to twenty-nine', 'from eleven to 29',
+                     '29 houses', '29 doors', 'ran 29 houses'],
     'revenue label': ['Pre-revenue.'],
     '70-second demo': ['Watch the 70-second demo.'],
     'data out of PadSplit': ['We\'re working on bringing your properties, rooms and members from PadSplit into PM.BOS.',
