@@ -74,7 +74,9 @@ FORBIDDEN = {
     '490 of 901': r'490 of 901|\b54%',
     'repair tickets': r'repair tickets',
     # FACTS: metro names only as "Houston and DFW" (never a city on its own, never the client's properties).
-    'cities': r'\bHouston\b(?! and DFW)(?!-dfw)|Dallas|Fort Worth',   # the /coliving/houston-dfw URL slug is not a claim
+    # 11-29 (orchestrator-1a): the CLIENT's location is private. "Houston and DFW" passes only as a target-market page's
+    # audience ("for Houston and DFW co-living operators", "hosts in Houston and DFW"); anywhere else it fails.
+    'cities': r'(?<![Ff]or )(?<!hosts in )\bHouston and DFW\b|\bHouston\b(?! and DFW)(?!-dfw)|Dallas|Fort Worth',   # the /coliving/houston-dfw URL slug is not a claim
     'revenue label': r'pre-revenue|revenue status',
     '70-second demo': r'70[- ]?s(?:ec(?:ond)?)?\b',
     # FACTS 2026-11-19: "built for PadSplit hosts" and in-progress compatibility wording are fine; never "works with
@@ -137,7 +139,8 @@ CONTROL = {
     'hours saved': ['Hours saved.', '10-20 h a week.'],
     '490 of 901': ['490 of 901.'],
     'repair tickets': ['901 repair tickets.'],
-    'cities': ['Houston.', 'In Houston, Texas.', 'Dallas.', 'Fort Worth.', 'Houston and Dallas.'],
+    'cities': ['Houston.', 'In Houston, Texas.', 'Dallas.', 'Fort Worth.', 'Houston and Dallas.',
+               'It ran 218 rooms in Houston and DFW.', 'One team in Houston and DFW, May to October 2026.'],
     'revenue label': ['Pre-revenue.'],
     '70-second demo': ['Watch the 70-second demo.'],
     'data out of PadSplit': ['We\'re working on bringing your properties, rooms and members from PadSplit into PM.BOS.',
@@ -172,7 +175,7 @@ CLEAN = (
     'Coffee roaster. 11 → 29 properties, no new hires. 2.6× the portfolio; 218 rooms. Chore completion 63% → 73%. Ads will never change ranking, ratings or '
     "the gate's decisions. Fees are never taken from funds in transit. Fines assessed from the photo records. "
     # FACTS 2026-11-19 approved forms
-    'It ran 218 rooms in Houston and DFW. HouKee is built for PadSplit hosts. Use PadSplit? HouKee is built for '
+    'For Houston and DFW co-living operators. Co-living and PadSplit hosts in Houston and DFW. It ran 218 rooms in Texas. HouKee is built for PadSplit hosts. Use PadSplit? HouKee is built for '
     "PadSplit hosts. Compatibility is in progress. HouKee for PadSplit users. Use AppFolio? We're working on HouKee "
     "compatibility with AppFolio. Software we're working on compatibility with: "
     'https://teroir.com/coliving/houston-dfw. PadSplit, Hostaway and more. Compatibility in progress. The software you already run on. Co-living or PadSplit host. "key": "X-Robots-Tag".'
