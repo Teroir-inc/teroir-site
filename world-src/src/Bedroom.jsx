@@ -16,7 +16,7 @@ export function Monitor({ position, live }) {
         {/* renders once while the camera is far away, every frame while it is close */}
         <meshBasicMaterial toneMapped={false}>
           <RenderTexture attach="map" width={1024} height={602} frames={live ? Infinity : 1}>
-            <PerspectiveCamera makeDefault manual aspect={1.7} position={[0, 7, 16]} fov={55} onUpdate={(c) => c.lookAt(0, 1, -12)} />
+            <PerspectiveCamera makeDefault manual aspect={1.7} position={[0, 40, 34]} fov={55} onUpdate={(c) => c.lookAt(0, 0, -5)} />
             <Network o={null} />
           </RenderTexture>
         </meshBasicMaterial>

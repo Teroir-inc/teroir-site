@@ -15,14 +15,18 @@ const A = [START,
   [0.27, [-2.4, 6.0, 11.4], [-2.6, 5.8, 15]],
   [0.32, [-2.6, 5.86, 14.3], [-2.6, 5.85, 16]],
   [0.345, [-2.6, 5.85, 14.78], [-2.6, 5.85, 16]]]
+// Leg N stays high and wide (Wyatt 11-29: "way too close to the action"): the whole network is always in view, and
+// the camera glides around it from beat to beat. It starts where the monitor's camera sits, so the dive is continuous,
+// and falls from there to the overview.
 const N = [
-  [0.345, [0, 7, 16], [0, 1, -12]],
-  [0.40, [-1, 5.5, 9], [-5, 2.6, -5]],
-  [0.46, [-5.5, 4.5, 2], [-5, 2.6, -5]],
-  [0.53, [-7.4, 5.8, -2.2], [-9, 4.9, -8]],
-  [0.59, [-13, 7, 5], [-4.5, 2.6, -4]],
-  [0.66, [2, 6.5, 4], [6.5, 2.5, -3]],
-  [0.73, [0, 4, -26], [0, 2.2, -46]],
+  [0.345, [0, 40, 34], [0, 0, -5]],
+  [0.385, [0, 27, 24], [-1, 0, -5]],
+  [0.44, [-7, 24, 20], [-3, 0, -4]],
+  [0.50, [-10, 23, 17], [-3, 0, -3]],
+  [0.56, [-12, 24, 15], [-4, 0, -4]],
+  [0.62, [11, 24, 18], [8, 0, -4]],
+  [0.68, [8, 23, 14], [6, 0, -7]],
+  [0.73, [0, 12, -18], [0, 2.4, -46]],
   [0.78, [0, 2.2, -42.5], [0, 2.1, -50]],
   [0.80, [0, 2.1, -46.3], [0, 2.1, -52]]]
 const B = [
@@ -31,6 +35,12 @@ const B = [
   [0.875, [2.35, 5.85, -8.2], [2.0, 5.6, -2]],
   [0.93, [8, 14, 0], [-1, 4, 6]],
   [1.0, START[1], START[2]]]
+
+// Portrait screens are narrow: inside the network the camera backs away from its look point so the whole system
+// still fits across (the dive start and the door approach stay as they are).
+const PORTRAIT = innerWidth < innerHeight
+const widen = (keys, k) => keys.map(([o, p, l]) => o > 0.36 && o < 0.7
+  ? [o, p.map((v, i) => l[i] + (v - l[i]) * k), l] : [o, p, l])
 
 function leg(keys) {
   const pos = new THREE.CatmullRomCurve3(keys.map((k) => new THREE.Vector3(...k[1])), false, 'centripetal')
@@ -50,12 +60,14 @@ const $ = (id) => document.getElementById(id)
 // The current scroll offset, shared with the network so its beats follow the scroll.
 export const OFF = { o: 0 }
 
+export const DIVE = 0.345 // the monitor fills the frame: the world swaps to the network
+
 export function Rig({ fixed = null, onWorld, onLive }) {
   const scroll = fixed == null ? useScroll() : null
   const { camera } = useThree()
-  const legs = useMemo(() => [leg(A), leg(N), leg(B)], [])
+  const legs = useMemo(() => [leg(A), leg(PORTRAIT ? widen(N, 1.5) : N), leg(B)], [])
   const P = useMemo(() => new THREE.Vector3(), []), L = useMemo(() => new THREE.Vector3(), [])
-  const state = useRef({ world: null, live: null, loops: 0, last: 0 })
+  const state = useRef({ world: null, live: null, loops: 0, last: 0, fov: camera.fov })
   const beats = useMemo(() => Array.from(document.querySelectorAll('#beats li')), [])
   useEffect(() => { // keyboard scrolling
     if (!scroll) return
@@ -71,6 +83,10 @@ export function Rig({ fixed = null, onWorld, onLive }) {
     s.last = o
     const g = o < 0.345 ? 0 : o < 0.80 ? 1 : 2
     legs[g].at(o, P, L); camera.position.copy(P); camera.lookAt(L)
+    // The dive: past the screen the view opens wide and settles back as the camera falls toward the grid.
+    const k = g === 1 ? 1 - Math.min(1, Math.max(0, (o - DIVE) / 0.04)) : 0
+    const fov = s.fov + 46 * k * k
+    if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix() }
     const world = g === 1 ? 'network' : 'outside'
     if (world !== s.world) { s.world = world; onWorld(world) }
     const live = o > 0.15 && o < 0.36 ? 'main' : o > 0.77 && o < 0.88 ? 'neighbour' : null
@@ -78,6 +94,16 @@ export function Rig({ fixed = null, onWorld, onLive }) {
     for (const li of beats) {
       const a = +li.dataset.a, b = +li.dataset.b, f = 0.012
       li.style.opacity = Math.min(1, Math.max(0, Math.min((o - a) / f, (b - o) / f)))
+    }
+    // Scanlines and a bloom that peak as the screen fills the frame, then spread out and fade into the grid.
+    const d = o - DIVE
+    const scan = $('scan'); if (scan) { // the screen's pixels: they build up as it fills the frame, then spread into the grid
+      const a = d < 0 ? Math.max(0, 1 + d / 0.04) : Math.max(0, 1 - d / 0.035)
+      scan.style.opacity = (a * 0.9).toFixed(3); scan.style.transform = `scale(${(1 + Math.max(0, d) * 90).toFixed(3)})`
+    }
+    const dive = $('dive'); if (dive) { // one bloom at the hand-off
+      const a = d < 0 ? Math.max(0, 1 + d / 0.01) : Math.max(0, 1 - d / 0.025)
+      dive.style.opacity = (a * a).toFixed(3); dive.style.transform = `scale(${(1 + Math.max(0, d) * 40).toFixed(3)})`
     }
     const flash = $('flash'); if (flash) flash.style.opacity = Math.max(0, 1 - Math.abs(o - 0.80) / 0.02).toFixed(3)
     const card = $('card'); if (card && s.loops > 0 && !card.classList.contains('on')) card.classList.add('on')

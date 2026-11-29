@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { useOwned } from './useOwned.js'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
-import { Edges, Line } from '@react-three/drei'
+import { Edges, Line, Html } from '@react-three/drei'
 import { NEON } from './palette'
 import { OFF } from './Rig'
 
@@ -42,20 +42,24 @@ const GLYPH = {
   wrench: [[[-0.9, -0.9], [0.3, 0.3]], [[0.1, 0.6], [0.3, 0.3], [0.6, 0.1], [0.9, 0.5], [0.6, 0.9], [0.1, 0.6]]],
   broom: [[[0.8, 1], [-0.2, -0.2]], [[-0.6, -0.1], [0.1, -0.6], [-0.4, -1.1], [-1, -0.6], [-0.6, -0.1]]],
   shield: [[[0, 1], [0.9, 0.6], [0.8, -0.3], [0, -1], [-0.8, -0.3], [-0.9, 0.6], [0, 1]], [[-0.35, 0], [-0.05, -0.3], [0.4, 0.3]]],
+  phone: [[[-0.55, -1], [-0.55, 1], [0.55, 1], [0.55, -1], [-0.55, -1]], [[-0.2, -0.75], [0.2, -0.75]]],
 }
 function Glyph({ kind, color, scale = 0.6 }) {
   return GLYPH[kind].map((p, i) => <Line key={i} points={p.map(([x, y]) => [x * scale, y * scale, 0])} color={c3(color)} lineWidth={2.2} toneMapped={false} />)
 }
 
 // A business: a glowing faceted shape with its glyph floating in front.
-function Biz({ position, kind, color, geo = 'icosahedronGeometry' }) {
+// dim: a business that is coming, not live yet (drawn at a third of the glow). label: a private partner build's tag.
+function Biz({ position, kind, color, geo = 'icosahedronGeometry', dim = false, size = 1.6, label = null }) {
   const ref = useRef(); const G = geo
+  const col = dim ? color.map((v) => v * 0.3) : color
   useFrame((s) => { if (ref.current) ref.current.rotation.y = s.clock.elapsedTime * 0.25 })
   return (
     <group position={position}>
-      <mesh ref={ref}><G args={[1.6, 0]} /><meshBasicMaterial color="#0a0414" transparent opacity={0.85} /><Edges color={c3(color)} toneMapped={false} /></mesh>
-      <group position={[0, 0, 1.75]}><Glyph kind={kind} color={NEON.white} /></group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2.2, 0]}><ringGeometry args={[1.8, 2, 40]} /><meshBasicMaterial color={c3(color)} toneMapped={false} /></mesh>
+      <mesh ref={ref}><G args={[size, 0]} /><meshBasicMaterial color="#0a0414" transparent opacity={dim ? 0.5 : 0.85} /><Edges color={c3(col)} toneMapped={false} /></mesh>
+      <group position={[0, 0, size + 0.15]}><Glyph kind={kind} color={dim ? col : NEON.white} scale={0.6 * size / 1.6} /></group>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -size - 0.6, 0]}><ringGeometry args={[size + 0.2, size + 0.4, 40]} /><meshBasicMaterial color={c3(col)} toneMapped={false} /></mesh>
+      {label && <Html center position={[0, size + 1.6, 0]} zIndexRange={[2, 0]}><span className="tag">{label}</span></Html>}
     </group>
   )
 }
@@ -93,7 +97,7 @@ function Sentinel({ h = 5 }) {
   )
 }
 
-const ROGUE_HOME = [6.5, 3, -3]
+const ROGUE_HOME = [13, 3, -3] // out at the edge of the network, clear of the story
 // The rogue agent cuts in, the sentinels close their ring and lock it, and it dissolves at the edge.
 function Standoff({ O }) {
   const rogue = useRef(), ring = useRef(), core = useRef()
@@ -101,7 +105,7 @@ function Standoff({ O }) {
     const o = O.current, t = s.clock.elapsedTime
     const come = span(o, 0.60, 0.645), close = span(o, 0.62, 0.665), gone = span(o, 0.665, 0.70)
     if (rogue.current) {
-      const p = lerp3([15, 3.4, 5], ROGUE_HOME, come)
+      const p = lerp3([27, 3.4, 5], ROGUE_HOME, come)
       const j = 0.14 * (1 - gone) // glitch jitter: position only (no brightness flashing)
       rogue.current.position.set(p.x + Math.sin(t * 23) * j, p.y + Math.sin(t * 31) * j, p.z + Math.cos(t * 19) * j)
       rogue.current.rotation.set(t * 2.4, t * 1.7, 0)
@@ -129,25 +133,34 @@ function Standoff({ O }) {
 // A person approves: a face-ID mark above the plumber that lights up for its beat.
 function Approval({ O }) {
   const g = useRef()
-  useFrame(() => { const on = span(O.current, 0.50, 0.53) * (1 - span(O.current, 0.60, 0.63)); if (g.current) g.current.children.forEach((m) => { m.material.opacity = 0.15 + 0.85 * on }) ; if (g.current) g.current.scale.setScalar(0.9 + 0.25 * on) })
+  useFrame(() => { const on = span(O.current, 0.49, 0.515) * (1 - span(O.current, 0.555, 0.58)); if (g.current) g.current.children.forEach((m) => { m.material.opacity = 0.15 + 0.85 * on }) ; if (g.current) g.current.scale.setScalar(0.9 + 0.25 * on) })
   const s = 0.9, k = 0.32
   const corners = [[[-s, s - k], [-s, s], [-s + k, s]], [[s - k, s], [s, s], [s, s - k]], [[-s, -s + k], [-s, -s], [-s + k, -s]], [[s - k, -s], [s, -s], [s, -s + k]]]
   const face = [[[-0.32, 0.25], [-0.32, 0.08]], [[0.32, 0.25], [0.32, 0.08]], [[-0.36, -0.28], [-0.13, -0.44], [0.13, -0.44], [0.36, -0.28]], [[0, 0.2], [0, -0.13], [-0.1, -0.13]]]
   return (
-    <group ref={g} position={[NODES.plumber[0], 5.4, NODES.plumber[2]]}>
+    <group ref={g} position={[NODES.pm[0], 5.6, NODES.pm[2]]}>
       {[...corners, ...face].map((p, i) => <Line key={i} points={p.map(([x, y]) => [x, y, 0])} color={c3(NEON.green)} lineWidth={2.6} toneMapped={false} transparent opacity={0.15} />)}
     </group>
   )
 }
 
+// The door on the way out: the request is checked against the owner's rules here (cyan -> green), then it opens.
+const GATE_K = 0.32
 function Gate({ O }) {
-  const m = useRef()
-  const mid = lerp3(NODES.pm, NODES.plumber, 0.5)
-  useFrame(() => { if (!m.current) return; const ok = span(O.current, 0.445, 0.47); m.current.color.copy(c3(NEON.cyan)).lerp(c3(NEON.green), ok) })
+  const frame = useRef(), leaf = useRef()
+  const at = lerp3(NODES.pm, NODES.plumber, GATE_K)
+  const yaw = Math.atan2(NODES.plumber[0] - NODES.pm[0], NODES.plumber[2] - NODES.pm[2]) + Math.PI / 2
+  useFrame(() => {
+    const ok = span(O.current, 0.455, 0.48), open = span(O.current, 0.515, 0.53)
+    const col = c3(NEON.cyan).lerp(c3(NEON.green), ok)
+    for (const r of [frame, leaf]) r.current?.traverse((m) => { if (m.material?.color) m.material.color.copy(col) })
+    if (leaf.current) leaf.current.rotation.y = -open * 1.4
+  })
   return (
-    <mesh position={mid} rotation={[0, Math.atan2(NODES.plumber[0] - NODES.pm[0], NODES.plumber[2] - NODES.pm[2]), 0]}>
-      <torusGeometry args={[1.2, 0.08, 8, 48]} /><meshBasicMaterial ref={m} toneMapped={false} />
-    </mesh>
+    <group position={[at.x, 0.02, at.z]} rotation={[0, yaw, 0]} scale={0.9}>
+      <group ref={frame}><Line points={[[-1.3, 0, 0], [-1.3, 3.6, 0], [1.3, 3.6, 0], [1.3, 0, 0]]} color={c3(NEON.cyan)} lineWidth={2.6} toneMapped={false} /></group>
+      <group ref={leaf} position={[-1.2, 0, 0]}><Line points={[[0, 0.05, 0], [0, 3.5, 0], [2.4, 3.5, 0], [2.4, 0.05, 0], [0, 0.05, 0]]} color={c3(NEON.cyan)} lineWidth={2} toneMapped={false} /></group>
+    </group>
   )
 }
 
@@ -168,24 +181,37 @@ export function Door({ position, O }) {
   )
 }
 
-export const NODES = { pm: [0, 2.6, 0], plumber: [-9, 2.6, -8], cleaner: [9, 2.6, -9], insurer: [1, 2.6, -18] }
+export const NODES = { pm: [0, 2.6, 0], plumber: [-9, 2.6, -8], cleaner: [9, 2.6, -9], insurer: [1, 2.6, -18], tenant: [5, 1.4, 6] }
 
-export function Network({ o = null, background = true }) {
+// The story, by scroll offset: a tenant reports a leak (0.36-0.43) -> the house checks it at its door against the
+// owner's rules (0.43-0.49) -> the owner's own person approves (0.49-0.53) -> through the door to the plumber's agent
+// (0.52-0.56) -> a signed receipt comes back (0.565-0.62). label: the first node's tag in a private partner link.
+export function Network({ o = null, background = true, label = null }) {
   const O = useO(o)
-  const L = [['pm', 'plumber'], ['pm', 'cleaner'], ['pm', 'insurer'], ['plumber', 'insurer'], ['cleaner', 'insurer']]
-  const req = () => { const k = span(O.current, 0.38, 0.52); return O.current > 0.36 && O.current < 0.535 ? lerp3(NODES.pm, NODES.plumber, k) : null }
-  const rec = () => { const k = span(O.current, 0.56, 0.625); return O.current > 0.555 && O.current < 0.635 ? lerp3(NODES.plumber, NODES.pm, k) : null }
+  const L = [['pm', 'plumber'], ['pm', 'cleaner'], ['pm', 'insurer'], ['plumber', 'insurer'], ['cleaner', 'insurer'], ['tenant', 'pm']]
+  const gate = lerp3(NODES.pm, NODES.plumber, GATE_K)
+  const tip = () => { const v = O.current; return v > 0.365 && v < 0.43 ? lerp3(NODES.tenant, NODES.pm, span(v, 0.37, 0.425)) : null }
+  const req = () => {
+    const v = O.current
+    if (v > 0.43 && v < 0.52) return lerp3(NODES.pm, gate.toArray(), span(v, 0.435, 0.46))
+    if (v >= 0.52 && v < 0.565) return gate.clone().lerp(new THREE.Vector3(...NODES.plumber), span(v, 0.52, 0.56))
+    return null
+  }
+  const rec = () => { const v = O.current; return v > 0.565 && v < 0.63 ? lerp3(NODES.plumber, NODES.pm, span(v, 0.57, 0.62)) : null }
   return (
     <group>
       {background && <color attach="background" args={['#07020d']} />}
       {background && <fog attach="fog" args={['#07020d', 30, 150]} />}
       <GridFloor />
       <Sun />
-      <Biz position={NODES.pm} kind="house" color={NEON.magenta} />
+      <Biz position={NODES.pm} kind="house" color={NEON.magenta} size={2} label={label} />
       <Biz position={NODES.plumber} kind="wrench" color={NEON.cyan} geo="octahedronGeometry" />
-      <Biz position={NODES.cleaner} kind="broom" color={NEON.amber} geo="dodecahedronGeometry" />
-      <Biz position={NODES.insurer} kind="shield" color={NEON.green} />
-      {L.map(([a, b], i) => <Line key={i} points={[NODES[a], NODES[b]]} color={c3([0.5, 0.9, 1.4])} lineWidth={1.6} toneMapped={false} transparent opacity={0.7} />)}
+      <Biz position={NODES.cleaner} kind="broom" color={NEON.amber} geo="dodecahedronGeometry" dim />
+      <Biz position={NODES.insurer} kind="shield" color={NEON.green} dim />
+      <Biz position={NODES.tenant} kind="phone" color={NEON.white} geo="octahedronGeometry" size={0.8} />
+      {L.map(([a, b], i) => { const live = !['cleaner', 'insurer'].some((n) => n === a || n === b)
+        return <Line key={i} points={[NODES[a], NODES[b]]} color={c3(live ? [0.5, 0.9, 1.4] : [0.18, 0.3, 0.45])} lineWidth={live ? 1.8 : 1.2} toneMapped={false} transparent opacity={live ? 0.8 : 0.5} /> })}
+      <Pulse getPos={tip} color={NEON.white} size={0.36} />
       <Pulse getPos={req} color={NEON.cyan} />
       <Pulse getPos={rec} color={NEON.amber} size={0.42} />
       <Gate O={O} />

@@ -15,6 +15,10 @@ body.live #poster{opacity:0}
 #beats li{position:fixed;left:6vw;bottom:9vh;max-width:min(88vw,15ch);font:700 clamp(27px,5.6vw,74px)/1 "Space Grotesk",system-ui,sans-serif;letter-spacing:-.03em;opacity:0;pointer-events:none;z-index:2;color:var(--ink);text-shadow:0 1px 0 rgba(255,250,240,.6)}
 #beats li.n{color:#fff;text-shadow:0 0 18px rgba(255,80,200,.75),0 2px 3px rgba(10,0,25,.95),0 0 2px rgba(10,0,25,.9)}
 #flash{position:fixed;inset:0;background:#f6f1ff;opacity:0;pointer-events:none;z-index:1}
+#scan,#dive{position:fixed;inset:-20%;opacity:0;pointer-events:none;z-index:1;transform-origin:50% 50%}
+#scan{background:repeating-linear-gradient(0deg,rgba(0,0,0,.6) 0 2px,rgba(0,0,0,0) 2px 5px),repeating-linear-gradient(90deg,rgba(255,50,130,.28) 0 2px,rgba(50,255,170,.28) 2px 4px,rgba(80,150,255,.28) 4px 6px)}
+#dive{mix-blend-mode:screen;background:radial-gradient(circle at 50% 50%,rgba(255,236,255,.95) 0,rgba(255,90,210,.55) 22%,rgba(60,0,90,0) 62%)}
+.tag{display:inline-block;padding:5px 11px;border-radius:999px;font:700 15px/1 'Space Grotesk',system-ui,sans-serif;letter-spacing:.04em;color:#fff;background:rgba(40,0,50,.72);border:1px solid rgba(255,110,220,.9);box-shadow:0 0 18px rgba(255,90,210,.55);white-space:nowrap}
 #card{position:fixed;right:16px;bottom:16px;z-index:4;display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.92);box-shadow:0 8px 30px rgba(20,20,60,.18);transform:translateY(140%);transition:transform .6s}
 #card.on,#card:focus-within{transform:none}
 @media (max-width:640px){body:has(#card.on) #beats li{bottom:calc(9vh + 96px)}}
@@ -24,7 +28,7 @@ body.live #poster{opacity:0}
 /* reduced motion: seven still frames with their captions, no animation */
 #stills{display:none}
 body.still{height:auto;overflow:auto}
-body.still #stage,body.still #poster,body.still #beats,body.still #flash,body.still #snd{display:none}
+body.still #stage,body.still #poster,body.still #beats,body.still #flash,body.still #dive,body.still #scan,body.still #snd{display:none}
 body.still #stills{display:block;padding:64px 16px 120px;max-width:900px;margin:0 auto}
 body.still #stills figure{margin:0 0 28px}
 body.still #stills img{width:100%;height:auto;border-radius:12px;display:block}
@@ -40,21 +44,23 @@ body.still #card{position:static;transform:none;margin:0 auto;max-width:900px;bo
 <h1 class="sr">The Loop: a look at where Teroir is headed</h1>
 <ol id="beats" aria-label="The story, in seven steps">
   <li data-a="-0.02" data-b="0.10">Every business is a house.</li>
-  <li class="n" data-a="0.36" data-b="0.44">A request leaves.</li>
-  <li class="n" data-a="0.44" data-b="0.50">Checked against your rules.</li>
-  <li class="n" data-a="0.50" data-b="0.56">A person approves.</li>
-  <li class="n" data-a="0.56" data-b="0.62">A signed receipt returns.</li>
-  <li class="n" data-a="0.62" data-b="0.70">Bad actors stopped at the edge.</li>
+  <li class="n" data-a="0.36" data-b="0.43">A tenant reports a leak.</li>
+  <li class="n" data-a="0.43" data-b="0.49">Checked against your rules.</li>
+  <li class="n" data-a="0.49" data-b="0.555">A person approves.</li>
+  <li class="n" data-a="0.555" data-b="0.62">A signed receipt returns.</li>
+  <li class="n" data-a="0.62" data-b="0.70">Bad actors stopped.</li>
   <li class="n" data-a="0.70" data-b="0.785">One door between agents.</li>
 </ol>
 <div id="flash" aria-hidden="true"></div>
+<div id="scan" aria-hidden="true"></div>
+<div id="dive" aria-hidden="true"></div>
 <section id="stills" aria-label="Still frames">
   <figure><img src="/world/stills/1.webp" alt="Two pastel houses face each other across a palm-lined street by the ocean, drawn like a blueprint." width="1440" height="900" loading="lazy"><figcaption>Every business is a house.</figcaption></figure>
-  <figure><img src="/world/stills/2.webp" alt="A glowing pulse leaves the neon house and heads down a line of light." width="1440" height="900" loading="lazy"><figcaption>A request leaves.</figcaption></figure>
-  <figure><img src="/world/stills/3.webp" alt="A glowing pulse passes through a green ring between two neon shapes." width="1440" height="900" loading="lazy"><figcaption>Checked against your rules.</figcaption></figure>
-  <figure><img src="/world/stills/4.webp" alt="A face sign lights up above a neon wrench." width="1440" height="900" loading="lazy"><figcaption>A person approves.</figcaption></figure>
+  <figure><img src="/world/stills/2.webp" alt="A small white pulse travels from a tenant's phone to the big neon house." width="1440" height="900" loading="lazy"><figcaption>A tenant reports a leak.</figcaption></figure>
+  <figure><img src="/world/stills/3.webp" alt="A pulse waits at a small neon door beside the house, and the door turns green." width="1440" height="900" loading="lazy"><figcaption>Checked against your rules.</figcaption></figure>
+  <figure><img src="/world/stills/4.webp" alt="A face sign lights up above the neon house." width="1440" height="900" loading="lazy"><figcaption>A person approves.</figcaption></figure>
   <figure><img src="/world/stills/5.webp" alt="An amber pulse rides back along the line to the neon house." width="1440" height="900" loading="lazy"><figcaption>A signed receipt returns.</figcaption></figure>
-  <figure><img src="/world/stills/6.webp" alt="Tall amber guardians ring a red glitching shape." width="1440" height="900" loading="lazy"><figcaption>Bad actors stopped at the edge.</figcaption></figure>
+  <figure><img src="/world/stills/6.webp" alt="Tall amber guardians ring a red glitching shape." width="1440" height="900" loading="lazy"><figcaption>Bad actors stopped.</figcaption></figure>
   <figure><img src="/world/stills/7.webp" alt="A neon door stands open at the edge of the grid." width="1440" height="900" loading="lazy"><figcaption>One door between agents.</figcaption></figure>
 </section>
 <nav id="card" aria-label="Next steps">
