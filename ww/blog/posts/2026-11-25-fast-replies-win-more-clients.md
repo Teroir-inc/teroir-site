@@ -8,7 +8,7 @@ description: "why i feed the animals before i open my phone, and why the first a
 
 this week it was 39 out and the sun was up. it was a gorgeous morning. before i looked at my phone i was up a ladder in the shed digging out water heaters. they're just metal plates that warm up when you plug them in. we put one in every pen so the ducks and turkeys have water that isn't ice.
 
-grandma was out with the hose. grandpa needed two heaters too. so i grabbed those, set them up, and then went and got coffee.
+i grabbed a couple of heaters from the shed, set them up, and then went and got coffee.
 
 then i opened my phone.
 
@@ -36,7 +36,7 @@ with thanksgiving tomorrow i've been thinking about this year.
 
 in my work i'm thankful i signed my first seven-figure term sheet. that one still feels big.
 
-in my life i'm thankful for mornings like this one. grandma with the hose. grandpa asking for heaters from the shed. an emu out back who just chills all day.
+in my life i'm thankful for mornings like this one. an emu out back who just chills all day.
 
 i noticed it standing on that ladder. i have a company that runs from my phone, and there i was, looking for heaters so the ducks could drink. both felt like enough. that's a good place to be.
 
