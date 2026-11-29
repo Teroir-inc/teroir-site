@@ -90,7 +90,7 @@ def page(slug, city, where):
       <p class="cta-lead">Chores, tenant texts, maintenance requests and fines sit in one place.</p>
 
       <div class="cta-grid">
-        <div><span class="cta-k">The offer</span><p>More Doors, Same Team: we set up your houses so your team can run more doors.</p></div>
+        <div><span class="cta-k">The offer</span><p>More Doors, Same Team: chores, tenant texts and maintenance requests for your houses in one place, so your team can run more doors.</p></div>
       </div>
 
       <div class="cv-act">
@@ -104,7 +104,7 @@ def page(slug, city, where):
         <label class="wl-hp" aria-hidden="true">Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label>
         <input type="hidden" name="mode" value="updates"><input type="hidden" name="src" value="{src}"><input type="hidden" name="t" id="cv-t">
         <p class="wl-msg" id="cv-msg" role="status" aria-live="polite"></p>
-        <p class="rec-note">We'll only email you about HouKee. Reply any time to leave the list.</p>
+        <p class="rec-note">We'll only email you about More Doors, Same Team. Reply any time to leave the list.</p>
       </form>
       <script>
       (() => {{ const f = document.getElementById('cv-keep'), m = document.getElementById('cv-msg');
