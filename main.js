@@ -4,6 +4,26 @@
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
+  // Booking links: Cal.com keeps UTM out of its webhook, so the source rides on the booking's hidden ref question.
+  // An incoming ?ref= (a lead id from an email) passes through unchanged; anything else becomes site-<where they came from>.
+  {
+    const qs = new URLSearchParams(location.search);
+    const clean = v => String(v || '').toLowerCase().replace(/[^a-z0-9.-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+    let away = '';
+    try { // another site: its hostname; one of our pages: that page (home, property-management, vision...)
+      const r = document.referrer && new URL(document.referrer);
+      if (r) away = r.host !== location.host ? r.hostname.replace(/^www\./, '') : (r.pathname.split('/').filter(Boolean)[0] || 'home');
+    } catch {}
+    $$('a[href^="https://cal.com/wyatt-teroir/"]').forEach(a => {
+      const u = new URL(a.href);
+      if (u.searchParams.get('ref')) return;
+      const lead = clean(qs.get('ref'));
+      const from = clean(qs.get('src') || qs.get('utm_source') || away) || clean(u.searchParams.get('utm_source')) || 'direct';
+      u.searchParams.set('ref', lead || `site-${from}`);
+      a.href = u.toString();
+    });
+  }
+
   // nav border once scrolled
   const nav = $('.nav');
   const onScroll = () => nav.classList.toggle('scrolled', window.scrollY > 8);

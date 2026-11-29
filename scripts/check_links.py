@@ -15,6 +15,7 @@ redir = {r['source']: r['destination'] for r in v['redirects'] if for_teroir(r) 
 EXTERNAL = ('<external>',)
 def served(rel):
     return not any(rel == i or rel.startswith(i + '/') for i in ignore)
+PLATFORM = {'/_vercel/insights/script.js'}  # Vercel Web Analytics, enabled on the project
 def resolve(path, hops=0):
     """Return (file, final_fragment) Vercel would serve for a path, or None for a 404."""
     if path in redir and hops < 5:
@@ -22,6 +23,7 @@ def resolve(path, hops=0):
         if d.scheme: return EXTERNAL  # another site: out of scope here, and fine as a target
         res = resolve(d.path, hops + 1)
         return None if res is None else res + ((d.fragment,) if d.fragment else ())
+    if path in PLATFORM: return EXTERNAL  # served by Vercel itself, not a repo file (checked live: 200 on both hosts)
     rel = path.lstrip('/')
     if rel.endswith('.html'): return None  # cleanUrls: /x.html redirects to /x; a link should never use .html
     cand = 'index.html' if rel == '' else (rel + '.html' if (R/(rel + '.html')).exists() else rel)

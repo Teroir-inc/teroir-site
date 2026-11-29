@@ -59,6 +59,7 @@ def page(slug, city, where):
 <link rel="stylesheet" href="/pages.css">
 <script>document.documentElement.classList.add('js')</script>
 <script src="/main.js" defer></script>
+<script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
