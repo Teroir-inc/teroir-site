@@ -27,7 +27,7 @@ CITIES = [
 
 def page(slug, city, where):
     title = f'More doors, same team, for {city} co-living operators — Teroir'
-    desc = (f'For co-living and PadSplit hosts in {city}. One team grew from 11 to 29 properties with no new hires '
+    desc = (f'For co-living and PadSplit hosts in {city}. One team grew from 11 to 29 properties '
             'while running on HouKee, housekeeping for co-living houses.')
     result = ('HouKee, housekeeping for co-living houses, ran their 218 rooms right here in Houston and DFW.' if where == 'home'
               else 'HouKee, housekeeping for co-living houses, ran their 218 rooms in Houston and DFW.')
@@ -80,10 +80,10 @@ def page(slug, city, where):
       <div class="cta-glow" aria-hidden="true"></div>
       <span class="cta-k">More Doors, Same Team · for {e(city)} co-living operators</span>
       <h1 id="cv-h">Run more doors with the team you have.</h1>
-      <p class="cta-lead">One co-living team grew from 11 to 29 properties with no new hires. {e(result)} That was May to October 2026. HouKee is built for PadSplit hosts.</p>
+      <p class="cta-lead">One co-living team grew from 11 to 29 properties. {e(result)} That was May to October 2026. HouKee is built for PadSplit hosts.</p>
 
       <div class="cta-grid">
-        <div><span class="cta-k">Properties, same team</span><p><b class="cv-big">11 → 29</b> 2.6x, with no new hires</p></div>
+        <div><span class="cta-k">Properties</span><p><b class="cv-big">11 → 29</b> 2.6x the portfolio</p></div>
       </div>
 
       <p class="cta-lead">Chores, tenant texts, maintenance requests and fines sit in one place.</p>
