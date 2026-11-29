@@ -8,19 +8,19 @@ a team i built a system for took on 18 new properties in one day. i watched it h
 
 ## the day it happened
 
-my property system started as just a private tool for a single co-living operator in houston and dfw. in june that team took on 18 new properties in a single day.
+my property system started as just a private tool for a single co-living operator in texas.
 
 my system ran their weekly operations while their portfolio grew from 11 houses to 29. we onboarded 18 of those houses in a single day.
 
 so what does a day like that take?
 
-## what the numbers show
+## what the system did
 
 here is what the system handled as the portfolio grew:
 
-- weekly chores went from 53 to 147
-- messages to members went from about 60 a week to about 500 a week, sent automatically
-- tickets from member texts, reviews and staff were tracked and handled in one place
+- weekly chores, with reminders and follow-ups
+- messages to members, sent automatically
+- tickets from member texts, reviews and staff, tracked and handled in one place
 
 none of that is flashy. it's the stuff that piles up fast when you grow.
 

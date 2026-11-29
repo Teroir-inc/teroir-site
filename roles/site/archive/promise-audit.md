@@ -68,3 +68,5 @@ Types: N = number, C = capability, S = service promise.
 Notes:
 - "Live today" rows 36-38 are MET for the first operator. Item 7 covers what a new operator would hit.
 - The pmbos branch docs/sales-readiness (docs/SALES_READINESS.md, 2026-11-12) reaches the same conclusions on items 2, 6, 7, 8 and 15-18 and sizes the work. I re-checked its key citations above.
+
+> 2026-11-29 (orchestrator-1a, after the lead-dev + ops stats check): "no new hires" / "same team" is NOT SUPPORTED. Rows 29, 30 and 32 above no longer stand; "no new hires" / "with the same team" was removed from the live teroir.com and wyattworldwide.com on 11-29 (hotfixes); main's teroir.com pages lose it with v2 (#115). The offer name "More Doors, Same Team" stays on live /coliving until v2, by orchestrator ruling (a name, not a result). History kept as written.
