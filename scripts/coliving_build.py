@@ -94,7 +94,7 @@ def page(slug, city, where):
       <p class="cta-lead">One co-living team grew from 11 to 29 properties with no new hires. {e(result)} That was May to October 2026.</p>
 
       <div class="cta-grid">
-        <div><span class="cta-k">Properties, same team</span><p><b class="cv-big">11 → 29</b> 2.6x, with no new hires</p></div>
+        <div><span class="cta-k">Properties, same team</span><p><b class="cv-big">11 → 29</b> 2.6x the portfolio</p></div>
       </div>
 
       <div class="cv-act">
