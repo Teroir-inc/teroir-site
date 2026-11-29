@@ -108,7 +108,7 @@ page = f'''<!doctype html>
   <div class="wrap hero-in">
     <div class="hero-copy">
       <p class="eyebrow reveal">Software compatibility</p>
-      <h1 class="reveal">Run more doors with the team you have. <em>We're working on compatibility with the software you already use.</em></h1>
+      <h1 class="reveal">We're working on compatibility with the software you already use.</h1>
       <p class="lead reveal">Meet HouKee, housekeeping for co-living houses. It keeps tenant texts, maintenance requests, chores and fines in one place. We're working on compatibility with the software you already run on.</p>
       <div class="ctas reveal"><a class="btn btn-primary" href="#systems">See your software <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="/property-management">Read the case study</a></div>
     </div>

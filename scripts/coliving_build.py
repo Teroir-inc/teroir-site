@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """teroir.com/coliving/<city>: one landing page per sales-push market (orchestration/plans/sales-push-2026-11.md),
-for co-living and PadSplit operators. Each page: the More Doors, Same Team offer, the first project's result (FACTS),
+for co-living and PadSplit operators. Each page: the offer, the first project's result (FACTS),
 a Cal.com book-a-call button and an optional "keep me posted" email field (the same list as before, tagged with the city;
 the /founding page is retired and founding is call-only now, Wyatt 11-20).
 No prices. The city is named only as who the page is for; the results always say Houston and DFW, where they happened.
@@ -26,11 +26,8 @@ CITIES = [
 
 
 def page(slug, city, where):
-    title = f'More doors, same team, for {city} co-living operators — Teroir'
-    desc = (f'For co-living and PadSplit hosts in {city}. One team grew from 11 to 29 properties '
-            'while running on HouKee, housekeeping for co-living houses.')
-    result = ('HouKee, housekeeping for co-living houses, ran their 218 rooms right here in Texas.' if where == 'home'
-              else 'HouKee, housekeeping for co-living houses, ran their 218 rooms in Texas.')
+    title = f'For {city} co-living operators — Teroir'
+    desc = f'For co-living and PadSplit hosts in {city}.'
     src = f'coliving-{slug}'
     return f'''<!doctype html>
 <html lang="en">
@@ -78,18 +75,13 @@ def page(slug, city, where):
   <div class="wrap">
     <div class="cta">
       <div class="cta-glow" aria-hidden="true"></div>
-      <span class="cta-k">More Doors, Same Team · for {e(city)} co-living operators</span>
-      <h1 id="cv-h">Run more doors with the team you have.</h1>
-      <p class="cta-lead">One co-living team grew from 11 to 29 properties. {e(result)} That was May to October 2026. HouKee is built for PadSplit hosts.</p>
+      <span class="cta-k">For {e(city)} co-living operators</span>
+      <h1 id="cv-h">Chores, tenant texts, maintenance requests and fines sit in one place.</h1>
+      <p class="cta-lead">HouKee is built for PadSplit hosts.</p>
+
 
       <div class="cta-grid">
-        <div><span class="cta-k">Properties</span><p><b class="cv-big">11 → 29</b> 2.6x the portfolio</p></div>
-      </div>
-
-      <p class="cta-lead">Chores, tenant texts, maintenance requests and fines sit in one place.</p>
-
-      <div class="cta-grid">
-        <div><span class="cta-k">The offer</span><p>More Doors, Same Team: HouKee set up for your houses, so your team can run more doors.</p></div>
+        <div><span class="cta-k">The offer</span><p>HouKee set up for your houses.</p></div>
       </div>
 
       <div class="cv-act">
@@ -116,7 +108,7 @@ def page(slug, city, where):
           }} catch {{ m.textContent = 'Something went wrong. Please email wyatt@teroir.com.'; }}
           b.disabled = false; }}); }})();
       </script>
-      <p class="rec-note">These numbers come from one team in Texas, May to October 2026. They are not typical results. Yours may differ. <a href="/property-management">See the case study</a>.</p>
+      <p class="rec-note"><a href="/property-management">See the case study</a>.</p>
     </div>
   </div>
 </section>
