@@ -1,4 +1,5 @@
-import { useMemo, useRef } from 'react'
+import { useRef } from 'react'
+import { useOwned } from './useOwned.js'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { Edges, Line } from '@react-three/drei'
@@ -9,7 +10,7 @@ const c3 = (a) => new THREE.Color(...a)
 
 // Synthwave floor: glowing grid lines that recede to a horizon glow.
 function GridFloor() {
-  const mat = useMemo(() => new THREE.ShaderMaterial({
+  const mat = useOwned(() => new THREE.ShaderMaterial({
     transparent: true, toneMapped: false,
     uniforms: { uT: { value: 0 } },
     vertexShader: 'varying vec2 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xz; gl_Position = projectionMatrix*viewMatrix*w; }',
@@ -20,18 +21,18 @@ function GridFloor() {
         float fade=clamp(1.-length(vW)/140.,0.,1.);
         vec3 col=mix(vec3(2.,.3,1.5),vec3(.3,1.6,2.2),clamp(-vW.y/120.,0.,1.));
         gl_FragColor=vec4(col*l*fade + vec3(.04,.0,.08)*(1.-l), max(l*fade,.92)); }`,
-  }), [])
+  }))
   useFrame((s) => { mat.uniforms.uT.value = s.clock.elapsedTime })
   return <mesh rotation={[-Math.PI / 2, 0, 0]} material={mat}><planeGeometry args={[300, 300]} /></mesh>
 }
 
 // Horizon: a striped synthwave sun behind everything.
 function Sun() {
-  const mat = useMemo(() => new THREE.ShaderMaterial({ transparent: true, toneMapped: false, depthWrite: false,
+  const mat = useOwned(() => new THREE.ShaderMaterial({ transparent: true, toneMapped: false, depthWrite: false,
     vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader: `varying vec2 vU; void main(){ vec2 p=vU-.5; float r=length(p); if(r>.5) discard;
       float band=step(.0,sin((vU.y)*70.)+ (vU.y-.5)*6.+1.2) ; if(vU.y<.45 && band<.5) discard;
-      vec3 col=mix(vec3(1.5,.18,.8),vec3(1.5,.9,.15),vU.y); gl_FragColor=vec4(col,1.); }` }), [])
+      vec3 col=mix(vec3(1.5,.18,.8),vec3(1.5,.9,.15),vU.y); gl_FragColor=vec4(col,1.); }` }))
   return <mesh position={[0, 10, -120]} material={mat}><planeGeometry args={[60, 60]} /></mesh>
 }
 

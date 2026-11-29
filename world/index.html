@@ -13,10 +13,11 @@ body.live #poster{opacity:0}
 #snd{position:fixed;top:10px;right:16px;z-index:3;display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:99px;border:0;background:rgba(255,255,255,.8);color:var(--ink);cursor:pointer}
 #beats{list-style:none;margin:0;padding:0}
 #beats li{position:fixed;left:6vw;bottom:9vh;max-width:min(88vw,15ch);font:700 clamp(27px,5.6vw,74px)/1 "Space Grotesk",system-ui,sans-serif;letter-spacing:-.03em;opacity:0;pointer-events:none;z-index:2;color:var(--ink);text-shadow:0 1px 0 rgba(255,250,240,.6)}
-#beats li.n{color:#fff;text-shadow:0 0 18px rgba(255,80,200,.75)}
+#beats li.n{color:#fff;text-shadow:0 0 18px rgba(255,80,200,.75),0 2px 3px rgba(10,0,25,.95),0 0 2px rgba(10,0,25,.9)}
 #flash{position:fixed;inset:0;background:#f6f1ff;opacity:0;pointer-events:none;z-index:1}
 #card{position:fixed;right:16px;bottom:16px;z-index:4;display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.92);box-shadow:0 8px 30px rgba(20,20,60,.18);transform:translateY(140%);transition:transform .6s}
-#card.on{transform:none}
+#card.on,#card:focus-within{transform:none}
+@media (max-width:640px){body:has(#card.on) #beats li{bottom:calc(9vh + 96px)}}
 #card a{font:700 16px/1.2 "Space Grotesk",system-ui,sans-serif;color:var(--ink);text-decoration:none}
 #card a:focus-visible,#snd:focus-visible{outline:3px solid #ff5fd2;outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -30,7 +31,7 @@ body.still #stills img{width:100%;height:auto;border-radius:12px;display:block}
 body.still #stills figcaption{font:700 clamp(22px,4vw,34px)/1.1 "Space Grotesk",system-ui,sans-serif;margin-top:10px}
 body.still #card{position:static;transform:none;margin:0 auto;max-width:900px;box-shadow:none}
 #snd[aria-pressed=true] #sndw{opacity:1}
-</style>  <script type="module" crossorigin src="/world/assets/index-CluWl41F.js"></script>
+</style>  <script type="module" crossorigin src="/world/assets/index-DezmsPjG.js"></script>
   <link rel="stylesheet" crossorigin href="/world/assets/index-Mky0z_xV.css">
 </head>
 <body>
@@ -50,7 +51,7 @@ body.still #card{position:static;transform:none;margin:0 auto;max-width:900px;bo
 </ol>
 <div id="flash" aria-hidden="true"></div>
 <section id="stills" aria-label="Still frames">
-  <figure><img src="/world/stills/1.webp" alt="Two pastel Miami houses face each other across a palm-lined street by the ocean, drawn like a blueprint." width="1440" height="900" loading="lazy"><figcaption>Every business is a house.</figcaption></figure>
+  <figure><img src="/world/stills/1.webp" alt="Two pastel houses face each other across a palm-lined street by the ocean, drawn like a blueprint." width="1440" height="900" loading="lazy"><figcaption>Every business is a house.</figcaption></figure>
   <figure><img src="/world/stills/2.webp" alt="A glowing pulse leaves the neon house and heads down a line of light." width="1440" height="900" loading="lazy"><figcaption>A request leaves.</figcaption></figure>
   <figure><img src="/world/stills/3.webp" alt="A glowing pulse passes through a green ring between two neon shapes." width="1440" height="900" loading="lazy"><figcaption>Checked against your rules.</figcaption></figure>
   <figure><img src="/world/stills/4.webp" alt="A face sign lights up above a neon wrench." width="1440" height="900" loading="lazy"><figcaption>A person approves.</figcaption></figure>

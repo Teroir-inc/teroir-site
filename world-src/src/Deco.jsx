@@ -52,7 +52,7 @@ function GlassBlock({ x, y, z, cols = 3, rows = 5, s = 0.36 }) {
   return out
 }
 
-// The hero: a two-storey Miami deco house. Front faces +z; the upstairs window at (-1.4, 5.7) is the way in.
+// The hero: a two-storey deco house. Front faces +z; the upstairs window at (-1.4, 5.7) is the way in.
 export function HeroHouse({ position, rotation = 0, body, accent, trim, children }) {
   return (
     <group position={position} rotation={[0, rotation, 0]}>

@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useOwned } from './useOwned.js'
 import * as THREE from 'three'
 import { Edges } from '@react-three/drei'
 import { BP } from './palette'
@@ -39,7 +40,7 @@ function seaTexture() {
   return t
 }
 
-// A two-storey Miami deco house. Front faces +z. The upstairs window is the camera's way in.
+// A two-storey deco house. Front faces +z. The upstairs window is the camera's way in.
 export function House({ position, rotation = 0, body, accent }) {
   return (
     <group position={position} rotation={[0, rotation, 0]}>
@@ -86,18 +87,18 @@ export function Palm({ position, h = 7, lean = 0.25, rot = 0 }) {
 }
 
 export function Sky() {
-  const mat = useMemo(() => new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
+  const mat = useOwned(() => new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader: `varying vec3 vP; void main(){ float h = clamp(vP.y*2.2, 0., 1.);
       vec3 low = vec3(1., .80, .62), mid = vec3(.98, .72, .74), top = vec3(.66, .84, .95);
-      vec3 c = mix(low, mid, smoothstep(0., .35, h)); c = mix(c, top, smoothstep(.3, 1., h)); gl_FragColor = vec4(c, 1.); }` }), [])
+      vec3 c = mix(low, mid, smoothstep(0., .35, h)); c = mix(c, top, smoothstep(.3, 1., h)); gl_FragColor = vec4(c, 1.); }` }))
   return <mesh material={mat}><sphereGeometry args={[480, 32, 16]} /></mesh>
 }
 
 // interiors: the two bedrooms inside the hero houses (left out of the window's own render of the street).
 // live: which monitor renders the real network right now ('main', 'neighbour' or none).
 export function Outside({ interiors = true, live = null }) {
-  const grid = useMemo(() => gridTexture(24), []); const sea = useMemo(seaTexture, [])
+  const grid = useOwned(() => gridTexture(24)); const sea = useOwned(seaTexture)
   return (
     <group>
       <Sky />

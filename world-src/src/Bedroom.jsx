@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useOwned } from './useOwned.js'
 import * as THREE from 'three'
 import { PerspectiveCamera, RenderTexture, Line } from '@react-three/drei'
 import { gridTexture, Outside } from './Outside'
@@ -61,8 +61,8 @@ function Dim({ a, b, n = [0, 0.08, 0] }) {
 export const ROOM = { pos: [-0.6, 4.3, -0.4], W: 7, H: 3.0, D: 6 }
 export function Bedroom({ live = false, view }) {
   const { W, H, D } = ROOM, dz = -D / 2 + 0.6
-  const wall = useMemo(() => gridTexture(5), [])
-  const shell = useMemo(() => { const m = new THREE.MeshBasicMaterial({ map: wall, side: THREE.BackSide }); const none = new THREE.MeshBasicMaterial({ visible: false }); return [m, m, m, m, none, m] }, [wall])
+  const wall = useOwned(() => gridTexture(5))
+  const shell = useOwned(() => { const m = new THREE.MeshBasicMaterial({ map: wall, side: THREE.BackSide }); const none = new THREE.MeshBasicMaterial({ visible: false }); return [m, m, m, m, none, m] })
   const s = { shadow: false }
   return (
     <group position={ROOM.pos}>

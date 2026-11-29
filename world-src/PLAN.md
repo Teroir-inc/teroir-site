@@ -4,7 +4,7 @@ Brief: /root/orchestration/briefs/2026-11-28-teroir-loop-experience.md. Referenc
 
 ## Look test (for review before the full build)
 Still frames rendered with the real scene code on branch `loop-world`, at phone 390x844 and desktop 1440x900:
-- /root/scratch-site/loop/stills/miami-{phone,desktop}.png: beat 1, Blueprint Miami at golden hour.
+- street stills (phone, desktop): beat 1, the blueprint street at golden hour.
 - /root/scratch-site/loop/stills/bedroom-{phone,desktop}.png: beats 2–3, the blueprint bedroom. The monitor shows the LIVE network scene through a render target, so the push into the screen is one continuous move.
 - /root/scratch-site/loop/stills/network-{phone,desktop}.png: beat 4, the network. Its parts:
   - neon businesses with glyphs: house = property manager, wrench = plumber, broom = cleaner, shield = insurer;

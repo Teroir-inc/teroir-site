@@ -60,7 +60,7 @@ export function Rig({ fixed = null, onWorld, onLive }) {
   useEffect(() => { // keyboard scrolling
     if (!scroll) return
     const el = scroll.el, step = () => el.clientHeight * 0.5
-    const k = (e) => { const d = { ArrowDown: 1, PageDown: 2, ' ': 2, ArrowUp: -1, PageUp: -2 }[e.key]; if (d) { el.scrollBy({ top: d * step(), behavior: 'smooth' }); e.preventDefault() } }
+    const k = (e) => { if (e.target.closest?.('a,button,input')) return; const d = { ArrowDown: 1, PageDown: 2, ' ': 2, ArrowUp: -1, PageUp: -2 }[e.key]; if (d) { el.scrollBy({ top: d * step(), behavior: 'smooth' }); e.preventDefault() } }
     addEventListener('keydown', k); return () => removeEventListener('keydown', k)
   }, [])
   useFrame(() => {

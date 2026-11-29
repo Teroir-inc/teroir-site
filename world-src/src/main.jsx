@@ -18,10 +18,10 @@ const portrait = innerWidth < innerHeight
 const mobile = matchMedia('(pointer: coarse)').matches
 
 function Ready() { // still mode: a few frames on demand, then flag ready for the screenshot
-  const { invalidate, advance } = useThree(); const n = useRef(0)
+  const { invalidate, advance, gl } = useThree(); const n = useRef(0)
   useEffect(() => {
     if (capture) { // the recorder sets the offset, then waits for two painted frames
-      window.__o = 0
+      window.__o = 0; window.__mem = () => ({ ...gl.info.memory, programs: gl.info.programs?.length })
       window.__frame = (o) => new Promise((res) => { window.__o = o; invalidate(); requestAnimationFrame(() => { invalidate(); requestAnimationFrame(() => requestAnimationFrame(res)) }) })
       setTimeout(() => { window.__ready = true }, 2500); return
     }
