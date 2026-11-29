@@ -34,7 +34,7 @@
 /* point list (ecosystem) */
 .points{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .points li{display:grid;grid-template-columns:44px 1fr;gap:12px;padding:18px 0;border-bottom:1px solid var(--line)}
-.points p{margin:4px 0 0;color:var(--muted);font-size:15px}
+.points p{margin:4px 0 0;color:var(--muted);font-size:16px}
 
 /* ecosystem figure */
 .eco{margin:0;position:relative;max-width:520px;width:100%;justify-self:center}
@@ -127,7 +127,7 @@
 .card-r{border:1px solid var(--line);border-radius:var(--r);padding:22px;background:var(--card)}
 .card-r .mi{margin-bottom:14px}
 .card-r h3{margin-bottom:6px}
-.card-r p{margin:0;color:var(--muted);font-size:15px}
+.card-r p{margin:0;color:var(--muted);font-size:16px}
 
 /* other industry: mini flow */
 .mini{border:1px solid var(--line);border-radius:var(--r);padding:20px 16px 16px;background:radial-gradient(80% 120% at 50% 0%,rgba(217,226,220,.55),transparent 70%),rgba(241,239,232,.8)}
@@ -172,7 +172,7 @@
 .pack-c .status{align-self:flex-start}
 .pack-c.dev{background:transparent;border-style:dashed;border-color:var(--line-2)}
 .pack-c h3{font-size:22px}
-.pack-c p{margin:0;color:var(--muted);font-size:15px}
+.pack-c p{margin:0;color:var(--muted);font-size:16px}
 .pack-c dl{margin:4px 0 0;display:grid;gap:8px}
 .pack-c dl div{display:grid;grid-template-columns:110px 1fr;gap:10px;font-size:14px;padding-top:8px;border-top:1px solid var(--line)}
 .pack-c dt{font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--dim);padding-top:2px}
@@ -184,12 +184,12 @@
 .do{display:flex;gap:14px;align-items:flex-start;border:1px solid var(--line);border-radius:var(--r);padding:20px;background:var(--card)}
 .do div{display:flex;flex-direction:column;gap:4px;padding-top:4px}
 .do b{font-weight:600;font-size:16px;letter-spacing:-.01em}
-.do span{font-size:14.5px;color:var(--muted);line-height:1.5}
+.do span{font-size:16px;color:var(--muted);line-height:1.5}
 .sits{display:grid;gap:14px;margin-top:8px}
 .sits a{display:flex;flex-direction:column;gap:4px;padding:18px 20px;border:1px solid var(--line);border-radius:14px;background:rgba(255,254,250,.6);transition:border-color .2s}
 .sits a:hover{border-color:rgba(226,112,63,.45)}
 .sits b{font-weight:600;letter-spacing:-.01em}
-.sits span{font-size:14.5px;color:var(--muted)}
+.sits span{font-size:16px;color:var(--muted)}
 .cta-row{display:flex;flex-wrap:wrap;gap:12px;position:relative}
 
 /* the three pages */
@@ -255,4 +255,5 @@ a.pg-card:hover{border-color:rgba(15,42,32,.4)}
 .cv-keep{position:relative;max-width:560px;padding-top:20px;border-top:1px solid var(--line-2)}
 .cv-row{display:flex;gap:10px;align-items:center}
 .cv-row input{flex:1;min-width:0}
-.cv-act .btn,.tk-go{max-width:100%;white-space:normal;text-align:center}
+.cv-act .btn{max-width:100%;white-space:normal;text-align:center}
+.tk-go{white-space:nowrap} /* a pill label never wraps */
