@@ -58,6 +58,15 @@
 .rd-cta{margin-top:30px;display:grid;justify-items:center;gap:8px}
 .rd-cta p{margin:0;font-size:14px;color:var(--muted)}
 .rd-note{font-size:13px;color:var(--dim);text-align:center;margin-top:18px}
+/* Second demo: the "ask about your houses" video (lead-dev's 11-29 re-record, sample houses only). One file per
+   screen shape; preload="none", so only the one shown is fetched when played. */
+.rv{margin:56px 0 8px;text-align:center}
+.rv h2{margin:0 0 8px;font-size:clamp(26px,6vw,40px)}
+.rv-sub{margin:0 0 18px;color:var(--muted)}
+.rv video{display:block;margin:0 auto;width:100%;height:auto;border-radius:18px;background:#0B1A14;box-shadow:0 20px 60px -24px rgba(15,42,32,.45)}
+.rv-wide{max-width:880px}
+.rv-phone{display:none!important;max-width:min(340px,88vw)}
+@media (max-width:640px){.rv-wide{display:none!important}.rv-phone{display:block!important}}
 </style>
 </head>
 <body>
@@ -98,6 +107,17 @@
       <figure><div class="ph"><div class="scr"><div class="bar"><span>9:41</span><span>Maple House</span></div>
         <div class="card s3"><span class="k">Work order</span><b>Repair request: 3 plumbers to ask</b><span class="wait">Waiting for your OK</span><div class="acts"><span class="ok">Approve</span><span>Edit</span></div></div></div></div>
         <figcaption class="cap">3. A work order waits for your OK.</figcaption></figure>
+    </div>
+
+    <div class="rv" aria-labelledby="rv-h">
+      <h2 id="rv-h">Ask about <em>your houses.</em></h2>
+      <p class="rv-sub">One minute. Sample houses, captions, no sound.</p>
+      <video class="rv-wide" controls playsinline preload="none" width="1280" height="720" poster="/demo/repair-media/talk-wide.jpg" aria-label="Video: asking what needs a person this week, which houses fell behind on chores, and whether a fine stands. Sample data.">
+        <source src="/demo/repair-media/talk-wide.mp4" type="video/mp4">
+      </video>
+      <video class="rv-phone" controls playsinline preload="none" width="720" height="1280" poster="/demo/repair-media/talk-phone.jpg" aria-label="Video: asking what needs a person this week, which houses fell behind on chores, and whether a fine stands. Sample data.">
+        <source src="/demo/repair-media/talk-phone.mp4" type="video/mp4">
+      </video>
     </div>
 
     <div class="rd-cta">
