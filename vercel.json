@@ -426,11 +426,5 @@
    "source": "/api/booking",
    "destination": "/api/stripe-webhook?src=cal"
   }
- ],
- "crons": [
-  {
-   "path": "/api/nurture",
-   "schedule": "0 17 * * *"
-  }
  ]
 }
