@@ -63,6 +63,7 @@ function record(ev) {
     email: emailOf(a.email || answer(r, 'email')),
     start: str(p.startTime, 40),
     tz: str(a.timeZone, 60),
+    event_type: str(p.eventTypeId, 20), // which Cal.com event: the 30-min call or the paid 1-hour plan (P4), so ops can flag an unpaid plan booking
     ref: refOf(r.ref), // exactly as given (UTM never reaches Cal.com webhooks, so the lead id rides on this hidden question)
     event_at: str(ev.createdAt, 40) || new Date().toISOString(),
   };
@@ -76,7 +77,7 @@ async function store(rec) {
   const created = rec.status === 'booked' ? rec.event_at : rec.status === 'rescheduled' ? (old || rec.event_at) : '';
   const cmds = [];
   if (created) cmds.push(['HSETNX', key, 'created_at', created]);
-  cmds.push(['HSET', key, 'uid', rec.uid, 'status', rec.status, 'email', rec.email, 'start', rec.start, 'tz', rec.tz, 'ref', rec.ref,
+  cmds.push(['HSET', key, 'uid', rec.uid, 'status', rec.status, 'email', rec.email, 'start', rec.start, 'tz', rec.tz, 'ref', rec.ref, 'event_type', rec.event_type,
     'from_uid', rec.from_uid, 'updated_at', iso], ['EXPIRE', key, ttl], ['ZADD', `${B}:t`, now, rec.uid],
     ['ZREMRANGEBYSCORE', `${B}:t`, '-inf', now - ttl * 1000]);
   if (rec.status === 'rescheduled' && old != null) cmds.push(['HSET', `${B}:b:${rec.from_uid}`, 'status', 'rescheduled_away', 'updated_at', iso], ['ZADD', `${B}:t`, now, rec.from_uid]);
