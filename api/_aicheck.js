@@ -1,26 +1,36 @@
 // The free "Can AI find your business?" check (P5 lead magnet, teroir.com/ai-check).
 // Reads ONE public home page, its robots.txt and its sitemap, the way a visitor's browser would, and reports 7 plain checks.
 // It states only what it saw on the page. It never claims how any assistant ranks or answers.
-// Safety (the URL comes from a stranger): http/https only, ports 80/443 only, a hostname (never a bare IP) that must
-// resolve to public addresses only, re-checked on every redirect (max 3); 6 s per request; at most MAX_BYTES read.
-const dns = require('dns').promises;
+// Safety (the URL comes from a stranger): http/https only, ports 80/443 only, a hostname (never a bare IP). Every connection,
+// redirects included (max 3), resolves the name ONCE through a lookup that refuses private or reserved addresses, and that
+// same address is the one connected to (no second lookup, so DNS rebinding can't swap it). One deadline (DEADLINE_MS) covers
+// the whole check; each request also stops at MAX_BYTES.
+// Vercel (Node) today. On the Cloudflare port, Workers fetch can't reach private networks; swap get() for fetch there.
+const dns = require('dns');
 const net = require('net');
+const http = require('http');
+const https = require('https');
 
 const UA = 'TeroirAICheck/1.0 (+https://teroir.com/ai-check)';
 const MAX_BYTES = 600_000;
-const TIMEOUT_MS = 6000;
+const DEADLINE_MS = 15000;
+const REQ_MS = 6000; // per request, inside the overall deadline
 // the crawlers the big assistants publish for reading the web (each vendor's own docs name these user agents)
 const AI_BOTS = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-User', 'PerplexityBot', 'Google-Extended'];
 
 function privateIp(ip) {
   if (net.isIPv4(ip)) {
-    const [a, b] = ip.split('.').map(Number);
+    const [a, b, c] = ip.split('.').map(Number);
     return a === 0 || a === 10 || a === 127 || a >= 224 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254)
-      || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 192 && b === 0) || (a === 198 && (b === 18 || b === 19));
+      || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 192 && b === 0) || (a === 198 && (b === 18 || b === 19))
+      || (a === 198 && b === 51 && c === 100) || (a === 203 && b === 0 && c === 113) || (a === 192 && b === 88 && c === 99);
   }
   const x = String(ip).toLowerCase();
-  if (x.startsWith('::ffff:')) return privateIp(x.slice(7));
-  return x === '::' || x === '::1' || /^(fc|fd|fe[89ab]|ff)/.test(x) || x.startsWith('64:ff9b') || x.startsWith('2001:db8') || !net.isIPv6(x);
+  if (!net.isIPv6(x)) return true;
+  const v4 = x.match(/^(?:::ffff:|::)(\d+\.\d+\.\d+\.\d+)$/); // mapped and old compatible forms
+  if (v4) return privateIp(v4[1]);
+  // only global unicast (2000::/3) is allowed, minus documentation, 6to4 and Teredo (they can wrap a private v4 address)
+  return !/^[23][0-9a-f]{3}:/.test(x) || x.startsWith('2001:db8') || /^2002:/.test(x) || /^2001:(0{0,4}:|:)/.test(x);
 }
 
 // a typed address -> a URL, or null. "joesplumbing.com" becomes https://joesplumbing.com/
@@ -32,50 +42,57 @@ function normalize(input) {
   if (!/^https?:$/.test(u.protocol) || u.username || u.password) return null;
   if (u.port && u.port !== '80' && u.port !== '443') return null;
   const host = u.hostname.toLowerCase();
-  if (net.isIP(host.replace(/^\[|\]$/g, '')) || !/^[a-z0-9.-]+\.[a-z]{2,24}$/.test(host)) return null;
+  if (net.isIP(host.replace(/^\[|\]$/g, '')) || !/^[a-z0-9.-]+\.(?:[a-z]{2,24}|xn--[a-z0-9-]{1,59})$/.test(host)) return null;
   if (/(^|\.)(localhost|local|internal|arpa|test|invalid|example)$/.test(host)) return null;
   return new URL(`${u.protocol}//${host}/`);
 }
 
-async function publicHost(u) {
-  const host = u.hostname;
-  if (net.isIP(host.replace(/^\[|\]$/g, '')) || /(^|\.)(localhost|local|internal|arpa)$/i.test(host)) return 'private';
-  let addrs; try { addrs = await dns.lookup(host, { all: true }); } catch { return 'none'; }
-  if (!addrs.length) return 'none';
-  return addrs.some(a => privateIp(a.address)) ? 'private' : 'ok';
+// the connection's own DNS lookup: refuses private or reserved answers, so the checked address is the connected one
+function safeLookup(hostname, opts, cb) {
+  dns.lookup(hostname, { ...opts, all: true }, (err, addrs) => {
+    if (err) return cb(Object.assign(err, { aiCheck: 'nodns' }));
+    const ok = (addrs || []).filter(a => !privateIp(a.address));
+    if (!ok.length || ok.length !== addrs.length) return cb(Object.assign(new Error('private address'), { aiCheck: 'blocked' }));
+    return opts && opts.all ? cb(null, ok) : cb(null, ok[0].address, ok[0].family);
+  });
 }
 
-// GET one URL safely. { status, url, type, body } or { error }
-async function get(start) {
+// one request, no redirects followed. Resolves { status, headers, body } or { error }
+function request(u, deadline) {
+  return new Promise(resolve => {
+    const left = Math.min(deadline - Date.now(), REQ_MS);
+    if (left <= 0) return resolve({ error: 'timeout' });
+    let done = false;
+    const finish = v => { if (!done) { done = true; clearTimeout(timer); resolve(v); } };
+    const mod = u.protocol === 'https:' ? https : http;
+    const req = mod.request(u, { method: 'GET', lookup: safeLookup, agent: false, headers: { 'User-Agent': UA, Accept: 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5', 'Accept-Encoding': 'identity' } }, res => {
+      const parts = []; let size = 0;
+      res.on('data', c => {
+        if (size >= MAX_BYTES) return;
+        size += c.length; parts.push(size > MAX_BYTES ? c.subarray(0, c.length - (size - MAX_BYTES)) : c);
+        if (size >= MAX_BYTES) { finish({ status: res.statusCode, headers: res.headers, body: Buffer.concat(parts).toString('utf8') }); req.destroy(); }
+      });
+      res.on('end', () => finish({ status: res.statusCode, headers: res.headers, body: Buffer.concat(parts).toString('utf8') }));
+      res.on('error', () => finish({ error: 'fetch' }));
+    });
+    const timer = setTimeout(() => { finish({ error: 'timeout' }); req.destroy(); }, left);
+    req.on('error', e => finish({ error: e.aiCheck || 'fetch' }));
+    req.end();
+  });
+}
+
+// GET one URL safely, following up to 3 redirects. { status, url, type, body } or { error }
+async function get(start, deadline) {
   let url = start;
   for (let hop = 0; hop <= 3; hop++) {
     let u; try { u = new URL(url); } catch { return { error: 'bad_url' }; }
     if (!/^https?:$/.test(u.protocol) || u.username || u.password || (u.port && u.port !== '80' && u.port !== '443')) return { error: 'blocked' };
-    const pub = await publicHost(u);
-    if (pub !== 'ok') return { error: pub === 'none' ? 'nodns' : 'blocked' };
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
-    try {
-      const r = await fetch(u, { redirect: 'manual', signal: ctl.signal, headers: { 'User-Agent': UA, Accept: 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5' } });
-      const loc = r.headers.get('location');
-      if (r.status >= 300 && r.status < 400 && loc) { url = new URL(loc, u).href; continue; }
-      const parts = []; let size = 0;
-      if (r.body) {
-        const reader = r.body.getReader();
-        for (;;) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          size += value.length;
-          if (size > MAX_BYTES) { parts.push(value.slice(0, value.length - (size - MAX_BYTES))); ctl.abort(); break; }
-          parts.push(value);
-        }
-      }
-      return { status: r.status, url: u.href, type: String(r.headers.get('content-type') || ''), body: Buffer.concat(parts.map(p => Buffer.from(p))).toString('utf8') };
-    } catch (e) {
-      return { error: e && e.name === 'AbortError' ? 'timeout' : 'fetch' };
-    } finally {
-      clearTimeout(timer);
-    }
+    if (net.isIP(u.hostname.replace(/^\[|\]$/g, '')) || /(^|\.)(localhost|local|internal|arpa)$/i.test(u.hostname)) return { error: 'blocked' };
+    const r = await request(u, deadline);
+    if (r.error) return r;
+    const loc = r.headers.location;
+    if (r.status >= 300 && r.status < 400 && loc) { try { url = new URL(loc, u).href; } catch { return { error: 'bad_url' }; } continue; }
+    return { status: r.status, url: u.href, type: String(r.headers['content-type'] || ''), body: r.body };
   }
   return { error: 'redirects' };
 }
@@ -95,7 +112,7 @@ function blockedBots(robots) {
       if (cur && (k === 'disallow' || k === 'allow')) cur.rules.push([k, v]);
     }
   }
-  const shut = g => g && g.rules.some(([k, v]) => k === 'disallow' && v === '/') && !g.rules.some(([k, v]) => k === 'allow' && (v === '/' || v === '/$'));
+  const shut = g => g && g.rules.some(([k, v]) => k === 'disallow' && (v === '/' || v === '/*')) && !g.rules.some(([k, v]) => k === 'allow' && (v === '/' || v === '/$'));
   const star = groups.find(g => g.agents.includes('*'));
   return AI_BOTS.filter(bot => {
     const own = groups.filter(g => g.agents.includes(bot.toLowerCase()));
@@ -143,16 +160,20 @@ const ORDER = ['secure', 'readers', 'title', 'details', 'text', 'contact', 'site
 async function check(input) {
   const start = normalize(input);
   if (!start) return { ok: false, error: 'url' };
-  const home = await get(start.href);
+  const deadline = Date.now() + DEADLINE_MS;
+  let home = await get(start.href, deadline);
+  if (home.error && home.error !== 'blocked' && home.error !== 'nodns' && start.protocol === 'https:') {
+    home = await get(`http://${start.host}/`, deadline); // no working https: try plain http, and the "secure" line fails
+  }
   if (home.error || home.status >= 400 || !/html|text\/plain|^$/i.test(home.type)) {
     return { ok: false, error: home.error === 'blocked' ? 'url' : 'unreachable' };
   }
   const base = new URL(home.url);
   const origin = `${base.protocol}//${base.host}`;
-  const robots = await get(`${origin}/robots.txt`);
+  const robots = await get(`${origin}/robots.txt`, deadline);
   const robotsTxt = !robots.error && robots.status === 200 && !/html/i.test(robots.type) ? robots.body : '';
   const named = (robotsTxt.match(/^\s*sitemap\s*:\s*(\S+)/im) || [])[1];
-  const sm = await get(named && /^https?:\/\//i.test(named) ? named : `${origin}/sitemap.xml`);
+  const sm = await get(named && /^https?:\/\//i.test(named) ? named : `${origin}/sitemap.xml`, deadline);
   const html = home.body;
   const bots = blockedBots(robotsTxt);
   const words = textOf(html).split(' ').filter(w => /[a-z]/i.test(w)).length;

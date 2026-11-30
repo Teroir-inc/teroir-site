@@ -415,6 +415,9 @@
   },
   "api/yard.js": {
    "maxDuration": 60
+  },
+  "api/waitlist.js": {
+   "maxDuration": 30
   }
  },
  "rewrites": [

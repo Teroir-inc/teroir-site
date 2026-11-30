@@ -3,6 +3,7 @@
 //   POST ?list=aicheck  /ai-check: runs the free check on the site they typed (api/_aicheck.js), shows it, and emails them a copy.
 //                       optin=1 means "Wyatt can email me about fixing these"; only opted-in checks reach Wyatt's inbox.
 //   GET  ?list=leads&since=<ISO>  lead-dev / ops desk sync (Bearer BOOKING_READ_SECRET): leads at or after then, oldest first.
+// Emails to the visitor's (unverified) address never repeat free text they typed; only the checked site's hostname.
 // Every lead is stored (Upstash, ld:*, pv: prefix on previews) and kept KEEP_DAYS. No IP is stored, only a short network hash
 // used for the rate limits. Nothing personal is logged.
 const crypto = require('crypto');
@@ -114,7 +115,7 @@ module.exports = async (req, res) => {
     }
     try {
       await send({ from: FROM, to: [email], reply_to: 'wyatt@teroir.com', subject: 'Your website with Teroir',
-        text: ['Thanks for telling us about ' + business + '.', '', 'Wyatt will email you to set up a short call. He’ll ask what you need and answer your questions.',
+        text: ['Thanks for telling us about your business.', '', 'Wyatt will email you to set up a short call. He’ll ask what you need and answer your questions.',
           '', 'You see your site and say yes before anything goes live.', '', 'Wyatt Horton', 'Founder, Teroir', 'https://teroir.com'].join('\n') });
     } catch (e) { console.error('leads confirmation failed', e.message); }
     return reply(200, { ok: true });
@@ -132,7 +133,7 @@ module.exports = async (req, res) => {
     catch (e) { console.error('leads store failed', e.code || 'error'); }
     const lines = r.items.map(i => `${i.ok ? '[ok]  ' : '[fix] '}${i.line}`);
     try {
-      await send({ from: FROM, to: [email], reply_to: 'wyatt@teroir.com', subject: `Can AI find ${r.site}? ${r.passed} of ${r.total} look good`,
+      await send({ from: FROM, to: [email], reply_to: 'wyatt@teroir.com', subject: `Your free AI check: ${r.passed} of ${r.total} look good`,
         text: [`Here is your free check for ${r.site}.`, '', ...lines, '',
           'This free check reads your home page only. For $200, Wyatt checks your whole site and what AI assistants say when someone asks about a business like yours, then sends you a written list of fixes. Fixes are quoted after the check.',
           P5_LINK, '', 'Questions? Just reply to this email.', '', 'Wyatt Horton', 'Founder, Teroir', 'https://teroir.com/ai-check'].join('\n') });

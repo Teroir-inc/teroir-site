@@ -58,7 +58,7 @@
       <img class="plan-art" src="art/offer_find.svg" alt="" width="260" height="200">
       <span class="cta-k">Free check</span>
       <h1 id="ai-h">Can AI find <em>your business?</em></h1>
-      <p class="cta-lead">When someone asks an AI assistant about a business like yours, can it read your site? Type your website and we'll check your home page. It's free and takes under a minute.</p>
+      <p class="cta-lead">When someone asks an AI assistant about a business like yours, can it read your site? Type your website and we'll check your home page. It's free and takes a few seconds.</p>
       <form class="wl ld-form" data-lead="aicheck" data-out="ai-out" data-wait="Checking your site…" data-done="Thanks! Your check is on its way to your inbox." action="/api/waitlist?list=aicheck" method="post">
         <div class="wl-grid">
           <label class="wl-f"><span>Your website</span><input name="url" required maxlength="300" inputmode="url" autocapitalize="off" placeholder="yourbusiness.com"></label>
@@ -72,6 +72,7 @@
           <button class="btn btn-primary" type="submit">Check my site <span aria-hidden="true">→</span></button>
           <p class="wl-msg" role="status" aria-live="polite"></p>
         </div>
+        <noscript><p class="tk-note">Your results arrive by email in a minute or two.</p></noscript>
       </form>
       <div class="ai-out" id="ai-out" hidden>
         <p class="ai-score" data-score></p>
@@ -87,7 +88,7 @@
     <p class="eyebrow reveal">The full check</p>
     <h2 id="full-h" class="reveal">Want the whole picture?</h2>
     <ol class="layers">
-      <li class="layer reveal"><span class="idx">01</span><div><h3>Your whole site</h3><p>Wyatt checks every page, not just the home page.</p></div></li>
+      <li class="layer reveal"><span class="idx">01</span><div><h3>Your whole site</h3><p>Wyatt checks your site's main pages, not just the home page.</p></div></li>
       <li class="layer reveal"><span class="idx">02</span><div><h3>What AI assistants say</h3><p>He asks the big AI assistants about businesses like yours, and sees whether yours comes up.</p></div></li>
       <li class="layer reveal"><span class="idx">03</span><div><h3>A written list of fixes</h3><p>What to change, in plain words. Fix it yourself, or ask us for a quote.</p></div></li>
     </ol>
