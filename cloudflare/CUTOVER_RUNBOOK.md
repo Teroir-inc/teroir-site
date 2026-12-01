@@ -1,0 +1,53 @@
+# teroir-site: Vercel -> Cloudflare Pages cutover (Fri 12-04)
+
+Rollback: Vercel stays deployed until 12-11; rollback = point the DNS records back (saved in step P4).
+Never inside Wed 12:00-16:00Z. Pick a low-traffic hour Fri (suggest 18:00Z, after the 17:00Z nurture run).
+
+## Pre-flight (Thu)
+P1. Resend: Wyatt stores the fresh sending-only key at org/teroir/resend (api_key). Set it on the PREVIEW, redeploy,
+    run money_test.py: expect "pending_webhooks 0" (checkout -> test card -> webhook -> guide email to wyatt+qa-cf@).
+P2. Build from the exact main commit: `python3 build.py origin/main`; parity.py vs local again (expect 0 differ).
+P3. Production env on Pages (secrets, never printed): STRIPE_SECRET_KEY (live rk_, site-runtime), RESEND_API_KEY from
+    org/teroir/resend api_key (NOT site-runtime: it has no Resend field since v7),
+    GUIDE_KEY, BOOKING_READ_SECRET, CAL_WEBHOOK_SECRET (= org/teroir/booking), YARD_PASSCODE, FOOTER_POSTAL, GEMINI,
+    CRON_SECRET (= the current site-95/cron_secret until C6 rotates it). STRIPE_WEBHOOK_SECRET is set during the cutover (C4).
+P4. Save the current DNS records of teroir.com + wyattworldwide.com (apex + www) to site-95/cfport/dns_before.json.
+P5. Deploy production to Pages (`wrangler pages deploy dist --branch main`); test on <hash>.teroir-site.pages.dev:
+    pages 200, /api/booking read 200 with the real read secret, /api/waitlist GET 405. No live money calls.
+P6. Scripts that call teroir.com (checked 11-30): ops booking_poll.py (UA teroir-ops/1) -> 200 on the CF preview; ops
+    email_check (UA fixed in teroir-hq #133) never targets teroir.com; my nurture_tick.sh (curl) fine; funnel_export
+    calls Stripe only. Re-test booking_poll style against the production Pages URL in P5.
+
+## Cutover (Fri, about 20 minutes)
+C1. Store: final copy. Re-run the reviewed export route (same code as #129, new single-use secret, s-h review of
+    the re-add PR) right before C3; import to D1 after truncating it; same per-type proof; shred; removal PR after.
+C2. Custom domains on the Pages project: teroir.com, www.teroir.com, wyattworldwide.com, www.wyattworldwide.com.
+C3. DNS: point the four records at teroir-site.pages.dev (proxied). Cloudflare-proxied changes apply in seconds.
+    Change ONLY the apex + www web records of the two zones. Never touch TXT (Google Workspace / Search Console
+    verification, SPF, DKIM, DMARC, Resend), MX or any other record: compare dns_before.json with the zone after C3,
+    and every non-web record must be byte-identical.
+C4. Stripe live webhook: create a NEW endpoint for https://teroir.com/api/stripe-webhook (same 3 events), set its
+    secret as STRIPE_WEBHOOK_SECRET on Pages production, redeploy, then DISABLE the old Vercel-era endpoint.
+    Do C4 right after C3, never before (before C3, Vercel would reject new-signed events and Stripe would re-send them
+    to Cloudflare later = double fulfilment). Gap risk: an event signed with the old secret that lands on Cloudflare in
+    the 1-2 minutes between C3 and C4 is rejected; after C4, list checkout.session.completed events in that window
+    via the Stripe API and hand any to ops to fulfil by hand (expected: none at a quiet hour).
+C5. Cal.com webhook: unchanged URL (teroir.com/api/booking) and secret; nothing to do.
+C6. Cron: NO cron Worker. Our server's hourly nurture_tick.sh (crontab :15, curl default UA, allowed by Cloudflare)
+    already calls https://www.wyattworldwide.com/api/nurture; it keeps working after C3. Rotate the secret: write a
+    fresh value to site-95/cron_secret (mode 600) AND Pages production CRON_SECRET in the same step, redeploy, run
+    nurture_tick.sh once by hand (expect http=200 ok:true). NURTURE RUNS FROM EXACTLY ONE PLACE: the server tick. The
+    Worker is NOT deployed (folder renamed cron.DO-NOT-DEPLOY); Vercel cron removed by #131 (898f3bc).
+    VERCEL'S CRON MUST BE GONE BEFORE C3: it calls the old Vercel deployment directly (not via DNS), so after the switch
+    it would run nurture on stale Upstash data with the still-valid old Resend key = duplicate emails. Merge a PR that
+    removes "crons" from vercel.json on Thu (it changes nothing on Cloudflare; build.py ignores crons), and confirm in
+    Vercel (project -> Settings -> Cron Jobs) that none is listed. The hourly server tick keeps nurture running meanwhile.
+C7. Checks on the real hosts: parity.py against https://teroir.com + www.wyattworldwide.com (expect 0 differ),
+    booking read 200, a QA free-guide claim on /free (email arrives), Stripe test checkout NOT possible in live mode:
+    instead confirm the new live endpoint shows recent deliveries 2xx when the next real event comes.
+C7b. Unsubscribe live check: QA address token -> GET 200 form, POST one-click 200, Stripe customer unsub=true (proven on preview 12-01).
+C8. Report to orchestrator; ops-49 for the booking sync; PA for Wyatt (revoke the old Resend key).
+
+## Post (until 12-11)
+- Watch: Pages logs for 5xx, Stripe endpoint failures, Cal.com webhook failures, nurture cron log at 17:00Z.
+- 12-11: remove the Vercel Upstash integration (only after the D1 proof, done), delete the Vercel project or pause it.

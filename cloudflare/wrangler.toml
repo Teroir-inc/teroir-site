@@ -1,0 +1,22 @@
+name = "teroir-site"
+pages_build_output_dir = "./.work/dist"
+compatibility_date = "2024-09-23"
+compatibility_flags = ["nodejs_compat"]
+
+# production (the default): live keys, no pv: prefix
+[vars]
+ENV_NAME = "production"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "teroir-site-db"
+database_id = "29517ff2-096e-4d4b-a83f-be4378a503d0"
+
+# preview branches: the store uses pv: keys (as Vercel previews did); Stripe TEST key is set as a preview secret
+[env.preview.vars]
+ENV_NAME = "preview"
+
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "teroir-site-db"
+database_id = "29517ff2-096e-4d4b-a83f-be4378a503d0"
