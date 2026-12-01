@@ -6,10 +6,14 @@
 // same address is the one connected to (no second lookup, so DNS rebinding can't swap it). One deadline (DEADLINE_MS) covers
 // the whole check; each request also stops at MAX_BYTES.
 // Vercel (Node) today. On the Cloudflare port, Workers fetch can't reach private networks; swap get() for fetch there.
-const dns = require('dns');
-const net = require('net');
-const http = require('http');
-const https = require('https');
+// Runtime: Cloudflare Workers (fetch; Workers cannot reach private networks at all) or Node on Vercel (http/https with
+// a pinned, checked DNS lookup). Node modules load only on Node, so the Workers bundle never needs them.
+const ON_WORKERS = typeof navigator !== 'undefined' && navigator.userAgent === 'Cloudflare-Workers';
+const nodeMods = () => ({ dns: require('dns'), http: require('http'), https: require('https') });
+const V4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
+const isIPv4 = x => V4.test(String(x));
+const isIPv6 = x => /^[0-9a-f:.]+$/i.test(String(x)) && String(x).includes(':') && (String(x).match(/::/g) || []).length <= 1;
+const net = { isIPv4, isIPv6, isIP: x => (isIPv4(x) ? 4 : isIPv6(x) ? 6 : 0) };
 
 const UA = 'TeroirAICheck/1.0 (+https://teroir.com/ai-check)';
 const MAX_BYTES = 600_000;
@@ -49,7 +53,7 @@ function normalize(input) {
 
 // the connection's own DNS lookup: refuses private or reserved answers, so the checked address is the connected one
 function safeLookup(hostname, opts, cb) {
-  dns.lookup(hostname, { ...opts, all: true }, (err, addrs) => {
+  nodeMods().dns.lookup(hostname, { ...opts, all: true }, (err, addrs) => {
     if (err) return cb(Object.assign(err, { aiCheck: 'nodns' }));
     const ok = (addrs || []).filter(a => !privateIp(a.address));
     if (!ok.length || ok.length !== addrs.length) return cb(Object.assign(new Error('private address'), { aiCheck: 'blocked' }));
@@ -64,6 +68,7 @@ function request(u, deadline) {
     if (left <= 0) return resolve({ error: 'timeout' });
     let done = false;
     const finish = v => { if (!done) { done = true; clearTimeout(timer); resolve(v); } };
+    const { http, https } = nodeMods();
     const mod = u.protocol === 'https:' ? https : http;
     const req = mod.request(u, { method: 'GET', lookup: safeLookup, agent: false, headers: { 'User-Agent': UA, Accept: 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5', 'Accept-Encoding': 'identity' } }, res => {
       const parts = []; let size = 0;
@@ -81,6 +86,35 @@ function request(u, deadline) {
   });
 }
 
+// Workers: one request with fetch, no redirects followed; same { status, headers, body } | { error } contract.
+async function requestWorkers(u, deadline) {
+  const left = Math.min(deadline - Date.now(), REQ_MS);
+  if (left <= 0) return { error: 'timeout' };
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), left);
+  try {
+    const r = await fetch(u.href, { redirect: 'manual', signal: ctl.signal, headers: { 'User-Agent': UA, Accept: 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5' } });
+    const parts = []; let size = 0;
+    if (r.body) {
+      const reader = r.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.length;
+        if (size > MAX_BYTES) { parts.push(value.slice(0, value.length - (size - MAX_BYTES))); ctl.abort(); break; }
+        parts.push(value);
+      }
+    }
+    const buf = new Uint8Array(Math.min(size, MAX_BYTES)); let o = 0;
+    for (const p of parts) { buf.set(p, o); o += p.length; }
+    return { status: r.status, headers: { location: r.headers.get('location'), 'content-type': r.headers.get('content-type') }, body: new TextDecoder().decode(buf) };
+  } catch (e) {
+    return { error: e && e.name === 'AbortError' ? 'timeout' : 'fetch' };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // GET one URL safely, following up to 3 redirects. { status, url, type, body } or { error }
 async function get(start, deadline) {
   let url = start;
@@ -88,7 +122,7 @@ async function get(start, deadline) {
     let u; try { u = new URL(url); } catch { return { error: 'bad_url' }; }
     if (!/^https?:$/.test(u.protocol) || u.username || u.password || (u.port && u.port !== '80' && u.port !== '443')) return { error: 'blocked' };
     if (net.isIP(u.hostname.replace(/^\[|\]$/g, '')) || /(^|\.)(localhost|local|internal|arpa)$/i.test(u.hostname)) return { error: 'blocked' };
-    const r = await request(u, deadline);
+    const r = await (ON_WORKERS ? requestWorkers : request)(u, deadline);
     if (r.error) return r;
     const loc = r.headers.location;
     if (r.status >= 300 && r.status < 400 && loc) { try { url = new URL(loc, u).href; } catch { return { error: 'bad_url' }; } continue; }
