@@ -1,0 +1,50 @@
+# Deploy teroir-site to Cloudflare Pages: build -> preview deploy -> smoke the real preview -> production -> smoke ->
+# automatic rollback to the previous production deploy if the production smoke fails.
+# Trigger: manual only until the Fri 12-04 cutover; then `push: branches: [main]` is added (see cloudflare/CUTOVER_RUNBOOK.md).
+name: deploy
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: Build
+        run: python3 cloudflare/build.py --tree
+      - name: Unit test (store shim)
+        run: node --no-warnings cloudflare/test_redis.mjs
+      - name: Remember the current production deploy (for rollback)
+        run: |
+          curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/teroir-site/deployments?env=production&per_page=1" \
+            | python3 -c "import sys,json;r=json.load(sys.stdin)['result'];print(r[0]['id'] if r else '')" > prev_id.txt
+          echo "previous production deploy recorded: $([ -s prev_id.txt ] && echo yes || echo none)"
+      - name: Deploy preview
+        working-directory: cloudflare
+        run: npx --yes wrangler@3.99.0 pages deploy .work/dist --project-name teroir-site --branch ci-preview --commit-hash "$GITHUB_SHA" --commit-dirty=true
+      - name: Smoke the preview
+        run: python3 cloudflare/smoke.py https://ci-preview.teroir-site.pages.dev
+      - name: Deploy production
+        working-directory: cloudflare
+        run: npx --yes wrangler@3.99.0 pages deploy .work/dist --project-name teroir-site --branch main --commit-hash "$GITHUB_SHA" --commit-dirty=true
+      - name: Smoke production
+        id: prod
+        run: sleep 20 && python3 cloudflare/smoke.py https://teroir-site.pages.dev
+      - name: Roll back on a failed production smoke
+        if: failure() && steps.prod.outcome == 'failure'
+        run: |
+          P=$(cat prev_id.txt); [ -n "$P" ] || { echo "no previous deploy to roll back to"; exit 1; }
+          curl -s -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/teroir-site/deployments/$P/rollback" \
+            | python3 -c "import sys,json;d=json.load(sys.stdin);print('rollback', d.get('success'));sys.exit(0 if d.get('success') else 1)"
