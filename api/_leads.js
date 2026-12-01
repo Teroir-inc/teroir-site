@@ -19,7 +19,7 @@ const EMAIL_RE = /^[^\s@<>"]{1,100}@[^\s@<>"]{1,100}\.[^\s@<>"]{2,24}$/;
 const STATES = new Set('AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY PR'.split(' '));
 // per hour from one network, per day per email, per day per checked site
 const LIMITS = { net: [6, 3600], email: [4, 86400], site: [8, 86400] };
-const P5_LINK = 'https://buy.stripe.com/00wbJ16UueyXbDHaCi7EQ08'; // the $200 check (P5 payment link)
+// Emails never state a price or link a payment page (DECISIONS 11-30): they link the page where the price lives.
 
 const clean = (v, n) => String(v ?? '').replace(/[\r\n\t]+/g, ' ').replace(/[<>]/g, '').trim().slice(0, n);
 const sha = v => crypto.createHash('sha256').update(String(v)).digest();
@@ -135,8 +135,8 @@ module.exports = async (req, res) => {
     try {
       await send({ from: FROM, to: [email], reply_to: 'wyatt@teroir.com', subject: `Your free AI check: ${r.passed} of ${r.total} look good`,
         text: [`Here is your free check for ${r.site}.`, '', ...lines, '',
-          'This free check reads your home page only. For $200, Wyatt checks your whole site and what AI assistants say when someone asks about a business like yours, then sends you a written list of fixes. Fixes are quoted after the check.',
-          P5_LINK, '', 'Questions? Just reply to this email.', '', 'Wyatt Horton', 'Founder, Teroir', 'https://teroir.com/ai-check'].join('\n') });
+          'This free check reads your home page only. The full check goes further: Wyatt checks your site\'s main pages and what AI assistants say when someone asks about a business like yours, then sends you a written list of fixes.',
+          'See the full check: https://teroir.com/ai-check#full', '', 'Questions? Just reply to this email.', '', 'Wyatt Horton', 'Founder, Teroir'].join('\n') });
     } catch (e) { console.error('aicheck report email failed', e.message); r.emailed = false; }
     if (optin) {
       try {
