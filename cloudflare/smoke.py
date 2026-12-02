@@ -2,7 +2,7 @@
   python3 cloudflare/smoke.py https://<host>"""
 import sys, urllib.request, urllib.error
 BASE = sys.argv[1].rstrip('/')
-CHECKS = [('/', 200), ('/plan', 200), ('/learn', 200), ('/privacy', 200), ('/terms', 200), ('/robots.txt', 200),
+CHECKS = [('/', 200), ('/plan', 200), ('/packs', 200), ('/learn', 200), ('/privacy', 200), ('/terms', 200), ('/robots.txt', 200),
           ('/nope-smoke-404', 404), ('/api/nope', 404), ('/api/waitlist', 405), ('/api/booking?since=2099-01-01', 401)]
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *a, **k): return None
