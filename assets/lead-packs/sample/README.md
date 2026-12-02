@@ -21,18 +21,20 @@ Built 2026-12-02 by Teroir · teroir.com. Questions or a custom territory: wyatt
 | | |
 |---|---|
 | Stops | 150 |
-| Independent (not a chain) | 125 |
+| Not flagged as a chain | 125 |
 | With a street address | 150 |
 | With a phone number | 145 |
 | With a website or social page | 149 |
 | With opening hours | 137 |
-| With a published email | 57 |
+| With a published email | 54 |
 | With a named decision-maker | 6 |
-| Hiring right now (from their own careers page) | 5 |
+| With a job opening on their own careers page | 5 |
 
-This pack holds the 150 best-documented stops. The same ZIP has 251 more on the map; ask for the full list.
+This pack holds the 150 best-documented stops of 395 on the map in this area. Ask us about the other 245.
 
-We print only what a business or the map publishes. A blank cell means "not published", not "we guessed".
+Details come from the map or from the business's own site, and every one names its source. A blank cell means "not
+published", not "we guessed". Two things are our suggestions, not published facts: the role in `ask_for` when no
+person is named, and the `angle` line, which says "Tip:" when it is general advice for that kind of business.
 
 ## The walks
 
@@ -54,15 +56,17 @@ Stops are numbered in visiting order. Distances are straight lines between stops
 - `address`, `address_quality`: `osm` = the address on the business's own map entry; `building` = the address of the
   building it sits in; `near` = the closest mapped address (within 30 m), so check the door number; `street` = only the
   street is known.
-- `city`, `state`, `zip`, `lat`, `lon`.
+- `city`, `state`, `zip`, `lat`, `lon`. The city is the address's own, or the ZIP's main city when the map has none.
 - `phone`, `phone_source`; `website`, `has_website`; `hours`, `hours_source` (hours use the map's short form, for
   example `Mo-Fr 11:00-21:00`).
-- `ask_for`: the named person if the business publishes one, otherwise the role that usually decides.
+- `ask_for`: the named person if the business publishes one, otherwise the role that usually decides (our suggestion).
 - `contact_name`, `contact_role`, `contact_source`: the named person and the page that names them.
 - `email`, `email_source`: a published business email and where it is published.
-- `angle`: one line on how to open, from the strongest signal in the row.
+- `angle`: one line on how to open: the strongest public signal in the row (hiring, just opened, several locations,
+  a named person, no website), or, with no signal, a general tip marked "Tip:".
 - `chain`, `locations_in_state`, `size_hint`: size signals (how many places on the map carry this name in the state).
-- `hiring`, `hiring_source`: an opening on the business's own careers page or job board, seen on the build date.
+- `hiring`, `hiring_source`: a job title read from the business's own careers page or job board on the build date.
+  It is read by rules, so open the source link before you mention it.
 - `reviews_count`, `rating`, `reviews_source`: only when the business shows them in its own site's data.
 - `opened`: an opening date when the map or the site publishes one.
 - `osm_id`, `osm_last_edited`: the map entry and when a mapper last touched it (old = check it is still there).
@@ -81,15 +85,15 @@ Stops are numbered in visiting order. Distances are straight lines between stops
 ## What it does not have
 
 - Businesses that are not on OpenStreetMap, and details the business does not publish.
-- New-business filing dates: Utah does not publish its filings as free bulk data, so `opened` is filled
-  only where the map or the site gives a date.
+- New-business filing dates are not in this pack yet, so `opened` is filled only where the map or the site gives a
+  date.
 - A promise that every door is still open. Places close; `osm_last_edited` tells you how fresh each entry is.
 
 ## Licence and fair use
 
 - Use for B2B outreach: businesses and their published business contacts only. Follow the law that applies to you when you call, text or email (for example CAN-SPAM for email and
   do-not-call rules for phones).
-- The map-derived data (name, category, address, coordinates, phone, website, hours and the maps) is
-  © OpenStreetMap contributors and is available under the Open Database License 1.0
+- The map-derived data (name, category, address, coordinates, the maps, and every cell whose source says
+  OpenStreetMap) is © OpenStreetMap contributors and is available under the Open Database License 1.0
   (https://www.openstreetmap.org/copyright). You may share that part under the same licence with the same credit.
 - If a business asks to be left out, tell us at wyatt@teroir.com and we will remove it from future packs.
