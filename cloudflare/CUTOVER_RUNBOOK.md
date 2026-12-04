@@ -50,8 +50,14 @@ C8. Report to orchestrator; ops-49 for the booking sync; PA for Wyatt (revoke th
 
 ## Tools and rollback (added 12-04; each step is a command in cloudflare/cutover.py, DNS in cloudflare/cutover_dns.py)
 Order on the day: ttl60 (20 min before) -> secret-set -> merge the export PR, wait for the Vercel deploy -> snapshot before ->
-store -> domains-add -> switch wyattworldwide.com (canary), www.teroir.com, teroir.com, www.wyattworldwide.com -> stripe ->
-snapshot after + cutover_dns.py verify -> (after the :15 tick) cron -> secret-del + the removal PR.
+domains-add -> store -> switch wyattworldwide.com (canary), www.teroir.com, teroir.com, www.wyattworldwide.com -> stripe ->
+snapshot after + cutover_dns.py verify -> (after the :19 mark, clear of the :15 tick) cron -> secret-del + the removal PR.
+- Known gap: a form or booking that lands on Vercel between `store` and the switch of its host (about 2 minutes) stays in the
+  old store only. `store` runs right before the switches for that reason (domains-add first: a pending domain changes nothing).
+  The team emails for those posts are still sent; after the cutover, check the inbox for any in that window and hand them to ops.
+- `stripe` turns the old endpoint off only after the live host accepted a harmless event signed with the NEW secret (200) and
+  refused a badly signed one (400). Until then the old endpoint stays on. A re-run removes its own half-made endpoint first.
+- If `store` reports that the request died on the way, the single-use marker may be spent: stop, do not switch, tell the orchestrator.
 - Rehearsed 12-04 on a throwaway hostname: with ONE re-check request after the DNS change the host serves in ~7 s; without
   it there are ~90 s of 522 errors; repeated re-checks leave the domain in an error status. `switch` does it the right way.
 - The live Stripe endpoint is on www.wyattworldwide.com/api/stripe-webhook (not teroir.com): `stripe` reuses the old address.

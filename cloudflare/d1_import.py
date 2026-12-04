@@ -43,7 +43,7 @@ def main(path):
             q(f'DELETE FROM {t}')
         print('store tables truncated (kv, hs, zs, ke)')
     now = int(time.time() * 1000)
-    skipped = {}
+    skipped, gone = {}, 0
     for r in keys:
         k, t, ttl, v = r['key'], r['type'], r['ttl_ms'], r['value']
         exp = now + ttl if ttl and ttl > 0 else None
@@ -55,6 +55,9 @@ def main(path):
         elif t == 'zset':
             for m, s in v.items():
                 q('INSERT OR REPLACE INTO zs(k, m, s) VALUES (?, ?, ?)', [k, m, float(s)])
+        elif t == 'none':     # the key expired between the export's scan and its read: it no longer exists, nothing to copy
+            gone += 1
+            continue
         else:
             skipped[t] = skipped.get(t, 0) + 1
             continue
@@ -69,7 +72,7 @@ def main(path):
     want_zm = sum(len(r['value']) for r in keys if r['type'] == 'zset')
     got_hf = q('SELECT COUNT(*) AS n FROM hs')[0]['n']
     got_zm = q('SELECT COUNT(*) AS n FROM zs')[0]['n']
-    print('export total', len(keys), 'by type', dump['by_type'], 'skipped (unsupported types)', skipped)
+    print('export total', len(keys), 'by type', dump['by_type'], 'skipped (unsupported types)', skipped, '| expired during the export', gone)
     print('keys   want', want, 'got', got)
     print('hash fields want', want_hf, 'got', got_hf, '| zset members want', want_zm, 'got', got_zm)
     ok = want == got and want_hf == got_hf and want_zm == got_zm and not skipped
