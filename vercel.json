@@ -58,6 +58,15 @@
      "value": "noindex, nofollow"
     }
    ]
+  },
+  {
+   "source": "/assets/lead-packs/(.*)",
+   "headers": [
+    {
+     "key": "X-Robots-Tag",
+     "value": "noindex, nofollow"
+    }
+   ]
   }
  ],
  "redirects": [
