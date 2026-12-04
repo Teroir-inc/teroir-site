@@ -90,7 +90,15 @@ async function vercelCall(handler, request, url, extraQuery) {
 }
 
 export default {
+  // every answer names the build that served it, so the deploy smoke can tell a new deploy from the one before it
+  // (a pages.dev address keeps answering from the previous deploy for a few seconds after an upload)
   async fetch(request, env, ctx) {
+    const resp = await this.handle(request, env, ctx);
+    if (typeof __BUILD_REF__ !== 'string') return resp;
+    const out = new Response(resp.body, resp); out.headers.set('x-teroir-build', __BUILD_REF__);
+    return out;
+  },
+  async handle(request, env, ctx) {
     // runtime secrets and the store address for the unchanged handlers
     globalThis.process = globalThis.process || {}; process.env = { ...(process.env || {}), ...env, KV_REST_API_URL: STORE, KV_REST_API_TOKEN: 'd1', VERCEL_ENV: env.ENV_NAME || 'production' };
     if (!globalThis.__realFetch) {

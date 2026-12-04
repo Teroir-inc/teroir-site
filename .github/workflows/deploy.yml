@@ -1,5 +1,6 @@
 # Deploy teroir-site to Cloudflare Pages: build -> preview deploy -> smoke the real preview -> production -> smoke ->
 # automatic rollback to the previous production deploy if the production smoke fails.
+# Each smoke names the commit (--ref): it waits until the address answers from THIS build, never from the one before.
 # Trigger: every push to main (since the 12-04 cutover, Cloudflare serves the site), and by hand.
 name: deploy
 on:
@@ -24,8 +25,8 @@ jobs:
         with: { node-version: '22' }   # test_redis.mjs uses node:sqlite (Node 22+)
       - name: Build
         run: python3 cloudflare/build.py --tree
-      - name: Unit tests (store shim, email marking)
-        run: node --no-warnings cloudflare/test_redis.mjs && node cloudflare/test_email_off.mjs
+      - name: Unit tests (store shim, email marking, the smoke itself)
+        run: node --no-warnings cloudflare/test_redis.mjs && node cloudflare/test_email_off.mjs && python3 -I cloudflare/test_smoke.py
       - name: Remember the current production deploy (for rollback)
         run: |
           curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
@@ -36,13 +37,13 @@ jobs:
         working-directory: cloudflare
         run: npx --yes wrangler@3.99.0 pages deploy .work/dist --project-name teroir-site --branch ci-preview --commit-hash "$GITHUB_SHA" --commit-dirty=true
       - name: Smoke the preview
-        run: python3 cloudflare/smoke.py https://ci-preview.teroir-site.pages.dev
+        run: python3 cloudflare/smoke.py https://ci-preview.teroir-site.pages.dev --ref "$GITHUB_SHA"
       - name: Deploy production
         working-directory: cloudflare
         run: npx --yes wrangler@3.99.0 pages deploy .work/dist --project-name teroir-site --branch main --commit-hash "$GITHUB_SHA" --commit-dirty=true
       - name: Smoke production
         id: prod
-        run: sleep 20 && python3 cloudflare/smoke.py https://teroir-site.pages.dev
+        run: python3 cloudflare/smoke.py https://teroir-site.pages.dev --ref "$GITHUB_SHA"
       - name: Roll back on a failed production smoke
         if: failure() && steps.prod.outcome == 'failure'
         run: |
