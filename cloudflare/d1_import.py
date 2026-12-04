@@ -1,5 +1,5 @@
 """Load the one-time Upstash export into D1 teroir-site-db and prove it by key count and per-type counts.
-Usage: python3 d1_import.py <export.json>     (the export file is mode 600; delete it after the proof)
+Usage: python3 d1_import.py <export.json> [--truncate]   (the export file is mode 600; delete it after the proof)
 Schema (Redis-subset shim tables; the Pages Functions port reads and writes these):
   kv(k TEXT PRIMARY KEY, v TEXT, exp INTEGER)              strings, exp = epoch ms or NULL
   hs(k TEXT, f TEXT, v TEXT, PRIMARY KEY(k,f))              hashes
@@ -38,6 +38,10 @@ def main(path):
     assert dump['count'] == len(keys), 'export count mismatch'
     for s in SCHEMA:
         q(s)
+    if '--truncate' in sys.argv:   # final copy at the cutover: the store tables must hold exactly the export (drops the 11-30 copy and pv: test keys; srcc is kept)
+        for t in ('kv', 'hs', 'zs', 'ke'):
+            q(f'DELETE FROM {t}')
+        print('store tables truncated (kv, hs, zs, ke)')
     now = int(time.time() * 1000)
     skipped = {}
     for r in keys:
