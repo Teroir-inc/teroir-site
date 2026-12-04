@@ -113,8 +113,10 @@ ESB = os.environ.get('ESBUILD', '').split() or ['npx', '--yes', 'esbuild@0.24.2'
 cmd = ESB + [ os.path.join(HERE, 'src/worker.js'), '--bundle', '--format=esm', '--target=es2022', '--platform=neutral',
        '--main-fields=module,main', '--conditions=workerd,worker,browser',
        f'--alias:fs={BUILD}/fs.js', f'--alias:crypto={BUILD}/crypto.js', f'--alias:path={BUILD}/path.js', f'--alias:buffer={BUILD}/buffer.js',
-       '--external:node:*', '--define:__dirname="/api"', '--loader:.json=json',
+       '--external:node:*', '--define:__dirname="/api"', f'--define:__BUILD_REF__="{sha}"', '--loader:.json=json',
        f'--outfile={DIST}/_worker.js', '--log-level=warning']
 subprocess.run(cmd, check=True)
+# the deploy smoke asks for this build by name (x-teroir-build): a bundle without it could never pass
+assert sha and sha in open(os.path.join(DIST, '_worker.js'), encoding='utf-8').read(), 'the worker bundle does not carry the build ref'
 open(os.path.join(BUILD, 'build-ref'), 'w').write(sha + '\n')
 print(f'built {"tree" if TREE else REF} {sha[:7]}: {copied} static files, {marked} email addresses marked for Cloudflare, handlers {names}, embedded {len(emb)} files, worker {os.path.getsize(DIST + "/_worker.js")} bytes')

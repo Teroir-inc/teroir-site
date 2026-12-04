@@ -1,21 +1,63 @@
 """Post-deploy smoke for teroir-site: GETs only, no secrets, no live money calls. Exit 1 on any miss.
-  python3 cloudflare/smoke.py https://<host>"""
-import sys, urllib.request, urllib.error
-BASE = sys.argv[1].rstrip('/')
+  python3 cloudflare/smoke.py https://<host>                       check whatever the host serves now
+  python3 cloudflare/smoke.py https://<host> --ref <commit sha>    check THAT build (the deploy workflow)
+With --ref every answer must name the build in its x-teroir-build header (worker.js sets it from build.py). For a short
+time after an upload a pages.dev address can still answer from the previous deploy, and a file that is new in the build
+may not be readable yet. So with --ref a miss (another build answered, or the wrong status) is asked again until --wait
+seconds (default 120) have passed in total; only then is it a miss. From the first answer by the named build at least
+half of --wait is left, so a late switch does not leave the other paths one try each. Each wait is printed with the
+status and the build that answered. (12-04: /packs, new in that build, was checked 2 s after the upload, got 404, and a good build was not
+released; a minute later the same address answered 200.)"""
+import sys, time, urllib.request, urllib.error
 CHECKS = [('/', 200), ('/plan', 200), ('/packs', 200), ('/learn', 200), ('/privacy', 200), ('/terms', 200), ('/robots.txt', 200),
           ('/nope-smoke-404', 404), ('/api/nope', 404), ('/api/waitlist', 405), ('/api/booking?since=2099-01-01', 401)]
+BUILD_HEADER = 'x-teroir-build'
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *a, **k): return None
-op = urllib.request.build_opener(NoRedirect)
-bad = 0
-for path, want in CHECKS:
+OPENER = urllib.request.build_opener(NoRedirect)
+
+def get(url):
+    """-> (status or 'error <kind>', the build that answered or '')"""
     try:
-        code = op.open(urllib.request.Request(BASE + path, headers={'User-Agent': 'teroir-site-smoke/1'}), timeout=30).status
+        r = OPENER.open(urllib.request.Request(url, headers={'User-Agent': 'teroir-site-smoke/1'}), timeout=30)
+        return r.status, r.headers.get(BUILD_HEADER) or ''
     except urllib.error.HTTPError as e:
-        code = e.code
+        return e.code, e.headers.get(BUILD_HEADER) or ''
     except Exception as e:
-        code = f'error {type(e).__name__}'
-    ok = code == want
-    bad += not ok
-    print(('ok  ' if ok else 'FAIL'), path, code, '(want', want, ')')
-sys.exit(1 if bad else 0)
+        return f'error {type(e).__name__}', ''
+
+def main(argv):
+    opt = {'--ref': '', '--wait': '120', '--every': '3'}
+    args = list(argv)
+    for k in opt:
+        if k in args:
+            i = args.index(k)
+            if i + 1 >= len(args): print('FAIL', k, 'needs a value'); return 2
+            opt[k] = args[i + 1]; del args[i:i + 2]
+    if len(args) != 1 or not args[0].startswith('http'):
+        print(__doc__); return 2
+    if '--ref' in argv and not opt['--ref'].strip():
+        print('FAIL --ref is empty: refusing to check an unnamed build'); return 2
+    base, ref = args[0].rstrip('/'), opt['--ref'].strip()
+    try: wait, every = float(opt['--wait']), float(opt['--every'])
+    except ValueError: print('FAIL --wait and --every take seconds'); return 2
+    deadline, switched = time.monotonic() + wait, False
+    name = lambda b: 'build ' + b[:7] if b else 'a build with no name'
+    bad = asked = 0
+    for path, want in CHECKS:
+        said = None
+        while True:
+            code, build = get(base + path)
+            if ref and build == ref and not switched: switched, deadline = True, max(deadline, time.monotonic() + wait / 2)
+            ok = code == want and (not ref or build == ref)
+            if ok or not ref or time.monotonic() >= deadline: break
+            why = f'{code} from {name(build)}'
+            if why != said: print(f'wait {path}: {why} (want {want} from build {ref[:7]})'); said = why
+            asked += 1; time.sleep(every)
+        bad += not ok
+        print(('ok  ' if ok else 'FAIL'), path, code, '(want', want, ')', (f'from {name(build)}' + ('' if ok else f', want build {ref[:7]}, after {opt["--wait"]} s')) if ref else '')
+    if ref: print(f'build {ref[:7]} on {base}: {"pass" if not bad else "FAIL"}' + (f' (asked again {asked} times)' if asked else ''))
+    return 1 if bad else 0
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))
