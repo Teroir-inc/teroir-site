@@ -1,8 +1,10 @@
 # Deploy teroir-site to Cloudflare Pages: build -> preview deploy -> smoke the real preview -> production -> smoke ->
 # automatic rollback to the previous production deploy if the production smoke fails.
-# Trigger: manual only until the Fri 12-04 cutover; then `push: branches: [main]` is added (see cloudflare/CUTOVER_RUNBOOK.md).
+# Trigger: every push to main (since the 12-04 cutover, Cloudflare serves the site), and by hand.
 name: deploy
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
