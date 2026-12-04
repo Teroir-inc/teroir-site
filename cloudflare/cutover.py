@@ -194,7 +194,7 @@ def cmd_switch(host):
     t0 = time.time(); D.to_pages(zids[D.WEB[host]], host)
     time.sleep(2)
     try: D.cf('PATCH', f'accounts/{ACC}/pages/projects/{PROJECT}/domains/{host}')     # ONE re-check (rehearsed 12-04: serves in ~7 s; repeated re-checks leave an error status)
-    except SystemExit as e: print('  re-check request failed (the host may take ~90 s instead of ~7 s):', str(e)[:160])
+    except (SystemExit, Exception) as e: print('  re-check request failed (the host may take ~90 s instead of ~7 s):', str(e)[:160])
     ok_since, last = None, None
     while time.time() - t0 < 120:
         ip = edge_ip(host)
