@@ -10,7 +10,7 @@
   python3 -I cloudflare/cutover.py cron                  C6  rotate CRON_SECRET (file + Pages), redeploy, run the nurture tick
   python3 -I cloudflare/cutover.py rollback              all DNS back from the save, old Stripe endpoint on / new off, old cron secret
 State (ids and times only, no secrets): site-95/cfport/cutover_state.json."""
-import hashlib, json, os, secrets, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
+import calendar, hashlib, hmac, json, os, secrets, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -44,6 +44,8 @@ def http(method, url, headers=None, body=None, form=None):
         r = urllib.request.urlopen(urllib.request.Request(url, method=method, data=data, headers=h), timeout=60); return r.status, r.read()
     except urllib.error.HTTPError as e:
         return e.code, e.read()
+    except (urllib.error.URLError, OSError) as e:      # timeout, refused, DNS: status 0, never an exception half-way through a step
+        return 0, json.dumps({'error': {'message': 'network: ' + str(e)[:150]}}).encode()
 def stripe(method, path, form=None):
     c, b = http(method, 'https://api.stripe.com/v1/' + path, {'Authorization': 'Bearer ' + vault('org/teroir-finance/stripe', 'key')}, form=form)
     j = json.loads(b)
@@ -54,11 +56,18 @@ def vercel(method, path, body=None):
     j = json.loads(b or b'{}')
     if c >= 300: raise SystemExit(f'FAILED vercel {method} {path}: {c} {json.dumps(j.get("error"))[:200]}')
     return j
+def pages_shape():
+    """What must survive a secret change: the names of the production variables, the bindings and the compatibility settings."""
+    c = D.cf('GET', f'accounts/{ACC}/pages/projects/{PROJECT}')['deployment_configs']['production']
+    return set(c.get('env_vars') or {}), {k: json.dumps(c.get(k), sort_keys=True) for k in ('d1_databases', 'kv_namespaces', 'compatibility_flags', 'compatibility_date')}
 def pages_secret(name, value):
-    r = D.cf('PATCH', f'accounts/{ACC}/pages/projects/{PROJECT}', {'deployment_configs': {'production': {'env_vars': {name: {'type': 'secret_text', 'value': value}}}}})
-    assert name in r['deployment_configs']['production']['env_vars'], f'{name} not set on Pages'
-    print(f'pages production secret {name}: set')
-def pages_deploy():
+    names0, rest0 = pages_shape()
+    D.cf('PATCH', f'accounts/{ACC}/pages/projects/{PROJECT}', {'deployment_configs': {'production': {'env_vars': {name: {'type': 'secret_text', 'value': value}}}}})
+    names1, rest1 = pages_shape()
+    if not (names1 >= names0 | {name} and rest1 == rest0):
+        raise SystemExit(f'FAILED: setting {name} changed the Pages production config: variables lost {sorted(names0 - names1)}, settings changed {[k for k in rest0 if rest0[k] != rest1[k]]}. Do NOT redeploy; fix the config first.')
+    print(f'pages production secret {name}: set ({len(names1)} variables, bindings unchanged)')
+def pages_deploy(smoke=True):
     """Redeploy the already built production bundle (.work/dist) so new secrets take effect; then smoke pages.dev."""
     ref = open(HERE + '/.work/build/build-ref').read().strip()
     env = {**os.environ, 'CLOUDFLARE_API_TOKEN': vault('org/teroir/cloudflare-deploy', 'token'), 'CLOUDFLARE_ACCOUNT_ID': ACC,
@@ -68,13 +77,19 @@ def pages_deploy():
     if r.returncode: raise SystemExit('FAILED pages deploy: ' + (r.stdout + r.stderr)[-400:])
     print('pages production redeployed', ref[:7], [l.strip() for l in r.stdout.splitlines() if 'Deployment complete' in l])
     time.sleep(15)
-    if subprocess.run([sys.executable, '-I', HERE + '/smoke.py', 'https://teroir-site.pages.dev'], capture_output=True).returncode: raise SystemExit('FAILED smoke on pages.dev after the redeploy')
+    if smoke: pages_smoke()
+def pages_smoke():
+    r = subprocess.run([sys.executable, '-I', HERE + '/smoke.py', 'https://teroir-site.pages.dev'], capture_output=True, text=True)
+    if r.returncode: raise SystemExit('FAILED smoke on pages.dev after the redeploy: ' + (r.stdout + r.stderr)[-400:])
     print('smoke on pages.dev: pass')
 
 def edge_ip(host):
     """The address public DNS gives NOW (asked over HTTPS at 1.1.1.1, so this server's resolver cache does not matter)."""
-    c, b = http('GET', f'https://1.1.1.1/dns-query?name={host}&type=A', {'Accept': 'application/dns-json'})
-    a = [x['data'] for x in json.loads(b).get('Answer', []) if x['type'] == 1]
+    try:
+        c, b = http('GET', f'https://1.1.1.1/dns-query?name={host}&type=A', {'Accept': 'application/dns-json', 'User-Agent': 'teroir-cutover/1'})
+        a = [x['data'] for x in json.loads(b).get('Answer', []) if x['type'] == 1]
+    except Exception:
+        return None
     return a[0] if a else None
 def fetch(host, path, ip=None, ua='teroir-cutover/1', extra=()):
     """One GET without following redirects -> (status, location, server header, body sha). Pinned to ip when given."""
@@ -106,7 +121,7 @@ def url_list():
 
 def cmd_snapshot(which):
     ips = {h: edge_ip(h) for h in HOSTS}
-    snap = {f'{h}{p}': list(fetch(h, p, ips[h])) for h, p in url_list()}
+    snap = {f'{h}{p}': list(fetch(h, p, ips.get(h))) for h, p in url_list()}
     servers = sorted({v[2] for v in snap.values()})
     json.dump(snap, open(f'{CFP}/snapshot_{which}.json', 'w'))
     print(f'snapshot {which}: {len(snap)} URLs, served by {servers}, statuses {sorted({v[0] for v in snap.values()})}')
@@ -138,12 +153,15 @@ def cmd_store():
     assert not (time.gmtime().tm_wday == 2 and 12 <= time.gmtime().tm_hour < 16), 'inside the Wed send window, refusing'
     out = CFP + '/store_export.json'
     r = subprocess.run(['curl', '-s', '-m', '120', '-o', out, '-w', '%{http_code}', '-X', 'POST', '-H', '@-', 'https://teroir.com/api/waitlist?list=export'],
-                       input='Authorization: Bearer ' + open(EXPORT_FILE).read().strip(), capture_output=True, text=True, preexec_fn=lambda: os.umask(0o077))
-    os.chmod(out, 0o600)
+                       input='Authorization: Bearer ' + open(EXPORT_FILE).read().strip() + '\n', capture_output=True, text=True, preexec_fn=lambda: os.umask(0o077))
     code = r.stdout.strip()
-    print(f'export HTTP {code}, file mode {oct(os.stat(out).st_mode & 0o777)}, bytes {os.path.getsize(out)}')
-    if code != '200':
-        subprocess.run(['shred', '-u', out]); raise SystemExit('export failed (not live yet, or already used); dump shredded; D1 untouched')
+    if os.path.exists(out): os.chmod(out, 0o600)
+    print(f'export HTTP {code}, curl exit {r.returncode}, bytes {os.path.getsize(out) if os.path.exists(out) else 0}')
+    if code != '200' or r.returncode:
+        if os.path.exists(out): subprocess.run(['shred', '-u', out])
+        why = ('the route is not live yet (deploy not finished, or EXPORT_SECRET set after the deploy), or the single-use marker is already spent' if code == '404'
+               else 'the request died on the way; the route may have run and spent its single-use marker (then every retry is a 404 and the marker export:used:2 must be bumped in a new reviewed PR)')
+        raise SystemExit(f'export failed: {why}. Dump shredded; D1 untouched; the site is still on Vercel. Do NOT switch DNS.')
     d = json.load(open(out)); print('export count', d['count'], 'by type', d['by_type'], 'taken at', d.get('at'))
     state(export_at=d.get('at'), export_count=d['count'])
     r = subprocess.run([sys.executable, HERE + '/d1_import.py', out, '--truncate'])
@@ -197,29 +215,56 @@ def cmd_stripe():
     old = [e for e in eps if e['status'] == 'enabled' and e['url'].endswith('/api/stripe-webhook') and (e.get('metadata') or {}).get('purpose') != 'cloudflare-cutover']
     assert len(old) == 1, f'expected exactly one enabled live endpoint, found {[(e["id"][-6:], e["url"]) for e in old]}'
     old = old[0]; assert sorted(old['enabled_events']) == sorted(HOOK_EVENTS), 'the old endpoint has different events: ' + str(old['enabled_events'])
+    host = urllib.parse.urlsplit(old['url']).hostname
+    ip = edge_ip(host); st, _, server, _ = fetch(host, '/robots.txt', ip) if ip else (0, '', '', '')
+    assert server == 'cloudflare' and st in (200, 301, 308), f'{host} is not served by Cloudflare yet (http {st}, server {server or "-"}): switch it first'
+    for e in eps:    # a half-finished earlier run: its endpoint's secret is lost (Stripe shows it once), so remove it and start clean
+        if (e.get('metadata') or {}).get('purpose') == 'cloudflare-cutover':
+            print('removing the endpoint of an earlier unfinished run', e['id'][-6:], stripe('DELETE', 'webhook_endpoints/' + e['id']).get('deleted'))
+    sw = state().get('switched', {})
+    window = sw.get(host) or min(sw.values(), default=None) or time.strftime('%FT%TZ', time.gmtime(time.time() - 1800))
     new = stripe('POST', 'webhook_endpoints', {'url': old['url'], 'description': 'teroir-site on Cloudflare Pages (cutover 2026-12-04)', 'metadata[purpose]': 'cloudflare-cutover', 'enabled_events[]': HOOK_EVENTS})
     assert new['livemode'] and new.get('secret')
-    state(stripe_old=old['id'], stripe_new=new['id'], stripe_new_at=now(), stripe_window_from=state().get('switched', {}).get('www.wyattworldwide.com'))
+    state(stripe_old=old['id'], stripe_new=new['id'], stripe_new_at=now(), stripe_window_from=window)
     print('new live endpoint', new['id'][-6:], new['url'])
     pages_secret('STRIPE_WEBHOOK_SECRET', new['secret'])
     pages_deploy()
-    c, _ = http('POST', old['url'], {'User-Agent': 'teroir-cutover/1', 'stripe-signature': 't=1,v1=bad'}, body={})
-    print('junk post to the webhook on the real host: http', c, '(want 400; the handler re-reads real events from Stripe, so a wrong signature can never fulfil twice or lose a sale)')
+    # Proof that the live host holds the NEW secret before the old endpoint goes off: a harmless event type signed with it
+    # must give 200 (the handler ignores the type only after the signature verified); the same body badly signed must give 400.
+    path, body = urllib.parse.urlsplit(old['url']).path, '{"id":"cutover-proof","type":"ping"}'
+    def post(sig):
+        r = subprocess.run(['curl', '-s', '-m', '20', '-o', '/dev/null', '-w', '%{http_code}', '-A', 'teroir-cutover/1', '--resolve', f'{host}:443:{ip}', '-X', 'POST',
+                            '-H', 'Content-Type: application/json', '-H', '@-', '--data-raw', body, f'https://{host}{path}'], input=f'Stripe-Signature: {sig}\n', capture_output=True, text=True)
+        return r.stdout.strip()
+    good = bad = None
+    for _ in range(6):     # the new deployment can take a few seconds to reach every edge
+        ts = int(time.time())
+        good = post(f't={ts},v1=' + hmac.new(new['secret'].encode(), f'{ts}.{body}'.encode(), hashlib.sha256).hexdigest())
+        bad = post(f't={ts},v1=' + '0' * 64)
+        if (good, bad) == ('200', '400'): break
+        time.sleep(10)
+    print(f'webhook proof on {host}: signed with the new secret http {good} (want 200), badly signed http {bad} (want 400)')
+    if (good, bad) != ('200', '400'):
+        raise SystemExit('FAILED: the live host does not accept the new signing secret. The OLD endpoint is still ON (nothing lost: the handler re-reads '
+                         'every event from Stripe). Fix and re-run `stripe`, or `rollback`.')
     off = stripe('POST', 'webhook_endpoints/' + old['id'], {'disabled': 'true'})
     print('old endpoint', old['id'][-6:], off['status']); state(stripe_old_disabled_at=now())
-    frm = state().get('stripe_window_from')
-    if frm:
-        t = int(time.mktime(time.strptime(frm, '%Y-%m-%dT%H:%M:%SZ')) - time.timezone)
-        ev = stripe('GET', f'events?type=checkout.session.completed&created[gte]={t - 120}&limit=100')['data']
-        print(f'checkout.session.completed events since the switch (hand to ops if any): {len(ev)}', [(e['id'][-6:], e['pending_webhooks']) for e in ev])
+    t = calendar.timegm(time.strptime(window, '%Y-%m-%dT%H:%M:%SZ'))
+    ev = stripe('GET', f'events?type=checkout.session.completed&created[gte]={t - 120}&limit=100')['data']
+    print(f'checkout.session.completed events since {window} minus 2 min (hand to ops if any): {len(ev)}', [(e['id'][-6:], e['pending_webhooks']) for e in ev])
 
 def cmd_cron():
+    assert not 12 <= time.gmtime().tm_min <= 18, 'too close to the hourly :15 nurture tick; run this after :19'
     old = open(CRON_FILE).read()
-    write600(CFP + '/cron_secret.before', old)
+    if not os.path.exists(CFP + '/cron_secret.before'): write600(CFP + '/cron_secret.before', old)    # never overwrite the first backup on a re-run
     new = secrets.token_hex(32)
-    pages_secret('CRON_SECRET', new)
-    pages_deploy()
-    write600(CRON_FILE, new + '\n'); state(cron_rotated_at=now())
+    try:
+        pages_secret('CRON_SECRET', new)
+        pages_deploy(smoke=False)
+    except BaseException:      # the live deployment still holds the old secret: put the config back so file and Pages agree again
+        pages_secret('CRON_SECRET', old.strip()); print('CRON_SECRET on Pages put back to the current file value; nothing rotated'); raise
+    write600(CRON_FILE, new + '\n'); state(cron_rotated_at=now())      # the live deployment holds the new secret from here on
+    pages_smoke()
     r = subprocess.run([S95 + '/nurture_tick.sh'], capture_output=True, text=True)
     print('nurture tick:', r.stdout.strip()[-160:])
     ok = ' http=200' in r.stdout and '"ok":true' in r.stdout
@@ -230,14 +275,25 @@ def cmd_cron():
 def cmd_rollback():
     """Everything back to Vercel. DNS first (that is what visitors feel), then Stripe, then the cron secret."""
     s, zids = D.load_save(); web = D.saved_web(s)
-    for h in D.WEB: D.restore(zids[D.WEB[h]], h, web[h])
+    failed = []
+    def step(what, fn):     # every part is tried even when an earlier one fails
+        try: fn()
+        except (SystemExit, Exception) as e: failed.append(what); print(f'ROLLBACK PART FAILED: {what}: {str(e)[:300]}')
+    for h in D.WEB: step('dns ' + h, lambda h=h: D.restore(zids[D.WEB[h]], h, web[h]))
     st = state()
-    if st.get('stripe_new'):
-        print('old stripe endpoint:', stripe('POST', 'webhook_endpoints/' + st['stripe_old'], {'disabled': 'false'})['status'], '| new:', stripe('POST', 'webhook_endpoints/' + st['stripe_new'], {'disabled': 'true'})['status'])
-    if os.path.exists(CFP + '/cron_secret.before') and st.get('cron_rotated_at'):
-        write600(CRON_FILE, open(CFP + '/cron_secret.before').read()); print('cron secret file restored (Vercel still holds the old one)')
+    def stripe_back():
+        if st.get('stripe_old'): print('old stripe endpoint:', stripe('POST', 'webhook_endpoints/' + st['stripe_old'], {'disabled': 'false'})['status'])
+        for e in stripe('GET', 'webhook_endpoints?limit=100')['data']:
+            if (e.get('metadata') or {}).get('purpose') == 'cloudflare-cutover' and e['status'] == 'enabled':
+                print('new stripe endpoint', e['id'][-6:], stripe('POST', 'webhook_endpoints/' + e['id'], {'disabled': 'true'})['status'])
+    step('stripe', stripe_back)
+    def cron_back():
+        if os.path.exists(CFP + '/cron_secret.before') and st.get('cron_rotated_at'):
+            write600(CRON_FILE, open(CFP + '/cron_secret.before').read()); print('cron secret file restored (Vercel still holds the old one)')
+    step('cron secret', cron_back)
     state(rolled_back_at=now())
-    D.verify(s, zids)
+    step('verify', lambda: D.verify(s, zids) or (_ for _ in ()).throw(Exception('non-web records differ from the save')))
+    if failed: raise SystemExit(f'ROLLBACK INCOMPLETE, failed parts: {failed}. Re-run `rollback` (safe to repeat) or fix the named part by hand.')
     print('ROLLED BACK. Old resolvers may hold the Cloudflare address for up to 5 min; Pages keeps serving them meanwhile.',
           'Store rows written on Cloudflare since the switch are NOT in the old store: list them from D1 by time and hand them to ops.')
 

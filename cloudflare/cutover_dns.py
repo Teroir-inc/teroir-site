@@ -85,9 +85,11 @@ def verify(s, zids):
 def selftest(s, zids):
     """The same to_pages() and restore() code on a throwaway record in each zone: one apex-shaped (A), one www-shaped (CNAME)."""
     ok = True
-    for zone, shape in (('wyattworldwide.com', {'type': 'A', 'content': '192.0.2.1', 'ttl': 1}), ('teroir.com', {'type': 'CNAME', 'content': 'cname.vercel-dns.com', 'ttl': 1})):
-        zid, name = zids[zone], f'cutover-selftest-{int(time.time())}.{zone}'
-        rec = cf('POST', f'zones/{zid}/dns_records', {**shape, 'name': name, 'proxied': False, 'comment': 'cutover selftest, safe to delete'})
+    for n, (zone, shape) in enumerate((('wyattworldwide.com', {'type': 'A', 'content': '192.0.2.1', 'ttl': 1, 'comment': 'cutover selftest, safe to delete'}),
+                                       ('teroir.com', {'type': 'CNAME', 'content': 'cname.vercel-dns.com', 'ttl': 1, 'comment': 'cutover selftest, safe to delete'}),
+                                       ('teroir.com', {'type': 'A', 'content': '192.0.2.1', 'ttl': 600}))):    # no comment, fixed TTL: the shape of the real records
+        zid, name = zids[zone], f'cutover-selftest-{int(time.time())}-{n}.{zone}'
+        rec = cf('POST', f'zones/{zid}/dns_records', {**shape, 'name': name, 'proxied': False})
         try:
             before = cf('GET', f'zones/{zid}/dns_records/{rec["id"]}')
             to_pages(zid, name)
