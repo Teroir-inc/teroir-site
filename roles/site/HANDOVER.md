@@ -1,11 +1,11 @@
 # Handover: site (teroir-site)
 
 Edited in place; under 150 lines. Old notes go to roles/site/archive/ (never delete; 11-19 version archived there).
-roles/ and CLAUDE.md are in .vercelignore, so nothing here is published. Last updated 2026-11-29 by site-10.
+roles/ and CLAUDE.md are in .vercelignore, so nothing here is published. Last updated 2026-12-04 by site-dc.
 Session-level detail and runbooks: /root/.local/share/site-95/CHECKPOINT.md (server, not in git).
 
 ## Mission (11-29: goal 3 of the first-client brief)
-Run Teroir-inc/teroir-site: teroir.com and www.wyattworldwide.com (one Vercel project, prj_OHxdyV2puoTqfbKUmwfIenIBdu41).
+Run Teroir-inc/teroir-site: teroir.com and www.wyattworldwide.com (one Cloudflare Pages project, teroir-site, since 12-04).
 Own the MARKETING MACHINE: teroir.com, wyattworldwide.com (/free guide, blog), the booking funnel and /world.
 Measure the whole funnel; every week tune the weakest step with one reviewed PR.
 Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator: orchestrator-1a (instructs, merges).
@@ -26,6 +26,18 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 - COST: free tiers only. Nothing new connected or paid without Wyatt's yes ($0 rule).
 - Owner to-dos go to the PA nag list only (personal-assistant, one line + link). Never ask Wyatt directly.
 - Copy changes: PR + independent review (fresh agent, archive copy) + orchestrator merge. No raise/fundraising talk.
+
+## Hosting (since the 12-04 cutover)
+- Cloudflare Pages project teroir-site serves all four hosts; the store is D1 (teroir-site-db). How it is built and what
+  was done: cloudflare/CUTOVER_RUNBOOK.md. Every push to main deploys (.github/workflows/deploy.yml: preview, smoke,
+  production, smoke, automatic rollback). By hand from the server: cloudflare/build.py, then `wrangler pages deploy`.
+- Vercel (prj_OHxdyV2puoTqfbKUmwfIenIBdu41) still builds main but serves nobody; it is the rollback until 12-11
+  (`python3 -I cloudflare/cutover.py rollback`), then gets paused and its store integration removed.
+- Nurture runs from one place: the server's hourly tick (site-95/nurture_tick.sh). Stripe live webhook: one endpoint on
+  www.wyattworldwide.com/api/stripe-webhook (created 12-04; the Vercel-era one is disabled, not deleted).
+- Scripts that call the site must send a named user agent (Cloudflare answers the default Python one with 403).
+- The Cloudflare token cannot read or change zone settings. Cloudflare's email rewriting is handled in build.py.
+- Vercel Web Analytics stopped counting at the cutover (its script is a 404 on Cloudflare). Visits: Cloudflare dashboard.
 
 ## Live (as of 11-29)
 - teroir.com: home, /property-management and /coliving/* lead with the five SERVICE_V1 phrases (#110, #111);
@@ -77,8 +89,9 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 - /root/.claude/CLAUDE.md guardrails. AGENTS.md (no date or permanence promises; verify; fail loudly; loop guard:
   builder never judges own work, max 3 rounds).
 - VAULT: read only DIRECTORY Keys paths: teroir/vercel, teroir-finance/stripe, personal/gemini, teroir/yard,
-  teroir/booking. Never browse the vault. SEARCH: no secret/key sweeps across /root, /etc, /srv.
+  teroir/booking, teroir/cloudflare-site, teroir/cloudflare-deploy, teroir/site-runtime, teroir/resend. Never browse the vault. SEARCH: no secret/key sweeps across /root, /etc, /srv.
 - Never print or commit secrets. Never copy pmbos data (property registry) anywhere public.
-- Publish as Wyatt Horton via teroir-gh; main is PR-only; force pushes blocked (new branch name instead).
+- Publish as Wyatt Horton via teroir-gh, the REQUIRED wrapper for every gh action on Teroir-inc repos (orchestrator, 12-04);
+  main is PR-only; force pushes blocked (new branch name instead). Never read the GitHub token from the vault yourself.
 - Reviewers get `git archive` copies, never the live worktree.
 - Log DONE/FYI lines to /root/orchestration/LOG.md.

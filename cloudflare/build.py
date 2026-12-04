@@ -41,6 +41,46 @@ for root, dirs, files in os.walk(SRC):
         dst = os.path.join(DIST, rel); os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copy2(os.path.join(SRC, rel), dst); copied += 1
 
+# Cloudflare's "Email Address Obfuscation" rewrites every address in an HTML body (readers without JavaScript then see
+# "[email protected]"). Its documented opt-out is a comment pair around each address, so every mailto link and every
+# address in body text is wrapped in <!--email_off-->...<!--/email_off-->. Nothing else in the file changes.
+import re
+EMAIL = re.compile(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+')
+MAILTO_A = re.compile(r'<a\b[^>]*\bhref\s*=\s*["\']mailto:[^>]*>.*?</a\s*>', re.I | re.S)
+RAW = re.compile(r'<(script|style|textarea|noscript|xmp|template)\b.*?</\1\s*>|<!--.*?-->', re.I | re.S)
+def email_off(html):
+    """-> (html with every address in the body marked, how many were marked)."""
+    m = re.search(r'<body\b[^>]*>', html, re.I)
+    if not m: return html, 0
+    head, body, n = html[:m.end()], html[m.end():], 0
+    wrap = lambda x: '<!--email_off-->' + x + '<!--/email_off-->'
+    out, pos = [], 0
+    # pieces that must stay as they are (scripts, styles, comments) and whole mailto links are taken first, in document order
+    for t in sorted(list(RAW.finditer(body)) + list(MAILTO_A.finditer(body)), key=lambda t: t.start()):
+        if t.start() < pos: continue            # inside a piece already taken
+        out.append(('text', body[pos:t.start()])); out.append(('link' if t.re is MAILTO_A else 'raw', t.group(0))); pos = t.end()
+    out.append(('text', body[pos:]))
+    res = []
+    for kind, x in out:
+        if kind == 'raw': res.append(x)
+        elif kind == 'link': res.append(wrap(x)); n += 1
+        else:                                   # text between tags only; never inside a tag's attributes
+            for part in re.split(r'(<[^>]*>)', x):
+                if part.startswith('<'): res.append(part)
+                else:
+                    k = len(EMAIL.findall(part)); n += k
+                    res.append(EMAIL.sub(lambda e: wrap(e.group(0)), part) if k else part)
+    return head + ''.join(res), n
+marked = 0
+for root, _, files in os.walk(DIST):
+    for f in files:
+        if not f.endswith('.html'): continue
+        p = os.path.join(root, f); src = open(p, encoding='utf-8').read()
+        new, n = email_off(src)
+        if n:
+            assert new.replace('<!--email_off-->', '').replace('<!--/email_off-->', '') == src, f'email_off changed more than comments in {p}'
+            st = os.stat(p); open(p, 'w', encoding='utf-8').write(new); os.utime(p, (st.st_atime, st.st_mtime)); marked += n
+
 # a real 404 (without it Pages answers unknown paths with index.html and 200); same words as Vercel's default
 open(os.path.join(DIST, '404.html'), 'w').write('<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Not found</title><p>The page could not be found</p><p>NOT_FOUND</p>\n')
 # handlers: every api/*.js that is not a helper (_*.js)
@@ -77,4 +117,4 @@ cmd = ESB + [ os.path.join(HERE, 'src/worker.js'), '--bundle', '--format=esm', '
        f'--outfile={DIST}/_worker.js', '--log-level=warning']
 subprocess.run(cmd, check=True)
 open(os.path.join(BUILD, 'build-ref'), 'w').write(sha + '\n')
-print(f'built {"tree" if TREE else REF} {sha[:7]}: {copied} static files, handlers {names}, embedded {len(emb)} files, worker {os.path.getsize(DIST + "/_worker.js")} bytes')
+print(f'built {"tree" if TREE else REF} {sha[:7]}: {copied} static files, {marked} email addresses marked for Cloudflare, handlers {names}, embedded {len(emb)} files, worker {os.path.getsize(DIST + "/_worker.js")} bytes')
