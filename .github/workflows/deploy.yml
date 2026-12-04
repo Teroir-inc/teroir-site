@@ -24,8 +24,8 @@ jobs:
         with: { node-version: '20' }
       - name: Build
         run: python3 cloudflare/build.py --tree
-      - name: Unit test (store shim)
-        run: node --no-warnings cloudflare/test_redis.mjs
+      - name: Unit tests (store shim, email marking)
+        run: node --no-warnings cloudflare/test_redis.mjs && node cloudflare/test_email_off.mjs
       - name: Remember the current production deploy (for rollback)
         run: |
           curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \

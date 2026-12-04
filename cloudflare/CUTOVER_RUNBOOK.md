@@ -76,7 +76,8 @@ records identical to the save; booking read, a QA guide claim and the unsubscrib
 rotated 18:35Z and the nurture tick answered http=200; export secret deleted, route removed the same day (#145).
 - Each host took 20-100 s to move, with both platforms answering correctly meanwhile (public DNS caches expire one by one).
 - Cloudflare hid email addresses on 15 pages (its "Email Address Obfuscation" zone setting). build.py now marks every
-  address so Cloudflare leaves it alone; the site token cannot read or change zone settings.
+  address in the static pages and the worker does the same for pages a handler writes (src/email_off.js), so Cloudflare
+  leaves them alone; the site token cannot read or change zone settings.
 - Right after a redeploy the previous deployment can still answer for a few seconds (the old cron secret got one 200).
 - Deploys: every push to main runs .github/workflows/deploy.yml. By hand from the server: build.py, then `wrangler pages deploy`.
 
