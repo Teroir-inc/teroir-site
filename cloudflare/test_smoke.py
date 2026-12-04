@@ -68,8 +68,10 @@ assert f'wait /packs: 404 from build {NEW[:7]}' in out and 'ok   /packs 200' in 
 
 # 3c. the address switches when the wait is nearly used up, and the new file is still late: the paths after the switch
 #     are not left with one try each (half of --wait is left from the first answer by the named build)
-base, _ = site(lag=14, packs_late=4)          # 14 x 0.1 s = 1.4 s of a 1.5 s wait gone before the switch
-code, out, _ = smoke(base, '--ref', NEW, '--wait', '1.5', '--every', '0.1')
+#     Timing, with room on both sides for a slow machine: the switch comes after 15 x 0.1 s = 1.5 s of a 2 s wait;
+#     /packs then needs 0.7 s more: over the 0.5 s that was left, under the 1 s (half of --wait) it now gets.
+base, _ = site(lag=15, packs_late=7)
+code, out, _ = smoke(base, '--ref', NEW, '--wait', '2', '--every', '0.1')
 case('--ref, late switch and a late new file', code, 0, out)
 assert f'wait /packs: 404 from build {NEW[:7]}' in out and 'ok   /packs 200' in out, out
 
