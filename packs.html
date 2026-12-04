@@ -40,7 +40,7 @@
 .lp-files{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}
 .lp-shot{display:block;width:100%;max-width:560px;height:auto;margin:0 0 28px;border:1px solid var(--line);border-radius:12px;background:#fff}
 .lp-price{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:0 0 20px}
-.lp-price div{display:flex;flex-direction:column;padding:20px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.5)}
+.lp-price>div{display:flex;flex-direction:column;padding:20px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.5)}
 .lp-price h3{margin:0 0 4px}
 .lp-price strong{display:block;font-weight:600;font-size:2rem;letter-spacing:-.01em;margin:2px 0 6px}
 .lp-price p{margin:0 0 18px;color:var(--muted);font-size:16px}
@@ -127,7 +127,7 @@
     <h2 id="prices-h" class="reveal">Pay per pack. No subscription.</h2>
     <div class="lp-price reveal">
       <div><h3>Starter</h3><strong>$250</strong><p>One ZIP code, up to about 150 stops.</p><a class="btn btn-primary" href="https://buy.stripe.com/cNieVdceOgH59vzeSy7EQ09" rel="noopener">Buy Starter <span aria-hidden="true">→</span></a></div>
-      <div><h3>Territory</h3><strong>$900</strong><p>Up to five ZIP codes, up to about 750 stops. We build it again 30 days later and email you the update.</p><a class="btn btn-primary" href="https://buy.stripe.com/28EcN50w6fD1dLP4dU7EQ0a" rel="noopener">Buy Territory <span aria-hidden="true">→</span></a></div>
+      <div><h3>Territory</h3><strong>$900</strong><p>Up to five ZIP codes, up to about 750 stops in all. We rebuild it once, 30 days after delivery, and email you the update.</p><a class="btn btn-primary" href="https://buy.stripe.com/28EcN50w6fD1dLP4dU7EQ0a" rel="noopener">Buy Territory <span aria-hidden="true">→</span></a></div>
       <div><h3>Custom</h3><strong>$2,500</strong><p>Up to 20 ZIP codes in one state, every business that fits.</p><a class="btn btn-primary" href="https://buy.stripe.com/3cI7sL6UuduTcHLh0G7EQ0b" rel="noopener">Buy Custom <span aria-hidden="true">→</span></a></div>
     </div>
     <p class="lp-small reveal">At checkout you pick who you sell to and type in your state and ZIP codes. Each pack covers one kind of customer in one state. Your pack comes by email after payment.</p>
