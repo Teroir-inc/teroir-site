@@ -54,7 +54,7 @@ def stripe(method, path, form=None):
 def vercel(method, path, body=None):
     c, b = http(method, 'https://api.vercel.com' + path, {'Authorization': 'Bearer ' + vault('org/teroir/vercel', 'token')}, body=body)
     j = json.loads(b or b'{}')
-    if c >= 300: raise SystemExit(f'FAILED vercel {method} {path}: {c} {json.dumps(j.get("error"))[:200]}')
+    if not 200 <= c < 300: raise SystemExit(f'FAILED vercel {method} {path}: {c} {json.dumps(j.get("error"))[:200]}')
     return j
 def pages_shape():
     """What must survive a secret change: the names of the production variables, the bindings and the compatibility settings."""
@@ -193,7 +193,8 @@ def cmd_switch(host):
     assert host in names, 'run domains-add first'
     t0 = time.time(); D.to_pages(zids[D.WEB[host]], host)
     time.sleep(2)
-    D.cf('PATCH', f'accounts/{ACC}/pages/projects/{PROJECT}/domains/{host}')     # ONE re-check (rehearsed 12-04: serves in ~7 s; repeated re-checks leave an error status)
+    try: D.cf('PATCH', f'accounts/{ACC}/pages/projects/{PROJECT}/domains/{host}')     # ONE re-check (rehearsed 12-04: serves in ~7 s; repeated re-checks leave an error status)
+    except SystemExit as e: print('  re-check request failed (the host may take ~90 s instead of ~7 s):', str(e)[:160])
     ok_since, last = None, None
     while time.time() - t0 < 120:
         ip = edge_ip(host)
