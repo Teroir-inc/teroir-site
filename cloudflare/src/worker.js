@@ -89,11 +89,11 @@ async function vercelCall(handler, request, url, extraQuery) {
   });
 }
 
-export default {
+const worker = {
   // every answer names the build that served it, so the deploy smoke can tell a new deploy from the one before it
   // (a pages.dev address keeps answering from the previous deploy for a few seconds after an upload)
   async fetch(request, env, ctx) {
-    const resp = await this.handle(request, env, ctx);
+    const resp = await worker.handle(request, env, ctx);
     if (typeof __BUILD_REF__ !== 'string') return resp;
     const out = new Response(resp.body, resp); out.headers.set('x-teroir-build', __BUILD_REF__);
     return out;
@@ -188,3 +188,4 @@ export default {
 
   // the daily nurture send (vercel.json crons: /api/nurture at 17:00 UTC) -- wired in the cron Worker, not Pages
 };
+export default worker;

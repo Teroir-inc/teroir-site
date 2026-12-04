@@ -66,6 +66,13 @@ code, out, _ = smoke(base, '--ref', NEW, *FAST)
 case('--ref, new file not readable yet', code, 0, out)
 assert f'wait /packs: 404 from build {NEW[:7]}' in out and 'ok   /packs 200' in out and 'asked again 5 times' in out, out
 
+# 3c. the address switches when the wait is nearly used up, and the new file is still late: the paths after the switch
+#     are not left with one try each (half of --wait is left from the first answer by the named build)
+base, _ = site(lag=14, packs_late=4)          # 14 x 0.1 s = 1.4 s of a 1.5 s wait gone before the switch
+code, out, _ = smoke(base, '--ref', NEW, '--wait', '1.5', '--every', '0.1')
+case('--ref, late switch and a late new file', code, 0, out)
+assert f'wait /packs: 404 from build {NEW[:7]}' in out and 'ok   /packs 200' in out, out
+
 # 4. a page really missing from the new build is a miss once the wait is used up, and the line names the build
 base, _ = site(lag=0, new_status={'/packs': 404})
 code, out, took = smoke(base, '--ref', NEW, '--wait', '1', '--every', '0.05')
@@ -91,6 +98,8 @@ code, out, _ = smoke(base, '--ref', '')
 case('empty --ref', code, 2, out)
 code, out, _ = smoke(base, '--ref')
 case('--ref without a value', code, 2, out)
+code, out, _ = smoke(base, '--ref', NEW, '--wait', 'abc')
+case('--wait is not a number', code, 2, out); assert 'Traceback' not in out, out
 
 # 8. nothing answers: a miss
 code, out, _ = smoke('http://127.0.0.1:9', '--ref', NEW, '--wait', '1', '--every', '0.05')

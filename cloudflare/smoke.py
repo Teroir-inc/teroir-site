@@ -4,8 +4,9 @@
 With --ref every answer must name the build in its x-teroir-build header (worker.js sets it from build.py). For a short
 time after an upload a pages.dev address can still answer from the previous deploy, and a file that is new in the build
 may not be readable yet. So with --ref a miss (another build answered, or the wrong status) is asked again until --wait
-seconds (default 120) have passed in total; only then is it a miss. Each wait is printed with the status and the build
-that answered. (12-04: /packs, new in that build, was checked 2 s after the upload, got 404, and a good build was not
+seconds (default 120) have passed in total; only then is it a miss. From the first answer by the named build at least
+half of --wait is left, so a late switch does not leave the other paths one try each. Each wait is printed with the
+status and the build that answered. (12-04: /packs, new in that build, was checked 2 s after the upload, got 404, and a good build was not
 released; a minute later the same address answered 200.)"""
 import sys, time, urllib.request, urllib.error
 CHECKS = [('/', 200), ('/plan', 200), ('/packs', 200), ('/learn', 200), ('/privacy', 200), ('/terms', 200), ('/robots.txt', 200),
@@ -38,13 +39,16 @@ def main(argv):
     if '--ref' in argv and not opt['--ref'].strip():
         print('FAIL --ref is empty: refusing to check an unnamed build'); return 2
     base, ref = args[0].rstrip('/'), opt['--ref'].strip()
-    deadline, every = time.monotonic() + float(opt['--wait']), float(opt['--every'])
+    try: wait, every = float(opt['--wait']), float(opt['--every'])
+    except ValueError: print('FAIL --wait and --every take seconds'); return 2
+    deadline, switched = time.monotonic() + wait, False
     name = lambda b: 'build ' + b[:7] if b else 'a build with no name'
     bad = asked = 0
     for path, want in CHECKS:
         said = None
         while True:
             code, build = get(base + path)
+            if ref and build == ref and not switched: switched, deadline = True, max(deadline, time.monotonic() + wait / 2)
             ok = code == want and (not ref or build == ref)
             if ok or not ref or time.monotonic() >= deadline: break
             why = f'{code} from {name(build)}'
