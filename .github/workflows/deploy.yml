@@ -1,8 +1,10 @@
 # Deploy teroir-site to Cloudflare Pages: build -> preview deploy -> smoke the real preview -> production -> smoke ->
 # automatic rollback to the previous production deploy if the production smoke fails.
-# Trigger: manual only until the Fri 12-04 cutover; then `push: branches: [main]` is added (see cloudflare/CUTOVER_RUNBOOK.md).
+# Trigger: every push to main (since the 12-04 cutover, Cloudflare serves the site), and by hand.
 name: deploy
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,8 +24,8 @@ jobs:
         with: { node-version: '20' }
       - name: Build
         run: python3 cloudflare/build.py --tree
-      - name: Unit test (store shim)
-        run: node --no-warnings cloudflare/test_redis.mjs
+      - name: Unit tests (store shim, email marking)
+        run: node --no-warnings cloudflare/test_redis.mjs && node cloudflare/test_email_off.mjs
       - name: Remember the current production deploy (for rollback)
         run: |
           curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \

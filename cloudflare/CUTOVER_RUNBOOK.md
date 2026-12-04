@@ -48,6 +48,39 @@ C7. Checks on the real hosts: parity.py against https://teroir.com + www.wyattwo
 C7b. Unsubscribe live check: QA address token -> GET 200 form, POST one-click 200, Stripe customer unsub=true (proven on preview 12-01).
 C8. Report to orchestrator; ops-49 for the booking sync; PA for Wyatt (revoke the old Resend key).
 
+## Tools and rollback (added 12-04; each step is a command in cloudflare/cutover.py, DNS in cloudflare/cutover_dns.py)
+Order on the day: ttl60 (20 min before) -> secret-set -> merge the export PR, wait for the Vercel deploy -> snapshot before ->
+domains-add -> store -> switch wyattworldwide.com (canary), www.teroir.com, teroir.com, www.wyattworldwide.com -> stripe ->
+snapshot after + cutover_dns.py verify -> (after the :19 mark, clear of the :15 tick) cron -> secret-del + the removal PR.
+- Known gap: a form or booking that lands on Vercel between `store` and the switch of its host (about 2 minutes) stays in the
+  old store only. `store` runs right before the switches for that reason (domains-add first: a pending domain changes nothing).
+  The team emails for those posts are still sent; after the cutover, check the inbox for any in that window and hand them to ops.
+- `stripe` turns the old endpoint off only after the live host accepted a harmless event signed with the NEW secret (200) and
+  refused a badly signed one (400). Until then the old endpoint stays on. A re-run removes its own half-made endpoint first.
+- If `store` reports that the request died on the way, the single-use marker may be spent: stop, do not switch, tell the orchestrator.
+- Rehearsed 12-04 on a throwaway hostname: with ONE re-check request after the DNS change the host serves in ~7 s; without
+  it there are ~90 s of 522 errors; repeated re-checks leave the domain in an error status. `switch` does it the right way.
+- The live Stripe endpoint is on www.wyattworldwide.com/api/stripe-webhook (not teroir.com): `stripe` reuses the old address.
+  The handler re-reads every event from Stripe and delivers once per session, so a wrong-secret event is still handled.
+- Cloudflare answers the default Python-urllib user agent with 403. Scripts that call the site must send a named one.
+ROLLBACK (`python3 -I cloudflare/cutover.py rollback`, tested 12-04 with `cutover_dns.py selftest`): the four web records go
+back exactly as saved in dns_before.json, the old Stripe endpoint is enabled and the new one disabled, the old cron secret
+file is restored. Vercel is untouched until 12-11. Use it when a switched host does not serve within 2 minutes, a proof
+check fails, or the Stripe step fails. Rows written to D1 after the switch are not in the old store: list them and hand
+them to ops. One host only: `python3 -I cloudflare/cutover_dns.py rollback <host>`.
+
+## Done (Fri 12-04, 18:25-18:36Z)
+Cut over with no rollback. Store copy 18:25Z (11 keys, proof pass, dump shredded); hosts switched 18:25-18:30Z, canary first;
+Stripe endpoint swapped 18:31Z after a signed proof (0 checkouts in the window); 205 URLs compared before/after; non-web DNS
+records identical to the save; booking read, a QA guide claim and the unsubscribe flow proven on the real hosts; cron secret
+rotated 18:35Z and the nurture tick answered http=200; export secret deleted, route removed the same day (#145).
+- Each host took 20-100 s to move, with both platforms answering correctly meanwhile (public DNS caches expire one by one).
+- Cloudflare hid email addresses on 15 pages (its "Email Address Obfuscation" zone setting). build.py now marks every
+  address in the static pages and the worker does the same for pages a handler writes (src/email_off.js), so Cloudflare
+  leaves them alone; the site token cannot read or change zone settings.
+- Right after a redeploy the previous deployment can still answer for a few seconds (the old cron secret got one 200).
+- Deploys: every push to main runs .github/workflows/deploy.yml. By hand from the server: build.py, then `wrangler pages deploy`.
+
 ## Post (until 12-11)
 - Watch: Pages logs for 5xx, Stripe endpoint failures, Cal.com webhook failures, nurture cron log at 17:00Z.
 - 12-11: remove the Vercel Upstash integration (only after the D1 proof, done), delete the Vercel project or pause it.

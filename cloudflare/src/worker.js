@@ -5,6 +5,7 @@
 // The store: the handlers POST Upstash-style "/pipeline" calls; here KV_REST_API_URL points at an internal host and
 // fetch() for it is answered from D1 (redis_d1.js), so no handler code changes.
 import { makeRedis } from './redis_d1.js';
+import { emailOff } from './email_off.js';
 import VJ from '../.work/build/vercel.json';
 import { HANDLERS } from '../.work/build/handlers.js';
 
@@ -63,7 +64,11 @@ async function vercelCall(handler, request, url, extraQuery) {
   };
   return await new Promise((resolve, reject) => {
     let status = 200, done = false; const h = new Headers();
-    const finish = payload => { if (done) return; done = true; resolve(new Response(request.method === 'HEAD' ? null : payload, { status, headers: h })); };
+    const finish = payload => {
+      if (done) return; done = true;
+      if (typeof payload === 'string' && (h.get('content-type') || '').includes('text/html')) payload = emailOff(payload); // see src/email_off.js
+      resolve(new Response(request.method === 'HEAD' ? null : payload, { status, headers: h }));
+    };
     const res = {
       statusCode: 200,
       status(c) { status = c; res.statusCode = c; return res; },
