@@ -1,4 +1,4 @@
-// teroir.com waitlist: each signup is a 'lead' notice (a row for ops' digest and, for now, an email to Wyatt: api/_notices.js)
+// teroir.com waitlist: each signup is a 'lead' notice (a row for ops' digest; an email to Wyatt only if the row cannot be written: api/_notices.js)
 // and the signer gets a fixed confirmation. A test signup (QA address, or a preview deploy) emails nobody but the signer.
 const N = require('./_notices');
 const FROM = 'Teroir Waitlist <waitlist@teroir.com>';

@@ -7,7 +7,8 @@
 //    Rows hold what the email held (a lead's name, address and note) for KEEP_DAYS, then drop.
 //    A preview deploy never emails; it writes rows under the pv: prefix so the feed can be tested.
 //  - 'sale', 'claim' and 'reward' notices make a row and no email (Stripe holds each of them too).
-//  - 'lead' and 'failure' notices still go to email as well, until ops confirms it reads the feed. Then empty EMAILED.
+//  - 'lead' and 'failure' notices are rows too. ops confirmed it reads the feed on 2026-12-05, so they no longer email
+//    Wyatt (EMAILED is empty; ops' daily line puts leads and failures first).
 //  - a lead or a failure that could not be stored is always emailed: a notice is never lost in silence.
 const crypto = require('crypto');
 const Q = require('./_queue');
@@ -15,7 +16,7 @@ const Q = require('./_queue');
 const N = `${Q.PV}nt`;
 const KINDS = new Set(['sale', 'claim', 'reward', 'lead', 'failure']);
 const MUST_REACH = new Set(['lead', 'failure']);
-const EMAILED = new Set(['lead', 'failure']);
+const EMAILED = new Set(); // kinds that also email Wyatt: none since ops reads the feed (12-05)
 const NOTIFY_TO = ['wyatt@teroir.com'];
 const KEEP_DAYS = 90;
 const MAX_LIST = 200;
