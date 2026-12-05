@@ -42,11 +42,13 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 - Scripts that call the site must send a named user agent (Cloudflare answers the default Python one with 403).
 - The Cloudflare token cannot read or change zone settings. Cloudflare's email rewriting is handled in build.py.
 - Vercel Web Analytics stopped counting at the cutover; its script tag was removed from every page and builder 12-05.
-  Visits: Cloudflare dashboard. /privacy still names Vercel (hosting + page counts): a copy PR for ops, not done here.
+  Visits: Cloudflare dashboard. /privacy v1.2 (12-05, #162) names Cloudflare as host and store and says how visits are
+  counted. It keeps one dated "Vercel and Upstash" row because both still hold records from before 12-04: remove that row
+  (new version + date) after the owner deletes the Vercel project and its Upstash store.
 
 ## Live (as of 11-29)
 - teroir.com: home, /property-management and /coliving/* lead with the five SERVICE_V1 phrases (#110, #111);
-  /talk (Cal.com booking); /vision; /integrations; /privacy v1.1; /demo/repair with the re-recorded
+  /talk (Cal.com booking); /vision; /integrations; /privacy v1.2; /demo/repair with the re-recorded
   "ask about your houses" video (#112; sales calls + this page only, never on service pages).
 - wyattworldwide.com: /free guide claim (Stripe customer metadata), guide shop, districts, lessons, blog (daily
   publisher ~/.local/share/site-95/blog/publish.js), nurture emails (cron), share links.
