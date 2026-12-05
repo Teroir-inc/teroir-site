@@ -5,7 +5,7 @@
 (() => {
   const path = location.pathname.replace(/^\/ww/, '').replace(/\.html$/, '').replace(/\/index$/, '/') || '/';
   const $ = s => document.querySelector(s);
-  const D = { '/d/free-street': 'shore', '/d/the-lab': 'hut', '/d/rooftop-hq': 'tower' };
+  const D = { '/d/free-street': 'shore', '/d/the-lab': 'hut', '/d/the-studio': 'stall', '/d/rooftop-hq': 'tower' };
   const plan = path === '/' ? [[$('.ring'), 'walk']]
     : path.startsWith('/free') ? [[$('#get'), 'hut'], [$('#buy'), 'stall']]
     : path.startsWith('/blog') ? [[$('main'), 'tower']]

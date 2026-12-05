@@ -94,7 +94,7 @@
   <div class="wrap">
     <p class="eyebrow">The full set</p>
     <h2 id="buy-h">Want the <em>other guides?</em></h2>
-    <p class="gd-sub">The longer guides are $49 to $97 each, or get all four upgrades and all six free guides for $499. Pay by card and the PDFs come straight to your email.</p>
+    <p class="gd-sub">The longer guides are $49 to $97 each, or get all ten upgrades and all six free guides for $499. Pay by card and the PDFs come straight to your email.</p>
     <div class="wl wl-grid gd-buyer">
       <label class="wl-f"><span>Your email</span><input id="gd-buy-email" type="email" autocomplete="email" maxlength="200" placeholder="you@example.com"></label>
     </div>
@@ -107,10 +107,46 @@
         <button class="btn btn-primary" type="submit">Get every guide <span aria-hidden="true">→</span></button>
       </form>
       <!-- upgrades: generated from api/_catalog.js by scripts/guide_counts.py --write -->
+      <form class="pg-card gd-card" action="/api/checkout" method="post" data-guide="prompting-101">
+        <input type="hidden" name="item" value="prompting-101"><input type="hidden" name="src" class="gd-src">
+        <b>Prompting 101: six parts of a prompt that works</b><span>Six parts and one master template for better answers in any AI chat app.</span>
+        <span class="gd-price">$49</span>
+        <button class="btn btn-ghost" type="submit">Buy this guide</button>
+      </form>
+      <form class="pg-card gd-card" action="/api/checkout" method="post" data-guide="voice-and-brand">
+        <input type="hidden" name="item" value="voice-and-brand"><input type="hidden" name="src" class="gd-src">
+        <b>Teach AI your voice: one page it reads first</b><span>Turn your real texts and emails into one page that makes AI sound like you.</span>
+        <span class="gd-price">$49</span>
+        <button class="btn btn-ghost" type="submit">Buy this guide</button>
+      </form>
+      <form class="pg-card gd-card" action="/api/checkout" method="post" data-guide="learning-materials">
+        <input type="hidden" name="item" value="learning-materials"><input type="hidden" name="src" class="gd-src">
+        <b>Learn anything with AI: build your own course</b><span>Turn any topic into a syllabus, flashcards, quizzes and projects you finish.</span>
+        <span class="gd-price">$49</span>
+        <button class="btn btn-ghost" type="submit">Buy this guide</button>
+      </form>
+      <form class="pg-card gd-card" action="/api/checkout" method="post" data-guide="personal-newsline">
+        <input type="hidden" name="item" value="personal-newsline"><input type="hidden" name="src" class="gd-src">
+        <b>Your own newsline: a short research brief, every morning</b><span>Get a short daily brief on your topics, from sources you trust, every morning.</span>
+        <span class="gd-price">$49</span>
+        <button class="btn btn-ghost" type="submit">Buy this guide</button>
+      </form>
       <form class="pg-card gd-card" action="/api/checkout" method="post" data-guide="claude-artifacts">
         <input type="hidden" name="item" value="claude-artifacts"><input type="hidden" name="src" class="gd-src">
         <b>Make Claude build it: a field guide to artifacts</b><span>Turn a chat into a chart, a tool, or a page you can share.</span>
         <span class="gd-price">$49</span>
+        <button class="btn btn-ghost" type="submit">Buy this guide</button>
+      </form>
+      <form class="pg-card gd-card" action="/api/checkout" method="post" data-guide="content-pipeline">
+        <input type="hidden" name="item" value="content-pipeline"><input type="hidden" name="src" class="gd-src">
+        <b>Build a content pipeline: from idea to posted, on repeat</b><span>Take every video from idea to posted with written rules and a separate checker.</span>
+        <span class="gd-price">$97</span>
+        <button class="btn btn-ghost" type="submit">Buy this guide</button>
+      </form>
+      <form class="pg-card gd-card" action="/api/checkout" method="post" data-guide="computer-use">
+        <input type="hidden" name="item" value="computer-use"><input type="hidden" name="src" class="gd-src">
+        <b>Let AI do the clicking: hand off dull screen work at your job</b><span>Hand dull clicks at your job to an AI agent. You approve the steps that matter.</span>
+        <span class="gd-price">$97</span>
         <button class="btn btn-ghost" type="submit">Buy this guide</button>
       </form>
       <form class="pg-card gd-card" action="/api/checkout" method="post" data-guide="harness-engineering">
