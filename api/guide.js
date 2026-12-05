@@ -30,7 +30,7 @@ async function selfCheck(res) {
 }
 
 module.exports = async (req, res) => {
-  if (req.query?.check === '1') return selfCheck(res);
+  if (req.query?.check === '1' && !req.query?.t) return selfCheck(res); // a download link is never answered by the check
   let tok;
   try { tok = G.verify(req.query?.t); } catch (e) { console.error('guide', e.message); return page(res, 500, 'Downloads are not available right now. Please email wyatt@teroir.com.'); }
   if (!tok || !G.BY_ID[tok.d]) return page(res, 404, 'This download link is not valid. Check that you copied the whole link from your email.');
