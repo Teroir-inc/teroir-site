@@ -23,7 +23,7 @@ await assert.rejects(G.decrypt(enc), 'the wrong key is refused');
 const real = fs.readFileSync, exists = fs.existsSync;
 let files = () => G.encrypt(pdf);
 // the guide pages (/g/<id>) are checked by the same route; their lock has its own test (test_library.mjs)
-const pageFile = () => G.encrypt(zlib.gzipSync(Array.from({ length: 6 }, (_, i) => `<section class="g-page">\n<p>Stand-in page text, part ${i}, long enough for the lock check to sample it.</p>\n</section>`).join('\n')));
+const pageFile = () => G.encrypt(zlib.gzipSync(Array.from({ length: 6 }, (_, i) => `<section class="g-page">\n<h2>Part ${i}</h2>\n<p>Stand-in page text, part ${i}, long enough for the lock check to sample it.</p>\n</section>`).join('\n')));
 fs.readFileSync = (p, ...a) => (String(p).endsWith('.pdf.enc') ? files(p) : String(p).endsWith('.html.enc') && String(p).includes('/guides/') ? pageFile() : real(p, ...a));
 const handler = require('../api/guide.js');
 const ask = async () => { const out = {}; const res = { setHeader() {}, status(c) { out.code = c; return res; }, json(j) { out.body = j; return res; }, send(x) { out.body = x; return res; } };

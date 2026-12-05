@@ -12,7 +12,7 @@
     history.replaceState(null, '', location.pathname + (qs.toString() ? `?${qs}` : '') + location.hash); }
   const held = passes.map(p => { try { const o = JSON.parse(atob(p.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))); return o.x > Date.now() && /^district:/.test(o.d) ? o.d.slice(9) : null; } catch { return null; } }).filter(Boolean);
   const opens = (h, want) => h === want || h === 'rooftop-hq' || want === 'free-street';
-  const has = want => held.some(h => opens(h, want));
+  const has = want => want === 'free-street' || held.some(h => opens(h, want)); // Free Street is open to everyone
 
   // the map: light every gate this device holds a pass for
   document.querySelectorAll('.gate[data-id]').forEach(g => {
@@ -24,7 +24,7 @@
 
   document.querySelectorAll('.pnl[data-id]').forEach(g => {
     if (g.classList.contains('is-soon') || !has(g.dataset.id) || g.dataset.id === 'vip') return;
-    g.classList.add('is-open'); const st = g.querySelector('.status'); if (st) st.textContent = 'open · your pass';
+    g.classList.add('is-open'); const st = g.querySelector('.status'); if (st) st.textContent = g.dataset.id === 'free-street' ? 'open to everyone' : 'open · your pass';
   });
 
   // a district page: ask the server what this device's passes open
@@ -37,12 +37,12 @@
     if (!j.open) {
       $('.d-locked').hidden = false;
       const d = j.district, st = gate && gate.querySelector('.gate-status');
-      if (st) st.textContent = d.id === 'free-street' ? 'opens with your free day pass' : `opens with ${d.kind === 'all-access pass' ? 'the' : 'an'} ${d.kind} · $${Math.round(d.price / 100)}`;
+      if (st) st.textContent = `opens with ${d.kind === 'all-access pass' ? 'the' : 'an'} ${d.kind} · $${Math.round(d.price / 100)}`;
       return;
     }
     if (gate) { gate.classList.replace('gate--locked', 'gate--open'); gate.querySelector('.gate-status').textContent = 'open'; }
     $('.d-open').hidden = false;
-    $('.d-who').textContent = j.email;
+    if (j.email) $('.d-who').textContent = j.email; else { const b = box.querySelector('.readout b'); if (b) b.textContent = 'open to everyone'; }
     const ul = $('.d-files');
     for (const g of j.guides) { const li = document.createElement('li'); const a = document.createElement('a'); a.href = g.url; a.textContent = g.title; li.append(a); ul.append(li); }
     $('.d-files-wrap').hidden = !j.guides.length;
