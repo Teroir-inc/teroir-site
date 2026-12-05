@@ -25,8 +25,8 @@ jobs:
         with: { node-version: '22' }   # test_redis.mjs uses node:sqlite (Node 22+)
       - name: Build
         run: python3 cloudflare/build.py --tree
-      - name: Unit tests (store shim, email marking, the smoke itself)
-        run: node --no-warnings cloudflare/test_redis.mjs && node cloudflare/test_email_off.mjs && python3 -I cloudflare/test_smoke.py
+      - name: Unit tests (store shim, email marking, video ranges, the smoke itself)
+        run: node --no-warnings cloudflare/test_redis.mjs && node cloudflare/test_email_off.mjs && node cloudflare/test_range.mjs && python3 -I cloudflare/test_smoke.py
       - name: Remember the current production deploy (for rollback)
         run: |
           curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \

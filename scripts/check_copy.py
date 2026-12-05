@@ -16,7 +16,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parent.parent
 TEXT = ('.html', '.js', '.json', '.vcf', '.txt', '.md')
-SKIP = ('api/', 'scripts/', 'assets/fonts/')  # serverless code, this script, font licenses: not page copy
+SKIP = ('api/', 'cloudflare/', 'scripts/', 'assets/fonts/')  # serverless code, the Cloudflare worker and build (never served: build.py leaves cloudflare/ out; its __BUILD_REF__ is filled by the build), this script, font licenses: not page copy
 
 ONE_LINER = ("Built for small businesses: a network where your AI agents can do business with anyone else's, "
              "safely, on the record, with no middleman.")
