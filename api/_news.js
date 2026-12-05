@@ -15,7 +15,7 @@ const N = require('./_notices');
 const Q = require('./_queue');
 
 const DAYS = 14;                       // how long the confirm link works
-const PER_NET = 5;                     // confirm emails one network may ask for in a day
+const PER_NET = 20;                    // confirm emails one network may ask for in a day (a phone carrier can put many people behind one address)
 const CSP = "default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
 const KIND = 'news';                   // the link's kind: never a guide id or a district, so it opens nothing (api/_library.js)
 const srcOf = v => G.clean(v, 60).replace(/[^\w.\-]/g, '');
@@ -107,7 +107,9 @@ module.exports = async (req, res) => {
   if (!G.EMAIL_RE.test(email)) return reply(400, { ok: false, error: 'email' });
   // one network may ask for a few confirm emails a day (so the box cannot be used to mail many addresses). The count
   // holds no address. If the store is down the email still goes: the per-address rule below still holds.
-  const net = Q.netOf(req), day = new Date().toISOString().slice(0, 10);
+  // An IPv6 sender holds a whole block of addresses, so it is counted by the block (its first four groups).
+  const ip = String(req.headers['x-forwarded-for'] || req.headers['x-real-ip'] || '').split(',')[0].trim();
+  const net = Q.netOf(ip.includes(':') ? { headers: { 'x-forwarded-for': ip.split(':').slice(0, 4).join(':') } } : req), day = new Date().toISOString().slice(0, 10);
   if (net) {
     try { const k = `${Q.PV}nw:n:${net}:${day}`, [n] = await Q.pipe([['INCR', k], ['EXPIRE', k, 2 * 86400]]); if (Number(n) > PER_NET) return reply(429, { ok: false, error: 'busy' }); }
     catch (e) { console.error('news count failed', e.code || e.message); }

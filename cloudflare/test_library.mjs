@@ -315,6 +315,8 @@ mails = [];
     const over = await from('p99@example.org', '203.0.113.9');
     ok(over.code === 429 && over.body.error === 'busy' && mails.length === NEWS.PER_NET, 'one more from the same network is refused, out loud');
     ok((await from('p99@example.org', '203.0.113.10')).code === 200 && mails.length === NEWS.PER_NET + 1, 'another network is not held back');
+    for (let i = 1; i <= NEWS.PER_NET; i++) await from(`v${i}@example.org`, `2001:db8:1:2:${i.toString(16)}::1`);
+    ok((await from('v99@example.org', '2001:db8:1:2:ffff::9')).code === 429 && (await from('v99@example.org', '2001:db8:1:3::9')).code === 200, 'an IPv6 sender is counted by its block, not by each address in it');
     ok(rows.length > 0 && rows.every(r => !/@|example\.org|203\.0\.113/.test(r)), 'the count keeps no address and no IP');
     storeDown = true; const still = await from('p1@example.org', '203.0.113.9'); storeDown = false;
     ok(still.code === 200, 'with the store down the sign-up still goes (the per-address rule still holds)');
