@@ -2,6 +2,7 @@
 // Files starting with "_" in api/ are not routes on Vercel.
 const crypto = require('crypto');
 const D = require('./_districts');
+const N = require('./_notices');
 const { renderEmail } = require('./_email');
 
 // The guide list itself lives in _catalog.js (so _districts.js can count it too).
@@ -12,7 +13,6 @@ const offerFor = email => sign('offer29', email, OFFER_DAYS);
 const offerOk = t => { const o = verify(t); return o && o.d === 'offer29' && o.x > Date.now() && EMAIL_RE.test(o.e) ? o : null; };
 const BY_ID = Object.fromEntries(GUIDES.map(g => [g.id, g]));
 
-const NOTIFY_TO = ['wyatt@teroir.com'];
 // The guide shop is Wyatt's personal brand (wyattworldwide.com); Stripe stays Teroir's, tagged brand=wyattworldwide.
 const BRAND = 'wyattworldwide';
 // Links in emails and Stripe returns go back to the site the visitor came from.
@@ -93,8 +93,9 @@ async function send(payload, idem) {
   if (!r.ok) throw new Error(`resend ${r.status}: ${(await r.text()).slice(0, 200)}`);
   return r.json();
 }
-const notify = (subject, lines, idem) => send({ from: 'Teroir Guides <waitlist@teroir.com>', to: NOTIFY_TO, subject, text: lines.join('\n') }, idem)
-  .catch(e => console.error('guides notify failed', e.message));
+// A notice for ops' daily digest (api/_notices.js): a row in the store; an email only for a lead or a failure; nothing for a test.
+// opt: { kind: 'sale'|'claim'|'reward'|'lead'|'failure' (default 'failure'), test, feed (row lines, when not the email's) }
+const notify = (subject, lines, idem, opt = {}) => N.notice({ kind: opt.kind || 'failure', subject, lines, idem, test: opt.test, feed: opt.feed });
 
 const linkFor = (id, email, days) => `https://www.wyattworldwide.com/api/guide?t=${sign(id, email, days)}`;
 const SIGNOFF = 'WyattWorldwide · wyattworldwide.com';
@@ -144,15 +145,20 @@ async function deliver(s) {
     } catch (e) {
       // loud: the owner gets the error and the buyer's links to forward by hand; Stripe retries the webhook
       await notify(`GUIDE DELIVERY FAILED: ${sale}`, [`The buyer's email did not send: ${e.message}`, '',
-        'Send these links to the buyer yourself:', ...(pass ? [`${pass.name} pass:`, pass.url] : []), ...links.flatMap(l => [`${l.title}:`, l.url]), '', `Stripe session: ${s.id}`], `guide-fail-${s.id}`);
+        'Send these links to the buyer yourself:', ...(pass ? [`${pass.name} pass:`, pass.url] : []), ...links.flatMap(l => [`${l.title}:`, l.url]), '', `Stripe session: ${s.id}`], `guide-fail-${s.id}`,
+        { kind: 'failure', test: s.livemode === false, // the row carries no links: the retry below, or the buyer's success page, sends them
+          feed: [`The buyer's email did not send: ${e.message}`, `Stripe session: ${s.id}`, 'Stripe retries the webhook, which sends it again.',
+            `If it is still not delivered, open ${D.WW}/free?paid=${s.id} to send it again.`] });
       throw e;
     }
     await stripe('POST', `payment_intents/${pi.id}`, { metadata: { delivered: new Date().toISOString(), resend_id: String(sent?.id || '') } });
+    // the sale's row for ops' digest (no email to Wyatt, owner 12-05). No download links in the row: Stripe holds the sale,
+    // and the buyer's pass link or a new order email brings fresh ones.
     await notify(`Guide sale: ${sale}`, [
       `Bought: ${[pass && `${pass.name} pass`, ...guides.map(g => g.title)].filter(Boolean).join(', ')}`, `Paid: $${(s.amount_total / 100).toFixed(2)}`,
       `Email: ${email}`, `Came from: ${s.metadata?.src || '(direct)'}`, `Stripe session: ${s.id}`,
-      `Buyer email accepted by Resend: ${sent?.id || '(no id)'} (if the buyer can't find it: Resend → Emails → this id shows delivered, bounced or junked)`, '',
-      'Their links, in case they need them again:', ...(pass ? [`${pass.name} pass:`, pass.url] : []), ...links.flatMap(l => [`${l.title}:`, l.url])], `guide-sale-${s.id}`);
+      `Buyer email accepted by Resend: ${sent?.id || '(no id)'} (if the buyer can't find it: Resend → Emails → this id shows delivered, bounced or junked)`],
+      `guide-sale-${s.id}`, { kind: 'sale', test: s.livemode === false });
   }
   return { email, links, pass };
 }

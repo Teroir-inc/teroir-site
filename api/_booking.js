@@ -4,6 +4,8 @@
 //   POST  Cal.com webhook (BOOKING_CREATED / BOOKING_RESCHEDULED / BOOKING_CANCELLED). Trust: a valid
 //         x-cal-signature-256 (hex HMAC-SHA256 of the raw body with CAL_WEBHOOK_SECRET). Anything else: 401, nothing stored.
 //   GET   ?since=<ISO>  ops' desk sync (Bearer BOOKING_READ_SECRET): bookings changed AT or after then, oldest first.
+//   GET   ?feed=notices&since=<ISO>  ops' daily digest, same secret: the site's notices (sales, free claims, leads,
+//         failures; api/_notices.js) written AT or after then, oldest first. Dedupe on id.
 //         Inclusive on purpose: a row on a page edge comes back twice rather than never (ops dedupes on uid + updated_at).
 // Each booking is the lead's own written request for a call; Cal.com keeps the full record (what they typed, and when).
 // Cal.com sends each webhook once and does not retry on an error reply (independent review of #89, from its source), so a
@@ -20,6 +22,7 @@ const KINDS = { BOOKING_CREATED: 'booked', BOOKING_RESCHEDULED: 'rescheduled', B
 const MAX_LIST = 200;
 const KEEP_DAYS = 400;
 const G = require('./_guides');
+const N = require('./_notices');
 
 const raw = req => new Promise((ok, fail) => {
   const parts = [];
@@ -98,6 +101,11 @@ module.exports = async (req, res) => {
     if (!want || !same(req.headers.authorization || '', `Bearer ${want}`)) return res.status(401).json({ ok: false });
     const t = Date.parse(String((req.query || {}).since || '1970-01-01T00:00:00Z'));
     if (!Number.isFinite(t)) return res.status(400).json({ ok: false, error: 'since' });
+    if ((req.query || {}).feed === 'notices') {
+      try { const list = await N.since(t); return res.status(200).json({ ok: true, notices: list.slice(0, N.MAX_LIST), more: list.length > N.MAX_LIST }); }
+      catch (e) { console.error('notices read failed', e.code || 'error'); return res.status(503).json({ ok: false, error: 'store' }); }
+    }
+    if ((req.query || {}).feed) return res.status(400).json({ ok: false, error: 'feed' });
     try { const list = await since(t); return res.status(200).json({ ok: true, bookings: list.slice(0, MAX_LIST), more: list.length > MAX_LIST }); }
     catch (e) { console.error('booking read failed', e.code || 'error'); return res.status(503).json({ ok: false, error: 'store' }); }
   }
@@ -113,7 +121,7 @@ module.exports = async (req, res) => {
   if (!rec.uid) return res.status(400).json({ ok: false, error: 'uid' });
   try { await store(rec); } catch (e) {
     console.error('booking store failed', e.code || 'error');
-    await G.notify('Booking feed: a Cal.com booking was not saved', ['A booking webhook could not be stored (Cal.com does not resend it).', 'Check the Cal.com bookings list and tell ops which lead booked.', `When: ${new Date().toISOString()}`]).catch(() => {});
+    await G.notify('Booking feed: a Cal.com booking was not saved', ['A booking webhook could not be stored (Cal.com does not resend it).', 'Check the Cal.com bookings list and tell ops which lead booked.', `When: ${new Date().toISOString()}`], undefined, { kind: 'failure' }).catch(() => {});
     return res.status(503).json({ ok: false, error: 'store' });
   }
   console.log(`booking ${rec.status}`); // the event name only

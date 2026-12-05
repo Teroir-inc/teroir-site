@@ -142,7 +142,7 @@ module.exports = async (req, res) => {
     if (!j.dup) {
       await G.send({ from: G.FROM, to: [email], reply_to: 'wyatt@teroir.com', ...updatesEmail({ name }) }, `fq-upd-${j.code}`)
         .catch(e => console.error('updates email failed', e.message));
-      if (!Q.PV) await G.notify(`Keep me posted: ${email}${src ? ` · ${src}` : ''}`, [`Email: ${email}`, `Came from: ${src || '(direct)'}`, `When: ${new Date().toISOString()}`])
+      if (!Q.PV) await G.notify(`Keep me posted: ${email}${src ? ` · ${src}` : ''}`, [`Email: ${email}`, `Came from: ${src || '(direct)'}`, `When: ${new Date().toISOString()}`], undefined, { kind: 'lead' })
         .catch(e => console.error('updates notify failed', e.message));
     }
     return reply(200, { ok: true });
@@ -159,7 +159,7 @@ module.exports = async (req, res) => {
   try { await G.send({ from: G.FROM, to: [email], reply_to: 'wyatt@teroir.com', ...mail }, `fq-join-${j.code}`); }
   catch (e) { console.error('founding email failed', e.message); } // they are on the list; the page shows their links
   if (!Q.PV) await G.notify(`Founding list #${j.place}: ${company} · ${doors} doors`, [`Name: ${name}`, `Company: ${company}`, `Email: ${email}`, `Doors: ${doors}`,
-    `Place: ${j.place}`, `Invited by: ${ref && Q.okCode(ref) ? ref : '(nobody)'}`, `Came from: ${src || '(direct)'}`, `When: ${new Date().toISOString()}`])
+    `Place: ${j.place}`, `Invited by: ${ref && Q.okCode(ref) ? ref : '(nobody)'}`, `Came from: ${src || '(direct)'}`, `When: ${new Date().toISOString()}`], undefined, { kind: 'lead' })
     .catch(e => console.error('founding notify failed', e.message));
   const total = await Q.foundingTotal().catch(() => 0);
   return reply(200, { ok: true, place: j.place, invite: inviteUrl(origin, j.code), me: meToken(j.code), total: total >= Q.SHOW_TOTAL_FROM ? total : null, step: Q.INVITE_STEP });

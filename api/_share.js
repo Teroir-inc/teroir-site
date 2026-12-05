@@ -35,7 +35,7 @@ async function opened(email) {
       const subject = kind === 'bonus' ? 'You unlocked a bonus guide' : 'You unlocked every guide';
       await G.send({ from: G.FROM, to: [r.inviter.email], reply_to: 'wyatt@teroir.com', subject, ...unlockEmail(kind, r.inviter.code, r.inviter.email) }, `wr-${kind}-${r.inviter.code}`);
       if (!Q.PV) await G.notify(`Share reward: ${kind} · ${r.inviter.email}`, [`Reward: ${kind === 'bonus' ? 'bonus guide (3 friends)' : 'every guide, sent (10 friends)'}`,
-        `Email: ${r.inviter.email}`, `Friends counted: ${r.friends}`, `When: ${new Date().toISOString()}`], `wr-n-${kind}-${r.inviter.code}`);
+        `Email: ${r.inviter.email}`, `Friends counted: ${r.friends}`, `When: ${new Date().toISOString()}`], `wr-n-${kind}-${r.inviter.code}`, { kind: 'reward' });
     }
     return r;
   } catch (e) { console.error('share count failed', e.message); return null; }
