@@ -2,7 +2,7 @@
 // it (and open it), you unlock a bonus guide (one of the longer paid guides, your pick); at 10, every guide.
 // Rewards are digital only.
 // Store and abuse rules: api/_queue.js (wr:*). Served through api/claim.js (GET ?me=…, POST { bonus, guide }) and
-// counted in api/guide.js when a referred claimer opens their guide. All 12 Hobby-plan functions are in use.
+// counted in api/guide.js when a referred claimer opens their guide.
 const G = require('./_guides');
 const E = require('./_email');
 const Q = require('./_queue');

@@ -8,12 +8,14 @@ Counted phrases (any case), in every watched page:
   all <N> free guides                         -> guides without one
   $<A> to $<B> each                           -> cheapest and dearest upgrade
   <N> AI lessons                              -> files in lessons/the-lab
-  plus <N> deep guides                        -> guides in The Lab's pass
-  "all <number>" followed by anything else is refused: write one of the phrases above, or "every guide"."""
+  plus <N> deep guides | and <N> deep guides  -> guides in The Lab's pass
+  "all <number>" followed by anything else, and a bare "<number> guides" or "<number> PDFs", are refused: write one of
+  the phrases above, or "every guide"."""
 import json, os, re, subprocess, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-WATCH = ['free.html', 'free.js', 'ww/index.html', 'ww/free.html', 'ww/free.js', 'ww/district.js', 'ww/d']
+WATCH = ['free.html', 'free.js', 'ww/index.html', 'ww/free.html', 'ww/free.js', 'ww/district.js', 'ww/d',
+         'api/_nurture.js', 'api/_share.js', 'api/_districts.js', 'api/_marketing.js']
 WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve',
          'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty']
 NUM = '(' + '|'.join(WORDS[1:]) + r'|\d+)'
@@ -45,9 +47,9 @@ def rules(f):
         (re.compile(r'\ball ' + NUM + r' free guides\b', re.I), [f['free']]),
         (re.compile(r'\$(\d+) to \$(\d+) each'), [f['lo'], f['hi']]),
         (re.compile(r'\b' + NUM + r' AI lessons\b', re.I), [f['lessons']]),
-        (re.compile(r'\bplus ' + NUM + r' deep guides\b', re.I), [f['lab']]),
+        (re.compile(r'\b(?:plus|and) ' + NUM + r' deep guides\b', re.I), [f['lab']]),
     ]
-LOOSE = re.compile(r'\ball ' + NUM + r'\b(?! (?:upgrades|longer guides|free guides)\b)', re.I)
+LOOSE = re.compile(r'\ball ' + NUM + r'\b(?! (?:upgrades|longer guides|free guides)\b)|\b' + NUM + r' (?:guides|pdfs)\b', re.I)
 
 
 def fix(text, f):
@@ -101,10 +103,11 @@ def selftest():
     good = 'The pass is all four upgrades, plus all six free guides. $49 to $97 each. Sixteen AI lessons, plus two deep guides.'
     assert not problems(good, f, 't'), problems(good, f, 't')
     for wrong in ('all ten upgrades', 'All Ten longer guides', 'all 10 upgrades', 'all five free guides', '$49 to $99 each',
-                  'fifteen AI lessons', 'plus three deep guides', 'all ten guides', 'get all ten for $499'):
+                  'fifteen AI lessons', 'plus three deep guides', '16 AI lessons and 3 deep guides', 'all ten guides',
+                  'get all ten for $499', 'the ten guides', 'ten PDFs'):
         assert problems(wrong, f, 't'), f'the check missed: {wrong}'
     assert fix('All ten longer guides, all 5 free guides, $1 to $2 each', f) == 'All four longer guides, all 6 free guides, $49 to $97 each'
-    assert not problems('every guide. all of them. call ten friends.', f, 't')
+    assert not problems('every guide. all of them. call ten friends. 10 prompts for small business. 16 AI lessons and 2 deep guides', f, 't')
     print('guide_counts selftest: ok')
 
 
