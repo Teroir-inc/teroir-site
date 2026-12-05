@@ -35,8 +35,8 @@
       sh.hidden = false;
       $('sh-link').value = d.link;
       const f = d.friends;
-      $('sh-count').textContent = f >= 10 ? `${f} friends so far. You unlocked all ten guides. Check your inbox.`
-        : f >= 3 ? `${f} friends so far. You unlocked a bonus guide. ${10 - f} more for all ten guides.`
+      $('sh-count').textContent = f >= 10 ? `${f} friends so far. You unlocked every guide. Check your inbox.`
+        : f >= 3 ? `${f} friends so far. You unlocked a bonus guide. ${10 - f} more to unlock every guide.`
         : `${f} of 3 friends so far.`;
       if (d.bonus === 'open' && d.choices.length) {
         const pick = $('sh-pick');

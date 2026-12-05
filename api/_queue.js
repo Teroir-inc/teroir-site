@@ -2,7 +2,7 @@
 //  - fq: teroir.com/founding, the Founding Client Setup queue. A real place in line; each invited operator who confirms
 //        their email moves the inviter up INVITE_STEP places.
 //  - wr: wyattworldwide.com/free share links. A count of friends who claimed a guide (and opened it) with your link;
-//        3 unlocks a bonus guide (a longer paid guide, their pick), 10 all ten guides. Rewards are digital only.
+//        3 unlocks a bonus guide (a longer paid guide, their pick), 10 every guide. Rewards are digital only.
 // Every number shown comes from these keys; nothing is seeded or rounded up.
 // Preview deployments share the production store, so their keys get a pv: prefix and never touch the real lists.
 // Abuse rules (both lists): one entry per mailbox (gmail dots and +tags folded), disposable domains never count,
