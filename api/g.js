@@ -89,6 +89,7 @@ ${html}
 const plain = (b, title, msg) => shell(b, title, `  <article class="card"><h1>${esc(title)}</h1><p>${esc(msg)}</p><p><a href="${b}/free#guides">Back to the guides</a></p></article>`);
 
 module.exports = async (req, res) => {
+  if (req.query?.lib === '1') return require('./_library_route')(req, res); // /api/library (see that file)
   headers(res);
   const html = (status, body) => { res.setHeader('Content-Type', 'text/html; charset=utf-8'); return res.status(status).send(body); };
   const b = L.base(req);

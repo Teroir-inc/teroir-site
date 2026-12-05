@@ -436,6 +436,10 @@
    "destination": "/api/stripe-webhook?src=cal"
   },
   {
+   "source": "/api/library",
+   "destination": "/api/g?lib=1"
+  },
+  {
    "source": "/g/:slug",
    "destination": "/api/g?id=:slug"
   },

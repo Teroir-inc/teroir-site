@@ -102,7 +102,7 @@ const linkFor = (id, email, days) => `https://www.wyattworldwide.com/api/guide?t
 const SIGNOFF = 'WyattWorldwide · wyattworldwide.com';
 // a district pass: a signed link that opens that district's pages on wyattworldwide.com (two years, like the guides)
 const passFor = (district, email, days = 730) => `${D.WW}/d/${district}?k=${sign(`district:${district}`, email, days)}`;
-// the library link: it signs this device in (api/library.js checks the links it carries and sets the cookie), then opens
+// the library link: it signs this device in (api/_library_route.js, served at /api/library, checks the links it carries and sets the cookie), then opens
 // guide `to`, or the guide cards on /free. `tokens`: guide links' tokens, or one pass token.
 const tokenOf = url => String(url).split(/[?&][tk]=/)[1] || '';
 const libraryFor = (tokens, to) => `${D.WW}/api/library?k=${tokens.join(',')}${to ? `&to=${to}` : ''}`;

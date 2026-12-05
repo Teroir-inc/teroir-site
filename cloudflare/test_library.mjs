@@ -1,4 +1,4 @@
-// node --no-warnings cloudflare/test_library.mjs : the guide pages' lock (api/_library.js, api/g.js, api/library.js) and the
+// node --no-warnings cloudflare/test_library.mjs : the guide pages' lock (api/_library.js, api/g.js, api/_library_route.js) and the
 // ways a device gets signed in. Guide files are stand-ins made under this test's own key; Stripe, Resend and the store
 // are stubs. Proves: a locked page leaks nothing; a paid order opens its guide; a pass opens what it holds and no
 // more; old emailed links still work and now also sign the device in; nothing else unlocks; tests notify nobody.
@@ -50,7 +50,8 @@ const visitor = () => {
   });
   return v;
 };
-const page = require('../api/g.js'), library = require('../api/library.js'), guide = require('../api/guide.js'), district = require('../api/district.js'),
+const page = require('../api/g.js'), library = (req, res) => page({ ...req, query: { ...req.query, lib: '1' } }, res),   // /api/library is rewritten to /api/g?lib=1 (vercel.json)
+  guide = require('../api/guide.js'), district = require('../api/district.js'),
   lesson = require('../api/lesson.js'), order = require('../api/order.js');
 const QA = 'wyatt+qa-lib@teroir.com';
 const LAB = D.BY_DISTRICT['the-lab'].guides, A = LAB[0], OUT = G.GUIDES.find(g => !LAB.includes(g.id) && g.price).id, FREE = G.GUIDES.find(g => !g.price).id;
@@ -191,6 +192,13 @@ mails = [];
   await page({ method: 'GET', query: { id: A }, headers: { host: 'x.teroir-site.pages.dev' } }, res);
   ok(out.body.includes('href="/ww/free#guides"') && G.originOf({ headers: { host: 'x.teroir-site.pages.dev' } }) === 'https://x.teroir-site.pages.dev/ww', 'preview links stay on the preview');
   ok(G.originOf({ headers: { host: 'www.wyattworldwide.com' } }) === 'https://www.wyattworldwide.com' && G.originOf({ headers: { host: 'evil.pages.dev' } }) === 'https://teroir.com', 'real and unknown hosts are unchanged'); }
+
+// 8. /api/library is an address, not a function: the old Vercel project (the rollback until it is retired) builds at most 12
+{ const vj = JSON.parse(real(new URL('../vercel.json', import.meta.url), 'utf8')), fns = fs.readdirSync(new URL('../api/', import.meta.url)).filter(f => /^[^_].*\.js$/.test(f));
+  ok(vj.rewrites.some(r => r.source === '/api/library' && r.destination === '/api/g?lib=1'), '/api/library is rewritten to the gate function');
+  ok(fns.length <= 12 && !fns.includes('library.js'), `the site has ${fns.length} functions (12 at most)`);
+  const plain = await visitor().ask(page, { id: A, lib: '0' });
+  ok(plain.code === 403 && typeof plain.body === 'string', 'only lib=1 reaches the library route'); }
 
 fs.readFileSync = real; fs.existsSync = exists;
 console.log(`library: ${n} checks pass (locked pages leak nothing, paid unlock, passes, old links, ${Object.keys(badCookies).length} bad cookies and ${Object.keys(badLinks).length} bad links refused, self-check catches a broken lock)`);
