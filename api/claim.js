@@ -9,13 +9,14 @@ const S = require('./_share');
 const CAL = 'https://cal.com/wyatt-teroir/30min';
 
 // The claimer's email (html + text). Every link except the booking one is on www.wyattworldwide.com: teroir.com/free redirects there anyway.
-const freeEmail = ({ guide, link, pass, offer, share }) => E.renderEmail({
+const freeEmail = ({ guide, link, pass, offer, share, library }) => E.renderEmail({
   preheader: `Your free guide: ${guide.title}`,
   kicker: 'free day pass',
   heading: 'Your free guide',
   intro: [`Hey, it's Wyatt. Here's your free guide, "${guide.title}".`],
   buttons: [
     { label: 'Download the guide', url: link, note: guide.title, primary: true },
+    ...(library ? [{ ...G.LIBRARY_BUTTON, note: 'Your guide on the site · no login needed', url: library }] : []),
     { label: 'Book a call with Wyatt', url: `${CAL}?ref=ww-email`, note: 'Want AI set up in your business? Pick a time to talk' },
     { label: 'Open Free Street', url: pass, note: 'Your Free Street pass · no login needed' },
     { label: 'Get any guide for $29 — 24 hours', url: offer, note: 'For the next 24 hours, any of the longer guides is $29' },
@@ -62,7 +63,7 @@ module.exports = async (req, res) => {
     await G.send({
       from: G.FROM, to: [email], reply_to: 'wyatt@teroir.com',
       subject: `Your free guide: ${guide.title}`,
-      ...freeEmail({ guide, link, pass: G.passFor('free-street', email, 365), offer: `${E.WW}/free?offer=${G.offerFor(email)}#buy`, share: share && S.meUrl(share) }),
+      ...freeEmail({ guide, link, library: G.libraryFor([G.tokenOf(link)], guide.id), pass: G.passFor('free-street', email, 365), offer: `${E.WW}/free?offer=${G.offerFor(email)}#buy`, share: share && S.meUrl(share) }),
     });
 
     const meta = { brand: G.BRAND, free_guide: guide.id, free_src: src || 'direct', free_at: new Date().toISOString(), nurture: 'on', nurture_step: '0' }; // follow-ups: api/_nurture.js

@@ -11,7 +11,9 @@ released; a minute later the same address answered 200.)"""
 import sys, time, urllib.request, urllib.error
 CHECKS = [('/', 200), ('/plan', 200), ('/packs', 200), ('/learn', 200), ('/privacy', 200), ('/terms', 200), ('/robots.txt', 200),
           ('/nope-smoke-404', 404), ('/api/nope', 404), ('/api/waitlist', 405), ('/api/booking?since=2099-01-01', 401),
-          ('/api/guide?check=1', 200)]   # this runtime can open a guide: every file is there and one decrypts to a PDF
+          ('/api/guide?check=1', 200),   # this runtime can open a guide (every file is there, one decrypts) and the guide pages' lock holds
+          ('/ww/free', 200), ('/api/library', 200), ('/ww/carousel.css', 200), ('/ww/cards.js', 200),
+          ('/g/prompting-101', 403), ('/api/g?id=prompting-101&pdf=1', 403), ('/g/no-such-guide', 404)]   # a guide page without the library cookie is locked
 BUILD_HEADER = 'x-teroir-build'
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *a, **k): return None

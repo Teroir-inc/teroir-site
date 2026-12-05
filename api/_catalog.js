@@ -2,14 +2,21 @@
 // (scripts/guide_counts.py rewrites the static pages and fails the deploy when a page disagrees).
 // The order here is the order on the page. `file` is guides/<id>.pdf.enc (AES-256-GCM, key from GUIDE_KEY).
 // `price` (cents, USD): an upgrade, sold on its own and never free. No price: a free pick, sold only inside the
-// all-access pass, so no guide is both a paid PDF and a free one. `blurb`: the one line on an upgrade's buy card.
+// all-access pass, so no guide is both a paid PDF and a free one. `blurb`: the one line on a guide's card (every guide has one).
+// guides/<id>.html.enc is the same guide as a web page (gzip, then the same encryption): scripts/guides_web.py builds it.
 const GUIDES = [
-  { id: 'repeat-task', title: 'Hand AI your most repeated task' },
-  { id: 'run-while-out', title: "Keep your business running while you're out" },
-  { id: 'get-paid', title: 'Get paid for AI: build and sell one small automation' },
-  { id: 'ai-starter-kit', title: 'AI starter kit' },
-  { id: 'prompts-small-business', title: '10 prompts for small business' },
-  { id: 'maintenance-intake', title: 'AI maintenance-intake checklist for property managers' },
+  { id: 'repeat-task', title: 'Hand AI your most repeated task',
+    blurb: 'Find the boring part of your week, explain it to AI once, get the draft back.' },
+  { id: 'run-while-out', title: "Keep your business running while you're out",
+    blurb: 'Hand off your week, get a weekly report drafted, turn calls into to-dos.' },
+  { id: 'get-paid', title: 'Get paid for AI: build and sell one small automation',
+    blurb: 'Pick one local business, build one small AI helper for them, and sell it.' },
+  { id: 'ai-starter-kit', title: 'AI starter kit',
+    blurb: 'Pick an app, set it up, and get five jobs done this week.' },
+  { id: 'prompts-small-business', title: '10 prompts for small business',
+    blurb: 'Ten copy-paste templates you can use in any AI chat app today.' },
+  { id: 'maintenance-intake', title: 'AI maintenance-intake checklist for property managers',
+    blurb: "Turn a tenant's text into a clean maintenance request, with a person in charge." },
   { id: 'prompting-101', title: 'Prompting 101: six parts of a prompt that works', price: 4900,
     blurb: 'Six parts and one master template for better answers in any AI chat app.' },
   { id: 'voice-and-brand', title: 'Teach AI your voice: one page it reads first', price: 4900,

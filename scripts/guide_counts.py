@@ -11,8 +11,10 @@ Counted phrases (any case), in every watched file:
   $<A> to $<B> each                           -> cheapest and dearest upgrade
   "all <number>" followed by anything else, and a bare "<number> guides" or "<number> PDFs", are refused: write one of
   the phrases above, or "every guide".
-Generated blocks: the upgrade buy cards on /free (between the "upgrades" comments), and each district's line on the hub
-and on its own page (written once, in api/_districts.js)."""
+Generated blocks: the guide cards in the /free carousel (between the "guides" comments: every guide, then the all-access
+pass), the free picks in its form (the "picks" comments), the upgrade buy cards on the old teroir.com/free page (the
+"upgrades" comments), and each district's line on the hub and on its own page (written once, in api/_districts.js).
+Every guide also needs its two files: guides/<id>.pdf.enc and guides/<id>.html.enc (scripts/guides_web.py)."""
 import json, os, re, subprocess, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -31,9 +33,11 @@ def facts(repo=REPO):
     assert d['words'] == WORDS, 'number words differ between _catalog.js and this script'
     paid = [g for g in d['guides'] if g.get('price')]
     assert paid and len(paid) < len(d['guides']), 'the list must hold both upgrades and free guides'
-    for g in paid: assert g.get('blurb'), f'upgrade {g["id"]} needs a blurb (its buy card line)'
-    for g in d['guides']: assert os.path.exists(os.path.join(repo, 'guides', g['id'] + '.pdf.enc')), f'guides/{g["id"]}.pdf.enc is missing'
-    return {'paid': len(paid), 'free': len(d['guides']) - len(paid), 'upgrades': paid,
+    for g in d['guides']: assert g.get('blurb'), f'guide {g["id"]} needs a blurb (the line on its card)'
+    for g in d['guides']:
+        for ext in ('pdf', 'html'): assert os.path.exists(os.path.join(repo, 'guides', f'{g["id"]}.{ext}.enc')), f'guides/{g["id"]}.{ext}.enc is missing'
+    return {'paid': len(paid), 'free': len(d['guides']) - len(paid), 'upgrades': paid, 'guides': d['guides'],
+            'pass': next(x['price'] for x in d['districts'] if x['id'] == 'rooftop-hq') // 100,
             'lo': min(g['price'] for g in paid) // 100, 'hi': max(g['price'] for g in paid) // 100,
             'districts': [x for x in d['districts'] if x['status'] != 'link']}
 
@@ -77,13 +81,7 @@ def problems(text, f, name):
 
 
 esc = lambda t: t.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
-CARD = {  # the two /free pages style a buy card differently
-    'ww/free.html': ('      <form class="card gd-card boot" action="/api/checkout" method="post" data-guide="{id}">\n'
-                     '        <input type="hidden" name="item" value="{id}"><input type="hidden" name="src" class="gd-src">\n'
-                     '        <b>{title}</b><span>{blurb}</span>\n'
-                     '        <span class="price gd-price">${price}</span>\n'
-                     '        <button class="btn-ghost" type="submit">get this upgrade</button>\n'
-                     '      </form>\n'),
+CARD = {  # the old teroir.com/free page (it redirects to wyattworldwide.com/free on the real host)
     'free.html': ('      <form class="pg-card gd-card" action="/api/checkout" method="post" data-guide="{id}">\n'
                   '        <input type="hidden" name="item" value="{id}"><input type="hidden" name="src" class="gd-src">\n'
                   '        <b>{title}</b><span>{blurb}</span>\n'
@@ -98,6 +96,38 @@ def cards(name, text, f):
     """-> text with the upgrade cards between the markers rebuilt from the list (None: the markers are missing)."""
     want = ''.join(CARD[name].format(id=g['id'], title=esc(g['title']), blurb=esc(g['blurb']), price=g['price'] // 100) for g in f['upgrades'])
     return BLOCK.sub(lambda m: m.group(1) + want + m.group(3), text) if len(BLOCK.findall(text)) == 1 else None
+
+
+# ---- the /free carousel (ww/free.html): one slide per guide, in list order, then the all-access pass
+SCREEN = ('          <div class="gc-screen"><canvas aria-hidden="true"></canvas>'
+          '<p class="gc-status"><b>guide.{nn}</b><span class="gc-lock">locked</span><i class="gd-price">{tag}</i></p></div>\n'
+          '          <div class="gc-body"><h2>{title}</h2><p>{blurb}</p>\n')
+SLIDE_FREE = ('      <div class="gc-slide" role="group" aria-roledescription="slide" aria-label="{n} of {N}: {title}" data-guide="{id}" data-label="{nn}">\n'
+              '        <div class="gc-card">\n' + SCREEN +
+              '          <a class="btn-ghost gc-go" href="#get" data-pick="{id}">pick this guide <span aria-hidden="true">→</span></a></div>\n'
+              '        </div>\n      </div>\n')
+SLIDE_PAID = ('      <div class="gc-slide" role="group" aria-roledescription="slide" aria-label="{n} of {N}: {title}" data-guide="{id}" data-label="{nn}">\n'
+              '        <form class="gc-card gd-card" action="/api/checkout" method="post" data-guide="{id}">\n'
+              '          <input type="hidden" name="item" value="{id}"><input type="hidden" name="src" class="gd-src">\n' + SCREEN +
+              '          <button class="btn-ghost gc-go" type="submit"><span>{cta} · <span class="gc-amt">{tag}</span></span> <span aria-hidden="true">→</span></button></div>\n'
+              '        </form>\n      </div>\n')
+GUIDES_BLOCK = re.compile(r'(<!-- guides:[^>]*-->\n)(.*?)( *<!-- /guides -->)', re.S)
+PICKS_BLOCK = re.compile(r'(<!-- picks:[^>]*-->\n)(.*?)( *<!-- /picks -->)', re.S)
+
+
+def slides(text, f):
+    """-> ww/free.html with the carousel slides and the form's free picks rebuilt from the list (None: a marker pair is missing)."""
+    if len(GUIDES_BLOCK.findall(text)) != 1 or len(PICKS_BLOCK.findall(text)) != 1: return None
+    N, out = len(f['guides']) + 1, ''
+    for n, g in enumerate(f['guides'], 1):
+        paid = bool(g.get('price'))
+        out += (SLIDE_PAID if paid else SLIDE_FREE).format(n=n, N=N, nn=f'{n:02d}', id=g['id'], title=esc(g['title']), blurb=esc(g['blurb']),
+                                                           tag=f'${g["price"] // 100}' if paid else 'free', cta='get this upgrade')
+    out += SLIDE_PAID.format(n=N, N=N, nn='all', id='bundle', title='All-access pass', cta='get the pass', tag=f'${f["pass"]}',
+                             blurb=f'All {WORDS[f["paid"]]} upgrades and all {WORDS[f["free"]]} free guides.').replace('data-label="all"', 'data-label="ALL" data-pass="rooftop-hq"').replace('<b>guide.all</b>', '<b>all.access</b>')
+    picks = ''.join(f'          <option value="{g["id"]}">{esc(g["title"])}</option>\n' for g in f['guides'] if not g.get('price'))
+    text = GUIDES_BLOCK.sub(lambda m: m.group(1) + out + m.group(3), text)
+    return PICKS_BLOCK.sub(lambda m: m.group(1) + picks + m.group(3), text)
 
 
 def lines(name, text, f):
@@ -115,6 +145,7 @@ def lines(name, text, f):
 def built(name, text, f):
     """-> the page as the lists say it should read."""
     if name in CARD: text = cards(name, text, f) or text
+    if name == 'ww/free.html': text = slides(text, f) or text
     return fix(lines(name, text, f), f)
 
 
@@ -135,6 +166,8 @@ def run(write=False, repo=REPO):
         bad += problems(text, f, name)
         if name in CARD and cards(name, text, f) is None: bad.append(f'{name}: the upgrades block (its two comment markers) is missing')
         elif name in CARD and cards(name, text, f) != text: bad.append(f'{name}: the upgrade cards differ from api/_catalog.js (run --write)')
+        if name == 'ww/free.html' and slides(text, f) is None: bad.append(f'{name}: the carousel markers ("guides" and "picks" comment pairs) are missing')
+        elif name == 'ww/free.html' and slides(text, f) != text: bad.append(f'{name}: the carousel cards or the free picks differ from api/_catalog.js (run --write)')
         if lines(name, text, f) != text: bad.append(f'{name}: a district line differs from api/_districts.js (run --write)')
     # every district with its own page shows its line there and on the hub (so a missing page or panel is caught too)
     hub = open(os.path.join(repo, 'ww/index.html'), encoding='utf-8').read()
@@ -150,6 +183,14 @@ def run(write=False, repo=REPO):
 
 def selftest():
     up = [{'id': 'a-b', 'title': 'A & B: one', 'blurb': 'Do <it>.', 'price': 4900}, {'id': 'c', 'title': 'C', 'blurb': 'See.', 'price': 9700}]
+    f = {'paid': 1, 'free': 1, 'lo': 49, 'hi': 97, 'upgrades': up[:1], 'pass': 499, 'guides': [{'id': 'f-1', 'title': 'Free & easy', 'blurb': 'A <b>.'}, up[0]]}
+    car = 'a\n      <!-- guides: generated -->\n      <div class="gc-slide" data-guide="old">gone</div>\n      <!-- /guides -->\nb<select>\n          <!-- picks: generated -->\n          <option value="old">gone</option>\n          <!-- /picks -->\n</select>'
+    out = slides(car, f)
+    assert out.count('class="gc-slide"') == 3 and 'old' not in out and 'aria-label="1 of 3: Free &amp; easy"' in out and 'data-pick="f-1"' in out, out
+    assert '<form class="gc-card gd-card" action="/api/checkout" method="post" data-guide="a-b">' in out and '<span>get this upgrade · <span class="gc-amt">$49</span></span>' in out and '<b>all.access</b>' in out, out
+    assert 'data-guide="bundle" data-label="ALL" data-pass="rooftop-hq"' in out and 'All one upgrades and all one free guides.' in out and '$499' in out, out
+    assert out.count('<option') == 1 and '<option value="f-1">Free &amp; easy</option>' in out and '<p>A &lt;b&gt;.</p>' in out, out
+    assert slides(out, f) == out and slides('no markers', f) is None
     f = {'paid': 4, 'free': 6, 'lo': 49, 'hi': 97, 'upgrades': up,
          'districts': [{'id': 'the-lab', 'name': 'The Lab', 'status': 'open', 'line': 'two lessons, plus one deep guide: A & B.'}]}
     good = 'The pass is all four upgrades, plus all six free guides. $49 to $97 each.'
@@ -160,9 +201,9 @@ def selftest():
     assert fix('All ten longer guides, all 5 free guides, $1 to $2 each', f) == 'All four longer guides, all 6 free guides, $49 to $97 each'
     assert not problems('every guide. all of them. call ten friends. 10 prompts for small business. 16 AI lessons and 2 deep guides', f, 't')
     page = 'x\n      <!-- upgrades: generated -->\n      <form data-guide="old">gone</form>\n      <!-- /upgrades -->\ny'
-    out = cards('ww/free.html', page, f)
+    out = cards('free.html', page, f)
     assert out.count('<form') == 2 and 'data-guide="a-b"' in out and '<b>A &amp; B: one</b><span>Do &lt;it&gt;.</span>' in out and '$97' in out and 'old' not in out, out
-    assert cards('ww/free.html', out, f) == out and cards('ww/free.html', 'no markers', f) is None
+    assert cards('free.html', out, f) == out and cards('free.html', 'no markers', f) is None
     hub = '<li class="ring-item" id="p-the-lab" data-name="the lab"><article><h2>The Lab</h2><p>old line</p></article></li>'
     assert '<p>two lessons, plus one deep guide: A &amp; B.</p>' in lines('ww/index.html', hub, f)
     dp = '<meta name="description" content="The Lab: old"><span class="gate-body"><span class="label">The Lab · upgrade</span><b>old</b>'

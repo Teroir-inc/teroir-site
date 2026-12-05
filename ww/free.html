@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="/ww/tokens.css">
 <link rel="stylesheet" href="/ww/realm.css">
-<link rel="stylesheet" href="/ww/ring.css">
+<link rel="stylesheet" href="/ww/carousel.css">
 <script src="/ww/realm.js" defer></script>
 <script>/* page-view counts: send only the page, plus src/utm_* tags (links can carry emailed tokens or lead ids) */window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};va('beforeSend',function(e){try{var u=new URL(e.url),k=new URLSearchParams();u.searchParams.forEach(function(v,n){if(/^(src|utm_[a-z]+)$/.test(n))k.set(n,v.slice(0,60))});u.search=k.toString();u.hash='';return Object.assign({},e,{url:u.href})}catch(x){return null}});</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -35,22 +35,169 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="hud"><a class="mark" href="/">wyatt<b>.</b>worldwide</a><nav aria-label="Pages"><a href="/">hub</a><a href="/free" aria-current=page>guides</a><a href="/blog">log</a></nav></header>
 <main id="main" class="stage wide">
-<section id="get" aria-labelledby="free-h">
-  <p class="label">free day pass</p>
-  <div class="card boot" style="--i:0">
+<section id="top" aria-labelledby="free-h">
+  <div class="card gc-intro boot" style="--i:0">
     <h1 id="free-h">get your free day pass.</h1>
     <p class="muted">Your pass is one short AI guide for people running a business. Pick one: it gets one task done with AI, with copy-paste templates.</p>
+  </div>
+</section>
+<section id="guides" aria-labelledby="guides-h">
+  <div class="gc-head"><p class="label" id="guides-h">the guides</p>
+    <div class="gc-ctl"><span class="gc-count" id="gc-count" aria-live="polite"></span><button type="button" class="gc-btn" id="gc-prev" aria-controls="gc-track" aria-label="Previous guide"><span aria-hidden="true">←</span></button><button type="button" class="gc-btn" id="gc-next" aria-controls="gc-track" aria-label="Next guide"><span aria-hidden="true">→</span></button></div>
+  </div>
+  <div id="buy" class="gc" role="region" aria-roledescription="carousel" aria-label="Guides">
+    <div class="gc-track" id="gc-track" tabindex="0">
+      <!-- guides: generated from api/_catalog.js by scripts/guide_counts.py --write -->
+      <div class="gc-slide" role="group" aria-roledescription="slide" aria-label="1 of 17: Hand AI your most repeated task" data-guide="repeat-task" data-label="01">
+        <div class="gc-card">
+          <div class="gc-screen"><canvas aria-hidden="true"></canvas><p class="gc-status"><b>guide.01</b><span class="gc-lock">locked</span><i class="gd-price">free</i></p></div>
+          <div class="gc-body"><h2>Hand AI your most repeated task</h2><p>Find the boring part of your week, explain it to AI once, get the draft back.</p>
+          <a class="btn-ghost gc-go" href="#get" data-pick="repeat-task">pick this guide <span aria-hidden="true">→</span></a></div>
+        </div>
+      </div>
+      <div class="gc-slide" role="group" aria-roledescription="slide" aria-label="2 of 17: Keep your business running while you're out" data-guide="run-while-out" data-label="02">
+        <div class="gc-card">
+          <div class="gc-screen"><canvas aria-hidden="true"></canvas><p class="gc-status"><b>guide.02</b><span class="gc-lock">locked</span><i class="gd-price">free</i></p></div>
+          <div class="gc-body"><h2>Keep your business running while you're out</h2><p>Hand off your week, get a weekly report drafted, turn calls into to-dos.</p>
+          <a class="btn-ghost gc-go" href="#get" data-pick="run-while-out">pick this guide <span aria-hidden="true">→</span></a></div>
+        </div>
+      </div>
+      <div class="gc-slide" role="group" aria-roledescription="slide" aria-label="3 of 17: Get paid for AI: build and sell one small automation" data-guide="get-paid" data-label="03">
+        <div class="gc-card">
+          <div class="gc-screen"><canvas aria-hidden="true"></canvas><p class="gc-status"><b>guide.03</b><span class="gc-lock">locked</span><i class="gd-price">free</i></p></div>
+          <div class="gc-body"><h2>Get paid for AI: build and sell one small automation</h2><p>Pick one local business, build one small AI helper for them, and sell it.</p>
+          <a class="btn-ghost gc-go" href="#get" data-pick="get-paid">pick this guide <span aria-hidden="true">→</span></a></div>
+        </div>
+      </div>
+      <div class="gc-slide" role="group" aria-roledescription="slide" aria-label="4 of 17: AI starter kit" data-guide="ai-starter-kit" data-label="04">
+        <div class="gc-card">
+          <div class="gc-screen"><canvas aria-hidden="true"></canvas><p class="gc-status"><b>guide.04</b><span class="gc-lock">locked</span><i class="gd-price">free</i></p></div>
+          <div class="gc-body"><h2>AI starter kit</h2><p>Pick an app, set it up, and get five jobs done this week.</p>
+          <a class="btn-ghost gc-go" href="#get" data-pick="ai-starter-kit">pick this guide <span aria-hidden="true">→</span></a></div>
+        </div>
+      </div>
+      <div class="gc-slide" role="group" aria-roledescription="slide" aria-label="5 of 17: 10 prompts for small business" data-guide="prompts-small-business" data-label="05">
+        <div class="gc-card">
+          <div class="gc-screen"><canvas aria-hidden="true"></canvas><p class="gc-status"><b>guide.05</b><span class="gc-lock">locked</span><i class="gd-price">free</i></p></div>
+          <div class="gc-body"><h2>10 prompts for small business</h2><p>Ten copy-paste templates you can use in any AI chat app today.</p>
+          <a class="btn-ghost gc-go" href="#get" data-pick="prompts-small-business">pick this guide <span aria-hidden="true">→</span></a></div>
+        </div>
+      </div>
+      <div class="gc-slide" role="group" aria-roledescription="slide" aria-label="6 of 17: AI maintenance-intake checklist for property managers" data-guide="maintenance-intake" data-label="06">
+        <div class="gc-card">
+          <div class="gc-screen"><canvas aria-hidden="true"></canvas><p class="gc-status"><b>guide.06</b><span class="gc-lock">locked</span><i class="gd-price">free</i></p></div>
+          <div class="gc-body"><h2>AI maintenance-intake checklist for property managers</h2><p>Turn a tenant's text into a clean maintenance request, with a person in charge.</p>
+          <a class="btn-ghost gc-go" href="#get" data-pick="maintenance-intake">pick this guide <span aria-hidden="true">→</span></a></div>
+        </div>
+      </div>
+      <div class="gc-slide" role="group" aria-roledescription="slide" aria-label="7 of 17: Prompting 101: six parts of a prompt that works" data-guide="prompting-101" data-label="07">
+        <form class="gc-card gd-card" action="/api/checkout" method="post" data-guide="prompting-101">
+          <input type="hidden" name="item" value="prompting-101"><input type="hidden" name="src" class="gd-src">
+          <div class="gc-screen"><canvas aria-hidden="true"></canvas><p class="gc-status"><b>guide.07</b><span class="gc-lock">locked</span><i class="gd-price">$49</i></p></div>
+          <div class="gc-body"><h2>Prompting 101: six parts of a prompt that works</h2><p>Six parts and one master template for better answers in any AI chat app.</p>
+          <button class="btn-ghost gc-go" type="submit"><span>get this upgrade · <span class="gc-amt">$49</span></span> <span aria-hidden="true">→</span></button></div>
+        </form>
+      </div>
+      <div class="gc-slide" role="group" aria-roledescription="slide" aria-label="8 of 17: Teach AI your voice: one page it reads first" data-guide="voice-and-brand" data-label="08">
+        <form class="gc-card gd-card" action="/api/checkout" method="post" data-guide="voice-and-brand">
+          <input type="hidden" name="item" value="voice-and-brand"><input type="hidden" name="src" class="gd-src">
+          <div class="gc-screen"><canvas aria-hidden="true"></canvas><p class="gc-status"><b>guide.08</b><span class="gc-lock">locked</span><i class="gd-price">$49</i></p></div>
+          <div class="gc-body"><h2>Teach AI your voice: one page it reads first</h2><p>Turn your real texts and emails into one page that makes AI sound like you.</p>
+          <button class="btn-ghost gc-go" type="submit"><span>get this upgrade · <span class="gc-amt">$49</span></span> <span aria-hidden="true">→</span></button></div>
+        </form>
+      </div>
+      <div class="gc-slide" role="group" aria-roledescription="slide" aria-label="9 of 17: Learn anything with AI: build your own course" data-guide="learning-materials" data-label="09">
+        <form class="gc-card gd-card" action="/api/checkout" method="post" data-guide="learning-materials">
+          <input type="hidden" name="item" value="learning-materials"><input type="hidden" name="src" class="gd-src">
+          <div class="gc-screen"><canvas aria-hidden="true"></canvas><p class="gc-status"><b>guide.09</b><span class="gc-lock">locked</span><i class="gd-price">$49</i></p></div>
+          <div class="gc-body"><h2>Learn anything with AI: build your own course</h2><p>Turn any topic into a syllabus, flashcards, quizzes and projects you finish.</p>
+          <button class="btn-ghost gc-go" type="submit"><span>get this upgrade · <span class="gc-amt">$49</span></span> <span aria-hidden="true">→</span></button></div>
+        </form>
+      </div>
+      <div class="gc-slide" role="group" aria-roledescription="slide" aria-label="10 of 17: Your own newsline: a short research brief, every morning" data-guide="personal-newsline" data-label="10">
+        <form class="gc-card gd-card" action="/api/checkout" method="post" data-guide="personal-newsline">
+          <input type="hidden" name="item" value="personal-newsline"><input type="hidden" name="src" class="gd-src">
+          <div class="gc-screen"><canvas aria-hidden="true"></canvas><p class="gc-status"><b>guide.10</b><span class="gc-lock">locked</span><i class="gd-price">$49</i></p></div>
+          <div class="gc-body"><h2>Your own newsline: a short research brief, every morning</h2><p>Set up a short daily brief on your topics, from sources you trust.</p>
+          <button class="btn-ghost gc-go" type="submit"><span>get this upgrade · <span class="gc-amt">$49</span></span> <span aria-hidden="true">→</span></button></div>
+        </form>
+      </div>
+      <div class="gc-slide" role="group" aria-roledescription="slide" aria-label="11 of 17: Make Claude build it: a field guide to artifacts" data-guide="claude-artifacts" data-label="11">
+        <form class="gc-card gd-card" action="/api/checkout" method="post" data-guide="claude-artifacts">
+          <input type="hidden" name="item" value="claude-artifacts"><input type="hidden" name="src" class="gd-src">
+          <div class="gc-screen"><canvas aria-hidden="true"></canvas><p class="gc-status"><b>guide.11</b><span class="gc-lock">locked</span><i class="gd-price">$49</i></p></div>
+          <div class="gc-body"><h2>Make Claude build it: a field guide to artifacts</h2><p>Turn a chat into a chart, a tool, or a page you can share.</p>
+          <button class="btn-ghost gc-go" type="submit"><span>get this upgrade · <span class="gc-amt">$49</span></span> <span aria-hidden="true">→</span></button></div>
+        </form>
+      </div>
+      <div class="gc-slide" role="group" aria-roledescription="slide" aria-label="12 of 17: Build a content pipeline: from idea to posted, on repeat" data-guide="content-pipeline" data-label="12">
+        <form class="gc-card gd-card" action="/api/checkout" method="post" data-guide="content-pipeline">
+          <input type="hidden" name="item" value="content-pipeline"><input type="hidden" name="src" class="gd-src">
+          <div class="gc-screen"><canvas aria-hidden="true"></canvas><p class="gc-status"><b>guide.12</b><span class="gc-lock">locked</span><i class="gd-price">$97</i></p></div>
+          <div class="gc-body"><h2>Build a content pipeline: from idea to posted, on repeat</h2><p>Move each video from idea to posted with written rules and a separate checker.</p>
+          <button class="btn-ghost gc-go" type="submit"><span>get this upgrade · <span class="gc-amt">$97</span></span> <span aria-hidden="true">→</span></button></div>
+        </form>
+      </div>
+      <div class="gc-slide" role="group" aria-roledescription="slide" aria-label="13 of 17: Let AI do the clicking: hand off dull screen work at your job" data-guide="computer-use" data-label="13">
+        <form class="gc-card gd-card" action="/api/checkout" method="post" data-guide="computer-use">
+          <input type="hidden" name="item" value="computer-use"><input type="hidden" name="src" class="gd-src">
+          <div class="gc-screen"><canvas aria-hidden="true"></canvas><p class="gc-status"><b>guide.13</b><span class="gc-lock">locked</span><i class="gd-price">$97</i></p></div>
+          <div class="gc-body"><h2>Let AI do the clicking: hand off dull screen work at your job</h2><p>Hand dull clicks at your job to an AI agent. You approve the steps that matter.</p>
+          <button class="btn-ghost gc-go" type="submit"><span>get this upgrade · <span class="gc-amt">$97</span></span> <span aria-hidden="true">→</span></button></div>
+        </form>
+      </div>
+      <div class="gc-slide" role="group" aria-roledescription="slide" aria-label="14 of 17: Build the harness: what your AI agents need from you" data-guide="harness-engineering" data-label="14">
+        <form class="gc-card gd-card" action="/api/checkout" method="post" data-guide="harness-engineering">
+          <input type="hidden" name="item" value="harness-engineering"><input type="hidden" name="src" class="gd-src">
+          <div class="gc-screen"><canvas aria-hidden="true"></canvas><p class="gc-status"><b>guide.14</b><span class="gc-lock">locked</span><i class="gd-price">$97</i></p></div>
+          <div class="gc-body"><h2>Build the harness: what your AI agents need from you</h2><p>Write your rules once, enforce them in code, and keep them true.</p>
+          <button class="btn-ghost gc-go" type="submit"><span>get this upgrade · <span class="gc-amt">$97</span></span> <span aria-hidden="true">→</span></button></div>
+        </form>
+      </div>
+      <div class="gc-slide" role="group" aria-roledescription="slide" aria-label="15 of 17: Run AI agents like a team" data-guide="agent-engineering" data-label="15">
+        <form class="gc-card gd-card" action="/api/checkout" method="post" data-guide="agent-engineering">
+          <input type="hidden" name="item" value="agent-engineering"><input type="hidden" name="src" class="gd-src">
+          <div class="gc-screen"><canvas aria-hidden="true"></canvas><p class="gc-status"><b>guide.15</b><span class="gc-lock">locked</span><i class="gd-price">$97</i></p></div>
+          <div class="gc-body"><h2>Run AI agents like a team</h2><p>Brief one agent, check its work, then run many without losing control.</p>
+          <button class="btn-ghost gc-go" type="submit"><span>get this upgrade · <span class="gc-amt">$97</span></span> <span aria-hidden="true">→</span></button></div>
+        </form>
+      </div>
+      <div class="gc-slide" role="group" aria-roledescription="slide" aria-label="16 of 17: Build from your phone: a remote AI workshop" data-guide="remote-dev-setup" data-label="16">
+        <form class="gc-card gd-card" action="/api/checkout" method="post" data-guide="remote-dev-setup">
+          <input type="hidden" name="item" value="remote-dev-setup"><input type="hidden" name="src" class="gd-src">
+          <div class="gc-screen"><canvas aria-hidden="true"></canvas><p class="gc-status"><b>guide.16</b><span class="gc-lock">locked</span><i class="gd-price">$97</i></p></div>
+          <div class="gc-body"><h2>Build from your phone: a remote AI workshop</h2><p>Set up a private server your AI agents work on, run from your phone.</p>
+          <button class="btn-ghost gc-go" type="submit"><span>get this upgrade · <span class="gc-amt">$97</span></span> <span aria-hidden="true">→</span></button></div>
+        </form>
+      </div>
+      <div class="gc-slide" role="group" aria-roledescription="slide" aria-label="17 of 17: All-access pass" data-guide="bundle" data-label="ALL" data-pass="rooftop-hq">
+        <form class="gc-card gd-card" action="/api/checkout" method="post" data-guide="bundle">
+          <input type="hidden" name="item" value="bundle"><input type="hidden" name="src" class="gd-src">
+          <div class="gc-screen"><canvas aria-hidden="true"></canvas><p class="gc-status"><b>all.access</b><span class="gc-lock">locked</span><i class="gd-price">$499</i></p></div>
+          <div class="gc-body"><h2>All-access pass</h2><p>All ten upgrades and all six free guides.</p>
+          <button class="btn-ghost gc-go" type="submit"><span>get the pass · <span class="gc-amt">$499</span></span> <span aria-hidden="true">→</span></button></div>
+        </form>
+      </div>
+      <!-- /guides -->
+    </div>
+  </div>
+  <p class="msg" id="gd-buy-msg" role="status" aria-live="polite"></p>
+  <p class="note">Locked guides open when you get them. Already have one? Open the link in your email on this device. Upgrades are the longer guides, $49 to $97 each. The all-access pass is all ten upgrades, plus all six free guides, for $499. Pay by card.</p>
+</section>
+<section id="get" aria-label="Your day pass">
+  <div class="card">
     <form id="gd-form" action="/api/claim" method="post">
-      <fieldset class="pick gd-pick">
-        <legend class="vh">Which guide is your day pass?</legend>
-          <label><input type="radio" name="guide" value="repeat-task" checked><span><b>Hand AI your most repeated task</b><i>Find the boring part of your week, explain it to AI once, get the draft back.</i><small>9 pages · 5-minute read</small></span></label>
-          <label><input type="radio" name="guide" value="run-while-out"><span><b>Keep your business running while you're out</b><i>Hand off your week, get a weekly report drafted, turn calls into to-dos.</i><small>8 pages · 5-minute read</small></span></label>
-          <label><input type="radio" name="guide" value="get-paid"><span><b>Get paid for AI: build and sell one small automation</b><i>Pick one local business, build one small AI helper for them, and sell it.</i><small>9 pages · 5-minute read</small></span></label>
-          <label><input type="radio" name="guide" value="ai-starter-kit"><span><b>AI starter kit</b><i>Pick an app, set it up, and get five jobs done this week.</i><small>9 pages · 5-minute read</small></span></label>
-          <label><input type="radio" name="guide" value="prompts-small-business"><span><b>10 prompts for small business</b><i>Ten copy-paste templates you can use in any AI chat app today.</i><small>12 pages · 5-minute read</small></span></label>
-          <label><input type="radio" name="guide" value="maintenance-intake"><span><b>AI maintenance-intake checklist for property managers</b><i>Turn a tenant's text into a clean maintenance request, with a person in charge.</i><small>10 pages · 5-minute read</small></span></label>
-      </fieldset>
-      <label class="field"><span>your email</span><input name="email" type="email" required autocomplete="email" maxlength="200" placeholder="you@example.com"></label>
+      <label class="field"><span>your free guide</span><select name="guide" id="gd-pick" class="gd-pick">
+          <!-- picks: generated from api/_catalog.js by scripts/guide_counts.py --write -->
+          <option value="repeat-task">Hand AI your most repeated task</option>
+          <option value="run-while-out">Keep your business running while you're out</option>
+          <option value="get-paid">Get paid for AI: build and sell one small automation</option>
+          <option value="ai-starter-kit">AI starter kit</option>
+          <option value="prompts-small-business">10 prompts for small business</option>
+          <option value="maintenance-intake">AI maintenance-intake checklist for property managers</option>
+          <!-- /picks -->
+      </select></label>
+      <label class="field"><span>your email</span><input name="email" id="gd-email" type="email" required autocomplete="email" maxlength="200" placeholder="you@example.com"></label>
       <label class="wl-hp" aria-hidden="true">Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label>
       <input type="hidden" name="t" id="gd-t">
       <input type="hidden" name="src" id="gd-src">
@@ -68,13 +215,11 @@
   </div>
 </section>
 <section id="share" aria-labelledby="share-h" hidden>
-  <p class="label">share your pass</p>
   <div class="card">
     <h2 id="share-h">share it. unlock more.</h2>
     <p>This is your own link. When 3 friends claim a free guide with it, you get a bonus guide: one of the longer guides, your pick. At 10, you get every guide.</p>
     <label class="field"><span>your link</span><input id="sh-link" type="url" readonly></label>
     <button class="btn-ghost wide" type="button" id="sh-copy">copy link</button>
-    <p class="note">When you share it, say you get a free guide if they claim one with your link.</p>
     <p class="note" id="sh-count"></p>
     <form id="sh-bonus" hidden>
       <h2>pick your bonus guide.</h2>
@@ -82,88 +227,16 @@
       <button class="btn wide" type="submit">send my bonus guide <span aria-hidden="true">→</span></button>
     </form>
     <p class="msg" id="sh-msg" role="status" aria-live="polite"></p>
-    <p class="note">A friend counts once they open their guide. Each email counts once. Friends on your own network or work domain don't count.</p>
+    <details class="gc-more"><summary>how it counts</summary>
+      <p class="note">When you share it, say you get a free guide if they claim one with your link.</p>
+      <p class="note">A friend counts once they open their guide. Each email counts once. Friends on your own network or work domain don't count.</p>
+    </details>
   </div>
 </section>
-<section id="buy" aria-labelledby="buy-h">
-  <p class="label" id="buy-h">upgrades</p>
-  <p class="muted">Upgrades are the longer guides, $49 to $97 each. The all-access pass is all ten upgrades, plus all six free guides, for $499. Pay by card; the PDFs come straight to your email.</p>
-  <label class="field"><span>your email</span><input id="gd-buy-email" type="email" autocomplete="email" maxlength="200" placeholder="you@example.com"></label>
-  <p class="msg" id="gd-buy-msg" role="status" aria-live="polite"></p>
-  <div class="shop">
-    <form class="card gd-card all gd-all boot" action="/api/checkout" method="post">
-      <input type="hidden" name="item" value="bundle"><input type="hidden" name="src" class="gd-src">
-      <b>All-access pass</b><span>All ten upgrades and all six free guides, as PDFs.</span>
-      <span class="price gd-price">$499</span>
-      <button class="btn" type="submit">get the all-access pass <span aria-hidden="true">→</span></button>
-    </form>
-      <!-- upgrades: generated from api/_catalog.js by scripts/guide_counts.py --write -->
-      <form class="card gd-card boot" action="/api/checkout" method="post" data-guide="prompting-101">
-        <input type="hidden" name="item" value="prompting-101"><input type="hidden" name="src" class="gd-src">
-        <b>Prompting 101: six parts of a prompt that works</b><span>Six parts and one master template for better answers in any AI chat app.</span>
-        <span class="price gd-price">$49</span>
-        <button class="btn-ghost" type="submit">get this upgrade</button>
-      </form>
-      <form class="card gd-card boot" action="/api/checkout" method="post" data-guide="voice-and-brand">
-        <input type="hidden" name="item" value="voice-and-brand"><input type="hidden" name="src" class="gd-src">
-        <b>Teach AI your voice: one page it reads first</b><span>Turn your real texts and emails into one page that makes AI sound like you.</span>
-        <span class="price gd-price">$49</span>
-        <button class="btn-ghost" type="submit">get this upgrade</button>
-      </form>
-      <form class="card gd-card boot" action="/api/checkout" method="post" data-guide="learning-materials">
-        <input type="hidden" name="item" value="learning-materials"><input type="hidden" name="src" class="gd-src">
-        <b>Learn anything with AI: build your own course</b><span>Turn any topic into a syllabus, flashcards, quizzes and projects you finish.</span>
-        <span class="price gd-price">$49</span>
-        <button class="btn-ghost" type="submit">get this upgrade</button>
-      </form>
-      <form class="card gd-card boot" action="/api/checkout" method="post" data-guide="personal-newsline">
-        <input type="hidden" name="item" value="personal-newsline"><input type="hidden" name="src" class="gd-src">
-        <b>Your own newsline: a short research brief, every morning</b><span>Set up a short daily brief on your topics, from sources you trust.</span>
-        <span class="price gd-price">$49</span>
-        <button class="btn-ghost" type="submit">get this upgrade</button>
-      </form>
-      <form class="card gd-card boot" action="/api/checkout" method="post" data-guide="claude-artifacts">
-        <input type="hidden" name="item" value="claude-artifacts"><input type="hidden" name="src" class="gd-src">
-        <b>Make Claude build it: a field guide to artifacts</b><span>Turn a chat into a chart, a tool, or a page you can share.</span>
-        <span class="price gd-price">$49</span>
-        <button class="btn-ghost" type="submit">get this upgrade</button>
-      </form>
-      <form class="card gd-card boot" action="/api/checkout" method="post" data-guide="content-pipeline">
-        <input type="hidden" name="item" value="content-pipeline"><input type="hidden" name="src" class="gd-src">
-        <b>Build a content pipeline: from idea to posted, on repeat</b><span>Move each video from idea to posted with written rules and a separate checker.</span>
-        <span class="price gd-price">$97</span>
-        <button class="btn-ghost" type="submit">get this upgrade</button>
-      </form>
-      <form class="card gd-card boot" action="/api/checkout" method="post" data-guide="computer-use">
-        <input type="hidden" name="item" value="computer-use"><input type="hidden" name="src" class="gd-src">
-        <b>Let AI do the clicking: hand off dull screen work at your job</b><span>Hand dull clicks at your job to an AI agent. You approve the steps that matter.</span>
-        <span class="price gd-price">$97</span>
-        <button class="btn-ghost" type="submit">get this upgrade</button>
-      </form>
-      <form class="card gd-card boot" action="/api/checkout" method="post" data-guide="harness-engineering">
-        <input type="hidden" name="item" value="harness-engineering"><input type="hidden" name="src" class="gd-src">
-        <b>Build the harness: what your AI agents need from you</b><span>Write your rules once, enforce them in code, and keep them true.</span>
-        <span class="price gd-price">$97</span>
-        <button class="btn-ghost" type="submit">get this upgrade</button>
-      </form>
-      <form class="card gd-card boot" action="/api/checkout" method="post" data-guide="agent-engineering">
-        <input type="hidden" name="item" value="agent-engineering"><input type="hidden" name="src" class="gd-src">
-        <b>Run AI agents like a team</b><span>Brief one agent, check its work, then run many without losing control.</span>
-        <span class="price gd-price">$97</span>
-        <button class="btn-ghost" type="submit">get this upgrade</button>
-      </form>
-      <form class="card gd-card boot" action="/api/checkout" method="post" data-guide="remote-dev-setup">
-        <input type="hidden" name="item" value="remote-dev-setup"><input type="hidden" name="src" class="gd-src">
-        <b>Build from your phone: a remote AI workshop</b><span>Set up a private server your AI agents work on, run from your phone.</span>
-        <span class="price gd-price">$97</span>
-        <button class="btn-ghost" type="submit">get this upgrade</button>
-      </form>
-      <!-- /upgrades -->
-  </div>
-  <p class="note">Want AI built into your business instead? <a href="https://teroir.com/talk?for=business&amp;src=wyattworldwide">Book a call with Teroir</a></p>
-</section>
+<p class="note gc-biz">Want AI built into your business instead? <a href="https://teroir.com/talk?for=business&amp;src=wyattworldwide">Book a call with Teroir</a></p>
 </main>
 <script src="/ww/free.js" defer></script>
+<script type="module" src="/ww/cards.js"></script>
 <footer class="foot">
   <nav aria-label="Elsewhere"><a href="https://www.instagram.com/_wyattworldwide_/" rel="me noopener" target="_blank">Instagram</a><a href="https://www.tiktok.com/@wyatt.hortton" rel="me noopener" target="_blank">TikTok</a><a href="https://www.youtube.com/channel/UCNuHk2QIYh6yZo_xX4RPTYA" rel="me noopener" target="_blank">YouTube</a><a href="https://x.com/WyattHorton" rel="me noopener" target="_blank">X</a><a href="https://teroir.com/privacy">Privacy</a></nav>
   <p>AI for your business → <a href="https://teroir.com/?src=wyattworldwide">teroir.com</a></p>

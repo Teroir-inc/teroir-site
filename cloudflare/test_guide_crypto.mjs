@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import zlib from 'node:zlib';
 const require = createRequire(import.meta.url);
 process.env.GUIDE_KEY = crypto.randomBytes(32).toString('hex');
 const G = require('../api/_guides.js');
@@ -21,12 +22,14 @@ await assert.rejects(G.decrypt(enc), 'the wrong key is refused');
 // the self-check route, with the guide files swapped for ones made under this test's key
 const real = fs.readFileSync, exists = fs.existsSync;
 let files = () => G.encrypt(pdf);
-fs.readFileSync = (p, ...a) => (String(p).endsWith('.pdf.enc') ? files(p) : real(p, ...a));
+// the guide pages (/g/<id>) are checked by the same route; their lock has its own test (test_library.mjs)
+const pageFile = () => G.encrypt(zlib.gzipSync(Array.from({ length: 6 }, (_, i) => `<section class="g-page">\n<p>Stand-in page text, part ${i}, long enough for the lock check to sample it.</p>\n</section>`).join('\n')));
+fs.readFileSync = (p, ...a) => (String(p).endsWith('.pdf.enc') ? files(p) : String(p).endsWith('.html.enc') && String(p).includes('/guides/') ? pageFile() : real(p, ...a));
 const handler = require('../api/guide.js');
 const ask = async () => { const out = {}; const res = { setHeader() {}, status(c) { out.code = c; return res; }, json(j) { out.body = j; return res; }, send(x) { out.body = x; return res; } };
-  await handler({ query: { check: '1' }, headers: {} }, res); return out; };
+  handler.recheck(); await handler({ query: { check: '1' }, headers: {} }, res); return out; };
 let r = await ask();
-assert.deepEqual([r.code, r.body], [200, { ok: true, guides: G.GUIDES.length }]);
+assert.deepEqual([r.code, r.body], [200, { ok: true, guides: G.GUIDES.length, pages: G.GUIDES.length, gate: 'locked' }]);
 files = () => bad;                                   // a file this key cannot open
 r = await ask(); assert.deepEqual([r.code, r.body], [500, { ok: false }]);
 files = () => G.encrypt(Buffer.from('not a pdf'));   // opens, but is not a PDF

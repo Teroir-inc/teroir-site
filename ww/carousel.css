@@ -1,0 +1,61 @@
+/* carousel.css: the guide carousel on /free. One card per guide: a dot-matrix screen (ww/cards.js) with a mono status
+   line, like the hub's dusk hero, over a cream panel with the title, one line and one button. Swipe on a phone (native
+   scroll with snap); arrow buttons on wider screens; arrow keys when the row has focus. */
+.gc-intro{padding:16px 16px 14px}
+.gc-intro h1{font-size:clamp(1.7rem,7.6vw,2.6rem);margin:0 0 8px}
+.gc-intro p{margin:0;font-size:1rem;line-height:1.5}
+.gc-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 8px}
+.gc-head .label{margin:0}
+.gc-ctl{display:flex;align-items:center;gap:8px}
+.gc-count{font:700 var(--text-label)/1 var(--font-mono);letter-spacing:.06em;color:var(--ink);font-variant-numeric:tabular-nums;
+  padding:8px 12px;border-radius:999px;background:var(--glass-strong);border:2px solid var(--ink)}
+.gc-count:empty{display:none}
+.gc-btn{display:none;align-items:center;justify-content:center;width:44px;height:44px;padding:0;font:700 1.1rem/1 var(--font-body);color:var(--ink);
+  background:var(--cream);border:var(--edge) solid var(--ink);border-radius:12px;box-shadow:var(--shadow-sm);cursor:pointer}
+.gc-btn:hover{background:#FFE6D2}
+.gc-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.gc-btn[disabled]{opacity:.4;cursor:default;box-shadow:none;transform:none}
+@media (min-width:760px){.gc-btn{display:inline-flex}}
+
+.gc{margin:0 -16px}
+.gc-track{display:flex;gap:14px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding:0 16px;
+  padding:6px 16px 14px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.gc-track::-webkit-scrollbar{display:none}
+.gc-track:focus-visible{outline:3px solid var(--ink);outline-offset:-3px;box-shadow:inset 0 0 0 6px var(--cyan);border-radius:22px}
+.gc-slide{flex:0 0 min(80vw,300px);display:flex;scroll-snap-align:center}
+@media (min-width:760px){.gc-slide{flex-basis:296px;scroll-snap-align:start}}
+.gc-card{position:relative;display:flex;flex-direction:column;width:100%;margin:0;overflow:hidden;color:var(--ink);
+  background:var(--cream);border:var(--edge) solid var(--ink);border-radius:var(--radius-card);box-shadow:var(--shadow-sm)}
+
+/* the screen: dark, round dots, a mono status line under them (the dusk hero's look) */
+.gc-screen{background:#0b0a12;border-bottom:var(--edge) solid var(--ink)}
+/* before the script draws (or with scripts off) the screen is a plain grid of unlit dots */
+.gc-screen canvas{display:block;width:100%;aspect-ratio:4/3;background:radial-gradient(circle,#2b2147 0 36%,transparent 40%) 0 0/calc(100%/44) calc(100%/33)}
+.gc-status{display:flex;align-items:center;gap:12px;margin:0;padding:6px 12px 9px;font:500 .74rem/1.2 var(--font-mono);color:#a59db3}
+.gc-status b{font-weight:500;color:#f0a850}
+.gc-status .gc-lock{color:#e6dfd0}
+.gc-status .gc-lock::before{content:"";display:inline-block;width:.55em;height:.55em;margin-right:.55em;border-radius:50%;background:#4d6077}
+.gc-slide[data-open] .gc-lock::before{background:#3fe6ff}
+.gc-status i{margin-left:auto;font-style:normal;color:#e6dfd0}
+.gc-status i s{margin-right:.6em;color:#a59db3}
+
+.gc-body{display:flex;flex-direction:column;flex:1;gap:8px;padding:14px 14px 16px}
+.gc-body h2{margin:0;font:800 1.2rem/1.14 var(--font-display);letter-spacing:-.015em;color:var(--ink)}
+.gc-body p{margin:0 0 6px;color:var(--muted);font-size:.95rem;line-height:1.45}
+.gc-go{justify-content:center;width:100%;margin-top:auto;text-align:center;text-decoration:none}
+.gc-go::after{content:"";position:absolute;inset:0}   /* the whole card is the button */
+.gc-slide[data-open] .gc-go{background:var(--coral)}
+.gc-slide[data-open] .gc-go:hover{background:#FF9C8E}
+.gc-slide[data-pass] .gc-card{background:linear-gradient(180deg,var(--cream) 40%,#FFE1EE 100%)}
+
+/* the form's guide pick, the share block's fold, the last line */
+.field select{width:100%;font:500 1rem/1.3 var(--font-body);color:var(--ink);background:#fff;border:var(--edge) solid var(--ink);
+  border-radius:var(--radius-control);padding:14px 12px;min-height:52px}
+.field select:focus{outline:none;box-shadow:0 0 0 4px var(--cyan)}
+#get{margin-top:22px}
+#share{margin-top:16px}
+.gc-more{margin-top:12px;color:var(--muted);font-size:var(--text-small)}
+.gc-more summary{cursor:pointer;font-weight:700;color:var(--ink);padding:8px 0;min-height:44px;display:flex;align-items:center}
+.gc-more .note{margin:0 0 8px}
+.gc-biz{margin:22px 0 0;padding:10px 14px;border-radius:14px;border:2px solid rgba(43,30,63,.3);background:var(--glass-strong);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}
+@media (prefers-reduced-motion:no-preference){.gc-btn{transition:background var(--t-fast),transform var(--t-fast),box-shadow var(--t-fast)}}
