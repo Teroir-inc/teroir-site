@@ -1,7 +1,7 @@
 # Handover: site (teroir-site)
 
 Edited in place; under 150 lines. Old notes go to roles/site/archive/ (never delete; 11-19 version archived there).
-roles/ and CLAUDE.md are in .vercelignore, so nothing here is published. Last updated 2026-12-04 by site-dc.
+roles/ and CLAUDE.md are in .vercelignore, so nothing here is published. Last updated 2026-12-05 (Vercel retired).
 Session-level detail and runbooks: /root/.local/share/site-95/CHECKPOINT.md (server, not in git).
 
 ## Mission (11-29: goal 3 of the first-client brief)
@@ -31,13 +31,18 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 - Cloudflare Pages project teroir-site serves all four hosts; the store is D1 (teroir-site-db). How it is built and what
   was done: cloudflare/CUTOVER_RUNBOOK.md. Every push to main deploys (.github/workflows/deploy.yml: preview, smoke,
   production, smoke, automatic rollback). By hand from the server: cloudflare/build.py, then `wrangler pages deploy`.
-- Vercel (prj_OHxdyV2puoTqfbKUmwfIenIBdu41) still builds main but serves nobody; it is the rollback until 12-11
-  (`python3 -I cloudflare/cutover.py rollback`), then gets paused and its store integration removed.
+- Vercel RETIRED 12-05 (orchestrator; owner asked why its bot still notified him). vercel.json has
+  `git.deploymentEnabled: false` and `github.silent: true`: pushes and PRs no longer build or comment there. The project
+  (prj_OHxdyV2puoTqfbKUmwfIenIBdu41) and its last deployment (e1a2177, 12-05) are kept dormant and serve nobody; it is no
+  longer a rollback (Cloudflare rolls itself back, deploy.yml). vercel.json STAYS: the Cloudflare worker reads its
+  redirects, headers and rewrites. Owner step, no rush: delete the project and disconnect the Vercel GitHub app in
+  Vercel settings (that also ends the Upstash store integration).
 - Nurture runs from one place: the server's hourly tick (site-95/nurture_tick.sh). Stripe live webhook: one endpoint on
   www.wyattworldwide.com/api/stripe-webhook (created 12-04; the Vercel-era one is disabled, not deleted).
 - Scripts that call the site must send a named user agent (Cloudflare answers the default Python one with 403).
 - The Cloudflare token cannot read or change zone settings. Cloudflare's email rewriting is handled in build.py.
-- Vercel Web Analytics stopped counting at the cutover (its script is a 404 on Cloudflare). Visits: Cloudflare dashboard.
+- Vercel Web Analytics stopped counting at the cutover; its script tag was removed from every page and builder 12-05.
+  Visits: Cloudflare dashboard. /privacy still names Vercel (hosting + page counts): a copy PR for ops, not done here.
 
 ## Live (as of 11-29)
 - teroir.com: home, /property-management and /coliving/* lead with the five SERVICE_V1 phrases (#110, #111);
@@ -45,12 +50,10 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   "ask about your houses" video (#112; sales calls + this page only, never on service pages).
 - wyattworldwide.com: /free guide claim (Stripe customer metadata), guide shop, districts, lessons, blog (daily
   publisher ~/.local/share/site-95/blog/publish.js), nurture emails (cron), share links.
-- Funnel tracking (#108): Vercel Web Analytics on every page, with a beforeSend filter that sends only the path plus
-  src/utm_* (links carry emailed tokens and lead ids). Every cal.com link carries ref= (lead id passes through as-is,
+- Funnel tracking (#108): every cal.com link carries ref= (lead id passes through as-is,
   else site-<source>); guide email ref=ww-email, /free ref=ww-free. Booking feed: teroir.com/api/booking (ops polls).
 - Monday funnel line: /root/orchestration/jobs/funnel_line.py (root cron Mon 14:00 UTC) ->
-  /root/orchestration/scoreboard/funnel-<sunday>.md. Counts only, test rows excluded. Visits only on the Vercel
-  dashboard (no read API).
+  /root/orchestration/scoreboard/funnel-<sunday>.md. Counts only, test rows excluded. Visits: Cloudflare dashboard.
 - Self-test bookings: ref starting "site-selftest" are skipped by ops' booking_poll (no store, no ping; ops #76).
 
 ## In progress / holds

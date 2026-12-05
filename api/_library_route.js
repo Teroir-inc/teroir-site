@@ -1,6 +1,6 @@
 // wyattworldwide.com library sign-in and status (api/_library.js holds the rules; api/g.js is the gate).
 // Served at /api/library: vercel.json rewrites that address to /api/g?lib=1 and api/g.js hands the request here.
-// It is not a function of its own because the old Vercel project (the rollback) allows 12 functions; this would be the 13th.
+// It is not a function of its own because the old Vercel project allowed 12 functions (Vercel was retired 12-05; the address stays).
 //   GET  /api/library                 -> { ok, open: [guide ids this device holds], passes: [district ids] }; only ids, never guide text
 //   GET  /api/library?k=<links>&to=<id>  the emailed "Open your library" link: checks the links it carries, sets the
 //                                     cookie, then goes to that guide's page, or to the guide cards on /free

@@ -4,6 +4,12 @@
  "installCommand": "",
  "outputDirectory": ".",
  "cleanUrls": true,
+ "git": {
+  "deploymentEnabled": false
+ },
+ "github": {
+  "silent": true
+ },
  "headers": [
   {
    "source": "/wyatt-horton.vcf",
