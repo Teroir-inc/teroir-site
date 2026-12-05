@@ -1,16 +1,21 @@
-// wyattworldwide.com/free: the guide carousel, the free day pass form, Stripe Checkout for the rest, links after payment.
-// What is open on this device comes from the server (/api/library reads the signed, httpOnly library cookie). This file
-// only shows it: an open card links to the guide's page, and the server checks again there (api/g.js is the lock).
+// wyattworldwide.com/free: the guide cards. A card's front is in the page (ww/free.html, generated). This file does
+// the rest: the carousel, unlocking a card (the lock opens, the card turns over, its back shows the guide's tips),
+// the full guide over the whole page, Stripe Checkout for the upgrades, and the "new guides" email box.
+// WHAT OPENS IS THE SERVER'S CALL. A free guide is open to everyone. A paid guide's tips and text come from
+// /api/g?id=<id>&card=1 only when this device's signed library cookie holds it (api/g.js is the lock). Nothing of a
+// locked guide is in this page or this file.
 (() => {
   const $ = id => document.getElementById(id);
   const qs = new URLSearchParams(location.search);
   const B = location.pathname.startsWith('/ww/') ? '/ww' : ''; // a preview address serves these pages under /ww
   const slides = [...document.querySelectorAll('.gc-slide')];
   const slideOf = id => slides.find(s => s.dataset.guide === id);
-  const TITLES = {};
-  slides.forEach(s => { TITLES[s.dataset.guide] = s.querySelector('h2').textContent; });
+  const isFree = s => s.hasAttribute('data-free'), isPass = s => s.hasAttribute('data-pass');
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const wait = ms => new Promise(r => setTimeout(r, ms));
   const SORRY = 'Something went wrong. Please try again, or email wyatt@teroir.com.';
+  const el = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text !== undefined) x.textContent = text; return x; };
+  const arrow = () => { const a = el('span', '', '→'); a.setAttribute('aria-hidden', 'true'); return a; };
 
   // ---- the carousel: swipe (native scroll with snap), arrow buttons, arrow keys, a count
   const track = $('gc-track'), count = $('gc-count'), prev = $('gc-prev'), next = $('gc-next');
@@ -37,7 +42,7 @@
     prev.addEventListener('click', () => go(active - 1));
     next.addEventListener('click', () => go(active + 1));
     track.addEventListener('keydown', e => {
-      if (e.target.closest('input,select,textarea')) return;
+      if (e.target.closest('input,select,textarea,.gc-tips')) return;   // the tips window scrolls with its own keys
       const to = { ArrowLeft: active - 1, ArrowRight: active + 1, Home: 0, End: slides.length - 1 }[e.key];
       if (to === undefined) return;
       e.preventDefault(); go(to);
@@ -50,89 +55,162 @@
   // ---- where the visitor came from (ManyChat link: /free?src=manychat)
   let src = (qs.get('src') || qs.get('utm_source') || '').replace(/[^\w.\-]/g, '').slice(0, 60);
   if (!src && document.referrer) { try { const h = new URL(document.referrer).hostname; if (!h.endsWith('teroir.com') && !h.endsWith('wyattworldwide.com')) src = h.replace(/^www\./, ''); } catch {} }
-  $('gd-src').value = src;
+  if (!src && /^[a-z2-9]{8}$/.test(qs.get('r') || '')) src = 'share';   // an old share link: it lands here like any visit
   document.querySelectorAll('.gd-src').forEach(i => { i.value = src; });
-  $('gd-t').value = Date.now();
-  // a friend's share link: /free?r=<code>. Kept for this visit so a reload still credits them.
-  const ss = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch {} } };
-  const ref = (qs.get('r') || ss.get('wr-ref') || '').toLowerCase().replace(/[^a-z2-9]/g, '').slice(0, 8);
-  if (ref.length === 8) { $('gd-ref').value = ref; ss.set('wr-ref', ref); if (!src) { src = 'share'; $('gd-src').value = src; } }
 
-  // ---- the free day pass: a free card picks its guide in the form; the form sends it
-  const form = $('gd-form'), msg = $('gd-msg'), done = $('gd-done'), pick = $('gd-pick'), email = $('gd-email');
-  const isFree = id => [...pick.options].some(o => o.value === id);
-  document.querySelectorAll('.gc-go[data-pick]').forEach(a => a.addEventListener('click', e => {
-    e.preventDefault();
-    pick.value = a.dataset.pick;
-    if (form.hidden) { done.scrollIntoView({ block: 'center', behavior: calm.matches ? 'auto' : 'smooth' }); return; }
-    form.scrollIntoView({ block: 'center', behavior: calm.matches ? 'auto' : 'smooth' });
-    email.focus({ preventScroll: true });
-  }));
-  const want = qs.get('guide') && TITLES[qs.get('guide')] ? qs.get('guide') : '';
-  if (want && isFree(want)) pick.value = want;
-  if (want) addEventListener('load', () => showSlide(want));
+  // ---- the cards this device has opened before (only a memory of taps: the server still decides what a card may show)
+  const KEY = 'ww-opened';
+  const opened = new Set((() => { try { return JSON.parse(localStorage.getItem(KEY) || '[]').filter(x => typeof x === 'string'); } catch { return []; } })());
+  const remember = (id, yes = true) => { yes ? opened.add(id) : opened.delete(id); try { localStorage.setItem(KEY, JSON.stringify([...opened].slice(-40))); } catch {} };
 
-  const show = (h, p) => { form.hidden = true; done.hidden = false; $('gd-done-h').textContent = h; $('gd-done-p').textContent = p; };
-  const claimed = id => show('This email already has its day pass.',
-    `${id && TITLES[id] ? `It got "${TITLES[id]}". ` : ''}Check your inbox for the link, or see the upgrades above.`);
-
-  // the share block: your link, how many friends count so far, and the bonus pick once 3 count. Numbers come from the server.
-  const sh = $('share');
-  async function loadShare(me) {
-    try {
-      const d = await (await fetch(`/api/claim?me=${encodeURIComponent(me)}`)).json();
-      if (!d.ok) return;
-      sh.hidden = false;
-      $('sh-link').value = d.link;
-      const f = d.friends;
-      $('sh-count').textContent = f >= 10 ? `${f} friends so far. You unlocked every guide. Check your inbox.`
-        : f >= 3 ? `${f} friends so far. You unlocked a bonus guide. ${10 - f} more to unlock every guide.`
-        : `${f} of 3 friends so far.`;
-      if (d.bonus === 'open' && d.choices.length) {
-        const list = $('sh-pick');
-        d.choices.forEach((c, i) => { const l = document.createElement('label'); l.innerHTML = `<input type="radio" name="guide"${i ? '' : ' checked'}><span><b></b></span>`;
-          l.querySelector('input').value = c.id; l.querySelector('b').textContent = c.title; list.appendChild(l); });
-        const bf = $('sh-bonus'); bf.hidden = false;
-        bf.addEventListener('submit', async e => {
-          e.preventDefault();
-          const btn = bf.querySelector('button'); btn.disabled = true; $('sh-msg').textContent = 'Sending…';
-          try {
-            const r = await (await fetch('/api/claim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bonus: me, guide: new FormData(bf).get('guide') }) })).json();
-            if (r.ok) { bf.hidden = true; $('sh-msg').textContent = 'Your bonus guide is on its way. Check your inbox.'; }
-            else { $('sh-msg').textContent = r.error === 'sent' ? 'Your bonus guide was already sent. Check your inbox.' : SORRY; btn.disabled = false; }
-          } catch { $('sh-msg').textContent = SORRY; btn.disabled = false; }
-        });
-      } else if (d.bonus === 'sent') $('sh-msg').textContent = 'Your bonus guide was sent. Check your inbox.';
-    } catch {}
+  // ---- a card's front: its state, its one button, its status line
+  // state: 'locked' (as generated) | 'yours' (paid for, not opened here yet) | 'open'
+  const stateOf = s => s.dataset.state || 'locked';
+  const goOf = s => s.querySelector('.gc-front .gc-go');
+  function label(s, text) {
+    const b = goOf(s), first = b.firstChild;
+    if (first && first.nodeType === 1) first.textContent = text; else if (first) first.textContent = `${text} `;
   }
-  $('sh-copy').addEventListener('click', async () => {
-    const i = $('sh-link');
-    try { await navigator.clipboard.writeText(i.value); } catch { i.select(); document.execCommand && document.execCommand('copy'); }
-    $('sh-copy').textContent = 'copied'; setTimeout(() => { $('sh-copy').textContent = 'copy link'; }, 2000);
+  function setState(s, state) {
+    s.dataset.state = state;
+    s.querySelector('.gc-front .gc-lock').textContent = state === 'open' ? 'open' : 'yours';
+    s.querySelector('.gc-front .gd-price').textContent = state === 'open' ? (isFree(s) ? 'free' : 'yours') : '';
+    label(s, state === 'open' ? 'open' : 'unlock');
+  }
+  // a card opened on an earlier visit: the cover is clear and the button turns it over
+  const showOpen = s => { if (stateOf(s) === 'open') return; setState(s, 'open'); if (!s.hasAttribute('data-open')) s.setAttribute('data-open', ''); };
+
+  // ---- the guide behind a card, from the server: { name, title, tips: [{ h, p }], html }
+  const cards = new Map();
+  function load(id) {
+    if (!cards.has(id)) {
+      cards.set(id, fetch(`/api/g?id=${encodeURIComponent(id)}&card=1`, { credentials: 'same-origin', headers: { Accept: 'application/json' } }).then(async r => {
+        const j = await r.json().catch(() => ({}));
+        if (r.status === 403) throw new Error('locked');
+        if (!r.ok || !j.ok) throw new Error('read');
+        return j;
+      }).catch(e => { cards.delete(id); throw e; }));
+    }
+    return cards.get(id);
+  }
+
+  // ---- the back of a card: its name, a small window of tips to skim, and the way into the full guide
+  function backOf(s) {
+    let back = s.querySelector('.gc-back');
+    if (back) return back;
+    const name = s.querySelector('.gc-front h2').textContent;
+    back = el('div', 'gc-card gc-back'); back.inert = true;
+    const head = el('div', 'gc-backhead');
+    const strip = el('p', 'gc-status'); strip.append(el('b', '', s.querySelector('.gc-front .gc-status b').textContent), el('span', 'gc-lock', 'open'));
+    const turn = el('button', 'gc-turn', '↺'); turn.type = 'button'; turn.setAttribute('aria-label', `Turn the ${name} card back over`);
+    head.append(strip, turn);
+    const tips = el('div', 'gc-tips'); tips.tabIndex = 0; tips.setAttribute('role', 'region'); tips.setAttribute('aria-label', `Tips from ${name}. Scroll to skim them.`);
+    tips.append(el('p', 'gc-wait', 'opening…'));
+    const read = el('button', 'btn gc-read'); read.type = 'button'; read.append('read the full guide ', arrow()); read.disabled = true;
+    back.append(head, el('h3', 'gc-name', name), tips, read);
+    s.querySelector('.gc-flip').append(back);
+    turn.addEventListener('click', () => turnTo(s, 'front'));
+    read.addEventListener('click', () => openReader(s, read));
+    // a tap on the tips opens the full guide; a swipe or a scroll is not a tap, and the browser sends no click for one
+    tips.addEventListener('click', () => { if (!String(getSelection ? getSelection() : '')) openReader(s, tips); });
+    tips.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); openReader(s, tips); } });
+    return back;
+  }
+  function fill(s, d) {
+    s._card = d;
+    const back = backOf(s), tips = back.querySelector('.gc-tips'), ol = el('ol', 'gc-tiplist');
+    for (const t of d.tips) { const li = el('li'); li.append(el('b', '', t.h), el('span', '', t.p)); ol.append(li); }
+    tips.replaceChildren(ol, el('p', 'gc-more', 'tap to read the full guide'));
+    back.querySelector('.gc-read').disabled = false;
+  }
+  function turnTo(s, side, focus = true) {
+    const front = s.querySelector('.gc-front'), back = backOf(s);
+    s.dataset.side = side;
+    front.inert = side === 'back'; back.inert = side !== 'back';     // the hidden side takes no focus and no taps
+    if (focus) (side === 'back' ? back.querySelector('.gc-tips') : goOf(s)).focus({ preventScroll: true });
+  }
+
+  // ---- unlock: the lock opens (ww/cards.js draws it), the card turns over, the tips arrive
+  const buyMsg = $('gd-buy-msg');
+  async function unlock(s) {
+    if (s.dataset.busy) return;
+    s.dataset.busy = '1'; buyMsg.textContent = '';
+    const id = s.dataset.guide, first = stateOf(s) !== 'open', data = load(id);
+    data.catch(() => {});                                            // handled below; never an unhandled rejection
+    backOf(s);
+    if (first) { s.setAttribute('data-open', calm.matches ? '' : 'now'); setState(s, 'open'); remember(id); await wait(calm.matches ? 0 : 900); }
+    turnTo(s, 'back');
+    try { fill(s, await data); }
+    catch (e) {
+      turnTo(s, 'front');
+      if (e.message === 'locked' && !isFree(s)) relock(s);
+      else buyMsg.textContent = "That guide didn't open just now. Please try again in a minute.";
+    }
+    delete s.dataset.busy;
+  }
+  // the server says this device does not hold the guide after all (a cleared or expired cookie): back to the buy button
+  function relock(s) {
+    const id = s.dataset.guide, f = s.querySelector('form');
+    remember(id, false); delete s.dataset.state; s.removeAttribute('data-open');
+    s.querySelector('.gc-front .gc-lock').textContent = 'locked';
+    if (f) { const usd = f.dataset.usd || ''; s.querySelector('.gc-front .gd-price').textContent = usd; goOf(s).firstChild.replaceChildren('unlock · ', el('span', 'gc-amt', usd)); }
+    buyMsg.textContent = 'Open the link in your email on this device to unlock that guide again.';
+  }
+  slides.forEach(s => { const f = s.querySelector('form'); if (f) f.dataset.usd = f.querySelector('.gd-price').textContent; });
+
+  // one listener for every card's button: unlock or turn over, or (a locked upgrade) let the form go to Checkout
+  track.addEventListener('click', e => {
+    const b = e.target.closest('.gc-front .gc-go'), s = b && b.closest('.gc-slide');
+    if (!s || isPass(s)) return;
+    if (stateOf(s) === 'locked' && !isFree(s)) return;               // a locked upgrade: buy
+    e.preventDefault(); unlock(s);
   });
-  if (qs.get('me')) loadShare(qs.get('me'));
 
-  if (qs.get('sent')) show('Check your inbox.', "Your day pass is on its way. If it's not there in a few minutes, look in spam or promotions.");
-  if (qs.get('claimed')) claimed();
-
-  form.addEventListener('submit', async e => {
-    e.preventDefault();
-    const data = Object.fromEntries(new FormData(form));
-    if (!/^\S+@\S+\.\S+$/.test(data.email || '')) { msg.textContent = 'Please enter a valid email.'; return; }
-    const btn = form.querySelector('button'); btn.disabled = true; msg.textContent = 'Sending…';
-    try {
-      const r = await fetch('/api/claim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
-      const j = await r.json().catch(() => ({}));
-      if (j.ok) {
-        if (j.me) loadShare(j.me);
-        show('Check your inbox.', `"${TITLES[data.guide]}" is on its way to ${data.email}. Open the link in that email on this device and the guide opens here too. If it's not there in a few minutes, look in spam or promotions.`);
-      } else if (j.error === 'claimed') { claimed(j.guide); }
-      else { msg.textContent = j.error === 'email' ? 'Please check your email address.' : SORRY; }
-    } catch { msg.textContent = SORRY; }
-    btn.disabled = false;
+  // ---- the full guide, over the whole page. The address becomes the guide's own (/g/<id>): back returns to the
+  // card, and a reload or a shared link gets the same guide from the server (which checks again).
+  const gr = $('gr'), rest = [document.querySelector('header.hud'), $('main'), document.querySelector('footer.foot')].filter(Boolean);
+  let reading = null, cameFrom = null, pushed = false;
+  function showReader(s, from) {
+    const d = s._card;
+    if (!d || reading) return false;
+    reading = s; cameFrom = from || null;
+    $('gr-kicker').textContent = `${s.querySelector('.gc-front .gc-status b').textContent} · ${d.name}`;
+    $('gr-h').textContent = d.title;
+    $('gr-body').innerHTML = d.html;   // the guide page's own HTML, built on the server at release time (scripts/guides_web.py), never visitor text
+    const pdf = `/api/g?id=${encodeURIComponent(d.id)}&pdf=1`; $('gr-pdf').href = pdf; $('gr-pdf2').href = pdf;
+    gr.hidden = false; gr.scrollTop = 0;
+    document.documentElement.classList.add('gr-on');
+    rest.forEach(x => { x.inert = true; });
+    if (from && gr.animate && !calm.matches) {
+      const r = from.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+      gr.animate([{ transform: `translate(${r.left}px,${r.top}px) scale(${r.width / W},${r.height / H})`, opacity: 0.5 }, { transform: 'none', opacity: 1 }],
+        { duration: 340, easing: 'cubic-bezier(.2,.7,.2,1)' });
+    }
+    $('gr-h').focus({ preventScroll: true });
+    return true;
+  }
+  function openReader(s, from) {
+    if (!showReader(s, from)) return;
+    try { history.pushState({ read: s.dataset.guide }, '', `${B}/g/${encodeURIComponent(s.dataset.guide)}`); pushed = true; } catch { pushed = false; }
+  }
+  function shutReader() {
+    if (!reading) return;
+    const from = cameFrom; reading = null; cameFrom = null; pushed = false;
+    gr.hidden = true; $('gr-body').replaceChildren();
+    document.documentElement.classList.remove('gr-on');
+    rest.forEach(x => { x.inert = false; });
+    if (from && from.isConnected) from.focus({ preventScroll: true });
+  }
+  const closeReader = () => { if (pushed) history.back(); else shutReader(); };   // back fires popstate, which shuts it
+  $('gr-close').addEventListener('click', closeReader);
+  addEventListener('keydown', e => { if (e.key === 'Escape' && reading) { e.preventDefault(); closeReader(); } });
+  addEventListener('popstate', e => {
+    if (reading) return shutReader();
+    const s = e.state && e.state.read && slideOf(e.state.read);     // forward again: the guide comes back
+    if (s && s._card && showReader(s, null)) pushed = true;
   });
 
-  // ---- 24-hour $29 offer link from the free-guide email: /free?offer=<token>. The server checks the token; this only shows the price.
+  // ---- 24-hour $29 offer link from an earlier free-guide email: /free?offer=<token>. The server checks the token; this only shows the price.
   const offer = qs.get('offer');
   let offerEnd = 0, offerEmail = '';
   try { ({ x: offerEnd, e: offerEmail } = JSON.parse(atob(offer.split('.')[0].replace(/-/g, '+').replace(/_/g, '/')))); } catch {}
@@ -141,18 +219,17 @@
     upgrades.forEach(f => {
       f.insertAdjacentHTML('beforeend', '<input type="hidden" name="offer">'); f.elements.offer.value = offer;
       const p = f.querySelector('.gd-price'), was = p.textContent; p.textContent = ''; const s = document.createElement('s'); s.textContent = was; p.append(s, '$29 · 24 hours');
-      f.querySelector('.gc-amt').textContent = '$29';
+      f.querySelector('.gc-amt').textContent = '$29'; f.dataset.usd = '$29';
     });
     if (upgrades[0]) addEventListener('load', () => showSlide(upgrades[0].dataset.guide));
   }
 
-  // ---- buy: one tap. With an email already typed on this page it is locked into Checkout (a wallet can't swap it);
-  // without one the plain form post goes to Stripe, which asks for it.
-  const buyMsg = $('gd-buy-msg');
+  // ---- buy: one tap. The plain form post goes to Stripe, which asks for the email. An offer link carries its own
+  // email, which is locked into Checkout (a wallet can't swap it).
   document.querySelectorAll('.gc-slide form').forEach(f => f.addEventListener('submit', async e => {
-    const btn = f.querySelector('button');
-    if (!btn) { e.preventDefault(); return; } // already open: its link goes to the guide
-    const typed = (offerEnd > Date.now() && offerEmail) || email.value.trim();
+    const s = f.closest('.gc-slide'), btn = f.querySelector('button.gc-go');
+    if (!btn || stateOf(s) !== 'locked') { e.preventDefault(); return; }   // already this device's: the button unlocks it instead
+    const typed = offerEnd > Date.now() && f.elements.offer ? offerEmail : '';
     if (!/^\S+@\S+\.\S+$/.test(typed)) return;
     e.preventDefault(); btn.disabled = true; buyMsg.textContent = '';
     try {
@@ -163,15 +240,14 @@
     btn.disabled = false; f.submit();
   }));
 
-  // ---- the library: which cards are open on this device (the server's answer, from its signed cookie)
-  function open(slide, href, label) {
+  // ---- the library: which upgrades this device holds (the server's answer, from its signed cookie)
+  function openPass(slide, href, text) {
     if (!slide || slide.hasAttribute('data-open')) return;
-    const a = document.createElement('a'); a.className = 'btn-ghost gc-go'; a.href = href;
-    a.append(`${label} `); const arrow = document.createElement('span'); arrow.setAttribute('aria-hidden', 'true'); arrow.textContent = '→'; a.append(arrow);
-    slide.querySelector('.gc-go').replaceWith(a);
+    const a = el('a', 'btn-ghost gc-go'); a.href = href; a.append(`${text} `, arrow());
+    goOf(slide).replaceWith(a);
     slide.querySelector('.gc-lock').textContent = 'open';
     slide.querySelector('.gd-price').textContent = 'yours';
-    slide.setAttribute('data-open', ''); // ww/cards.js sees this and lets the dots settle into the cover
+    slide.dataset.state = 'open'; slide.setAttribute('data-open', ''); // ww/cards.js sees this and lets the dots settle into the cover
   }
   async function library() {
     try {
@@ -183,30 +259,76 @@
         : await fetch('/api/library');
       const j = await r.json();
       if (!j.ok) return;
-      for (const id of j.open || []) open(slideOf(id), `${B}/g/${encodeURIComponent(id)}`, 'open the guide');
+      for (const id of j.open || []) {
+        const s = slideOf(id);
+        if (!s || isFree(s) || stateOf(s) !== 'locked') continue;
+        if (opened.has(id)) showOpen(s); else setState(s, 'yours');
+      }
       if ((j.passes || []).includes('rooftop-hq')) {
         // The district page opens with the pass link this device keeps. A device signed in by the library link alone
         // keeps none, so its card says what is true and goes back to the first guide.
         const kept = (j.kept || []).includes('rooftop-hq'), card = slideOf('bundle');
-        open(card, kept ? `${B}/d/rooftop-hq` : '#guides', kept ? 'open Rooftop HQ' : 'every guide is open');
-        if (!kept && card) card.querySelector('.gc-go').addEventListener('click', () => go(0));
+        openPass(card, kept ? `${B}/d/rooftop-hq` : '#guides', kept ? 'open Rooftop HQ' : 'every guide is open');
+        if (!kept && card) goOf(card).addEventListener('click', () => go(0));
       }
     } catch {}
   }
+  // free guides opened here before: clear at once (they are open to everyone, so there is nothing to ask)
+  slides.forEach(s => { if (isFree(s) && opened.has(s.dataset.guide)) showOpen(s); });
   if (qs.get('link') === 'old') buyMsg.textContent = 'That link is not valid or has expired. Reply to the email it came in and Wyatt will send you a fresh one.';
+  const want = qs.get('guide') && slideOf(qs.get('guide')) ? qs.get('guide') : '';
+  if (want) addEventListener('load', () => showSlide(want));
 
-  // ---- back from Stripe: /free?paid=<session id>. The order check also signs this device in, so the cards open.
-  const paid = qs.get('paid');
+  // ---- back from Stripe: /free?paid=<session id>. The order check also signs this device in; the new card unlocks itself.
+  const paid = qs.get('paid'), done = $('gd-done');
   if (paid) {
-    show('Payment received.', 'Getting your guides…');
-    fetch(`/api/order?session=${encodeURIComponent(paid)}`).then(r => r.json()).then(j => {
+    done.hidden = false;
+    fetch(`/api/order?session=${encodeURIComponent(paid)}`).then(r => r.json()).then(async j => {
       if (!j.ok) throw 0;
       $('gd-done-p').textContent = `Your guides are open above, and the links are in your inbox at ${j.email} too.`;
       const ul = $('gd-links');
-      if (j.pass) { const li = document.createElement('li'); const a = document.createElement('a'); a.href = j.pass.url; a.textContent = `Enter ${j.pass.name} →`; li.append(a); ul.append(li); }
-      for (const l of j.links) { const li = document.createElement('li'); const a = document.createElement('a');
-        a.href = l.url; a.textContent = `Download: ${l.title}`; a.className = 'more'; li.append(a); ul.append(li); }
-      return library().then(() => { if (j.links[0]) showSlide(j.links[0].id); });
+      if (j.pass) { const li = el('li'), a = el('a', '', `Enter ${j.pass.name} →`); a.href = j.pass.url; li.append(a); ul.append(li); }
+      for (const l of j.links) { const li = el('li'), a = el('a', 'more', `Download: ${l.title}`); a.href = l.url; li.append(a); ul.append(li); }
+      await library();
+      const s = j.links[0] && slideOf(j.links[0].id);
+      if (s) { showSlide(s.dataset.guide); if (j.links.length === 1 && stateOf(s) === 'yours') { await wait(calm.matches ? 0 : 700); unlock(s); } }
     }).catch(() => { $('gd-done-p').textContent = "Your payment went through. If the guides aren't in your inbox in a few minutes, email wyatt@teroir.com and I'll send them right away."; library(); });
   } else library();
+
+  // ---- "get new guides first": one email box. The server sends a confirm email; nothing is kept until it is confirmed.
+  const nf = $('nw-form'), nmsg = $('nw-msg');
+  const newsDone = () => { nf.hidden = true; $('nw-done').hidden = false; };
+  $('nw-t').value = Date.now();
+  if (qs.get('news') === 'sent') newsDone();
+  nf.addEventListener('submit', async e => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(nf));
+    if (!/^\S+@\S+\.\S+$/.test(data.email || '')) { nmsg.textContent = 'Please enter a valid email.'; return; }
+    const btn = nf.querySelector('button'); btn.disabled = true; nmsg.textContent = 'Sending…';
+    try {
+      const r = await fetch('/api/waitlist?list=news', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+      const j = await r.json().catch(() => ({}));
+      if (j.ok) newsDone(); else nmsg.textContent = j.error === 'email' ? 'Please check your email address.' : SORRY;
+    } catch { nmsg.textContent = SORRY; }
+    btn.disabled = false;
+  });
+
+  // ---- an old share link whose bonus guide is waiting (/free?me=<token>): the pick screen. Nobody new starts a share
+  // link now that free guides need no email; this only lets an earned bonus be collected.
+  const me = qs.get('me');
+  if (me) fetch(`/api/claim?me=${encodeURIComponent(me)}`).then(r => r.json()).then(d => {
+    if (!d.ok || d.bonus !== 'open' || !d.choices.length) return;
+    const list = $('sh-pick'), bf = $('sh-bonus'), smsg = $('sh-msg');
+    d.choices.forEach((c, i) => { const l = el('label'), inp = el('input'), sp = el('span'); inp.type = 'radio'; inp.name = 'guide'; inp.value = c.id; inp.checked = !i; sp.append(el('b', '', c.title)); l.append(inp, sp); list.append(l); });
+    $('share').hidden = false;
+    bf.addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn = bf.querySelector('button'); btn.disabled = true; smsg.textContent = 'Sending…';
+      try {
+        const r = await (await fetch('/api/claim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bonus: me, guide: new FormData(bf).get('guide') }) })).json();
+        if (r.ok) { bf.hidden = true; smsg.textContent = 'Your bonus guide is on its way. Check your inbox.'; }
+        else { smsg.textContent = r.error === 'sent' ? 'Your bonus guide was already sent. Check your inbox.' : SORRY; btn.disabled = false; }
+      } catch { smsg.textContent = SORRY; btn.disabled = false; }
+    });
+  }).catch(() => {});
 })();

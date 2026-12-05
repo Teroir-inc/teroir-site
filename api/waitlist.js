@@ -19,6 +19,7 @@ async function send(payload) {
 
 module.exports = async (req, res) => {
   if ((req.query || {}).list === 'founding') return require('./_founding')(req, res); // teroir.com/founding (see api/_founding.js)
+  if ((req.query || {}).list === 'news') return require('./_news')(req, res);         // wyattworldwide.com/free "get new guides first" (see api/_news.js)
   const b = typeof req.body === 'object' && req.body ? req.body : {};
   const wantsJson = String(req.headers['content-type'] || '').includes('application/json');
   const reply = (status, body) => {

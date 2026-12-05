@@ -1,10 +1,12 @@
 // cards.js: the dot-matrix screen on each guide card (/free). Same look as the hub's dusk hero: round LED dots on a dark
 // screen, the dusk palette. Every guide gets its own small dusk scene, made from its number (no image files).
-// A locked card shows that scene scrambled into slowly sliding tiles behind a padlock. When the server says this device
-// holds the guide (the slide gets data-open), the dots settle into the clear cover.
+// A locked card shows that scene scrambled into slowly sliding tiles behind a padlock. When a card is unlocked (ww/free.js
+// sets data-open on its slide: "now" for a fresh unlock, empty for a card opened before) the padlock's shackle lifts
+// and swings free, then the dots settle into the clear cover.
 // DECORATION ONLY. This file never decides what opens: the lock is the server (api/g.js). A locked guide's text is
 // not in the page at all, so there is nothing here to unscramble.
 const TAU = Math.PI * 2, BG = [11, 10, 18], COLS = 44, ROWS = 33, TILE_W = 4, TILE_H = 3, FPS = 10, RESOLVE = 1.4;
+const LIFT_AT = [0.1, 0.3], UNLOCK = 0.7;   // seconds: the shackle rises one row, then two; the open lock holds, then the dots settle
 
 function hash(i, j, s) {
   let h = Math.imul(i | 0, 0x27d4eb2d) ^ Math.imul(j | 0, 0x165667b1) ^ Math.imul(s | 0, 0x9e3779b1);
@@ -37,6 +39,15 @@ const FONT = { // each glyph: five dots wide, seven tall
   9: '01110 10001 10001 01111 00001 00010 01100', A: '01110 10001 10001 11111 10001 10001 10001', L: '10000 10000 10000 10000 10000 10000 11111',
 };
 const LOCK = ['...#####...', '..##...##..', '..#.....#..', '..#.....#..', '###########', '###########', '#####.#####', '#####.#####', '###########', '###########'];
+const SHACKLE = 4, LEG = 2;   // the shackle is the first four rows; its left leg (column 2) stays in the body when it lifts
+// is the padlock's dot (i, j) lit when the shackle is lifted by `lift` rows? Lifted, the right leg hangs free: an open lock.
+function lockOn(i, j, lift) {
+  if (i < 0 || i >= LOCK[0].length || j >= LOCK.length) return false;
+  if (j >= SHACKLE) return LOCK[j][i] === '#';
+  if (lift && j >= SHACKLE - lift) return i === LEG;
+  const sj = j + lift;
+  return sj >= 0 && LOCK[sj][i] === '#';
+}
 
 // One guide's cover: a fixed grid of colours (the scene) plus the dots that twinkle once it is clear.
 function makeCover(n, label) {
@@ -88,17 +99,22 @@ function makeCover(n, label) {
 
 const quant = v => { const q = Math.round(v / 6) * 6; return q < 0 ? 0 : q > 255 ? 255 : q; };
 
-// One card's screen. state: 'locked' | 'resolving' | 'open'
+// One card's screen. state: 'locked' | 'unlocking' (the shackle lifts) | 'resolving' (the dots settle) | 'open'
 function makeCard(canvas, n, label, open) {
   const { base, twinkle, seed } = makeCover(n, label);
   const N = COLS * ROWS, TX = COLS / TILE_W, TY = ROWS / TILE_H, T = TX * TY;
   const perm = Array.from({ length: T }, (_, k) => k);
   for (let k = T - 1; k > 0; k--) { const m = Math.floor(hash(k, 3, seed) * (k + 1)); [perm[k], perm[m]] = [perm[m], perm[k]]; }
   const buf = new Uint8ClampedArray(N * 3);
-  let prev = null, p = 0, ox = 0, oy = 0, state = open ? 'open' : 'locked', t0 = 0;
+  let prev = null, p = 0, ox = 0, oy = 0, state = open ? 'open' : 'locked', t0 = 0, lift = 0;
   const card = { canvas, visible: false, dirty: true };
 
   function frame(t) {
+    if (state === 'unlocking') {
+      const u = t - t0;
+      lift = u >= LIFT_AT[1] ? 2 : u >= LIFT_AT[0] ? 1 : 0;
+      if (u >= UNLOCK) { state = 'resolving'; t0 = t; }
+    }
     const prog = state === 'open' ? 1 : state === 'resolving' ? clamp01((t - t0) / RESOLVE) : 0;
     if (state === 'resolving' && prog >= 1) state = 'open';
     const ease = prog * prog * (3 - 2 * prog);
@@ -123,8 +139,8 @@ function makeCard(canvas, n, label, open) {
     if (prog < 0.6) {
       // the padlock, on a dark plate in the middle
       const lw = LOCK[0].length, lh = LOCK.length, li = Math.floor((COLS - lw) / 2), lj = Math.floor((ROWS - lh) / 2);
-      for (let j = -2; j < lh + 2; j++) for (let i = -2; i < lw + 2; i++) {
-        const o = ((lj + j) * COLS + li + i) * 3, on = j >= 0 && j < lh && i >= 0 && i < lw && LOCK[j][i] === '#';
+      for (let j = -2 - lift; j < lh + 2; j++) for (let i = -2; i < lw + 2; i++) {
+        const o = ((lj + j) * COLS + li + i) * 3, on = lockOn(i, j, lift);
         if (hash(li + i, lj + j, seed + 20) < ease) continue;
         buf[o] = on ? 255 : 26; buf[o + 1] = on ? 238 : 18; buf[o + 2] = on ? 204 : 44;
       }
@@ -155,7 +171,10 @@ function makeCard(canvas, n, label, open) {
     card.dirty = false;
   };
   card.refit = () => { p = 0; card.dirty = true; };
-  card.open = (t, calm) => { if (state !== 'locked') return; state = calm ? 'open' : 'resolving'; t0 = t; card.dirty = true; };
+  // fresh: play the lock opening first. calm (reduced motion): no animation at all, the clear cover at once.
+  card.open = (t, calm, fresh) => { if (state !== 'locked') return; state = calm ? 'open' : fresh ? 'unlocking' : 'resolving'; t0 = t; card.dirty = true; };
+  card.lock = () => { state = 'locked'; lift = 0; card.dirty = true; };
+  card.busy = () => state === 'unlocking';
   return card;
 }
 
@@ -176,7 +195,7 @@ if (slides.length && document.createElement('canvas').getContext) {
     const f = Math.floor(ms / 1000 * FPS);
     if (f === last) return;
     last = f;
-    for (const c of cards) if (c.visible) c.draw(f / FPS);
+    for (const c of cards) if (c.visible && c.slide.dataset.side !== 'back') c.draw(f / FPS);   // a turned card's screen faces away
   };
   // nothing moves under reduced motion, in a hidden tab, or for a card that is off screen: each is drawn once, still
   const run = () => {
@@ -188,8 +207,10 @@ if (slides.length && document.createElement('canvas').getContext) {
     const io = new IntersectionObserver(es => { for (const e of es) { const c = cards.find(x => x.canvas === e.target); if (c) { c.visible = e.isIntersecting; if (c.visible && c.dirty) c.draw(calm.matches ? 0 : now()); } } }, { rootMargin: '0px 120px' });
     cards.forEach(c => io.observe(c.canvas));
   } else cards.forEach(c => { c.visible = true; });
-  // the server said this device holds the guide (ww/free.js sets data-open): let the dots settle into the cover
-  new MutationObserver(ms => { for (const m of ms) { const c = cards.find(x => x.slide === m.target); if (c && c.slide.hasAttribute('data-open')) { c.open(now(), calm.matches); if (calm.matches && c.visible) c.draw(0); } } })
+  // ww/free.js sets data-open when a card is unlocked ("now": play the lock opening) and removes it if the server says no after all
+  new MutationObserver(ms => { for (const m of ms) { const c = cards.find(x => x.slide === m.target); if (!c) continue;
+    if (c.slide.hasAttribute('data-open')) c.open(now(), calm.matches, c.slide.getAttribute('data-open') === 'now'); else c.lock();
+    if (calm.matches && c.visible) c.draw(0); } })
     .observe(document.querySelector('.gc-track'), { attributes: true, attributeFilter: ['data-open'], subtree: true });
   calm.addEventListener('change', run);
   document.addEventListener('visibilitychange', run);

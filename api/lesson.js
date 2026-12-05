@@ -1,5 +1,6 @@
 // wyattworldwide.com lesson text: GET /api/lesson?d=<district>&s=<slug>&k=<pass tokens>. Lessons are stored encrypted
-// (lessons/<district>/<slug>.html.enc, rendered and escaped at build time); only a pass that opens the district reads one.
+// (lessons/<district>/<slug>.html.enc, rendered and escaped at build time); only a pass that opens the district reads one,
+// except in a free district (Free Street), whose lessons are open to everyone.
 const fs = require('fs');
 const path = require('path');
 const G = require('./_guides');
@@ -15,7 +16,7 @@ module.exports = async (req, res) => {
   if (!lesson) return res.status(404).json({ ok: false, error: 'lesson' });
   const keys = String(req.query?.k || '').split(',').map(k => G.clean(k, 600)).filter(Boolean).slice(0, 6);
   const pass = d.status === 'open' && keys.map(k => G.verify(k)).find(t => t && /^district:/.test(t.d) && t.x > Date.now() && D.opens(t.d.slice(9), d.id));
-  if (!pass) return res.status(403).json({ ok: false, error: 'pass' });
+  if (!pass && !(d.free === true && d.status === 'open')) return res.status(403).json({ ok: false, error: 'pass' }); // a free district's lessons are open to everyone
   try {
     const html = (await G.decrypt(fs.readFileSync(path.join(__dirname, '..', 'lessons', d.id, `${lesson.slug}.html.enc`)))).toString('utf8');
     return res.status(200).json({ ok: true, title: lesson.title, html });
