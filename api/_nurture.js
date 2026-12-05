@@ -99,7 +99,7 @@ async function run(now = Date.now()) {
     if (!page.has_more) break;
     after = page.data[page.data.length - 1].id;
   }
-  if (counts.errors) await G.notify(`NURTURE ERRORS: ${counts.errors}`, [`Nurture run: ${JSON.stringify(counts)}`, 'See Vercel logs for api/nurture.']);
+  if (counts.errors) await G.notify(`NURTURE ERRORS: ${counts.errors}`, [`Nurture run: ${JSON.stringify(counts)}`, 'See the function logs for api/nurture.'], undefined, { kind: 'failure' });
   return counts;
 }
 

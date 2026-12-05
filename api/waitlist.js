@@ -1,5 +1,6 @@
-// teroir.com waitlist: each signup is emailed to Wyatt (the list lives in his inbox) and the signer gets a fixed confirmation.
-const NOTIFY_TO = ['wyatt@teroir.com'];
+// teroir.com waitlist: each signup is a 'lead' notice (a row for ops' digest and, for now, an email to Wyatt: api/_notices.js)
+// and the signer gets a fixed confirmation. A test signup (QA address, or a preview deploy) emails nobody but the signer.
+const N = require('./_notices');
 const FROM = 'Teroir Waitlist <waitlist@teroir.com>';
 const EMAIL_RE = /^[^\s@<>"]{1,100}@[^\s@<>"]{1,100}\.[^\s@<>"]{2,24}$/;
 const ROLES = new Set(['Property manager', 'Owner-operator', 'Co-living or PadSplit host', 'Investor', 'Other', '']);
@@ -50,14 +51,11 @@ module.exports = async (req, res) => {
     ...(interest === 'beta' ? [`Role: ${role || '(not given)'}`, `Rooms or units: ${size || '(not given)'}`] : []),
     ...(isCall ? [`Takes up their week: ${note || '(not given)'}`, `Good times: ${times || '(not given)'}`] : []),
     `Came from: ${src || '(direct)'}`, `Signed up: ${when}`, `Country: ${clean(req.headers['x-vercel-ip-country'], 4) || 'unknown'}`, '', 'Reply to this email to answer them directly.'];
-  try {
-    await send({ from: FROM, to: NOTIFY_TO, reply_to: email,
-      subject: interest === 'beta' ? `Teroir waitlist: ${name || email}${role ? ` · ${role}` : ''}`
-        : `Teroir ${INTERESTS[interest].toLowerCase()}: ${name || email}${src ? ` · ${src}` : ''}`, text: lines.join('\n') });
-  } catch (e) {
-    console.error('waitlist notify failed', e.message);
-    return reply(502, { ok: false, error: 'send' });
-  }
+  const got = await N.notice({ kind: 'lead', from: FROM, reply_to: email, lines,
+    subject: interest === 'beta' ? `Teroir waitlist: ${name || email}${role ? ` · ${role}` : ''}`
+      : `Teroir ${INTERESTS[interest].toLowerCase()}: ${name || email}${src ? ` · ${src}` : ''}` });
+  // the signup must be on record somewhere (the feed or the email) before the visitor is told it worked
+  if (!got.skipped && !got.stored && !got.emailed) return reply(502, { ok: false, error: 'send' });
   try {
     const CONFIRM = {
       beta: ["You're on the Teroir waitlist", "You're on the waitlist for early access to HouKee. We bring on a small cohort of operators at a time so every house is set up properly, and we'll reach out when a spot opens.",
@@ -72,7 +70,7 @@ module.exports = async (req, res) => {
     await send({ from: FROM, to: [email], reply_to: 'wyatt@teroir.com', subject: CONFIRM[0],
       text: ['Thanks for your interest in Teroir.', '', CONFIRM[1], '', CONFIRM[2], '', 'Wyatt Horton', 'Founder, Teroir', 'https://teroir.com'].join('\n') });
   } catch (e) {
-    console.error('waitlist confirmation failed', e.message); // the signup itself reached Wyatt
+    console.error('waitlist confirmation failed', e.message); // the signup itself is on record
   }
   return reply(200, { ok: true });
 };

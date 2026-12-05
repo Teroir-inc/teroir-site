@@ -33,7 +33,7 @@ module.exports = async (req, res) => {
     if (!found.length) await G.stripe('POST', 'customers', { email: v.e, description: 'Unsubscribed (wyattworldwide.com)', metadata: { brand: G.BRAND, ...meta } });
   } catch (e) {
     console.error('unsub failed', e.message); // loud: the person asked to stop and we could not record it
-    await G.notify('UNSUBSCRIBE FAILED', [`Could not record an unsubscribe: ${e.message}`, `Email: ${v.e}`, 'Take them off by hand (Stripe customer metadata unsub=true).']);
+    await G.notify('UNSUBSCRIBE FAILED', [`Could not record an unsubscribe: ${e.message}`, `Email: ${v.e}`, 'Take them off by hand (Stripe customer metadata unsub=true).'], undefined, { kind: 'failure' });
     return res.status(502).send(page('Try again', '<h1>Something went wrong.</h1><p>Please reply to any of our emails and we will take you off the list by hand.</p>'));
   }
   if (oneClick) return res.status(200).send('ok');

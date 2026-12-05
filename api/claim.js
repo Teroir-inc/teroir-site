@@ -75,7 +75,7 @@ module.exports = async (req, res) => {
 
   await G.notify(`Free guide: ${guide.title} · ${email}${src ? ` · ${src}` : ''}`, [
     `Guide: ${guide.title}`, `Email: ${email}`, `Came from: ${src || '(direct)'}`, `When: ${new Date().toISOString()}`,
-    `Country: ${G.clean(req.headers['x-vercel-ip-country'], 4) || 'unknown'}`]);
+    `Country: ${G.clean(req.headers['x-vercel-ip-country'], 4) || 'unknown'}`], undefined, { kind: 'claim' });
   return reply(200, share ? { ok: true, share: S.shareUrl(share), me: S.meToken(share) } : { ok: true });
 };
 module.exports.freeEmail = freeEmail; // for tests and the QA render
