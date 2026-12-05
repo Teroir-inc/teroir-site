@@ -12,14 +12,32 @@ const page = (res, status, msg) => {
     `<p>${msg}</p><p><a href="/free">Back to the guides</a> · <a href="mailto:wyatt@teroir.com">wyatt@teroir.com</a></p></body>`);
 };
 
+const file = id => path.join(__dirname, '..', 'guides', `${id}.pdf.enc`);
+// GET /api/guide?check=1: the deploy smoke's proof that this runtime can open what it sells (every guide file is
+// there, and one decrypts to a PDF). It answers only yes or no; no guide content leaves.
+async function selfCheck(res) {
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    const missing = G.GUIDES.filter(g => !fs.existsSync(file(g.id))).map(g => g.id);
+    if (missing.length) throw new Error(`missing ${missing.join(',')}`);
+    const pdf = await G.decrypt(fs.readFileSync(file(G.GUIDES[0].id)));
+    if (pdf.subarray(0, 5).toString('latin1') !== '%PDF-') throw new Error('not a PDF');
+    return res.status(200).json({ ok: true, guides: G.GUIDES.length });
+  } catch (e) {
+    console.error('guide self-check failed', e.message);
+    return res.status(500).json({ ok: false });
+  }
+}
+
 module.exports = async (req, res) => {
+  if (req.query?.check === '1' && !req.query?.t) return selfCheck(res); // a download link is never answered by the check
   let tok;
   try { tok = G.verify(req.query?.t); } catch (e) { console.error('guide', e.message); return page(res, 500, 'Downloads are not available right now. Please email wyatt@teroir.com.'); }
   if (!tok || !G.BY_ID[tok.d]) return page(res, 404, 'This download link is not valid. Check that you copied the whole link from your email.');
   if (Date.now() > tok.x) return page(res, 410, 'This download link has expired. Reply to the email it came in and Wyatt will send you a fresh one.');
   await S.opened(tok.e); // a friend's guide opened: counts toward their inviter's share rewards (never throws)
   try {
-    const pdf = G.decrypt(fs.readFileSync(path.join(__dirname, '..', 'guides', `${tok.d}.pdf.enc`)));
+    const pdf = await G.decrypt(fs.readFileSync(file(tok.d)));
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename="WyattWorldwide - ${G.BY_ID[tok.d].title.replace(/[^\w ,.'-]/g, '')}.pdf"`);
     res.setHeader('Cache-Control', 'private, no-store');

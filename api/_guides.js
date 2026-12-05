@@ -47,10 +47,12 @@ function verify(t) {
 }
 
 // guides/<id>.pdf.enc layout: 12-byte IV, 16-byte GCM tag, then ciphertext.
-function decrypt(buf) {
-  const d = crypto.createDecipheriv('aes-256-gcm', keys().enc, buf.subarray(0, 12));
-  d.setAuthTag(buf.subarray(12, 28));
-  return Buffer.concat([d.update(buf.subarray(28)), d.final()]);
+// Decrypts with Web Crypto (async), which Node and Cloudflare both have. Cloudflare's runtime has no Node
+// createDecipheriv: every download failed there from the 12-04 cutover until this change. Web Crypto wants the tag last.
+async function decrypt(buf) {
+  const subtle = globalThis.crypto.subtle;
+  const key = await subtle.importKey('raw', keys().enc, 'AES-GCM', false, ['decrypt']);
+  return Buffer.from(await subtle.decrypt({ name: 'AES-GCM', iv: buf.subarray(0, 12) }, key, Buffer.concat([buf.subarray(28), buf.subarray(12, 28)])));
 }
 function encrypt(buf) {
   const iv = crypto.randomBytes(12);
