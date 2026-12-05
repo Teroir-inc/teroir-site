@@ -1,6 +1,6 @@
 // node --no-warnings cloudflare/test_notices.mjs : the owner-notice rules (api/_notices.js), on the real store code (redis_d1 over
-// in-memory SQLite). Resend is a stub that counts. Proves: tests reach nobody; a sale or a free claim is a row and no email;
-// a lead or a failure is a row and an email; nothing is lost when the store is down; the ops feed needs its secret.
+// in-memory SQLite). Resend is a stub that counts. Proves: tests reach nobody; every notice (sale, free claim, lead,
+// failure) is a row and no email; a lead or failure is emailed only when the store is down; the ops feed needs its secret.
 import { DatabaseSync } from 'node:sqlite';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -38,20 +38,22 @@ if (process.env.NOTICE_PREVIEW_CASE) { // a preview deploy: never an owner email
 // a sale, a free claim and a share reward: one row each, no email to the owner
 for (const kind of ['sale', 'claim', 'reward']) assert.deepEqual(await notice({ kind, subject: `${kind}: a@b.co`, lines: ['x'] }), { stored: true, emailed: false });
 assert.equal(owner(), 0); assert.equal((await rows()).length, 3);
-// a lead and a failure: a row and an email (until ops reads the feed)
-assert.deepEqual(await notice({ kind: 'lead', subject: 'Teroir discovery call: Pat', lines: ['Email: pat@b.co'], reply_to: 'pat@b.co' }), { stored: true, emailed: true });
-assert.deepEqual(await notice({ kind: 'failure', subject: 'UNSUBSCRIBE FAILED', lines: ['x'] }), { stored: true, emailed: true });
-assert.equal(owner(), 2); assert.equal(mails[0].reply_to, 'pat@b.co'); assert.equal((await rows()).length, 5);
+// a lead and a failure: a row and no email either (ops reads the feed)
+assert.deepEqual(await notice({ kind: 'lead', subject: 'Teroir discovery call: Pat', lines: ['Email: pat@b.co'], reply_to: 'pat@b.co' }), { stored: true, emailed: false });
+assert.deepEqual(await notice({ kind: 'failure', subject: 'UNSUBSCRIBE FAILED', lines: ['x'] }), { stored: true, emailed: false });
+assert.equal(owner(), 0); assert.equal((await rows()).length, 5);
 // an unknown kind is treated as a failure, never dropped
-assert.deepEqual(await notice({ kind: 'nope', subject: 's', lines: ['x'] }), { stored: true, emailed: true });
+assert.deepEqual(await notice({ kind: 'nope', subject: 's', lines: ['x'] }), { stored: true, emailed: false });
+assert.equal((await rows()).at(-1).kind, 'failure');
 // tests reach nobody: a QA address, the opstest address, a test-mode flag
 for (const t of [{ subject: 'Guide sale: $49.00 · wyatt+qa-cf@teroir.com', lines: ['x'] }, { subject: 's', lines: ['Email: opstest@b.co'] }, { subject: 's', lines: ['x'], test: true }])
   for (const kind of ['sale', 'lead', 'failure']) assert.deepEqual(await notice({ kind, ...t }), { skipped: 'test' });
-assert.equal(owner(), 3); assert.equal((await rows()).length, 6);
+assert.equal(owner(), 0); assert.equal((await rows()).length, 6);
 assert.equal(N.isTest('pat@x.com'), false); assert.equal(N.isTest('pat@x.co'), true); assert.equal(N.isTest('qa@b.co'), false);
 assert.equal(N.isTest('s', ['Email: a@b.co'], 'wyatt+qa-1@teroir.com'), true);
 // "qa" or "opstest" in free text (a name, a note) is not a test: the lead still gets through
-assert.deepEqual(await notice({ kind: 'lead', subject: 'Teroir discovery call: Opstest Inc +qa', lines: ['Name: Opstest Inc', 'Email: real@b.co', 'Takes up their week: +qa and opstest runs, write me at me+qa@b.co'] }), { stored: true, emailed: true });
+assert.deepEqual(await notice({ kind: 'lead', subject: 'Teroir discovery call: Opstest Inc +qa', lines: ['Name: Opstest Inc', 'Email: real@b.co', 'Takes up their week: +qa and opstest runs, write me at me+qa@b.co'] }), { stored: true, emailed: false });
+assert.ok((await rows()).some(r => r.lines.includes('Email: real@b.co')));
 // the same idem key twice (webhook and success page): one row, and the email carries the key so Resend sends it once
 await notice({ kind: 'sale', subject: 'Guide sale: one', lines: ['x'], idem: 'guide-sale-cs_1' }); await notice({ kind: 'sale', subject: 'Guide sale: one', lines: ['x'], idem: 'guide-sale-cs_1' });
 assert.equal((await rows()).filter(r => r.subject === 'Guide sale: one').length, 1);
@@ -61,10 +63,12 @@ await new Promise(ok => setTimeout(ok, 5)); await notice({ kind: 'sale', subject
 assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM kv WHERE k LIKE 'nt:n:%'").get().n, sql.prepare("SELECT COUNT(*) AS n FROM zs WHERE k = 'nt:t'").get().n);
 // the store is down: a lead or a failure is still emailed; a sale is not (Stripe holds it); nothing throws
 storeUp = false; const before = owner();
-assert.deepEqual(await notice({ kind: 'lead', subject: 'l', lines: ['x'] }), { stored: false, emailed: true });
+assert.deepEqual(await notice({ kind: 'lead', subject: 'l', lines: ['x'], reply_to: 'pat@b.co' }), { stored: false, emailed: true });
+assert.equal(mails.at(-1).reply_to, 'pat@b.co');
+assert.deepEqual(await notice({ kind: 'failure', subject: 'f', lines: ['x'] }), { stored: false, emailed: true });
 assert.deepEqual(await notice({ kind: 'sale', subject: 's', lines: ['x'] }), { stored: false, emailed: false });
 mailUp = false; assert.deepEqual(await notice({ kind: 'lead', subject: 'l', lines: ['x'] }), { stored: false, emailed: false });
-storeUp = mailUp = true; assert.equal(owner(), before + 1);
+storeUp = mailUp = true; assert.equal(owner(), before + 2);
 
 // deliver(): a live sale makes a row with no download links and no owner email; a test-mode sale makes neither
 const session = (id, livemode) => ({ id, livemode, amount_total: 4900, metadata: { guides: 'claude-artifacts', src: 'ig' }, customer_details: { email: 'buyer@b.co' }, payment_intent: { id: 'pi_1', metadata: {} } });
@@ -75,8 +79,11 @@ const sale = (await rows()).find(r => r.id === 'sale-guide-sale-cs_live_a1');
 assert.ok(sale && sale.kind === 'sale' && sale.lines.some(l => l === 'Email: buyer@b.co') && !JSON.stringify(sale).includes('/api/guide?t='));
 await quiet(G.deliver)(session('cs_test_a2', false));
 assert.equal(mails.length, 2); assert.equal(owner(), 0); assert.equal((await rows()).length, n0 + 1);
-// deliver(): the buyer's email fails -> a failure row (no links) and an owner email (with links, to forward by hand)
+// deliver(): the buyer's email fails -> a failure row (no links), no owner email, and the error is thrown so Stripe retries
 mails = []; buyerDown = true; await assert.rejects(quiet(G.deliver)(session('cs_live_a3', true)));
+assert.equal(owner(), 0);
+// ... and with the store down as well, the owner is emailed, with the links to forward by hand
+storeUp = false; await assert.rejects(quiet(G.deliver)(session('cs_live_a5', true))); storeUp = true;
 assert.equal(owner(), 1); assert.ok(mails[0].subject.startsWith('GUIDE DELIVERY FAILED') && mails[0].text.includes('/api/guide?t='));
 // the same failure in test mode: still thrown (Stripe retries), and nobody is told
 const f0 = [owner(), (await rows()).length]; await assert.rejects(quiet(G.deliver)(session('cs_test_a4', false))); buyerDown = false;
@@ -89,7 +96,9 @@ const waitlist = quiet(require('../api/waitlist.js'));
 const post = async body => { const out = {}; const res = { setHeader() {}, status(c) { out.code = c; return res; }, json(j) { out.body = j; return res; }, send() { return res; }, redirect() { out.code = 303; return res; }, end() { return res; } };
   await waitlist({ method: 'POST', headers: { 'content-type': 'application/json' }, query: {}, body }, res); return out; };
 mails = []; let r = await post({ email: 'lead@b.co', name: 'Lee', interest: 'business' });
-assert.equal(r.code, 200); assert.equal(owner(), 1); assert.ok((await rows()).some(x => x.kind === 'lead' && x.lines.includes('Email: lead@b.co')));
+assert.equal(r.code, 200); assert.equal(owner(), 0); assert.equal(mails.length, 1); assert.ok((await rows()).some(x => x.kind === 'lead' && x.lines.includes('Email: lead@b.co')));
+storeUp = false; mails = []; r = await post({ email: 'lead3@b.co', interest: 'business' }); storeUp = true;   // store down: the lead is emailed instead
+assert.equal(r.code, 200); assert.equal(owner(), 1); assert.equal(mails.find(m => m.to.includes('wyatt@teroir.com')).reply_to, 'lead3@b.co');
 mails = []; r = await post({ email: 'wyatt+qa-x@teroir.com', interest: 'business' });
 assert.equal(r.code, 200); assert.equal(owner(), 0); assert.equal(mails.length, 1);
 storeUp = false; mailUp = false; r = await post({ email: 'lead2@b.co', interest: 'business' }); assert.equal(r.code, 502); storeUp = mailUp = true;
@@ -122,4 +131,4 @@ assert.equal((await postFeed({}, 'Bearer feed-secret').catch(() => ({ code: 'cal
 const { spawnSync } = await import('node:child_process'); const { fileURLToPath } = await import('node:url');
 const pv = spawnSync(process.execPath, ['--no-warnings', fileURLToPath(import.meta.url)], { env: { ...process.env, NOTICE_PREVIEW_CASE: '1' }, encoding: 'utf8' });
 assert.equal(pv.status, 0, 'preview case failed: ' + pv.stderr.slice(-400));
-console.log('notices: sale/claim/reward rows, lead/failure rows + email, tests silent, store-down fallback, deliver, waitlist, feed, its self-check and preview pass');
+console.log('notices: every kind is a row and no email, tests silent, store-down fallback, deliver, waitlist, feed, its self-check and preview pass');
