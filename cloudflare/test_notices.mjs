@@ -44,7 +44,7 @@ assert.deepEqual(await notice({ kind: 'failure', subject: 'UNSUBSCRIBE FAILED', 
 assert.equal(owner(), 0); assert.equal((await rows()).length, 5);
 // an unknown kind is treated as a failure, never dropped
 assert.deepEqual(await notice({ kind: 'nope', subject: 's', lines: ['x'] }), { stored: true, emailed: false });
-assert.equal((await rows()).at(-1).kind, 'failure');
+assert.equal((await rows()).find(r => r.subject === 's').kind, 'failure'); // found by subject: rows written in one millisecond have no fixed order
 // tests reach nobody: a QA address, the opstest address, a test-mode flag
 for (const t of [{ subject: 'Guide sale: $49.00 · wyatt+qa-cf@teroir.com', lines: ['x'] }, { subject: 's', lines: ['Email: opstest@b.co'] }, { subject: 's', lines: ['x'], test: true }])
   for (const kind of ['sale', 'lead', 'failure']) assert.deepEqual(await notice({ kind, ...t }), { skipped: 'test' });
