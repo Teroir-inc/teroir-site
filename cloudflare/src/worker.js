@@ -6,6 +6,7 @@
 // fetch() for it is answered from D1 (redis_d1.js), so no handler code changes.
 import { makeRedis } from './redis_d1.js';
 import { emailOff } from './email_off.js';
+import { rangedVideo } from './range.js';
 import VJ from '../.work/build/vercel.json';
 import { HANDLERS } from '../.work/build/handlers.js';
 
@@ -172,6 +173,9 @@ const worker = {
         if (loc) { const l = new URL(loc, aurl); if (l.pathname.startsWith('/ww/')) { const r2 = new Response(null, resp); r2.headers.set('location', l.pathname.slice(3) + l.search); resp = r2; } }
       }
     }
+
+    // 4a. a ranged request for a video gets its slice (iPhone Safari plays nothing without ranges): src/range.js
+    resp = await rangedVideo(request, resp, p);
 
     // 4b. per-src counts for /learn (pipeline's social posts): a daily counter, nothing about the visitor is kept
     if (request.method === 'GET' && path === '/learn' && resp.status === 200 && env.DB && (env.ENV_NAME || 'production') === 'production') {
