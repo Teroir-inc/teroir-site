@@ -10,7 +10,8 @@ status and the build that answered. (12-04: /packs, new in that build, was check
 released; a minute later the same address answered 200.)"""
 import sys, time, urllib.request, urllib.error
 CHECKS = [('/', 200), ('/plan', 200), ('/packs', 200), ('/learn', 200), ('/privacy', 200), ('/terms', 200), ('/robots.txt', 200),
-          ('/nope-smoke-404', 404), ('/api/nope', 404), ('/api/waitlist', 405), ('/api/booking?since=2099-01-01', 401)]
+          ('/nope-smoke-404', 404), ('/api/nope', 404), ('/api/waitlist', 405), ('/api/booking?since=2099-01-01', 401),
+          ('/api/guide?check=1', 200)]   # this runtime can open a guide: every file is there and one decrypts to a PDF
 BUILD_HEADER = 'x-teroir-build'
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *a, **k): return None

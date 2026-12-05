@@ -17,7 +17,7 @@ module.exports = async (req, res) => {
   const pass = d.status === 'open' && keys.map(k => G.verify(k)).find(t => t && /^district:/.test(t.d) && t.x > Date.now() && D.opens(t.d.slice(9), d.id));
   if (!pass) return res.status(403).json({ ok: false, error: 'pass' });
   try {
-    const html = G.decrypt(fs.readFileSync(path.join(__dirname, '..', 'lessons', d.id, `${lesson.slug}.html.enc`))).toString('utf8');
+    const html = (await G.decrypt(fs.readFileSync(path.join(__dirname, '..', 'lessons', d.id, `${lesson.slug}.html.enc`)))).toString('utf8');
     return res.status(200).json({ ok: true, title: lesson.title, html });
   } catch (e) {
     console.error('lesson read failed', d.id, lesson.slug, e.message);
