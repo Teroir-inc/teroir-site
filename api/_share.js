@@ -1,8 +1,8 @@
 // wyattworldwide.com/free share links: after claiming a guide, a personal link. When 3 friends claim a free guide with
-// it (and open it), you unlock a bonus guide (one of the longer paid guides, your pick); at 10, all ten guides.
+// it (and open it), you unlock a bonus guide (one of the longer paid guides, your pick); at 10, every guide.
 // Rewards are digital only.
 // Store and abuse rules: api/_queue.js (wr:*). Served through api/claim.js (GET ?me=…, POST { bonus, guide }) and
-// counted in api/guide.js when a referred claimer opens their guide. All 12 Hobby-plan functions are in use.
+// counted in api/guide.js when a referred claimer opens their guide.
 const G = require('./_guides');
 const E = require('./_email');
 const Q = require('./_queue');
@@ -18,10 +18,10 @@ const unlockEmail = (kind, code, email) => kind === 'bonus' ? E.renderEmail({
   preheader: '3 friends claimed a guide with your link.', kicker: 'bonus unlocked', heading: 'You unlocked a bonus guide',
   intro: ["Hey, it's Wyatt. 3 friends claimed a free guide with your link. Thanks for sharing. Pick your bonus guide here."],
   buttons: [{ label: 'Pick your bonus guide', url: meUrl(code), primary: true }],
-  notes: ['At 10 friends, you get all ten guides.'], signoff: ['Wyatt', G.SIGNOFF],
+  notes: ['At 10 friends, you get every guide.'], signoff: ['Wyatt', G.SIGNOFF],
 }) : E.renderEmail({
-  preheader: '10 friends claimed a guide with your link. All ten guides are inside.', kicker: 'all ten guides', heading: 'You unlocked all ten guides',
-  intro: ["Hey, it's Wyatt. 10 friends claimed a free guide with your link. Thanks for sharing. Here are all ten guides."],
+  preheader: '10 friends claimed a guide with your link. Every guide is inside.', kicker: 'every guide', heading: 'You unlocked every guide',
+  intro: ["Hey, it's Wyatt. 10 friends claimed a free guide with your link. Thanks for sharing. Here is every guide."],
   buttons: G.GUIDES.map((g, i) => ({ label: `Download: ${g.title}`, url: G.linkFor(g.id, email, 730), primary: i === 0 })),
   notes: ['These links work for two years. Save the PDFs somewhere you will see them again.'], signoff: ['Wyatt', G.SIGNOFF],
 });
@@ -32,9 +32,9 @@ async function opened(email) {
     const r = await Q.shareOpened(email);
     if (!r || !r.unlocked.length) return r;
     for (const kind of r.unlocked) {
-      const subject = kind === 'bonus' ? 'You unlocked a bonus guide' : 'You unlocked all ten guides';
+      const subject = kind === 'bonus' ? 'You unlocked a bonus guide' : 'You unlocked every guide';
       await G.send({ from: G.FROM, to: [r.inviter.email], reply_to: 'wyatt@teroir.com', subject, ...unlockEmail(kind, r.inviter.code, r.inviter.email) }, `wr-${kind}-${r.inviter.code}`);
-      if (!Q.PV) await G.notify(`Share reward: ${kind} · ${r.inviter.email}`, [`Reward: ${kind === 'bonus' ? 'bonus guide (3 friends)' : 'all ten guides, sent (10 friends)'}`,
+      if (!Q.PV) await G.notify(`Share reward: ${kind} · ${r.inviter.email}`, [`Reward: ${kind === 'bonus' ? 'bonus guide (3 friends)' : 'every guide, sent (10 friends)'}`,
         `Email: ${r.inviter.email}`, `Friends counted: ${r.friends}`, `When: ${new Date().toISOString()}`], `wr-n-${kind}-${r.inviter.code}`);
     }
     return r;

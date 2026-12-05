@@ -71,7 +71,7 @@
   <p class="label">share your pass</p>
   <div class="card">
     <h2 id="share-h">share it. unlock more.</h2>
-    <p>This is your own link. When 3 friends claim a free guide with it, you get a bonus guide: one of the longer guides, your pick. At 10, you get all ten guides.</p>
+    <p>This is your own link. When 3 friends claim a free guide with it, you get a bonus guide: one of the longer guides, your pick. At 10, you get every guide.</p>
     <label class="field"><span>your link</span><input id="sh-link" type="url" readonly></label>
     <button class="btn-ghost wide" type="button" id="sh-copy">copy link</button>
     <p class="note">When you share it, say you get a free guide if they claim one with your link.</p>
@@ -87,13 +87,13 @@
 </section>
 <section id="buy" aria-labelledby="buy-h">
   <p class="label" id="buy-h">upgrades</p>
-  <p class="muted">Upgrades are the longer guides, $49 to $97 each. The all-access pass is all ten guides for $499. Pay by card; the PDFs come straight to your email.</p>
+  <p class="muted">Upgrades are the longer guides, $49 to $97 each. The all-access pass is all four upgrades, plus all six free guides, for $499. Pay by card; the PDFs come straight to your email.</p>
   <label class="field"><span>your email</span><input id="gd-buy-email" type="email" autocomplete="email" maxlength="200" placeholder="you@example.com"></label>
   <p class="msg" id="gd-buy-msg" role="status" aria-live="polite"></p>
   <div class="shop">
     <form class="card gd-card all gd-all boot" action="/api/checkout" method="post">
       <input type="hidden" name="item" value="bundle"><input type="hidden" name="src" class="gd-src">
-      <b>All-access pass</b><span>All ten guides, as PDFs.</span>
+      <b>All-access pass</b><span>All four upgrades and all six free guides, as PDFs.</span>
       <span class="price gd-price">$499</span>
       <button class="btn" type="submit">get the all-access pass <span aria-hidden="true">→</span></button>
     </form>
