@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const G = require('./_guides');
 const S = require('./_share');
+const L = require('./_library');
 
 const page = (res, status, msg) => {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -14,7 +15,7 @@ const page = (res, status, msg) => {
 
 const file = id => path.join(__dirname, '..', 'guides', `${id}.pdf.enc`);
 // GET /api/guide?check=1: the deploy smoke's proof that this runtime can open what it sells (every guide file is
-// there, and one decrypts to a PDF). It answers only yes or no; no guide content leaves.
+// there, and one decrypts to a PDF) and keeps the rest shut (the guide pages' lock). It answers only yes or no; no guide content leaves.
 async function selfCheck(res) {
   res.setHeader('Cache-Control', 'no-store');
   try {
@@ -22,7 +23,12 @@ async function selfCheck(res) {
     if (missing.length) throw new Error(`missing ${missing.join(',')}`);
     const pdf = await G.decrypt(fs.readFileSync(file(G.GUIDES[0].id)));
     if (pdf.subarray(0, 5).toString('latin1') !== '%PDF-') throw new Error('not a PDF');
-    return res.status(200).json({ ok: true, guides: G.GUIDES.length });
+    // the guide pages (/g/<id>): every page file is there, and the lock holds (api/g.js gateCheck: locked without the
+    // library cookie, open with it, a pass opens only what it holds)
+    const pages = G.GUIDES.filter(g => !fs.existsSync(file(g.id).replace(/\.pdf\.enc$/, '.html.enc'))).map(g => g.id);
+    if (pages.length) throw new Error(`missing pages ${pages.join(',')}`);
+    await require('./g').gateCheck();
+    return res.status(200).json({ ok: true, guides: G.GUIDES.length, pages: G.GUIDES.length, gate: 'locked' });
   } catch (e) {
     console.error('guide self-check failed', e.message);
     return res.status(500).json({ ok: false });
@@ -38,6 +44,7 @@ module.exports = async (req, res) => {
   await S.opened(tok.e); // a friend's guide opened: counts toward their inviter's share rewards (never throws)
   try {
     const pdf = await G.decrypt(fs.readFileSync(file(tok.d)));
+    L.grant(req, res, { g: { [tok.d]: tok.x }, p: {} }); // this link also opens the guide's page on this device (api/g.js)
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename="WyattWorldwide - ${G.BY_ID[tok.d].title.replace(/[^\w ,.'-]/g, '')}.pdf"`);
     res.setHeader('Cache-Control', 'private, no-store');

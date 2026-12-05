@@ -4,6 +4,7 @@
 const G = require('./_guides');
 const D = require('./_districts');
 const L = require('./_lessons.json');
+const LIB = require('./_library');
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -17,6 +18,8 @@ module.exports = async (req, res) => {
     const t = G.verify(k);
     if (t && /^district:/.test(t.d) && t.x > Date.now() && G.EMAIL_RE.test(t.e) && D.opens(t.d.slice(9), d.id)) { pass = t; break; }
   }
+  // every good pass this device sent also signs it into the library: the guide cards on /free open (api/_library.js)
+  LIB.grant(req, res, LIB.fromTokens(keys.join(',')).lib);
   if (!pass || d.status !== 'open') return res.status(200).json({ ok: true, open: false, district: pub });
   const email = pass.e;
   const guides = (d.guides === 'all' ? G.GUIDES.map(g => g.id) : d.guides).map(id => G.BY_ID[id]).filter(Boolean).map(g => ({ id: g.id, title: g.title, url: G.linkFor(g.id, email, 30) }));

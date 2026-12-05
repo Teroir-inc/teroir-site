@@ -434,6 +434,14 @@
   {
    "source": "/api/booking",
    "destination": "/api/stripe-webhook?src=cal"
+  },
+  {
+   "source": "/g/:slug",
+   "destination": "/api/g?id=:slug"
+  },
+  {
+   "source": "/ww/g/:slug",
+   "destination": "/api/g?id=:slug"
   }
  ]
 }

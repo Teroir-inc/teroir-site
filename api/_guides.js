@@ -17,6 +17,7 @@ const BY_ID = Object.fromEntries(GUIDES.map(g => [g.id, g]));
 const BRAND = 'wyattworldwide';
 // Links in emails and Stripe returns go back to the site the visitor came from.
 const originOf = req => { const h = String(req.headers.host || '').toLowerCase();
+  if (/^[\w-]+\.teroir-site\.pages\.dev$/.test(h)) return `https://${h}/ww`; // a Cloudflare preview: its wyattworldwide.com pages sit under /ww
   return /^(teroir\.com|www\.teroir\.com|wyattworldwide\.com|www\.wyattworldwide\.com|[\w-]+\.vercel\.app)$/.test(h) ? `https://${/wyattworldwide/.test(h) ? 'www.wyattworldwide.com' : h.replace(/^www\./, '')}` : 'https://teroir.com'; };
 const FROM = 'Wyatt Horton <wyatt@teroir.com>';
 const EMAIL_RE = /^[^\s@<>"]{1,100}@[^\s@<>"]{1,100}\.[^\s@<>"]{2,24}$/;
@@ -29,7 +30,7 @@ function keys() {
   const k = process.env.GUIDE_KEY;
   if (!k || k.length < 32) throw new Error('GUIDE_KEY missing');
   const h = s => crypto.createHash('sha256').update(s + '|' + k).digest();
-  return { enc: h('enc'), sig: h('sig') };
+  return { enc: h('enc'), sig: h('sig'), lib: h('lib') }; // lib: the library cookie's own key (api/_library.js)
 }
 
 // A download link token: which guide, for which email, until when. Signed, not encrypted.
@@ -101,16 +102,24 @@ const linkFor = (id, email, days) => `https://www.wyattworldwide.com/api/guide?t
 const SIGNOFF = 'WyattWorldwide · wyattworldwide.com';
 // a district pass: a signed link that opens that district's pages on wyattworldwide.com (two years, like the guides)
 const passFor = (district, email, days = 730) => `${D.WW}/d/${district}?k=${sign(`district:${district}`, email, days)}`;
+// the library link: it signs this device in (api/library.js checks the links it carries and sets the cookie), then opens
+// guide `to`, or the guide cards on /free. `tokens`: guide links' tokens, or one pass token.
+const tokenOf = url => String(url).split(/[?&][tk]=/)[1] || '';
+const libraryFor = (tokens, to) => `${D.WW}/api/library?k=${tokens.join(',')}${to ? `&to=${to}` : ''}`;
+const LIBRARY_BUTTON = { label: 'Open your library', note: 'Your guides on the site · no login needed' };
 
+const dl = (links, primary) => l => ({ label: links.length > 1 ? `Download: ${l.title}` : 'Download the guide', url: l.url, note: links.length > 1 ? null : l.title, primary });
 // The buyer's email (html + text). Buttons only in the HTML; each URL on its own line in the text.
-const paidEmail = ({ pass, links }) => renderEmail({
+const paidEmail = ({ pass, links, library }) => renderEmail({
   preheader: pass ? `Your pass to ${pass.name} and your guides are inside.` : 'Your download links are inside.',
   kicker: pass ? 'pass unlocked' : 'order complete',
   heading: pass ? `Your pass to ${pass.name}` : links.length > 1 ? 'Your guides' : 'Your guide',
   intro: [`Hey, it's Wyatt. Thanks for buying${pass ? ` a pass to ${pass.name}` : links.length > 1 ? ' the guides' : ''}.`],
   buttons: [
     ...(pass ? [{ label: `Open ${pass.name}`, url: pass.url, note: 'Your pass · no login needed', primary: true }] : []),
-    ...links.map((l, i) => ({ label: links.length > 1 ? `Download: ${l.title}` : 'Download the guide', url: l.url, note: links.length > 1 ? null : l.title, primary: !pass && i === 0 })),
+    ...links.slice(0, pass ? 0 : 1).map(dl(links, true)),
+    ...(library ? [{ ...LIBRARY_BUTTON, url: library }] : []),
+    ...links.slice(pass ? 0 : 1).map(dl(links, false)),
   ],
   notes: ['These links work for two years. Save the PDFs somewhere you will see them again.',
     'Questions, or want something like this built for your business? Reply to this email or write support@teroir.com.'],
@@ -132,6 +141,9 @@ async function deliver(s) {
   const links = guides.map(g => ({ id: g.id, title: g.title, url: linkFor(g.id, email, 730) }));
   const dist = D.BY_DISTRICT[s.metadata?.district];
   const pass = dist ? { district: dist.id, name: dist.name, url: passFor(dist.id, email) } : null;
+  // one link that signs the buyer's device into their library: the pass when there is one (it holds its guides), else the guide links
+  const library = links.length || pass ? libraryFor(pass && (dist.guides === 'all' || guides.every(g => dist.guides.includes(g.id))) ? [tokenOf(pass.url)] : [...(pass ? [tokenOf(pass.url)] : []), ...links.map(l => tokenOf(l.url))],
+    links.length === 1 && !pass ? links[0].id : '') : null;
   const pi = s.payment_intent;
   if ((links.length || pass) && pi && typeof pi === 'object' && !pi.metadata?.delivered) {
     const sale = `$${(s.amount_total / 100).toFixed(2)} · ${email}`;
@@ -140,7 +152,7 @@ async function deliver(s) {
       sent = await send({
       from: FROM, to: [email], reply_to: 'wyatt@teroir.com',
       subject: pass ? `Your pass to ${pass.name}` : links.length > 1 ? 'Your guides' : `Your guide: ${links[0].title}`,
-      ...paidEmail({ pass, links }),
+      ...paidEmail({ pass, links, library }),
       }, `guide-order-${s.id}`);
     } catch (e) {
       // loud: the owner gets the error and the buyer's links to forward by hand; Stripe retries the webhook
@@ -160,7 +172,7 @@ async function deliver(s) {
       `Buyer email accepted by Resend: ${sent?.id || '(no id)'} (if the buyer can't find it: Resend → Emails → this id shows delivered, bounced or junked)`],
       `guide-sale-${s.id}`, { kind: 'sale', test: s.livemode === false });
   }
-  return { email, links, pass };
+  return { email, links, pass, library };
 }
 
-module.exports = { paidEmail, SIGNOFF, passFor, BRAND, originOf, OFFER_PRICE, offerFor, offerOk, deliver, FROM, GUIDES, BY_ID, PRICE_BUNDLE, EMAIL_RE, clean, sign, verify, encrypt, decrypt, stripe, send, notify, linkFor };
+module.exports = { keys, tokenOf, libraryFor, LIBRARY_BUTTON, DAY, paidEmail, SIGNOFF, passFor, BRAND, originOf, OFFER_PRICE, offerFor, offerOk, deliver, FROM, GUIDES, BY_ID, PRICE_BUNDLE, EMAIL_RE, clean, sign, verify, encrypt, decrypt, stripe, send, notify, linkFor };
