@@ -29,7 +29,8 @@
 
 /* the screen: dark, round dots, a mono status line under them (the dusk hero's look) */
 .gc-screen{background:#0b0a12;border-bottom:var(--edge) solid var(--ink)}
-.gc-screen canvas{display:block;width:100%;aspect-ratio:4/3}
+/* before the script draws (or with scripts off) the screen is a plain grid of unlit dots */
+.gc-screen canvas{display:block;width:100%;aspect-ratio:4/3;background:radial-gradient(circle,#2b2147 0 36%,transparent 40%) 0 0/calc(100%/44) calc(100%/33)}
 .gc-status{display:flex;align-items:center;gap:12px;margin:0;padding:6px 12px 9px;font:500 .74rem/1.2 var(--font-mono);color:#a59db3}
 .gc-status b{font-weight:500;color:#f0a850}
 .gc-status .gc-lock{color:#e6dfd0}
