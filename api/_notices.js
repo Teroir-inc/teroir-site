@@ -3,6 +3,7 @@
 //   GET /api/booking?feed=notices&since=<ISO>   (same Bearer secret as the booking sync; see api/_booking.js)
 // Rules:
 //  - a test never reaches anyone: a Stripe test-mode session or a QA address (+qa, opstest) makes no email and no row.
+//    Rows hold what the email held (a lead's name, address and note) for KEEP_DAYS, then drop.
 //    A preview deploy never emails; it writes rows under the pv: prefix so the feed can be tested.
 //  - 'sale', 'claim' and 'reward' notices make a row and no email (Stripe holds each of them too).
 //  - 'lead' and 'failure' notices still go to email as well, until ops confirms it reads the feed. Then empty EMAILED.
@@ -17,8 +18,12 @@ const EMAILED = new Set(['lead', 'failure']);
 const NOTIFY_TO = ['wyatt@teroir.com'];
 const KEEP_DAYS = 90;
 const MAX_LIST = 200;
-const QA = /\+qa|opstest|@x\.co(?![\w.])/i;
-const isTest = (...text) => QA.test(text.join('\n'));
+// A QA address: only addresses are looked at (the subject's, the "Email:" line's, the reply-to), never free text,
+// so a real lead who types "qa" in a note is still a lead.
+const QA = /\+qa|opstest|@x\.co$/i;
+const ADDR = /[\w.%+-]+@[\w-]+(?:\.[\w-]+)+/g;
+const isTest = (subject, lines = [], replyTo = '') =>
+  [...String(subject).match(ADDR) || [], ...lines.filter(l => /^Email:/.test(l)).flatMap(l => l.match(ADDR) || []), ...String(replyTo).match(ADDR) || []].some(a => QA.test(a));
 const cut = (v, n) => String(v ?? '').slice(0, n);
 
 async function mail(payload, idem) {
@@ -37,8 +42,8 @@ async function store(kind, subject, lines, idem) {
   const now = Date.now(), ttl = KEEP_DAYS * 86400;
   const id = idem ? cut(idem, 120) : `${now}-${crypto.randomBytes(6).toString('hex')}`;
   const row = JSON.stringify({ id, at: new Date(now).toISOString(), kind, subject: cut(subject, 300), lines: lines.slice(0, 40).map(l => cut(l, 600)) });
-  const [isNew] = await Q.pipe([['SET', `${N}:n:${id}`, row, 'NX', 'EX', ttl]]);
-  if (isNew) await Q.pipe([['ZADD', `${N}:t`, now, id], ['ZREMRANGEBYSCORE', `${N}:t`, '-inf', now - ttl * 1000]]);
+  // one pipeline, and both writes are NX: a repeat changes nothing, and a row is never left out of the index
+  await Q.pipe([['SET', `${N}:n:${id}`, row, 'NX', 'EX', ttl], ['ZADD', `${N}:t`, 'NX', now, id], ['ZREMRANGEBYSCORE', `${N}:t`, '-inf', now - ttl * 1000]]);
   return id;
 }
 
@@ -55,7 +60,7 @@ async function since(t) {
 async function notice({ kind, subject, lines, feed, idem, test, from, reply_to }) {
   if (!KINDS.has(kind)) kind = 'failure'; // an unknown kind is treated as the loudest
   const preview = process.env.VERCEL_ENV === 'preview';
-  if (!preview && (test || isTest(subject, ...lines))) { console.log(`notice skipped (test): ${kind}`); return { skipped: 'test' }; }
+  if (!preview && (test || isTest(subject, lines, reply_to))) { console.log(`notice skipped (test): ${kind}`); return { skipped: 'test' }; }
   let stored = false, emailed = false;
   try { await store(kind, subject, feed || lines, idem && `${kind}-${idem}`); stored = true; }
   catch (e) { console.error('notice store failed', kind, e.code || e.message); }

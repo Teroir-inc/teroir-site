@@ -13,11 +13,11 @@ for (const s of ['CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT)', 'CREATE TABLE hs
 const stmt = (q, p = []) => ({ bind: (...b) => stmt(q, b), first: async () => sql.prepare(q).get(...p) ?? null, all: async () => ({ results: sql.prepare(q).all(...p) }), run: async () => sql.prepare(q).run(...p) });
 const R = makeRedis({ prepare: q => stmt(q), batch: async list => { for (const s of list) await s.run(); } });
 
-let mails = [], storeUp = true, mailUp = true;
+let mails = [], storeUp = true, mailUp = true, buyerDown = false;
 globalThis.fetch = async (url, init) => {
   const json = (o, ok = true) => ({ ok, status: ok ? 200 : 500, json: async () => o, text: async () => JSON.stringify(o) });
   if (String(url) === 'https://store.test/pipeline') return storeUp ? json(await R(JSON.parse(init.body))) : json({}, false);
-  if (String(url) === 'https://api.resend.com/emails') { if (!mailUp) return json({}, false); mails.push(JSON.parse(init.body)); return json({ id: 're_1' }); }
+  if (String(url) === 'https://api.resend.com/emails') { const m = JSON.parse(init.body); if (!mailUp || (buyerDown && !m.to.includes('wyatt@teroir.com'))) return json({}, false); mails.push(m); return json({ id: 're_1' }); }
   if (String(url).startsWith('https://api.stripe.com/v1/payment_intents/')) return json({ id: 'pi_1' });
   throw new Error('unexpected fetch ' + url);
 };
@@ -49,9 +49,16 @@ for (const t of [{ subject: 'Guide sale: $49.00 · wyatt+qa-cf@teroir.com', line
   for (const kind of ['sale', 'lead', 'failure']) assert.deepEqual(await notice({ kind, ...t }), { skipped: 'test' });
 assert.equal(owner(), 3); assert.equal((await rows()).length, 6);
 assert.equal(N.isTest('pat@x.com'), false); assert.equal(N.isTest('pat@x.co'), true); assert.equal(N.isTest('qa@b.co'), false);
+assert.equal(N.isTest('s', ['Email: a@b.co'], 'wyatt+qa-1@teroir.com'), true);
+// "qa" or "opstest" in free text (a name, a note) is not a test: the lead still gets through
+assert.deepEqual(await notice({ kind: 'lead', subject: 'Teroir discovery call: Opstest Inc +qa', lines: ['Name: Opstest Inc', 'Email: real@b.co', 'Takes up their week: +qa and opstest runs, write me at me+qa@b.co'] }), { stored: true, emailed: true });
 // the same idem key twice (webhook and success page): one row, and the email carries the key so Resend sends it once
 await notice({ kind: 'sale', subject: 'Guide sale: one', lines: ['x'], idem: 'guide-sale-cs_1' }); await notice({ kind: 'sale', subject: 'Guide sale: one', lines: ['x'], idem: 'guide-sale-cs_1' });
 assert.equal((await rows()).filter(r => r.subject === 'Guide sale: one').length, 1);
+// the row and its place in the index are written together, and a repeat never moves it
+const z = () => sql.prepare("SELECT s FROM zs WHERE m = 'sale-guide-sale-cs_1'").get().s; const z0 = z();
+await new Promise(ok => setTimeout(ok, 5)); await notice({ kind: 'sale', subject: 'Guide sale: one', lines: ['x'], idem: 'guide-sale-cs_1' }); assert.equal(z(), z0);
+assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM kv WHERE k LIKE 'nt:n:%'").get().n, sql.prepare("SELECT COUNT(*) AS n FROM zs WHERE k = 'nt:t'").get().n);
 // the store is down: a lead or a failure is still emailed; a sale is not (Stripe holds it); nothing throws
 storeUp = false; const before = owner();
 assert.deepEqual(await notice({ kind: 'lead', subject: 'l', lines: ['x'] }), { stored: false, emailed: true });
@@ -69,7 +76,11 @@ assert.ok(sale && sale.kind === 'sale' && sale.lines.some(l => l === 'Email: buy
 await quiet(G.deliver)(session('cs_test_a2', false));
 assert.equal(mails.length, 2); assert.equal(owner(), 0); assert.equal((await rows()).length, n0 + 1);
 // deliver(): the buyer's email fails -> a failure row (no links) and an owner email (with links, to forward by hand)
-mailUp = false; await assert.rejects(quiet(G.deliver)(session('cs_live_a3', true))); mailUp = true;
+mails = []; buyerDown = true; await assert.rejects(quiet(G.deliver)(session('cs_live_a3', true)));
+assert.equal(owner(), 1); assert.ok(mails[0].subject.startsWith('GUIDE DELIVERY FAILED') && mails[0].text.includes('/api/guide?t='));
+// the same failure in test mode: still thrown (Stripe retries), and nobody is told
+const f0 = [owner(), (await rows()).length]; await assert.rejects(quiet(G.deliver)(session('cs_test_a4', false))); buyerDown = false;
+assert.deepEqual([owner(), (await rows()).length], f0);
 const fail = (await rows()).find(r => r.id === 'failure-guide-fail-cs_live_a3');
 assert.ok(fail && !JSON.stringify(fail).includes('/api/guide?t=') && fail.lines.some(l => l.includes('cs_live_a3')));
 
