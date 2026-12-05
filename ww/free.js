@@ -132,29 +132,32 @@
 
   // ---- unlock: the lock opens (ww/cards.js draws it), the card turns over, the tips arrive
   const buyMsg = $('gd-buy-msg');
-  async function unlock(s) {
-    if (s.dataset.busy) return;
+  // quick: no lock animation and no focus move (a link straight to a guide). -> true when the card's guide arrived
+  async function unlock(s, quick) {
+    if (s.dataset.busy) return false;
     s.dataset.busy = '1'; buyMsg.textContent = '';
-    const id = s.dataset.guide, first = stateOf(s) !== 'open', data = load(id);
+    const id = s.dataset.guide, first = stateOf(s) !== 'open', still = quick || calm.matches, data = load(id);
     data.catch(() => {});                                            // handled below; never an unhandled rejection
     backOf(s);
-    if (first) { s.setAttribute('data-open', calm.matches ? '' : 'now'); setState(s, 'open'); remember(id); await wait(calm.matches ? 0 : 900); }
-    turnTo(s, 'back');
+    if (first) { s.setAttribute('data-open', still ? '' : 'now'); setState(s, 'open'); remember(id); await wait(still ? 0 : 900); }
+    turnTo(s, 'back', !quick);
+    let ok = true;
     try { fill(s, await data); }
     catch (e) {
-      turnTo(s, 'front');
-      if (e.message === 'locked' && !isFree(s)) relock(s);
+      ok = false; turnTo(s, 'front', !quick);
+      if (e.message === 'locked' && !isFree(s)) relock(s, quick);
       else buyMsg.textContent = "That guide didn't open just now. Please try again in a minute.";
     }
     delete s.dataset.busy;
+    return ok;
   }
   // the server says this device does not hold the guide after all (a cleared or expired cookie): back to the buy button
-  function relock(s) {
+  function relock(s, quiet) {
     const id = s.dataset.guide, f = s.querySelector('form');
     remember(id, false); delete s.dataset.state; s.removeAttribute('data-open');
     s.querySelector('.gc-front .gc-lock').textContent = 'locked';
     if (f) { const usd = f.dataset.usd || ''; s.querySelector('.gc-front .gd-price').textContent = usd; goOf(s).firstChild.replaceChildren('unlock · ', el('span', 'gc-amt', usd)); }
-    buyMsg.textContent = 'Open the link in your email on this device to unlock that guide again.';
+    if (!quiet) buyMsg.textContent = 'Open the link in your email on this device to unlock that guide again.';
   }
   slides.forEach(s => { const f = s.querySelector('form'); if (f) f.dataset.usd = f.querySelector('.gd-price').textContent; });
 
@@ -166,9 +169,12 @@
     e.preventDefault(); unlock(s);
   });
 
-  // ---- the full guide, over the whole page. The address becomes the guide's own (/g/<id>): back returns to the
-  // card, and a reload or a shared link gets the same guide from the server (which checks again).
+  // ---- the full guide, over the whole page. The address becomes /free#read=<id>: back returns to the card, and a
+  // reload or a shared link comes back to this page, which opens the same guide again (the server checks again).
+  // (Not /g/<id>: that address is the server's own guide page, which runs no script, so after a reload there the
+  // back button would change the address and leave the page as it was.)
   const gr = $('gr'), rest = [document.querySelector('header.hud'), $('main'), document.querySelector('footer.foot')].filter(Boolean);
+  const hashId = () => { const m = /^#read=([a-z0-9-]{1,60})$/.exec(location.hash); return m && slideOf(m[1]) && !isPass(slideOf(m[1])) ? m[1] : ''; };
   let reading = null, cameFrom = null, pushed = false;
   function showReader(s, from) {
     const d = s._card;
@@ -191,24 +197,31 @@
   }
   function openReader(s, from) {
     if (!showReader(s, from)) return;
-    try { history.pushState({ read: s.dataset.guide }, '', `${B}/g/${encodeURIComponent(s.dataset.guide)}`); pushed = true; } catch { pushed = false; }
+    try { history.pushState({ read: s.dataset.guide }, '', `#read=${s.dataset.guide}`); pushed = true; } catch { pushed = false; }
   }
   function shutReader() {
     if (!reading) return;
-    const from = cameFrom; reading = null; cameFrom = null; pushed = false;
+    const s = reading, from = cameFrom; reading = null; cameFrom = null; pushed = false;
     gr.hidden = true; $('gr-body').replaceChildren();
     document.documentElement.classList.remove('gr-on');
     rest.forEach(x => { x.inert = false; });
-    if (from && from.isConnected) from.focus({ preventScroll: true });
+    const to = from && from.isConnected ? from : s.querySelector(s.dataset.side === 'back' ? '.gc-tips' : '.gc-front .gc-go');
+    if (to) to.focus({ preventScroll: true });
   }
-  const closeReader = () => { if (pushed) history.back(); else shutReader(); };   // back fires popstate, which shuts it
+  // back fires popstate, which shuts it. Opened straight from a link there is no step back on this page: drop the #read part.
+  const closeReader = () => { if (pushed) return history.back(); try { history.replaceState(null, '', location.pathname + location.search); } catch {} shutReader(); };
   $('gr-close').addEventListener('click', closeReader);
   addEventListener('keydown', e => { if (e.key === 'Escape' && reading) { e.preventDefault(); closeReader(); } });
-  addEventListener('popstate', e => {
-    if (reading) return shutReader();
-    const s = e.state && e.state.read && slideOf(e.state.read);     // forward again: the guide comes back
-    if (s && s._card && showReader(s, null)) pushed = true;
-  });
+  // the address decides: #read=<id> shows that guide (if this device may read it), anything else shows the cards
+  async function follow() {
+    const id = hashId(), s = id && slideOf(id);
+    if (!s) return shutReader();
+    if (reading === s) return;
+    shutReader(); showSlide(id);
+    if (!isFree(s) && stateOf(s) === 'locked') return;              // a locked upgrade: its card, and nothing more
+    if ((s._card || await unlock(s, true)) && hashId() === id && showReader(s, null)) pushed = !!(history.state && history.state.read === id);   // a step this page made: back undoes it
+  }
+  addEventListener('popstate', follow);
 
   // ---- 24-hour $29 offer link from an earlier free-guide email: /free?offer=<token>. The server checks the token; this only shows the price.
   const offer = qs.get('offer');
@@ -293,7 +306,7 @@
       const s = j.links[0] && slideOf(j.links[0].id);
       if (s) { showSlide(s.dataset.guide); if (j.links.length === 1 && stateOf(s) === 'yours') { await wait(calm.matches ? 0 : 700); unlock(s); } }
     }).catch(() => { $('gd-done-p').textContent = "Your payment went through. If the guides aren't in your inbox in a few minutes, email wyatt@teroir.com and I'll send them right away."; library(); });
-  } else library();
+  } else library().then(() => { if (hashId()) follow(); });         // a link straight to a guide: once the server has said what this device holds
 
   // ---- "get new guides first": one email box. The server sends a confirm email; nothing is kept until it is confirmed.
   const nf = $('nw-form'), nmsg = $('nw-msg');
