@@ -176,7 +176,8 @@ mails = [];
   const holds = L.holds; L.holds = () => true;                              // a lock that opens for everyone
   ok((await check(false)).code === 200, 'a pass is kept for a few minutes (the public address does not redo the work per hit)');
   ok((await check(true)).code === 500, 'self-check fails when the lock opens for everyone');
-  ok((await check(false)).code === 500, 'a failure is never kept');
+  L.holds = holds;                                                          // the lock is right again
+  ok((await check(false)).code === 200, 'a failure is never kept: the next ask runs in full and passes');
   L.holds = () => false;                                                    // a lock that opens for no one
   ok((await check(true)).code === 500, 'self-check fails when buyers are locked out');
   L.holds = holds;
