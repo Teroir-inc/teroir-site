@@ -8,6 +8,8 @@
 // sent). Only the newest due step is sent, so a late run never sends a burst. Any purchase or an unsubscribe stops it.
 const G = require('./_guides');
 const E = require('./_email');
+const D = require('./_districts');
+const LAB = D.BY_DISTRICT['the-lab'];
 const M = require('./_marketing');
 
 const HOUR = 3600e3, DAY = 24 * HOUR;
@@ -37,9 +39,9 @@ function message(n, { email, guide, offerUntil }) {
       notes: ['Tried it? Reply and tell me what happened. I read every reply.'],
       signoff: sign } };
   if (n === 3) return {
-    subject: 'The Lab: 16 AI lessons and 2 deep guides, $97',
+    subject: `The Lab: ${D.lessonCount('the-lab')} AI lessons and ${LAB.guides.length} deep guides, $${LAB.price / 100}`,
     content: { preheader: 'Where the free guide goes deeper.', kicker: 'next district', heading: 'The Lab',
-      intro: ["Hey, it's Wyatt. If the free guide was useful, The Lab goes deeper: sixteen AI lessons and two deep guides, Make Claude build it and Build the harness. $97, once."],
+      intro: [`Hey, it's Wyatt. If the free guide was useful, The Lab goes deeper: ${LAB.line.replace(', plus ', ' and ')} $${LAB.price / 100}, once.`],
       buttons: [{ label: 'See The Lab', url: `${E.WW}/d/the-lab?src=nurture`, primary: true }],
       signoff: sign } };
   return {

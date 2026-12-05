@@ -2,15 +2,20 @@
 // Content lives here, server side, so a locked district's lessons and downloads never ship in the page.
 // status: 'open' (live, sellable), 'soon' (shown as opening soon, never sold), 'link' (goes elsewhere).
 // Prices in cents, USD. PROPOSED mapping, waiting on Wyatt's yes before the domain goes live.
-const { passHolds } = require('./_catalog');
+const { passHolds, word, short, listed } = require('./_catalog');
+const L = require('./_lessons.json');
+// what a district's pass holds, counted from the lists: "sixteen AI lessons, plus two deep guides: A, and B."
+const holds = (id, guides, kind = '') => { const n = (L[id] || []).length;
+  return `${word(n)} ${kind}lesson${n === 1 ? '' : 's'}, plus ${word(guides.length)} deep guide${guides.length === 1 ? '' : 's'}: ${listed(guides.map(short))}.`; };
+const LAB = ['claude-artifacts', 'harness-engineering'], STUDIO = ['agent-engineering'];
 const WW = 'https://www.wyattworldwide.com';
 const DISTRICTS = [
   { id: 'free-street', key: 'free', name: 'Free Street', status: 'open', price: 0, kind: 'free day pass',
     line: 'your free day pass: a starter guide, sent to your inbox.', guides: [], lessons: [] },
   { id: 'the-lab', key: 'lab', name: 'The Lab', status: 'open', price: 9700, kind: 'upgrade',
-    line: 'sixteen AI lessons, plus two deep guides: Make Claude build it, and Build the harness.', guides: ['claude-artifacts', 'harness-engineering'], lessons: [] },
+    line: holds('the-lab', LAB, 'AI '), guides: LAB, lessons: [] },
   { id: 'the-studio', key: 'studio', name: 'The Studio', status: 'soon', price: 9700, kind: 'upgrade',
-    line: 'content systems and pipelines, the way this channel is made.', guides: ['agent-engineering'], lessons: [] },
+    line: 'content systems and pipelines, the way this channel is made.', guides: STUDIO, lessons: [] },
   { id: 'rooftop-hq', key: 'hq', name: 'Rooftop HQ', status: 'open', price: 49900, kind: 'all-access pass',
     line: `${passHolds()}, and every open district.`, guides: 'all', lessons: [] },
   { id: 'vip', key: 'vip', name: 'VIP', status: 'link', price: 20000, kind: 'vip tour',
@@ -22,4 +27,4 @@ const OPEN = DISTRICTS.filter(d => d.status === 'open').map(d => d.id);
 // Does a pass for `held` open district `want`? Rooftop opens every open district; any pass opens Free Street.
 const opens = (held, want) => held === want || held === 'rooftop-hq' || (want === 'free-street' && !!BY_DISTRICT[held]);
 
-module.exports = { WW, DISTRICTS, BY_DISTRICT, OPEN, opens };
+module.exports = { WW, DISTRICTS, BY_DISTRICT, OPEN, opens, lessonCount: id => (L[id] || []).length };
