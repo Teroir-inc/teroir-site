@@ -107,9 +107,19 @@ assert.deepEqual((await get({ feed: 'notices', since: last.at }, 'Bearer feed-se
 assert.equal((await get({ feed: 'notices', since: '2999-01-01T00:00:00Z' }, 'Bearer feed-secret')).body.notices.length, 0);
 assert.equal((await get({ feed: 'other' }, 'Bearer feed-secret')).code, 400);
 assert.ok(Array.isArray((await get({}, 'Bearer feed-secret')).body.bookings));          // the booking sync is unchanged
+// the reader's own check: POST with the secret writes one TEST row (no email); without the secret nothing is written
+const postFeed = async (query, auth) => { const out = {}; const res = { setHeader() {}, status(c) { out.code = c; return res; }, json(j) { out.body = j; return res; }, end() { return res; } };
+  await feed({ method: 'POST', headers: auth ? { authorization: auth } : {}, query, on() { throw new Error('the body must not be read'); } }, res); return out; };
+mails = []; const t0 = (await rows()).length;
+assert.equal((await postFeed({ feed: 'notices' })).code, 401); assert.equal((await postFeed({ feed: 'notices' }, 'Bearer wrong')).code, 401);
+assert.equal((await postFeed({ feed: 'other' }, 'Bearer feed-secret')).code, 400); assert.equal((await rows()).length, t0);
+r = await postFeed({ feed: 'notices' }, 'Bearer feed-secret'); assert.equal(r.code, 200); assert.ok(r.body.ok && r.body.id);
+const made = (await get({ feed: 'notices' }, 'Bearer feed-secret')).body.notices.find(x => x.id === r.body.id);
+assert.ok(made && made.kind === 'failure' && made.subject === 'TEST: feed check'); assert.equal(mails.length, 0); assert.equal((await rows()).length, t0 + 1);
+assert.equal((await postFeed({}, 'Bearer feed-secret').catch(() => ({ code: 'cal path' }))).code, 'cal path');   // no feed= -> the Cal.com webhook path, as before
 
 // a preview never emails the owner and writes its rows under pv: (a separate process: the prefix is read at load)
 const { spawnSync } = await import('node:child_process'); const { fileURLToPath } = await import('node:url');
 const pv = spawnSync(process.execPath, ['--no-warnings', fileURLToPath(import.meta.url)], { env: { ...process.env, NOTICE_PREVIEW_CASE: '1' }, encoding: 'utf8' });
 assert.equal(pv.status, 0, 'preview case failed: ' + pv.stderr.slice(-400));
-console.log('notices: sale/claim/reward rows, lead/failure rows + email, tests silent, store-down fallback, deliver, waitlist, feed and preview pass');
+console.log('notices: sale/claim/reward rows, lead/failure rows + email, tests silent, store-down fallback, deliver, waitlist, feed, its self-check and preview pass');

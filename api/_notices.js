@@ -1,6 +1,7 @@
 // Notices: what the site used to email to Wyatt one by one (owner 12-05: the per-sale emails "are annoying").
 // Each notice is now a row in the site's store, read by ops for its daily digest:
 //   GET /api/booking?feed=notices&since=<ISO>   (same Bearer secret as the booking sync; see api/_booking.js)
+//   POST /api/booking?feed=notices               (same secret) writes one "TEST: feed check" row, to prove the feed
 // Rules:
 //  - a test never reaches anyone: a Stripe test-mode session or a QA address (+qa, opstest) makes no email and no row.
 //    Rows hold what the email held (a lead's name, address and note) for KEEP_DAYS, then drop.
@@ -72,4 +73,8 @@ async function notice({ kind, subject, lines, feed, idem, test, from, reply_to }
   return { stored, emailed };
 }
 
-module.exports = { notice, since, isTest, MAX_LIST, KEEP_DAYS, EMAILED };
+// The feed reader's own check (POST /api/booking?feed=notices, its secret): one row that should be found, so a zero
+// from the feed can be trusted. No email, no personal data. -> the row's id
+const selfTest = () => store('failure', 'TEST: feed check', ['A test row written at the feed reader\'s request. No action needed.']);
+
+module.exports = { notice, since, selfTest, isTest, MAX_LIST, KEEP_DAYS, EMAILED };
