@@ -1,16 +1,18 @@
-"""Every guide count on the site comes from the real list (api/_catalog.js, api/_districts.js, lessons/).
-  python3 -I scripts/guide_counts.py           check: exit 1 and name each line that disagrees with the list
-  python3 -I scripts/guide_counts.py --write   rewrite the counts in the static pages, then check
+"""Every guide count, upgrade card and district line on the site comes from the real lists
+(api/_catalog.js, api/_districts.js, api/_lessons.json).
+  python3 -I scripts/guide_counts.py           check: exit 1 and name each line that disagrees with the lists
+  python3 -I scripts/guide_counts.py --write   rewrite the static pages from the lists, then check
   python3 -I scripts/guide_counts.py --selftest  prove the check catches a wrong count (run in the deploy)
 The deploy runs the check, so a page can never again say "ten" when the list says four.
-Counted phrases (any case), in every watched page:
+To add a guide: one entry in api/_catalog.js, its guides/<id>.pdf.enc, then --write.
+Counted phrases (any case), in every watched file:
   all <N> upgrades | all <N> longer guides   -> guides with a price
   all <N> free guides                         -> guides without one
   $<A> to $<B> each                           -> cheapest and dearest upgrade
-  <N> AI lessons                              -> files in lessons/the-lab
-  plus <N> deep guides | and <N> deep guides  -> guides in The Lab's pass
   "all <number>" followed by anything else, and a bare "<number> guides" or "<number> PDFs", are refused: write one of
-  the phrases above, or "every guide"."""
+  the phrases above, or "every guide".
+Generated blocks: the upgrade buy cards on /free (between the "upgrades" comments), and each district's line on the hub
+and on its own page (written once, in api/_districts.js)."""
 import json, os, re, subprocess, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -22,17 +24,18 @@ NUM = '(' + '|'.join(WORDS[1:]) + r'|\d+)'
 
 
 def facts(repo=REPO):
-    """The real numbers, read from the code the site runs."""
+    """The real numbers and lines, read from the code the site runs."""
     js = ("const C=require('./api/_catalog'),D=require('./api/_districts');"
-          "console.log(JSON.stringify({guides:C.GUIDES,words:C.WORDS,lab:D.BY_DISTRICT['the-lab'].guides,hq:D.BY_DISTRICT['rooftop-hq'].line}))")
+          "console.log(JSON.stringify({guides:C.GUIDES,words:C.WORDS,districts:D.DISTRICTS}))")
     d = json.loads(subprocess.run(['node', '-e', js], cwd=repo, capture_output=True, text=True, check=True).stdout)
     assert d['words'] == WORDS, 'number words differ between _catalog.js and this script'
     paid = [g for g in d['guides'] if g.get('price')]
     assert paid and len(paid) < len(d['guides']), 'the list must hold both upgrades and free guides'
-    lab = os.path.join(repo, 'lessons', 'the-lab')
-    return {'paid': len(paid), 'free': len(d['guides']) - len(paid),
+    for g in paid: assert g.get('blurb'), f'upgrade {g["id"]} needs a blurb (its buy card line)'
+    for g in d['guides']: assert os.path.exists(os.path.join(repo, 'guides', g['id'] + '.pdf.enc')), f'guides/{g["id"]}.pdf.enc is missing'
+    return {'paid': len(paid), 'free': len(d['guides']) - len(paid), 'upgrades': paid,
             'lo': min(g['price'] for g in paid) // 100, 'hi': max(g['price'] for g in paid) // 100,
-            'lessons': len([f for f in os.listdir(lab) if f.endswith('.enc')]), 'lab': len(d['lab']), 'hq': d['hq']}
+            'districts': [x for x in d['districts'] if x['status'] != 'link']}
 
 
 def word(n, like):
@@ -46,8 +49,6 @@ def rules(f):
         (re.compile(r'\ball ' + NUM + r' (?:upgrades|longer guides)\b', re.I), [f['paid']]),
         (re.compile(r'\ball ' + NUM + r' free guides\b', re.I), [f['free']]),
         (re.compile(r'\$(\d+) to \$(\d+) each'), [f['lo'], f['hi']]),
-        (re.compile(r'\b' + NUM + r' AI lessons\b', re.I), [f['lessons']]),
-        (re.compile(r'\b(?:plus|and) ' + NUM + r' deep guides\b', re.I), [f['lab']]),
     ]
 LOOSE = re.compile(r'\ball ' + NUM + r'\b(?! (?:upgrades|longer guides|free guides)\b)|\b' + NUM + r' (?:guides|pdfs)\b', re.I)
 
@@ -75,6 +76,48 @@ def problems(text, f, name):
     return out
 
 
+esc = lambda t: t.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+CARD = {  # the two /free pages style a buy card differently
+    'ww/free.html': ('      <form class="card gd-card boot" action="/api/checkout" method="post" data-guide="{id}">\n'
+                     '        <input type="hidden" name="item" value="{id}"><input type="hidden" name="src" class="gd-src">\n'
+                     '        <b>{title}</b><span>{blurb}</span>\n'
+                     '        <span class="price gd-price">${price}</span>\n'
+                     '        <button class="btn-ghost" type="submit">get this upgrade</button>\n'
+                     '      </form>\n'),
+    'free.html': ('      <form class="pg-card gd-card" action="/api/checkout" method="post" data-guide="{id}">\n'
+                  '        <input type="hidden" name="item" value="{id}"><input type="hidden" name="src" class="gd-src">\n'
+                  '        <b>{title}</b><span>{blurb}</span>\n'
+                  '        <span class="gd-price">${price}</span>\n'
+                  '        <button class="btn btn-ghost" type="submit">Buy this guide</button>\n'
+                  '      </form>\n'),
+}
+BLOCK = re.compile(r'(<!-- upgrades:[^>]*-->\n)(.*?)( *<!-- /upgrades -->)', re.S)
+
+
+def cards(name, text, f):
+    """-> text with the upgrade cards between the markers rebuilt from the list (None: the markers are missing)."""
+    want = ''.join(CARD[name].format(id=g['id'], title=esc(g['title']), blurb=esc(g['blurb']), price=g['price'] // 100) for g in f['upgrades'])
+    return BLOCK.sub(lambda m: m.group(1) + want + m.group(3), text) if len(BLOCK.findall(text)) == 1 else None
+
+
+def lines(name, text, f):
+    """-> text with each district's line (hub panel, district page) set from api/_districts.js."""
+    for d in f['districts']:
+        line = esc(d['line'])
+        if name == 'ww/index.html':
+            text = re.sub(r'(<li class="ring-item" id="p-%s".*?</h2><p>)(.*?)(</p>)' % re.escape(d['id']), lambda m: m.group(1) + line + m.group(3), text)
+        elif name == f'ww/d/{d["id"]}.html':
+            text = re.sub(r'(content="%s: )([^"]*)(")' % re.escape(esc(d['name'])), lambda m: m.group(1) + line + m.group(3), text)
+            text = re.sub(r'(<span class="gate-body"><span class="label">[^<]*</span><b>)(.*?)(</b>)', lambda m: m.group(1) + line + m.group(3), text)
+    return text
+
+
+def built(name, text, f):
+    """-> the page as the lists say it should read."""
+    if name in CARD: text = cards(name, text, f) or text
+    return fix(lines(name, text, f), f)
+
+
 def files(repo=REPO):
     for w in WATCH:
         p = os.path.join(repo, w)
@@ -86,28 +129,45 @@ def run(write=False, repo=REPO):
     f, bad, seen = facts(repo), [], 0
     for name, p in files(repo):
         text = open(p, encoding='utf-8').read()
-        if write and fix(text, f) != text:
-            text = fix(text, f); open(p, 'w', encoding='utf-8').write(text); print('rewrote', name)
+        if write and built(name, text, f) != text:
+            text = built(name, text, f); open(p, 'w', encoding='utf-8').write(text); print('rewrote', name)
         seen += sum(len(rx.findall(text)) for rx, _ in rules(f))
         bad += problems(text, f, name)
-    # the all-access line is written once in code; the pages that show it must show the same words
-    for name in ('ww/index.html', 'ww/d/rooftop-hq.html'):
-        if f['hq'] not in open(os.path.join(repo, name), encoding='utf-8').read():
-            bad.append(f'{name}: the Rooftop HQ line differs from api/_districts.js: "{f["hq"]}"')
+        if name in CARD and cards(name, text, f) is None: bad.append(f'{name}: the upgrades block (its two comment markers) is missing')
+        elif name in CARD and cards(name, text, f) != text: bad.append(f'{name}: the upgrade cards differ from api/_catalog.js (run --write)')
+        if lines(name, text, f) != text: bad.append(f'{name}: a district line differs from api/_districts.js (run --write)')
+    # every district with its own page shows its line there and on the hub (so a missing page or panel is caught too)
+    hub = open(os.path.join(repo, 'ww/index.html'), encoding='utf-8').read()
+    for d in f['districts']:
+        page = os.path.join(repo, 'ww/d', d['id'] + '.html')
+        if d['status'] == 'open' and not os.path.exists(page): bad.append(f'ww/d/{d["id"]}.html is missing for an open district'); continue
+        if esc(d['line']) not in hub: bad.append(f'ww/index.html: no panel shows the {d["name"]} line: "{d["line"]}"')
+        if os.path.exists(page) and open(page, encoding='utf-8').read().count(esc(d['line'])) < 4:
+            bad.append(f'ww/d/{d["id"]}.html: the {d["name"]} line should appear 4 times (3 descriptions and the gate)')
     if not seen: bad.append('no counted phrase found in any watched page: the check itself is broken')
     return f, bad, seen
 
 
 def selftest():
-    f = {'paid': 4, 'free': 6, 'lo': 49, 'hi': 97, 'lessons': 16, 'lab': 2, 'hq': ''}
-    good = 'The pass is all four upgrades, plus all six free guides. $49 to $97 each. Sixteen AI lessons, plus two deep guides.'
+    up = [{'id': 'a-b', 'title': 'A & B: one', 'blurb': 'Do <it>.', 'price': 4900}, {'id': 'c', 'title': 'C', 'blurb': 'See.', 'price': 9700}]
+    f = {'paid': 4, 'free': 6, 'lo': 49, 'hi': 97, 'upgrades': up,
+         'districts': [{'id': 'the-lab', 'name': 'The Lab', 'status': 'open', 'line': 'two lessons, plus one deep guide: A & B.'}]}
+    good = 'The pass is all four upgrades, plus all six free guides. $49 to $97 each.'
     assert not problems(good, f, 't'), problems(good, f, 't')
     for wrong in ('all ten upgrades', 'All Ten longer guides', 'all 10 upgrades', 'all five free guides', '$49 to $99 each',
-                  'fifteen AI lessons', 'plus three deep guides', '16 AI lessons and 3 deep guides', 'all ten guides',
-                  'get all ten for $499', 'the ten guides', 'ten PDFs'):
+                  'all ten guides', 'get all ten for $499', 'the ten guides', 'ten PDFs'):
         assert problems(wrong, f, 't'), f'the check missed: {wrong}'
     assert fix('All ten longer guides, all 5 free guides, $1 to $2 each', f) == 'All four longer guides, all 6 free guides, $49 to $97 each'
     assert not problems('every guide. all of them. call ten friends. 10 prompts for small business. 16 AI lessons and 2 deep guides', f, 't')
+    page = 'x\n      <!-- upgrades: generated -->\n      <form data-guide="old">gone</form>\n      <!-- /upgrades -->\ny'
+    out = cards('ww/free.html', page, f)
+    assert out.count('<form') == 2 and 'data-guide="a-b"' in out and '<b>A &amp; B: one</b><span>Do &lt;it&gt;.</span>' in out and '$97' in out and 'old' not in out, out
+    assert cards('ww/free.html', out, f) == out and cards('ww/free.html', 'no markers', f) is None
+    hub = '<li class="ring-item" id="p-the-lab" data-name="the lab"><article><h2>The Lab</h2><p>old line</p></article></li>'
+    assert '<p>two lessons, plus one deep guide: A &amp; B.</p>' in lines('ww/index.html', hub, f)
+    dp = '<meta name="description" content="The Lab: old"><span class="gate-body"><span class="label">The Lab · upgrade</span><b>old</b>'
+    got = lines('ww/d/the-lab.html', dp, f)
+    assert got.count('two lessons, plus one deep guide: A &amp; B.') == 2 and 'old' not in got, got
     print('guide_counts selftest: ok')
 
 
@@ -115,6 +175,6 @@ if __name__ == '__main__':
     if '--selftest' in sys.argv: selftest(); sys.exit(0)
     f, bad, seen = run(write='--write' in sys.argv)
     for b in bad: print(b)
-    print(f'guide counts: {f["paid"]} upgrades (${f["lo"]} to ${f["hi"]}), {f["free"]} free, {f["lessons"]} Lab lessons, '
-          f'{f["lab"]} Lab guides; {seen} counted phrases in the pages; {"FAIL: " + str(len(bad)) + " problem(s)" if bad else "all agree"}')
+    print(f'guide counts: {f["paid"]} upgrades (${f["lo"]} to ${f["hi"]}), {f["free"]} free; {len(f["districts"])} district lines; '
+          f'{seen} counted phrases in the pages; {"FAIL: " + str(len(bad)) + " problem(s)" if bad else "all agree"}')
     sys.exit(1 if bad else 0)

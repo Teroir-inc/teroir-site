@@ -87,20 +87,57 @@
 </section>
 <section id="buy" aria-labelledby="buy-h">
   <p class="label" id="buy-h">upgrades</p>
-  <p class="muted">Upgrades are the longer guides, $49 to $97 each. The all-access pass is all four upgrades, plus all six free guides, for $499. Pay by card; the PDFs come straight to your email.</p>
+  <p class="muted">Upgrades are the longer guides, $49 to $97 each. The all-access pass is all ten upgrades, plus all six free guides, for $499. Pay by card; the PDFs come straight to your email.</p>
   <label class="field"><span>your email</span><input id="gd-buy-email" type="email" autocomplete="email" maxlength="200" placeholder="you@example.com"></label>
   <p class="msg" id="gd-buy-msg" role="status" aria-live="polite"></p>
   <div class="shop">
     <form class="card gd-card all gd-all boot" action="/api/checkout" method="post">
       <input type="hidden" name="item" value="bundle"><input type="hidden" name="src" class="gd-src">
-      <b>All-access pass</b><span>All four upgrades and all six free guides, as PDFs.</span>
+      <b>All-access pass</b><span>All ten upgrades and all six free guides, as PDFs.</span>
       <span class="price gd-price">$499</span>
       <button class="btn" type="submit">get the all-access pass <span aria-hidden="true">→</span></button>
     </form>
+      <!-- upgrades: generated from api/_catalog.js by scripts/guide_counts.py --write -->
+      <form class="card gd-card boot" action="/api/checkout" method="post" data-guide="prompting-101">
+        <input type="hidden" name="item" value="prompting-101"><input type="hidden" name="src" class="gd-src">
+        <b>Prompting 101: six parts of a prompt that works</b><span>Six parts and one master template for better answers in any AI chat app.</span>
+        <span class="price gd-price">$49</span>
+        <button class="btn-ghost" type="submit">get this upgrade</button>
+      </form>
+      <form class="card gd-card boot" action="/api/checkout" method="post" data-guide="voice-and-brand">
+        <input type="hidden" name="item" value="voice-and-brand"><input type="hidden" name="src" class="gd-src">
+        <b>Teach AI your voice: one page it reads first</b><span>Turn your real texts and emails into one page that makes AI sound like you.</span>
+        <span class="price gd-price">$49</span>
+        <button class="btn-ghost" type="submit">get this upgrade</button>
+      </form>
+      <form class="card gd-card boot" action="/api/checkout" method="post" data-guide="learning-materials">
+        <input type="hidden" name="item" value="learning-materials"><input type="hidden" name="src" class="gd-src">
+        <b>Learn anything with AI: build your own course</b><span>Turn any topic into a syllabus, flashcards, quizzes and projects you finish.</span>
+        <span class="price gd-price">$49</span>
+        <button class="btn-ghost" type="submit">get this upgrade</button>
+      </form>
+      <form class="card gd-card boot" action="/api/checkout" method="post" data-guide="personal-newsline">
+        <input type="hidden" name="item" value="personal-newsline"><input type="hidden" name="src" class="gd-src">
+        <b>Your own newsline: a short research brief, every morning</b><span>Set up a short daily brief on your topics, from sources you trust.</span>
+        <span class="price gd-price">$49</span>
+        <button class="btn-ghost" type="submit">get this upgrade</button>
+      </form>
       <form class="card gd-card boot" action="/api/checkout" method="post" data-guide="claude-artifacts">
         <input type="hidden" name="item" value="claude-artifacts"><input type="hidden" name="src" class="gd-src">
         <b>Make Claude build it: a field guide to artifacts</b><span>Turn a chat into a chart, a tool, or a page you can share.</span>
         <span class="price gd-price">$49</span>
+        <button class="btn-ghost" type="submit">get this upgrade</button>
+      </form>
+      <form class="card gd-card boot" action="/api/checkout" method="post" data-guide="content-pipeline">
+        <input type="hidden" name="item" value="content-pipeline"><input type="hidden" name="src" class="gd-src">
+        <b>Build a content pipeline: from idea to posted, on repeat</b><span>Move each video from idea to posted with written rules and a separate checker.</span>
+        <span class="price gd-price">$97</span>
+        <button class="btn-ghost" type="submit">get this upgrade</button>
+      </form>
+      <form class="card gd-card boot" action="/api/checkout" method="post" data-guide="computer-use">
+        <input type="hidden" name="item" value="computer-use"><input type="hidden" name="src" class="gd-src">
+        <b>Let AI do the clicking: hand off dull screen work at your job</b><span>Hand dull clicks at your job to an AI agent. You approve the steps that matter.</span>
+        <span class="price gd-price">$97</span>
         <button class="btn-ghost" type="submit">get this upgrade</button>
       </form>
       <form class="card gd-card boot" action="/api/checkout" method="post" data-guide="harness-engineering">
@@ -121,6 +158,7 @@
         <span class="price gd-price">$97</span>
         <button class="btn-ghost" type="submit">get this upgrade</button>
       </form>
+      <!-- /upgrades -->
   </div>
   <p class="note">Want AI built into your business instead? <a href="https://teroir.com/talk?for=business&amp;src=wyattworldwide">Book a call with Teroir</a></p>
 </section>
