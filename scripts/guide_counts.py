@@ -109,7 +109,7 @@ SLIDE_FREE = ('      <div class="gc-slide" role="group" aria-roledescription="sl
 SLIDE_PAID = ('      <div class="gc-slide" role="group" aria-roledescription="slide" aria-label="{n} of {N}: {title}" data-guide="{id}" data-label="{nn}">\n'
               '        <form class="gc-card gd-card" action="/api/checkout" method="post" data-guide="{id}">\n'
               '          <input type="hidden" name="item" value="{id}"><input type="hidden" name="src" class="gd-src">\n' + SCREEN +
-              '          <button class="btn-ghost gc-go" type="submit">{cta} · <span class="gc-amt">{tag}</span> <span aria-hidden="true">→</span></button></div>\n'
+              '          <button class="btn-ghost gc-go" type="submit"><span>{cta} · <span class="gc-amt">{tag}</span></span> <span aria-hidden="true">→</span></button></div>\n'
               '        </form>\n      </div>\n')
 GUIDES_BLOCK = re.compile(r'(<!-- guides:[^>]*-->\n)(.*?)( *<!-- /guides -->)', re.S)
 PICKS_BLOCK = re.compile(r'(<!-- picks:[^>]*-->\n)(.*?)( *<!-- /picks -->)', re.S)
@@ -123,8 +123,8 @@ def slides(text, f):
         paid = bool(g.get('price'))
         out += (SLIDE_PAID if paid else SLIDE_FREE).format(n=n, N=N, nn=f'{n:02d}', id=g['id'], title=esc(g['title']), blurb=esc(g['blurb']),
                                                            tag=f'${g["price"] // 100}' if paid else 'free', cta='get this upgrade')
-    out += SLIDE_PAID.format(n=N, N=N, nn='all', id='bundle', title='All-access pass', cta='get the all-access pass', tag=f'${f["pass"]}',
-                             blurb=f'All {WORDS[f["paid"]]} upgrades and all {WORDS[f["free"]]} free guides.').replace('data-label="all"', 'data-label="ALL" data-pass="rooftop-hq"')
+    out += SLIDE_PAID.format(n=N, N=N, nn='all', id='bundle', title='All-access pass', cta='get the pass', tag=f'${f["pass"]}',
+                             blurb=f'All {WORDS[f["paid"]]} upgrades and all {WORDS[f["free"]]} free guides.').replace('data-label="all"', 'data-label="ALL" data-pass="rooftop-hq"').replace('<b>guide.all</b>', '<b>all.access</b>')
     picks = ''.join(f'          <option value="{g["id"]}">{esc(g["title"])}</option>\n' for g in f['guides'] if not g.get('price'))
     text = GUIDES_BLOCK.sub(lambda m: m.group(1) + out + m.group(3), text)
     return PICKS_BLOCK.sub(lambda m: m.group(1) + picks + m.group(3), text)
@@ -187,7 +187,7 @@ def selftest():
     car = 'a\n      <!-- guides: generated -->\n      <div class="gc-slide" data-guide="old">gone</div>\n      <!-- /guides -->\nb<select>\n          <!-- picks: generated -->\n          <option value="old">gone</option>\n          <!-- /picks -->\n</select>'
     out = slides(car, f)
     assert out.count('class="gc-slide"') == 3 and 'old' not in out and 'aria-label="1 of 3: Free &amp; easy"' in out and 'data-pick="f-1"' in out, out
-    assert '<form class="gc-card gd-card" action="/api/checkout" method="post" data-guide="a-b">' in out and 'get this upgrade · <span class="gc-amt">$49</span>' in out, out
+    assert '<form class="gc-card gd-card" action="/api/checkout" method="post" data-guide="a-b">' in out and '<span>get this upgrade · <span class="gc-amt">$49</span></span>' in out and '<b>all.access</b>' in out, out
     assert 'data-guide="bundle" data-label="ALL" data-pass="rooftop-hq"' in out and 'All one upgrades and all one free guides.' in out and '$499' in out, out
     assert out.count('<option') == 1 and '<option value="f-1">Free &amp; easy</option>' in out and '<p>A &lt;b&gt;.</p>' in out, out
     assert slides(out, f) == out and slides('no markers', f) is None

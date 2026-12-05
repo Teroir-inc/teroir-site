@@ -1,10 +1,10 @@
 /* carousel.css: the guide carousel on /free. One card per guide: a dot-matrix screen (ww/cards.js) with a mono status
    line, like the hub's dusk hero, over a cream panel with the title, one line and one button. Swipe on a phone (native
    scroll with snap); arrow buttons on wider screens; arrow keys when the row has focus. */
-.gc-intro{padding:18px 18px 16px}
-.gc-intro h1{font-size:clamp(1.9rem,8.4vw,2.6rem);margin:0 0 10px}
-.gc-intro p{margin:0}
-.gc-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:26px 0 10px}
+.gc-intro{padding:16px 16px 14px}
+.gc-intro h1{font-size:clamp(1.7rem,7.6vw,2.6rem);margin:0 0 8px}
+.gc-intro p{margin:0;font-size:1rem;line-height:1.5}
+.gc-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 8px}
 .gc-head .label{margin:0}
 .gc-ctl{display:flex;align-items:center;gap:8px}
 .gc-count{font:700 var(--text-label)/1 var(--font-mono);letter-spacing:.06em;color:var(--ink);font-variant-numeric:tabular-nums;

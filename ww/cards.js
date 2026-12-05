@@ -31,7 +31,7 @@ const SKIES = [
 // autumn ground: rust, mustard, olive, plum
 const LAND = [[150, 84, 60], [204, 158, 66], [88, 96, 52], [62, 42, 72], [28, 21, 48]];
 const FONT = { // each glyph: five dots wide, seven tall
-  0: '01110 10001 10011 10101 11001 10001 01110', 1: '00100 01100 00100 00100 00100 00100 01110', 2: '01110 10001 00001 00110 01000 10000 11111',
+  0: '01110 10001 10001 10001 10001 10001 01110', 1: '00100 01100 00100 00100 00100 00100 01110', 2: '01110 10001 00001 00110 01000 10000 11111',
   3: '11110 00001 00001 01110 00001 00001 11110', 4: '00010 00110 01010 10010 11111 00010 00010', 5: '11111 10000 11110 00001 00001 10001 01110',
   6: '00110 01000 10000 11110 10001 10001 01110', 7: '11111 00001 00010 00100 01000 01000 01000', 8: '01110 10001 10001 01110 10001 10001 01110',
   9: '01110 10001 10001 01111 00001 00010 01100', A: '01110 10001 10001 11111 10001 10001 10001', L: '10000 10000 10000 10000 10000 10000 11111',
@@ -112,7 +112,7 @@ function makeCard(canvas, n, label, open) {
         const dir = hash(k, 1, seed) < 0.5 ? -1 : 1, slide = Math.floor(t * (0.6 + 1.4 * hash(k, 2, seed)) * dir);
         const si = (src % TX) * TILE_W + ((((i % TILE_W) + slide) % TILE_W) + TILE_W) % TILE_W, sj = Math.floor(src / TX) * TILE_H + (TILE_H - 1 - (j % TILE_H));
         const so = (sj * COLS + si) * 3, pulse = 0.82 + 0.18 * Math.sin(t * 0.9 + TAU * hash(k, 4, seed));
-        r = lerp(base[so], 46, 0.42) * pulse; g = lerp(base[so + 1], 30, 0.42) * pulse; b = lerp(base[so + 2], 78, 0.42) * pulse;
+        r = lerp(base[so], 46, 0.3) * pulse; g = lerp(base[so + 1], 30, 0.3) * pulse; b = lerp(base[so + 2], 78, 0.3) * pulse;
       }
       buf[o] = quant(r); buf[o + 1] = quant(g); buf[o + 2] = quant(b);
     }
