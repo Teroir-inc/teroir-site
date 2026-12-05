@@ -6,6 +6,7 @@
 //   GET   ?since=<ISO>  ops' desk sync (Bearer BOOKING_READ_SECRET): bookings changed AT or after then, oldest first.
 //   GET   ?feed=notices&since=<ISO>  ops' daily digest, same secret: the site's notices (sales, free claims, leads,
 //         failures; api/_notices.js) written AT or after then, oldest first. Dedupe on id.
+//   POST  ?feed=notices  same secret: writes one "TEST: feed check" row and answers its id, so ops can prove the feed.
 //         Inclusive on purpose: a row on a page edge comes back twice rather than never (ops dedupes on uid + updated_at).
 // Each booking is the lead's own written request for a call; Cal.com keeps the full record (what they typed, and when).
 // Cal.com sends each webhook once and does not retry on an error reply (independent review of #89, from its source), so a
@@ -110,6 +111,13 @@ module.exports = async (req, res) => {
     catch (e) { console.error('booking read failed', e.code || 'error'); return res.status(503).json({ ok: false, error: 'store' }); }
   }
   if (req.method !== 'POST') { res.setHeader('Allow', 'GET, POST'); return res.status(405).end(); }
+  if ((req.query || {}).feed) { // the feed reader's check: one test row, with the reader's own secret (never the Cal.com path)
+    const want = process.env.BOOKING_READ_SECRET;
+    if (!want || !same(req.headers.authorization || '', `Bearer ${want}`)) return res.status(401).json({ ok: false });
+    if (req.query.feed !== 'notices') return res.status(400).json({ ok: false, error: 'feed' });
+    try { return res.status(200).json({ ok: true, id: await N.selfTest() }); }
+    catch (e) { console.error('notices self-test failed', e.code || 'error'); return res.status(503).json({ ok: false, error: 'store' }); }
+  }
 
   const body = await raw(req);
   if (!verified(req.headers['x-cal-signature-256'], body, process.env.CAL_WEBHOOK_SECRET)) return res.status(401).json({ ok: false });
