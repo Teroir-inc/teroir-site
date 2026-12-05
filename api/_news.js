@@ -1,6 +1,7 @@
 // wyattworldwide.com/free "get new guides first": the one email ask on the page. Double opt-in.
 // Served by api/waitlist.js at /api/waitlist?list=news (not a function of its own: the old Vercel project builds 12 at most).
-//   POST { email }             -> one confirm email to that address. NOTHING is stored yet: the signed link carries the address.
+//   POST { email }             -> one confirm email to that address. No address is stored yet: the signed link carries it.
+//                                 (Only a count per network per day is kept, with no address, to stop one sender mailing many.)
 //   GET  ?c=<signed link>      -> a page with one button (mail scanners follow GETs, so a GET alone never confirms)
 //   POST ?c=<signed link>      -> confirmed: a mark on the Stripe customer (where opt-outs already live: api/_marketing.js)
 //                                 and a row in the notices feed for ops' digest (api/_notices.js)
@@ -11,8 +12,11 @@ const crypto = require('crypto');
 const G = require('./_guides');
 const E = require('./_email');
 const N = require('./_notices');
+const Q = require('./_queue');
 
 const DAYS = 14;                       // how long the confirm link works
+const PER_NET = 5;                     // confirm emails one network may ask for in a day
+const CSP = "default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
 const KIND = 'news';                   // the link's kind: never a guide id or a district, so it opens nothing (api/_library.js)
 const srcOf = v => G.clean(v, 60).replace(/[^\w.\-]/g, '');
 const apiBase = req => G.originOf(req).replace(/\/ww$/, '');   // a preview keeps its own host; /api is never under /ww
@@ -63,7 +67,7 @@ module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Robots-Tag', 'noindex');
   res.setHeader('Referrer-Policy', 'same-origin');
-  const html = (status, title, body) => { res.setHeader('Content-Type', 'text/html; charset=utf-8'); return res.status(status).send(page(title, body)); };
+  const html = (status, title, body) => { res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Content-Security-Policy', CSP); return res.status(status).send(page(title, body)); };
   const back = `<p><a href="${esc(pageBase(req))}/free">Back to the guides</a></p>`;
 
   // ---- the confirm link
@@ -90,17 +94,28 @@ module.exports = async (req, res) => {
   const reply = (status, body) => {
     if (wantsJson) return res.status(status).json(body);
     if (body.ok) { res.setHeader('Location', `${pageBase(req)}/free?news=sent#news`); return res.status(303).end(); }
-    return res.status(status).send('Something went wrong. Please email wyatt@teroir.com.');
+    return res.status(status).send(body.error === 'email' ? 'Please go back and check your email address.' : body.error === 'busy' ? 'Too many tries from this network today. Please try again tomorrow.' : 'Something went wrong. Please go back and try again, or email wyatt@teroir.com.');
   };
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ ok: false, error: 'method' }); }
-  // bots: a filled honeypot, or a submit faster than a person can type, gets a quiet success and nothing is sent
-  const t = Number(b.t);
-  if (G.clean(b.website, 200) || (t && Date.now() - t < 2500)) return reply(200, { ok: true });
+  // bots: a filled trap field (no person sees it) gets a quiet yes and nothing is sent
+  if (G.clean(b.website, 200)) return reply(200, { ok: true });
+  // a submit within 2.5 s of the page loading is said out loud, never dropped in silence: a person taps again and it
+  // goes. t is the visitor's own clock, so a clock that runs ahead (a time in the future) is not held against them.
+  const gap = Date.now() - Number(b.t);
+  if (Number(b.t) > 0 && gap >= 0 && gap < 2500) return reply(429, { ok: false, error: 'fast' });
   const email = G.clean(b.email, 200).toLowerCase();
   if (!G.EMAIL_RE.test(email)) return reply(400, { ok: false, error: 'email' });
+  // one network may ask for a few confirm emails a day (so the box cannot be used to mail many addresses). The count
+  // holds no address. If the store is down the email still goes: the per-address rule below still holds.
+  const net = Q.netOf(req), day = new Date().toISOString().slice(0, 10);
+  if (net) {
+    try { const k = `${Q.PV}nw:n:${net}:${day}`, [n] = await Q.pipe([['INCR', k], ['EXPIRE', k, 2 * 86400]]); if (Number(n) > PER_NET) return reply(429, { ok: false, error: 'busy' }); }
+    catch (e) { console.error('news count failed', e.code || e.message); }
+  }
   try {
-    // one confirm email per address per day, however often the box is sent (the key repeats, so the mail service drops repeats)
-    const idem = `news-confirm-${crypto.createHash('sha256').update(email).digest('hex').slice(0, 24)}-${new Date().toISOString().slice(0, 10)}`;
+    // one confirm email per person per day, however often the box is sent (the key repeats, so the mail service drops
+    // repeats). The key is made from the address without its +tag, so a+1@ and a+2@ are one person.
+    const idem = `news-confirm-${crypto.createHash('sha256').update(Q.norm(email) || email).digest('hex').slice(0, 24)}-${day}`;
     await G.send({ from: G.FROM, to: [email], reply_to: 'wyatt@teroir.com', subject: 'Confirm your email for new guides', ...confirmEmail(linkFor(req, email, srcOf(b.src))) }, idem)
       .catch(e => { if (!/resend 409/.test(e.message)) throw e; }); // 409: today's confirm email already went
   } catch (e) {
@@ -109,4 +124,4 @@ module.exports = async (req, res) => {
   }
   return reply(200, { ok: true }); // the same answer whether or not the address is already on the list
 };
-Object.assign(module.exports, { read, linkFor, confirmEmail, record, DAYS });
+Object.assign(module.exports, { read, linkFor, confirmEmail, record, DAYS, PER_NET });

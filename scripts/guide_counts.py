@@ -128,7 +128,7 @@ def slides(text, f):
         out += (SLIDE_PAID if paid else SLIDE_FREE).format(n=n, N=N, nn=f'{n:02d}', strip=f'guide.{n:02d}', id=g['id'], name=esc(g['name']), title=esc(g['title']),
                                                            tag=f'${g["price"] // 100}' if paid else 'free', cta='unlock')
     out += SLIDE_PAID.format(n=N, N=N, nn='ALL', strip='all.access', id='bundle', name='all access', cta='unlock all', tag=f'${f["pass"]}',
-                             title=f'All {WORDS[f["paid"]]} upgrades and all {WORDS[f["free"]]} free guides.').replace('data-label="ALL"', 'data-label="ALL" data-pass="rooftop-hq"')
+                             title=f'All {WORDS[f["paid"]]} upgrades in one pass.').replace('data-label="ALL"', 'data-label="ALL" data-pass="rooftop-hq"')
     return GUIDES_BLOCK.sub(lambda m: m.group(1) + out + m.group(3), text)
 
 
@@ -191,7 +191,7 @@ def selftest():
     assert out.count('class="gc-slide"') == 3 and 'old' not in out and 'aria-label="1 of 3: free one" data-guide="f-1" data-label="01" data-free>' in out, out
     assert '<h2>free one</h2><p>Free &amp; &lt;easy&gt;</p>' in out and '<a class="btn-ghost gc-go" href="/g/f-1">unlock ' in out and out.count('data-free') == 1, out
     assert '<form class="gc-card gc-front gd-card" action="/api/checkout" method="post" data-guide="a-b">' in out and '<span>unlock · <span class="gc-amt">$49</span></span>' in out and '<b>all.access</b>' in out, out
-    assert 'data-guide="bundle" data-label="ALL" data-pass="rooftop-hq"' in out and 'All one upgrades and all one free guides.' in out and '<span>unlock all · <span class="gc-amt">$499</span></span>' in out, out
+    assert 'data-guide="bundle" data-label="ALL" data-pass="rooftop-hq"' in out and 'All one upgrades in one pass.' in out and '<span>unlock all · <span class="gc-amt">$499</span></span>' in out, out
     assert 'A &lt;b&gt;' not in out and 'pick this guide' not in out and '<option' not in out, out      # the blurb and the old form are not on a card
     assert slides(out, f) == out and slides('no markers', f) is None
     f = {'paid': 4, 'free': 6, 'lo': 49, 'hi': 97, 'upgrades': up,

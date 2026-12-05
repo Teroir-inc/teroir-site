@@ -12,7 +12,7 @@ const LAB = ['prompting-101', 'claude-artifacts', 'harness-engineering'], STUDIO
 const WW = 'https://www.wyattworldwide.com';
 const DISTRICTS = [
   { id: 'free-street', key: 'free', name: 'Free Street', status: 'open', price: 0, kind: 'free', free: true,
-    line: 'open to everyone: a short start page that tells you what to do next.', guides: [], lessons: [] },
+    line: 'open to everyone, with a short start page that tells you what to do next.', guides: [], lessons: [] },
   { id: 'the-lab', key: 'lab', name: 'The Lab', status: 'open', price: 9700, kind: 'upgrade',
     line: holds('the-lab', LAB, 'AI '), guides: LAB, lessons: [] },
   { id: 'the-studio', key: 'studio', name: 'The Studio', status: 'open', price: 9700, kind: 'upgrade',

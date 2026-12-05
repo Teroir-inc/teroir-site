@@ -86,7 +86,7 @@ function tipsOf(html) {
     const h = /<h2>([\s\S]*?)<\/h2>/.exec(sec), p = h && /<p>([\s\S]*?)<\/p>/.exec(sec.slice(h.index));
     if (!h || !p) continue;
     const head = plainText(h[1]), line = plainText(p[1]);
-    if (!head || !line || /^checklist$/i.test(head) || /teroir\.com\/talk/i.test(line)) continue;
+    if (!head || !line || /^checklist$/i.test(head) || /teroir/i.test(head + ' ' + line)) continue;   // a tip is a tip: the closing page about Teroir is not one
     out.push({ h: head, p: line });
   }
   return out;
@@ -109,7 +109,7 @@ module.exports = async (req, res) => {
   const html = (status, body) => { res.setHeader('Content-Type', 'text/html; charset=utf-8'); return res.status(status).send(body); };
   const b = L.base(req);
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.setHeader('Allow', 'GET'); return html(405, plain(b, 'Guide', 'This page only opens with a normal visit.')); }
-  const g = G.BY_ID[G.clean(req.query?.id, 40)];
+  const id = G.clean(req.query?.id, 40), g = Object.hasOwn(G.BY_ID, id) ? G.BY_ID[id] : null;   // hasOwn: "constructor" is not a guide
   if (!g) return html(404, plain(b, 'Guide not found', 'There is no guide at this address.'));
   let lib;
   try {

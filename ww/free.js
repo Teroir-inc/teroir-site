@@ -289,6 +289,9 @@
   // free guides opened here before: clear at once (they are open to everyone, so there is nothing to ask)
   slides.forEach(s => { if (isFree(s) && opened.has(s.dataset.guide)) showOpen(s); });
   if (qs.get('link') === 'old') buyMsg.textContent = 'That link is not valid or has expired. Reply to the email it came in and Wyatt will send you a fresh one.';
+  // an older copy of this page (still in a browser's cache) can send the old email form: say what happened
+  else if (qs.get('sent') === '1') buyMsg.textContent = 'Your guide is on its way to your inbox. Every free guide is open here now too: tap unlock.';
+  else if (qs.get('claimed') === '1') buyMsg.textContent = 'That email already has its guide. Every free guide is open here now: tap unlock.';
   const want = qs.get('guide') && slideOf(qs.get('guide')) ? qs.get('guide') : '';
   if (want) addEventListener('load', () => showSlide(want));
 
@@ -321,7 +324,8 @@
     try {
       const r = await fetch('/api/waitlist?list=news', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
       const j = await r.json().catch(() => ({}));
-      if (j.ok) newsDone(); else nmsg.textContent = j.error === 'email' ? 'Please check your email address.' : SORRY;
+      if (j.ok) newsDone();
+      else nmsg.textContent = { email: 'Please check your email address.', fast: 'That was quick. Please tap the button again.', busy: 'Too many tries from this network today. Please try again tomorrow.' }[j.error] || SORRY;
     } catch { nmsg.textContent = SORRY; }
     btn.disabled = false;
   });

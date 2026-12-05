@@ -27,10 +27,10 @@ fs.readFileSync = (p, ...a) => {
 };
 
 // ---- stubs for the outside world
-let mails = [], storeCalls = 0, session = null, rows = [], customers = [], stripeWrites = [], mailFails = false;
+let mails = [], storeCalls = 0, session = null, rows = [], customers = [], stripeWrites = [], mailFails = false, counts = {}, storeDown = false;
 globalThis.fetch = async (url, init) => {
   const u = String(url), json = (o, ok = true) => ({ ok, status: ok ? 200 : 404, json: async () => o, text: async () => JSON.stringify(o) });
-  if (u === 'https://store.test/pipeline') { storeCalls++; rows.push(init.body); return json(JSON.parse(init.body).map(() => ({ result: null }))); }
+  if (u === 'https://store.test/pipeline') { if (storeDown) return json({}, false); storeCalls++; rows.push(init.body); return json(JSON.parse(init.body).map(c => ({ result: c[0] === 'INCR' ? (counts[c[1]] = (counts[c[1]] || 0) + 1) : null }))); }
   if (u === 'https://api.resend.com/emails') { if (mailFails) return json({ message: 'down' }, false); mails.push({ ...JSON.parse(init.body), idem: init.headers['Idempotency-Key'] }); return json({ id: 're_1' }); }
   if (u.startsWith('https://api.stripe.com/v1/customers')) {
     if (init.method === 'GET') { const e = new URL(u).searchParams.get('email'); return json({ data: customers.filter(c => c.email === e) }); }
@@ -94,8 +94,10 @@ for (const g of G.GUIDES.filter(g => !g.price)) {
 }
 { // a tip is plain text: tags dropped, entities read, the checklist and the sales page left out
   const t = page.tipsOf('<section class="g-page g-cover"><p>cover</p></section><section class="g-page">\n<h2>A &amp; <em>B</em></h2>\n<ul><li>x</li></ul><p>It&#39;s <strong>one</strong>\n line.</p><p>two</p></section>'
-    + '<section class="g-page"><h2>Checklist</h2><p>tick</p></section><section class="g-page g-end"><h2>Next</h2><p>Book at <a href="https://teroir.com/talk">teroir.com/talk</a></p></section><section class="g-page"><h2>No text</h2></section>');
-  ok(JSON.stringify(t) === JSON.stringify([{ h: 'A & B', p: "It's one line." }]), 'tips are plain text, one per section with a heading and a line'); }
+    + '<section class="g-page"><h2>Checklist</h2><p>tick</p></section><section class="g-page g-end"><h2>Next</h2><p>Book at <a href="https://teroir.com/talk">teroir.com/talk</a></p></section><section class="g-page"><h2>No text</h2></section>'
+    + '<section class="g-page"><h2>Teroir built this into a system</h2><p>Of the 85 tickets, 78 were requests.</p></section><section class="g-page"><h2>Our numbers</h2><p>At Teroir we ran 85 tickets.</p></section>');
+  ok(JSON.stringify(t) === JSON.stringify([{ h: 'A & B', p: "It's one line." }]), 'tips are plain text, one per section with a heading and a line; the checklist and the pages about Teroir are not tips');
+  for (const id of ['__proto__', 'constructor', 'toString', 'hasOwnProperty']) ok((await visitor().ask(page, { id })).code === 404 && (await visitor().ask(page, { id, card: '1' })).code === 404, `${id} is not a guide (404, not an error)`); }
 { const v = visitor(), r = await v.ask(library);
   ok(r.code === 200 && JSON.stringify(r.body) === '{"ok":true,"open":[],"passes":[]}' && !r.setCookie, 'library status with no cookie: nothing open, no cookie set');
   ok((await v.ask(page, { id: 'nope' })).code === 404 && (await v.ask(page, { id: A }, { method: 'POST' })).code === 405, 'unknown guide 404, POST 405'); }
@@ -266,7 +268,7 @@ mails = [];
   ok(mails[0].idem && mails[0].idem === (await news({}, { method: 'POST', body: { email: WHO } }), mails[1].idem), 'a second send the same day repeats the mail key (the mail service drops the repeat)');
   const seen = await news(q);
   ok(seen.code === 200 && /<form method="post"/.test(seen.body) && /Confirm my email/.test(seen.body) && stripeWrites.length === 0 && storeCalls === 0, 'opening the link (a GET) shows a button and confirms nothing');
-  ok(/noindex/.test(seen.headers['x-robots-tag']) && seen.headers['cache-control'] === 'no-store' && seen.headers['referrer-policy'] === 'same-origin', 'the confirm page is not cached, not indexed, and sends no referrer out');
+  ok(/noindex/.test(seen.headers['x-robots-tag']) && seen.headers['cache-control'] === 'no-store' && seen.headers['referrer-policy'] === 'same-origin' && /default-src 'none'/.test(seen.headers['content-security-policy']) && /frame-ancestors 'none'/.test(seen.headers['content-security-policy']), 'the confirm page is not cached, not indexed, runs no script, cannot be framed, and sends no referrer out');
   const yes = await news(q, { method: 'POST' });
   ok(yes.code === 200 && /on the list/.test(yes.body) && customers.length === 1 && customers[0].email === WHO && customers[0].metadata.news === 'on' && customers[0].metadata.news_src === 'qa-box' && customers[0].metadata.unsub === undefined, 'the button confirms: a mark on the customer, and the opt-out mark is untouched');
   ok(storeCalls === 1 && rows[0].includes(WHO) && rows[0].includes('New guides list') && mails.length === 2, 'and one row in the notices feed, with no email to anyone');
@@ -291,10 +293,32 @@ mails = [];
     const r = await news({}, { method: 'POST', body });
     ok(r.code === 400 && r.body.error === 'email' && mails.length === 0, `${what} sends nothing`);
   }
-  for (const [what, body] of Object.entries({ 'a filled trap field': { email: WHO, website: 'http://spam' }, 'a submit faster than a person': { email: WHO, t: Date.now() - 300 } })) {
-    const r = await news({}, { method: 'POST', body });
-    ok(r.code === 200 && r.body.ok === true && mails.length === 0, `${what} gets a quiet yes and no email`);
-  }
+  { const r = await news({}, { method: 'POST', body: { email: WHO, website: 'http://spam' } });
+    ok(r.code === 200 && r.body.ok === true && mails.length === 0, 'a filled trap field gets a quiet yes and no email'); }
+  // a real person is never dropped in silence: too fast is said out loud; a phone clock that runs ahead still gets the email
+  { const fast = await news({}, { method: 'POST', body: { email: WHO, t: Date.now() - 300 } });
+    ok(fast.code === 429 && fast.body.ok === false && fast.body.error === 'fast' && mails.length === 0, 'a submit within 2.5 s is told to tap again (never a silent yes)');
+    for (const [what, t] of Object.entries({ 'a phone clock 60 s ahead': Date.now() + 60000 - 20000, 'a phone clock a day ahead': Date.now() + 864e5, 'no time at all': undefined, 'a time that is not a number': 'x', 'a slow typist': Date.now() - 20000 })) {
+      mails = []; const r = await news({}, { method: 'POST', body: { email: WHO, t } });
+      ok(r.code === 200 && r.body.ok === true && mails.length === 1, `${what}: the confirm email goes`);
+    }
+    mails = []; }
+  // one person, one confirm email a day: the mail key ignores a +tag and gmail dots
+  { const key = async email => { mails = []; await news({}, { method: 'POST', body: { email } }); return mails[0].idem; };
+    ok(await key('some.one+1@gmail.com') === await key('someone+2@gmail.com') && await key('a+1@example.org') === await key('a@example.org') && await key('a@example.org') !== await key('b@example.org'), 'a +tag or a gmail dot does not make a new person');
+    mails = []; }
+  // one network, a few confirm emails a day (the box cannot be used to mail many addresses); the count holds no address
+  { const from = (email, ip) => { const out = { headers: {} }, res = { setHeader(k, x) { out.headers[k.toLowerCase()] = x; return res; }, status(c) { out.code = c; return res; }, json(j) { out.body = j; return res; }, send(x) { out.body = x; return res; }, end() { return res; } };
+      return quiet(() => waitlist({ method: 'POST', query: { list: 'news' }, body: { email }, headers: { host: 'www.wyattworldwide.com', 'content-type': 'application/json', 'x-forwarded-for': ip } }, res)).then(() => out); };
+    reset(); counts = {};
+    for (let i = 1; i <= NEWS.PER_NET; i++) ok((await from(`p${i}@example.org`, '203.0.113.9')).code === 200, `network: email ${i} of ${NEWS.PER_NET} goes`);
+    const over = await from('p99@example.org', '203.0.113.9');
+    ok(over.code === 429 && over.body.error === 'busy' && mails.length === NEWS.PER_NET, 'one more from the same network is refused, out loud');
+    ok((await from('p99@example.org', '203.0.113.10')).code === 200 && mails.length === NEWS.PER_NET + 1, 'another network is not held back');
+    ok(rows.length > 0 && rows.every(r => !/@|example\.org|203\.0\.113/.test(r)), 'the count keeps no address and no IP');
+    storeDown = true; const still = await from('p1@example.org', '203.0.113.9'); storeDown = false;
+    ok(still.code === 200, 'with the store down the sign-up still goes (the per-address rule still holds)');
+    reset(); counts = {}; }
   ok((await news({})).code === 405 && (await news({ c: q.c }, { method: 'DELETE' })).code === 405, 'only POST signs up; only GET and POST reach the confirm link');
   mailFails = true;
   const down = await news({}, { method: 'POST', body: { email: WHO } });

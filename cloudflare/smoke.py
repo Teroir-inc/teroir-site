@@ -15,7 +15,8 @@ CHECKS = [('/', 200), ('/plan', 200), ('/packs', 200), ('/learn', 200), ('/priva
           ('/ww/free', 200), ('/api/library', 200), ('/ww/carousel.css', 200), ('/ww/cards.js', 200),
           ('/g/prompting-101', 403), ('/api/g?id=prompting-101&pdf=1', 403), ('/api/g?id=prompting-101&card=1', 403), ('/g/no-such-guide', 404),   # a paid guide without the library cookie is locked: page, PDF, card
           ('/g/repeat-task', 200), ('/api/g?id=repeat-task&card=1', 200), ('/api/g?id=repeat-task&pdf=1', 200),   # a free guide is open to everyone
-          ('/api/district?d=free-street', 200), ('/api/waitlist?list=news', 405), ('/api/waitlist?list=news&c=x', 400)]   # the "new guides" box: POST only; a bad confirm link is refused
+          ('/api/lesson?d=free-street&s=start-here', 200), ('/api/lesson?d=the-lab&s=what-is-an-agent', 403),   # Free Street's page is open with no pass; The Lab's are not
+          ('/api/waitlist?list=news', 405), ('/api/waitlist?list=news&c=x', 400)]   # the "new guides" box: POST only; a bad confirm link is refused
 BUILD_HEADER = 'x-teroir-build'
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *a, **k): return None
