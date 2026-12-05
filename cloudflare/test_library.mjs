@@ -230,10 +230,9 @@ mails = [];
   ok(out.body.includes('href="/ww/free#guides"') && G.originOf({ headers: { host: 'x.teroir-site.pages.dev' } }) === 'https://x.teroir-site.pages.dev/ww', 'preview links stay on the preview');
   ok(G.originOf({ headers: { host: 'www.wyattworldwide.com' } }) === 'https://www.wyattworldwide.com' && G.originOf({ headers: { host: 'evil.pages.dev' } }) === 'https://teroir.com', 'real and unknown hosts are unchanged'); }
 
-// 8. /api/library is an address, not a function: the old Vercel project (the rollback until it is retired) builds at most 12
-{ const vj = JSON.parse(real(new URL('../vercel.json', import.meta.url), 'utf8')), fns = fs.readdirSync(new URL('../api/', import.meta.url)).filter(f => /^[^_].*\.js$/.test(f));
+// 8. /api/library is an address on the gate function (the rewrite in vercel.json, which the worker reads)
+{ const vj = JSON.parse(real(new URL('../vercel.json', import.meta.url), 'utf8'));
   ok(vj.rewrites.some(r => r.source === '/api/library' && r.destination === '/api/g?lib=1'), '/api/library is rewritten to the gate function');
-  ok(fns.length <= 12 && !fns.includes('library.js'), `the site has ${fns.length} functions (12 at most)`);
   const plain = await visitor().ask(page, { id: A, lib: '0' });
   ok(plain.code === 403 && typeof plain.body === 'string', 'only lib=1 reaches the library route'); }
 

@@ -1,6 +1,6 @@
 # teroir-site: Vercel -> Cloudflare Pages cutover (Fri 12-04)
 
-Rollback: Vercel stays deployed until 12-11; rollback = point the DNS records back (saved in step P4).
+Rollback: RETIRED 12-05 (see the last section). Until then: Vercel stayed deployed; rollback = point the DNS records back (saved in step P4).
 Never inside Wed 12:00-16:00Z. Pick a low-traffic hour Fri (suggest 18:00Z, after the 17:00Z nurture run).
 
 ## Pre-flight (Thu)
@@ -83,4 +83,7 @@ rotated 18:35Z and the nurture tick answered http=200; export secret deleted, ro
 
 ## Post (until 12-11)
 - Watch: Pages logs for 5xx, Stripe endpoint failures, Cal.com webhook failures, nurture cron log at 17:00Z.
-- 12-11: remove the Vercel Upstash integration (only after the D1 proof, done), delete the Vercel project or pause it.
+- 12-05: Vercel retired (orchestrator). vercel.json sets `git.deploymentEnabled: false` and `github.silent: true`, so pushes
+  and PRs no longer build or comment there. `cutover.py rollback` is no longer a path back: the Vercel copy is frozen at
+  e1a2177 and Cloudflare rolls a bad deploy back by itself. The project stays dormant; deleting it, removing its Upstash
+  integration and disconnecting the Vercel GitHub app are owner steps in Vercel settings, no rush.
