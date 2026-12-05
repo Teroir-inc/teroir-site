@@ -27,7 +27,7 @@ const pageFile = () => G.encrypt(zlib.gzipSync(Array.from({ length: 6 }, (_, i) 
 fs.readFileSync = (p, ...a) => (String(p).endsWith('.pdf.enc') ? files(p) : String(p).endsWith('.html.enc') && String(p).includes('/guides/') ? pageFile() : real(p, ...a));
 const handler = require('../api/guide.js');
 const ask = async () => { const out = {}; const res = { setHeader() {}, status(c) { out.code = c; return res; }, json(j) { out.body = j; return res; }, send(x) { out.body = x; return res; } };
-  await handler({ query: { check: '1' }, headers: {} }, res); return out; };
+  handler.recheck(); await handler({ query: { check: '1' }, headers: {} }, res); return out; };
 let r = await ask();
 assert.deepEqual([r.code, r.body], [200, { ok: true, guides: G.GUIDES.length, pages: G.GUIDES.length, gate: 'locked' }]);
 files = () => bad;                                   // a file this key cannot open

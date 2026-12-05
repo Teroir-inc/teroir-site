@@ -16,8 +16,14 @@ const page = (res, status, msg) => {
 const file = id => path.join(__dirname, '..', 'guides', `${id}.pdf.enc`);
 // GET /api/guide?check=1: the deploy smoke's proof that this runtime can open what it sells (every guide file is
 // there, and one decrypts to a PDF) and keeps the rest shut (the guide pages' lock). It answers only yes or no; no guide content leaves.
+// A pass is kept for five minutes in this worker instance: the address is public, so it must not redo the work on
+// every hit. A new deploy is a new instance, so the deploy's own check always runs in full. A failure is never kept.
+const CHECK_KEEP = 5 * 60e3;
+let passedAt = 0;
 async function selfCheck(res) {
   res.setHeader('Cache-Control', 'no-store');
+  const yes = () => res.status(200).json({ ok: true, guides: G.GUIDES.length, pages: G.GUIDES.length, gate: 'locked' });
+  if (Date.now() - passedAt < CHECK_KEEP) return yes();
   try {
     const missing = G.GUIDES.filter(g => !fs.existsSync(file(g.id))).map(g => g.id);
     if (missing.length) throw new Error(`missing ${missing.join(',')}`);
@@ -28,7 +34,8 @@ async function selfCheck(res) {
     const pages = G.GUIDES.filter(g => !fs.existsSync(file(g.id).replace(/\.pdf\.enc$/, '.html.enc'))).map(g => g.id);
     if (pages.length) throw new Error(`missing pages ${pages.join(',')}`);
     await require('./g').gateCheck();
-    return res.status(200).json({ ok: true, guides: G.GUIDES.length, pages: G.GUIDES.length, gate: 'locked' });
+    passedAt = Date.now();
+    return yes();
   } catch (e) {
     console.error('guide self-check failed', e.message);
     return res.status(500).json({ ok: false });
@@ -55,3 +62,4 @@ module.exports = async (req, res) => {
     return page(res, 500, 'That guide could not be opened. Please email wyatt@teroir.com and Wyatt will send it directly.');
   }
 };
+module.exports.recheck = () => { passedAt = 0; }; // tests: forget the kept pass

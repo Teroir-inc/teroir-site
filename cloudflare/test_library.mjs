@@ -127,6 +127,7 @@ session = { id: 'cs_test_one', livemode: false, payment_status: 'paid', status: 
   const lib = /Open your library:\n(\S+)/.exec(mails[0].text)[1], u = new URL(lib);
   ok(u.origin === 'https://www.wyattworldwide.com' && u.pathname === '/api/library' && u.searchParams.get('to') === OUT, 'the email carries the library link');
   const v2 = visitor(), r2 = await v2.ask(library, Object.fromEntries(u.searchParams));
+  ok(r2.headers['referrer-policy'] === 'same-origin' && r2.headers['cache-control'] === 'private, no-store', 'the sign-in redirect is not cached and sends no referrer out');
   ok(r2.code === 303 && r2.headers.location === `/g/${OUT}` && r2.setCookie && await isOpen(v2, OUT) && !(await isOpen(v2, A)), 'the emailed library link opens the guide on another device');
  }
 
@@ -151,6 +152,7 @@ mails = [];
   const no = await visitor().ask(district, { d: 'the-lab', k: 'junk' });
   ok(no.code === 200 && no.body.open === false && !no.setCookie, 'a bad pass sets nothing');
   const posted = await visitor().ask(library, {}, { method: 'POST', body: { k: [G.tokenOf(G.passFor('the-lab', QA))] } });
+  ok(posted.body.kept.join() === 'the-lab' && (await visitor().ask(library, {}, { method: 'POST', body: { k: ['junk'] } })).body.kept.length === 0 && (await visitor().ask(library)).body.kept === undefined, 'the answer names the passes the posted links prove, and only those');
   ok(posted.body.open.join() === LAB.filter(id => G.BY_ID[id]).sort((a, b) => G.GUIDES.findIndex(g => g.id === a) - G.GUIDES.findIndex(g => g.id === b)).join(), 'a kept pass posted from /free opens its guides'); }
 
 // 5. OLD LINKS KEEP WORKING, and now sign the device in
@@ -167,18 +169,21 @@ mails = [];
   const two = await v.ask(guide, { t: G.tokenOf(G.linkFor(A, QA, 730)) });
   ok(two.setCookie && await isOpen(v, A) && await isOpen(v, FREE), 'a second link adds to the library (the first guide stays open)'); }
 
-// 6. THE DEPLOY SELF-CHECK sees a broken lock
-{ const r = await visitor().ask(guide, { check: '1' });
+// 6. THE DEPLOY SELF-CHECK sees a broken lock (guide.recheck() forgets the kept pass, as a new deploy does)
+{ const check = async fresh => { if (fresh) guide.recheck(); return (await visitor().ask(guide, { check: '1' })); };
+  const r = await check(true);
   ok(r.code === 200 && JSON.stringify(r.body) === JSON.stringify({ ok: true, guides: G.GUIDES.length, pages: G.GUIDES.length, gate: 'locked' }), 'self-check passes with the lock in place');
   const holds = L.holds; L.holds = () => true;                              // a lock that opens for everyone
-  ok((await visitor().ask(guide, { check: '1' })).code === 500, 'self-check fails when the lock opens for everyone');
+  ok((await check(false)).code === 200, 'a pass is kept for a few minutes (the public address does not redo the work per hit)');
+  ok((await check(true)).code === 500, 'self-check fails when the lock opens for everyone');
+  ok((await check(false)).code === 500, 'a failure is never kept');
   L.holds = () => false;                                                    // a lock that opens for no one
-  ok((await visitor().ask(guide, { check: '1' })).code === 500, 'self-check fails when buyers are locked out');
+  ok((await check(true)).code === 500, 'self-check fails when buyers are locked out');
   L.holds = holds;
   const ex = fs.existsSync; fs.existsSync = p => (String(p).endsWith(`${OUT}.html.enc`) ? false : ex(p));
-  ok((await visitor().ask(guide, { check: '1' })).code === 500, 'self-check fails when a guide has no page');
+  ok((await check(true)).code === 500, 'self-check fails when a guide has no page');
   fs.existsSync = ex;
-  ok((await visitor().ask(guide, { check: '1' })).code === 200, 'and passes again'); }
+  ok((await check(true)).code === 200, 'and passes again'); }
 
 // 7. a preview address keeps its links under /ww; the real host never does
 { const out = { headers: {} }, res = { setHeader(k, x) { out.headers[k.toLowerCase()] = x; return res; }, removeHeader() {}, status(c) { out.code = c; return res; }, send(x) { out.body = x; return res; }, end() { return res; } };

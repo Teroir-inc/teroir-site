@@ -184,7 +184,13 @@
       const j = await r.json();
       if (!j.ok) return;
       for (const id of j.open || []) open(slideOf(id), `${B}/g/${encodeURIComponent(id)}`, 'open the guide');
-      if ((j.passes || []).includes('rooftop-hq')) open(slideOf('bundle'), `${B}/d/rooftop-hq`, 'open Rooftop HQ');
+      if ((j.passes || []).includes('rooftop-hq')) {
+        // The district page opens with the pass link this device keeps. A device signed in by the library link alone
+        // keeps none, so its card says what is true and goes back to the first guide.
+        const kept = (j.kept || []).includes('rooftop-hq'), card = slideOf('bundle');
+        open(card, kept ? `${B}/d/rooftop-hq` : '#guides', kept ? 'open Rooftop HQ' : 'every guide is open');
+        if (!kept && card) card.querySelector('.gc-go').addEventListener('click', () => go(0));
+      }
     } catch {}
   }
   if (qs.get('link') === 'old') buyMsg.textContent = 'That link is not valid or has expired. Reply to the email it came in and Wyatt will send you a fresh one.';

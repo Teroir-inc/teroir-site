@@ -8,8 +8,8 @@ and the PDF say the same thing, then gzips it and encrypts it like the PDFs (api
 
 Every id must be in api/_catalog.js. To add a guide: its catalog entry, its PDF (guides/<id>.pdf.enc), this script for
 its page, then `python3 -I scripts/guide_counts.py --write`. The deploy fails while a guide has no page (guide_counts.py).
-A page is one <section> per PDF page. Allowed markup is what Markdown and viz.py make; a <script>, an event handler
-or a javascript: link stops the build (the guide page also forbids scripts by policy)."""
+A page is one <section> per PDF page. Allowed markup is what Markdown and viz.py make; a <script>, an event handler,
+an inline style or a javascript: link stops the build (the guide page's policy forbids scripts and inline styles)."""
 import gzip, html, json, os, re, subprocess, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -59,7 +59,7 @@ def md(s, viz, markdown):
     return h
 
 
-BAD = re.compile(r'<\s*(script|iframe|object|embed|style|link|meta|base|form|input)\b|<[^>]+\son\w+\s*=|javascript:', re.I)
+BAD = re.compile(r'<\s*(script|iframe|object|embed|style|link|meta|base|form|input)\b|<[^>]+\s(on\w+|style)\s*=|javascript:', re.I)
 
 
 def page(title, src, viz, markdown):
