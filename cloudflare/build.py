@@ -83,7 +83,7 @@ for root, _, files in os.walk(DIST):
 
 # The reading pages (the log; ww/read.css) carry their one stylesheet INSIDE the page here, so a phone on a slow network
 # paints after one round trip, not two (measured: scripts/ww_read/perf.py). The pages in the repo keep the plain <link>;
-# /ww/read.css is still served for the pages the worker writes (the guide reader, confirm, unsubscribe).
+# the pages the worker writes (the guide reader, confirm, unsubscribe) do the same themselves (api/_room.js).
 READ_LINK = '<link rel="stylesheet" href="/ww/read.css">'
 def read_inline(css):
     """-> read.css as one line for a <style>: comments out, line breaks to spaces. Nothing else changes."""
@@ -120,6 +120,9 @@ for top in ('guides', 'lessons'):
         for f in files:
             rel = os.path.relpath(os.path.join(root, f), SRC)
             emb['/' + rel] = base64.b64encode(open(os.path.join(root, f), 'rb').read()).decode()
+# the two stylesheets the worker's own pages carry inside them (api/_room.js)
+for rel in ('ww/read.css', 'ww/guide.css'):
+    emb['/' + rel] = base64.b64encode(open(os.path.join(SRC, rel), 'rb').read()).decode()
 with open(os.path.join(BUILD, 'fs.js'), 'w') as o:
     o.write("import { Buffer } from 'node:buffer';\nconst F = " + json.dumps(emb) + ";\n")
     o.write("const norm = p => '/' + String(p).split('/').reduce((a, s) => (s === '..' ? a.slice(0, -1) : s && s !== '.' ? [...a, s] : a), []).join('/');\n")

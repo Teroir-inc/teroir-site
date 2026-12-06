@@ -131,42 +131,60 @@ const ask = async (h, query, { method = 'GET', host = 'www.wyattworldwide.com' }
 };
 const quiet = async fn => { const e = console.error; console.error = () => {}; try { return await fn(); } finally { console.error = e; } };
 const g = require('../api/g.js'), unsub = require('../api/unsub.js'), guide = require('../api/guide.js'), waitlist = require('../api/waitlist.js');
-const GUIDE_SHEETS = { sheets: ['/ww/read.css', '/ww/guide.css'] };
+// The worker's pages carry their styles inside them (one round trip to first paint): read.css, and guide.css on an open
+// guide. Nothing is linked. The policy allows exactly those two sheets by hash, so the test hashes what the page
+// carries itself, after the worker's email marking (cloudflare/src/email_off.js), which must leave styles alone.
+const { emailOff } = await import('./src/email_off.js');
+const oneLine = t => noComments(t).replace(/\s*\n\s*/g, ' ').trim();
+const WANT = { read: oneLine(read('ww/read.css')), guide: oneLine(read('ww/guide.css')) };
+const NONE = { sheets: [], budget: 30000 };
+const sha = t => `'sha256-${crypto.createHash('sha256').update(t).digest('base64')}'`;
+const styled = (name, o, want) => {
+  const page = emailOff(o.body), head = page.slice(0, page.indexOf('</head>'));
+  const got = [...head.matchAll(/<style>([\s\S]*?)<\/style>/g)].map(m => m[1]);
+  ok(got.length === want.length && got.every((t, i) => t === WANT[want[i]]) && !/<style/.test(page.slice(head.length)), `${name}: carries ${want.join(' + ')} inside its head, as the files are, and no other style`);
+  const allowed = (/style-src ([^;]*);/.exec(policy(o)) || [])[1] || '';
+  ok(got.every(t => allowed.split(' ').includes(sha(t))) && !/'self'|unsafe|https?:/.test(allowed), `${name}: the policy allows the styles it carries, by hash, and no other`);
+};
 const policy = o => o.headers['content-security-policy'] || '';
-const sealed = (name, o) => ok(/default-src 'none'/.test(policy(o)) && /style-src 'self';/.test(policy(o)) && !/googleapis|gstatic|unsafe/.test(policy(o)) && /font-src 'self' data:/.test(policy(o)),
-  `${name}: the page's policy allows no script and nothing from outside (the dot font is inside the stylesheet)`);
+const sealed = (name, o, want = ['read']) => { ok(/default-src 'none'/.test(policy(o)) && !/googleapis|gstatic|unsafe|script/.test(policy(o)) && /font-src 'self' data:/.test(policy(o)),
+  `${name}: the page's policy allows no script and nothing from outside (the dot font is inside the stylesheet)`); styled(name, o, want); };
 ok(g.CSP === R.CSP, "the guide pages' policy is the room's");
 // every guide: its page (free: open; paid: the door with its price), and its title in dots
 for (const x of G.GUIDES) {
   const o = await ask(g, { id: x.id });
   ok(o.code === (x.price ? 403 : 200), `/g/${x.id} answers ${x.price ? 'locked' : 'open'}`);
-  checkPage(`/g/${x.id}`, o.body, GUIDE_SHEETS); sealed(`/g/${x.id}`, o);
+  checkPage(`/g/${x.id}`, o.body, NONE); sealed(`/g/${x.id}`, o, x.price ? ['read'] : ['read', 'guide']);
   ok(o.body.includes(`<h1 id="g-h">${R.esc(x.title)}</h1>`) && /<a class="band band-s" href="\/free#guides" aria-hidden="true" tabindex="-1"><span class="sign">guides<\/span><\/a>/.test(o.body), `/g/${x.id}: its title is the h1, the band leads back to the guides`);
-  if (x.price) ok(o.body.includes(`<button class="door" type="submit"><span class="sign">unlock · $${x.price / 100} <span aria-hidden="true">›</span></span></button>`) && !/pdf=1|post-body/.test(o.body), `/g/${x.id}: locked: one door with its price, no guide text, no PDF link`);
+  if (x.price) ok(o.body.includes(`<button class="door" type="submit"><span class="sign">unlock · $${x.price / 100} <span aria-hidden="true">›</span></span></button>`) && !/pdf=1|post-body|g-body/.test(o.body.slice(o.body.indexOf('</head>'))), `/g/${x.id}: locked: one door with its price, no guide text, no PDF link`);
   else ok(o.body.includes(`<div class="post-body g-body">\n${stand(x.id)}\n  </div>`) && (o.body.match(new RegExp(`href="/api/g\\?id=${x.id}&amp;pdf=1"`, 'g')) || []).length === 2, `/g/${x.id}: open: the guide's text as stored, and its PDF link at the top and the end`);
 }
 { // not a guide; a host that is not wyattworldwide.com keeps its links under /ww
-  const no = await ask(g, { id: 'nope' }); ok(no.code === 404, 'an unknown guide is a 404'); checkPage('/g/nope', no.body, GUIDE_SHEETS); sealed('/g/nope', no);
+  const no = await ask(g, { id: 'nope' }); ok(no.code === 404, 'an unknown guide is a 404'); checkPage('/g/nope', no.body, NONE); sealed('/g/nope', no);
   const other = await ask(g, { id: G.GUIDES.find(x => !x.price).id }, { host: 'teroir.com' });
-  ok(/href="\/ww\/free#guides"/.test(other.body) && /href="\/ww\/blog"/.test(other.body) && /<a class="mark" href="\/ww\/">/.test(other.body) && /href="\/ww\/read\.css"/.test(other.body), 'on another host the ways out stay under /ww');
+  ok(/href="\/ww\/free#guides"/.test(other.body) && /href="\/ww\/blog"/.test(other.body) && /<a class="mark" href="\/ww\/">/.test(other.body), 'on another host the ways out stay under /ww');
 }
 { // unsubscribe: the bad link, the question (a GET never unsubscribes: it shows one door, a form's button)
-  const bad = await ask(unsub, { t: 'x' }); ok(bad.code === 400, 'unsubscribe: a bad link is refused'); checkPage('unsub bad link', bad.body); sealed('unsub', bad);
+  const bad = await ask(unsub, { t: 'x' }); ok(bad.code === 400, 'unsubscribe: a bad link is refused'); checkPage('unsub bad link', bad.body, NONE); sealed('unsub', bad);
   const q = await ask(unsub, { t: G.sign('unsub', 'qa+reading@example.com', 30) });
   ok(q.code === 200 && /<form method="post" action="\/api\/unsub\?t=[^"]+"><button class="door" type="submit"><span class="sign">Unsubscribe /.test(q.body), 'unsubscribe: the question is a form with one door');
-  checkPage('unsub question', q.body); sealed('unsub question', q);
+  checkPage('unsub question', q.body, NONE); sealed('unsub question', q);
 }
 { // confirm (the new-guides list): bad link, the question, the yes
-  const bad = await ask(waitlist, { list: 'news', c: 'x' }); ok(bad.code === 400, 'confirm: a bad link is refused'); checkPage('confirm bad link', bad.body); sealed('confirm', bad);
+  const bad = await ask(waitlist, { list: 'news', c: 'x' }); ok(bad.code === 400, 'confirm: a bad link is refused'); checkPage('confirm bad link', bad.body, NONE); sealed('confirm', bad);
   const c = G.sign('news', 'qa+reading@example.com', 14);
   const q = await ask(waitlist, { list: 'news', c });
   ok(q.code === 200 && /<form method="post"[^>]*><button class="door door-s" type="submit"><span class="sign">Confirm my email /.test(q.body), 'confirm: the question is a form with one door');
-  checkPage('confirm question', q.body); sealed('confirm question', q);
+  checkPage('confirm question', q.body, NONE); sealed('confirm question', q);
   const yes = await quiet(() => ask(waitlist, { list: 'news', c }, { method: 'POST' }));
-  ok(yes.code === 200 && /on the list/.test(yes.body), 'confirm: the yes page'); checkPage('confirm yes', yes.body);
+  ok(yes.code === 200 && /on the list/.test(yes.body), 'confirm: the yes page'); checkPage('confirm yes', yes.body, NONE); sealed('confirm yes', yes);
 }
 { // a download link that does not work
-  const bad = await quiet(() => ask(guide, { t: 'x.y' })); ok(bad.code === 404 && /not valid/.test(bad.body), 'a bad download link gets the page, not a PDF'); checkPage('download link', bad.body); sealed('download link', bad);
+  const bad = await quiet(() => ask(guide, { t: 'x.y' })); ok(bad.code === 404 && /not valid/.test(bad.body), 'a bad download link gets the page, not a PDF'); checkPage('download link', bad.body, NONE); sealed('download link', bad);
+}
+{ // control: a style the policy does not know is not allowed by it
+  const o = await ask(unsub, { t: 'x' }), allowed = /style-src ([^;]*);/.exec(policy(o))[1].split(' ');
+  ok(!allowed.includes(sha(WANT.read + ' ')) && allowed.includes(sha(WANT.read)), 'control: one more byte in a style and the policy no longer allows it');
 }
 // a door never wraps: its label fits a 390 px phone (sheet 350 px wide) at its dot pitch. Widths are the font's own.
 {

@@ -5,9 +5,23 @@
 // NOTHING a visitor typed goes into a page unescaped: callers pass their own fixed words and escaped values.
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-// These pages run no script and load nothing from outside. The dot font sits inside read.css (data:). Forms may post
-// to this site and follow Stripe Checkout's redirect.
-const CSP = "default-src 'none'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; " +
+// The stylesheets ride INSIDE the page (a phone on a slow network paints after one round trip, not two; measured with
+// scripts/ww_read/perf.py), exactly as cloudflare/build.py does for the log's static pages: comments out, line breaks to
+// spaces, nothing else. The files are ww/read.css (every room) and ww/guide.css (an open guide's drawn blocks); the
+// worker bundle carries both (build.py). A missing or odd file stops the page loudly; it never ships unstyled.
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+function sheet(name) {
+  const css = fs.readFileSync(path.join(__dirname, '..', 'ww', name)).toString('utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\n\s*/g, ' ').trim();
+  if (!css || css.includes('<')) throw new Error(`ww/${name} cannot be put inside a page as it is`);
+  return { css, hash: `'sha256-${crypto.createHash('sha256').update(css).digest('base64')}'` };
+}
+const SHEETS = { read: sheet('read.css'), guide: sheet('guide.css') };
+// These pages run no script and load nothing from outside. The only styles allowed are those two sheets, by their
+// hashes (so nothing else on a page can style it). The dot font sits inside read.css (data:); a guide's drawn blocks
+// use the PDF's fonts from this site. Forms may post to this site and follow Stripe Checkout's redirect.
+const CSP = `default-src 'none'; style-src ${SHEETS.read.hash} ${SHEETS.guide.hash}; font-src 'self' data:; img-src 'self' data:; ` +
   "form-action 'self' https://checkout.stripe.com; base-uri 'none'; frame-ancestors 'none'";
 
 const ROOMS = { guides: 'room-guides', night: 'room-night', log: 'room-log' };
@@ -20,8 +34,8 @@ const ROOMS = { guides: 'room-guides', night: 'room-night', log: 'room-log' };
 //          (a band that leads somewhere is a big way back to tap; the bar holds the ways out for keyboard and screen reader)
 //   here   'guides' | 'log' | null: the way out that is marked as where you are
 //   body   the sheet's HTML (already escaped by the caller)
-//   css    more stylesheets on this site (the guide's drawn blocks)
-function room({ b = '', title, sign, room = 'guides', back = null, here = null, body, css = [] }) {
+//   blocks true on an open guide: its drawn blocks' styles (ww/guide.css) come too
+function room({ b = '', title, sign, room = 'guides', back = null, here = null, body, blocks = false }) {
   const cur = k => (here === k ? ' aria-current="page"' : '');
   const band = back ? `<a class="band band-s" href="${esc(b + back)}" aria-hidden="true" tabindex="-1"><span class="sign">${esc(sign)}</span></a>`
     : back === false ? `<div class="band band-s" aria-hidden="true"><span class="sign">${esc(sign)}</span></div>` : `<h1 class="band band-s"><span class="sign">${esc(sign)}</span></h1>`;
@@ -35,8 +49,8 @@ function room({ b = '', title, sign, room = 'guides', back = null, here = null, 
 <meta name="theme-color" content="#0b0a12">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="/ww/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/ww/read.css">
-${css.map(h => `<link rel="stylesheet" href="${esc(h)}">\n`).join('')}</head>
+<style>${SHEETS.read.css}</style>
+${blocks ? `<style>${SHEETS.guide.css}</style>\n` : ''}</head>
 <body class="${ROOMS[room] || ROOMS.guides}">
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
@@ -60,4 +74,4 @@ const door = (label, href) => {
   const sign = `<span class="sign">${esc(label)} <span aria-hidden="true">›</span></span>`;
   return href ? `<a class="${cls}" href="${esc(href)}">${sign}</a>` : `<button class="${cls}" type="submit">${sign}</button>`;
 };
-module.exports = { room, door, esc, CSP };
+module.exports = { room, door, esc, CSP, SHEETS };

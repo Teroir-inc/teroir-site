@@ -31,8 +31,8 @@ function headers(res) {
   res.setHeader('Content-Security-Policy', CSP);
 }
 
-// a guide's page: the guides room (ww/read.css) plus the guide's own drawn blocks (ww/guide.css)
-const shell = (b, title, body, room = 'guides') => R.room({ b, title, sign: 'guides', room, back: '/free#guides', here: 'guides', body, css: ['/ww/guide.css'] });
+// a guide's page: the guides room (ww/read.css); an open guide also carries its drawn blocks' styles (ww/guide.css)
+const shell = (b, title, body, { room = 'guides', blocks = false } = {}) => R.room({ b, title, sign: 'guides', room, back: '/free#guides', here: 'guides', body, blocks });
 
 // the locked page (paid guides only): what /free already shows for this guide
 function locked(b, g) {
@@ -70,8 +70,8 @@ ${html}
   </div>
   <p class="meta g-pdf">${pdfLink(g)}</p>
   ${door('guides', `${b}/free#guides`)}
-</article>`);
-const plain = (b, title, msg) => shell(b, title, `<article aria-labelledby="g-h"><h1 id="g-h">${esc(title)}</h1><p>${esc(msg)}</p>${door('guides', `${b}/free#guides`)}</article>`, 'night');
+</article>`, { blocks: true });
+const plain = (b, title, msg) => shell(b, title, `<article aria-labelledby="g-h"><h1 id="g-h">${esc(title)}</h1><p>${esc(msg)}</p>${door('guides', `${b}/free#guides`)}</article>`, { room: 'night' });
 
 module.exports = async (req, res) => {
   if (req.query?.lib === '1') return require('./_library_route')(req, res); // /api/library (see that file)
