@@ -34,7 +34,8 @@ const FONT = { A: [14, 17, 17, 31, 17, 17, 17], B: [30, 17, 17, 30, 17, 17, 30],
   R: [30, 17, 17, 30, 20, 18, 17], S: [15, 16, 16, 14, 1, 1, 30], T: [31, 4, 4, 4, 4, 4, 4], U: [17, 17, 17, 17, 17, 17, 14], V: [17, 17, 17, 17, 17, 10, 4], W: [17, 17, 17, 21, 21, 27, 17],
   X: [17, 17, 10, 4, 10, 17, 17], Y: [17, 17, 10, 4, 4, 4, 4], Z: [31, 1, 2, 4, 8, 16, 31], 0: [14, 17, 19, 21, 25, 17, 14], 1: [4, 12, 4, 4, 4, 4, 14], 2: [14, 17, 1, 2, 4, 8, 31],
   3: [30, 1, 1, 14, 1, 1, 30], 4: [2, 6, 10, 18, 31, 2, 2], 5: [31, 16, 30, 1, 1, 17, 14], 6: [6, 8, 16, 30, 17, 17, 14], 7: [31, 1, 2, 4, 8, 8, 8], 8: [14, 17, 17, 14, 17, 17, 14],
-  9: [14, 17, 17, 15, 1, 2, 12], '.': [0, 0, 0, 0, 0, 12, 12], $: [4, 15, 20, 14, 5, 30, 4], '-': [0, 0, 0, 31, 0, 0, 0], '>': [8, 4, 2, 1, 2, 4, 8], '<': [2, 4, 8, 16, 8, 4, 2], '!': [4, 4, 4, 4, 4, 0, 4] };
+  9: [14, 17, 17, 15, 1, 2, 12], '.': [0, 0, 0, 0, 0, 12, 12], $: [4, 15, 20, 14, 5, 30, 4], '-': [0, 0, 0, 31, 0, 0, 0], '>': [8, 4, 2, 1, 2, 4, 8], '<': [2, 4, 8, 16, 8, 4, 2], '!': [4, 4, 4, 4, 4, 0, 4],
+  '\u2196': [0, 30, 24, 20, 18, 1, 0] };   // the arrow on an exit sign: up and to the left
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -161,6 +162,10 @@ export function raster(layer, unit, x0, x1, lightIndex, y0 = 0, y1 = 1, aspect =
     } else if (it.t === 'text') {   // words in dots (5 by 7, `k` dots per font dot). x: the middle (the left edge with align 'l'); y: the top. A new line: \n
       // `fit`: as large as fits in that share of the screen's width (of at most `max` world units), in whole dots
       const rowsOf = it.s.split('\n'), k = it.fit ? Math.max(1, Math.floor(it.fit * Math.min(aspect, it.max || 1.5) * unit / (6 * Math.max(...rowsOf.map(x => x.length)) - 1))) : it.k || 1, adv = 6 * k, j0 = cj(it.y);
+      if (it.plate) {   // a sign's panel behind the words, measured in the words' own dots so it fits them on every screen: `pad` dots of margin, an edge one dot wide, the corners cut
+        const W = Math.max(...rowsOf.map(x => x.length)) * adv - k, H = (rowsOf.length - 1) * 10 * k + 7 * k, p = it.plate.pad || 2, iL = ci(it.x) - (it.align === 'l' ? 0 : Math.round(W / 2)), a0 = iL - p, a1 = iL + W + p - 1, b0 = j0 - p, b1 = j0 + H + p - 1;
+        for (let j = b0; j <= b1; j++) for (let i = a0; i <= a1; i++) { const ex = i === a0 || i === a1, ey = j === b0 || j === b1; if (!(ex && ey)) put(i, j, ex || ey ? it.plate.edge : it.plate.c, it.plate); }
+      }
       for (let ln = 0; ln < rowsOf.length; ln++) {
         const str = rowsOf[ln], i0 = ci(it.x) - (it.align === 'l' ? 0 : Math.round((str.length * adv - k) / 2));
         for (let q = 0; q < str.length; q++) { const G = FONT[str[q]]; if (!G) continue;
