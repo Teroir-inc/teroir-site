@@ -184,8 +184,9 @@ def run(write=False, repo=REPO):
             gate = 'class="gate-body"' in text      # a page with a portal (Free Street, 12-06) has no gate card: 3 descriptions only
             if text.count(esc(d['line'])) < (4 if gate else 3):
                 bad.append(f'ww/d/{d["id"]}.html: the {d["name"]} line should appear {4 if gate else 3} times (3 descriptions' + (' and the gate)' if gate else ')'))
-            if not gate and 'class="portal"' not in text:
-                bad.append(f'ww/d/{d["id"]}.html: the page has neither a gate card nor a portal')
+            way_in = "location.replace(" in text and "'/free'" in text   # Free Street is the guide shop (12-06): its old address is a way in to that room
+            if not gate and 'class="portal"' not in text and not way_in:
+                bad.append(f'ww/d/{d["id"]}.html: the page has neither a gate card nor a portal, and is not a way in to a room')
     if not seen: bad.append('no counted phrase found in any watched page: the check itself is broken')
     return f, bad, seen
 
