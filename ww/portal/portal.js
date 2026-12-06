@@ -416,7 +416,7 @@ export function mount(root, rooms, opts = {}) {
   function along(s) {
     let k = 0; while (k < P.length - 2 && s > cum[k + 1]) k++;
     const len = cum[k + 1] - cum[k], u = len > 0 ? clamp((s - cum[k]) / len, 0, 1) : 0;
-    cam = camTo = lerp(P[k][0], P[k + 1][0], u); camY = lerp(P[k][1], P[k + 1][1], u);
+    cam = camTo = lerp(P[k][0], P[k + 1][0], u); camY = lerp(P[k][1], P[k + 1][1], u) + (opts.lift || 0);   // lift: a strip may look a little higher than the place's own view
   }
   // from s, move m world units along an axis (0 = across, 1 = up and down), staying on the road. At a corner the stretch
   // that runs along this axis the right way is taken; a stretch that runs the other way does not move.
@@ -805,6 +805,10 @@ export function mount(root, rooms, opts = {}) {
     kick();
   };
   screen.addEventListener('pointerup', up, { passive: true }); screen.addEventListener('pointercancel', up, { passive: true });
+  // a finger let go outside the page, or a window that lost the pointer: the drag is over all the same (else it held the full frame rate until the next touch)
+  // the screen's own capture only: taking it from the canvas under the finger also says "lost", there
+  screen.addEventListener('lostpointercapture', e => { if (e.target === screen) up(e); }, { passive: true });
+  addEventListener('blur', () => up({ type: 'pointercancel' }), { passive: true });
   screen.addEventListener('pointerleave', () => { if (!ptr.down) ptr.on = false; }, { passive: true });
 
   // ---- when to run

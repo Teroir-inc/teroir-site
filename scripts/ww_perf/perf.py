@@ -22,7 +22,7 @@ def flag(name):
     return False
 RATE = float(opt('--rate', '4')); OUT = opt('--out'); PAGES = opt('--pages', 'hub,street,free').split(','); GL = flag('--gl'); QS = opt('--qs')
 BASE = args[0].rstrip('/')
-PATHS = {'hub': '/', 'street': '/d/free-street', 'free': '/free'}
+PATHS = {'hub': '/', 'street': '/d/free-street', 'free': '/free', 'lab': '/d/the-lab', 'rooftop': '/d/rooftop-hq'}
 
 PROBE = """() => { const g = window.__probe = { on: false, gaps: [], last: 0 };
   const tick = t => { if (g.on) { if (g.last) g.gaps.push(t - g.last); g.last = t; } requestAnimationFrame(tick); }; requestAnimationFrame(tick); }"""

@@ -15,6 +15,7 @@ import base64, hashlib, io, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(HERE, 'dots.woff2'); CSS = os.path.join(REPO, 'ww', 'read.css')   # the page only ever loads the copy inside read.css
+FACE = os.path.join(REPO, 'ww', 'dotfont.css')   # the same letters for the world's own pages (hub, guides, districts), which do not load read.css
 CHARS = os.path.join(HERE, 'dotfont.chars.txt')   # every character the font draws (the tests read this)
 
 # rows from the top: 7 rows to the base line, then up to 2 below it. Shorter lists are padded with empty rows.
@@ -175,13 +176,16 @@ MARK = re.compile(r'(/\* DOTFONT:start[^*]*\*/\n)(?:[^\n]*\n)?(/\* DOTFONT:end \
 def face(data):
     return ('@font-face{font-family:"WW Dots";font-display:block;src:url(data:font/woff2;base64,' + base64.b64encode(data).decode() + ') format("woff2")}')
 
+def sheet(data):
+    return '/* dotfont.css: the dot letters "WW Dots" for the pages that do not load read.css. Made by scripts/ww_read/dotfont.py; never edit by hand. */\n' + face(data) + '\n'
+
 def main():
     data, chars = build()
     css = open(CSS, encoding='utf-8').read() if os.path.exists(CSS) else ''
     if '--check' in sys.argv:
-        ok = os.path.exists(OUT) and open(OUT, 'rb').read() == data and face(data) in css and open(CHARS, encoding='utf-8').read() == chars
+        ok = os.path.exists(OUT) and open(OUT, 'rb').read() == data and face(data) in css and open(CHARS, encoding='utf-8').read() == chars and os.path.exists(FACE) and open(FACE, encoding='utf-8').read() == sheet(data)
         print('dot font:', 'matches its source' if ok else 'NOT what scripts/ww_read/dotfont.py builds (run it again)'); sys.exit(0 if ok else 1)
-    os.makedirs(os.path.dirname(OUT), exist_ok=True); open(OUT, 'wb').write(data); open(CHARS, 'w', encoding='utf-8').write(chars)
+    os.makedirs(os.path.dirname(OUT), exist_ok=True); open(OUT, 'wb').write(data); open(CHARS, 'w', encoding='utf-8').write(chars); open(FACE, 'w', encoding='utf-8').write(sheet(data))
     if css:
         assert MARK.search(css), 'ww/read.css has no DOTFONT marks'
         open(CSS, 'w', encoding='utf-8').write(MARK.sub(lambda m: m.group(1) + face(data) + '\n' + m.group(2), css))

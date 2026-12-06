@@ -1,4 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Inter:wght@400;500;600;700&display=swap");
 /* Wyatt Worldwide look v5 (Wyatt 11-20) for wyattworldwide.com. REPLACES Horizon v1.
    Spec: social-media BRAND_STRATEGY.md §7, art/brand/style_v5.html, palette.json.
    "Sunset by day": a light pastel sky behind everything, cream comic panels with a thick ink edge and a hard ink shadow,
@@ -10,9 +9,9 @@
    The full-strength sunset lives in the drawn art (home hero, gates), never under body text.
    RULES: no W emblem, no numbered frames, no glow on text. Motion is optional and off under reduced motion.
 
-   SKETCH WORLDSCAPE (Wyatt 11-20): the page is paper with a pencil + blueprint sketch of the beach world behind the
-   sections (ww/scene/*.svg, placed by realm.js). Panels are frosted paper (cream at 74% + blur) with the ink edge, so
-   the sketch reads through. AA is measured on the darkest blurred patch of every scene (scripts note in the PR). */
+   DOT WORLD (12-06): the pages are rooms of one dot-matrix world. The frame (night page of unlit dots, dark bar, cream
+   sheet) is ww/realm.css; the reading rooms carry the same frame in ww/read.css. The sketch worldscape of 11-20 and its
+   frosted panels are retired; the panel and button shapes below are restyled by realm.css. */
 
 :root {
   color-scheme: light;
@@ -64,8 +63,8 @@
   --glow-cyan: none; --glow-magenta: none; --glow-text: none; --shadow-card: none;
 
   /* type */
-  --font-display: "Bricolage Grotesque", "Inter", system-ui, sans-serif;   /* headlines, 800 */
-  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;   /* the phone's own fonts: no web font is fetched (12-06) */
+  --font-display: var(--font-body);
   --font-mono: ui-monospace, Menlo, Consolas, monospace;                    /* code only */
   --text-hero: clamp(2.6rem, 13vw, 5.4rem);
   --text-h2: 1.6rem;

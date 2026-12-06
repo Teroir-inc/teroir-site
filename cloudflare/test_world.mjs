@@ -88,7 +88,34 @@ ok(/'wheel', onWheel, \{ passive: false \}/.test(eng) && /instant \|\| calm\(\)/
   ok(/portal:place/.test(strip) && /=== 'home'/.test(strip) && /location\.href = '\/'/.test(strip), 'dragging the strip to the beach goes home');
   ok(/!opts\.flat/.test(eng) && /touch-action:pan-y/.test(read('ww/portal/portal.css')), 'a strip moves sideways only: the page still scrolls under a finger');
   ok(/Math\.hypot\(e\.clientX - ptr\.sx, e\.clientY - ptr\.sy\) < 12/.test(eng), 'a tap stays put: a swipe the scene did not take never opens a door'); }
-for (const img of ['world-tall.jpg', 'world-wide.jpg', 'strip-tall.jpg', 'strip-wide.jpg']) { const p = path.join(ROOT, 'ww/portal', img); ok(fs.existsSync(p) && fs.statSync(p).size > 8e3 && fs.statSync(p).size < 320e3, `the still ${img} is there and light`); }
+// ---- 5. one look (phase 3): each district page opens with a strip of the world at its own place, and every page of the
+// world wears the same frame: night page, dark bar, cream sheet, dot letters, the phone's own fonts
+{ const strip = read('ww/strip.js'), pcss = read('ww/portal/portal.css'), frame = read('ww/realm.css');
+  for (const [file, place, hash] of [['ww/d/the-lab.html', 'lab', 'lab'], ['ww/d/the-studio.html', 'studio', 'studio'], ['ww/d/rooftop-hq.html', 'rooftop', 'rooftop']]) {
+    const html = read(file), spot = W.hotspots.find(h => h.id === place), P = PLACES.find(q => q.id === place);
+    const m = html.match(/<section class="portal strip" id="street" data-scene="world" data-place="([a-z-]+)" data-flat data-span="(0\.\d+)" data-lift="(-?0\.\d+)" data-down="district"/);
+    ok(m && m[1] === place && html.includes(`<a class="strip-back" href="/#${hash}">`), `${file} opens with a strip of the world at ${place}, and a plain link back to the world there`);
+    ok(spot && spot.href === '/' + file.replace(/^ww\//, '').replace(/\.html$/, ''), `${file}: the door at ${place} in the scene is this page's own door`);
+    if (m && spot && P) { const span = Number(m[2]), cy = P.y + Number(m[3]); ok(spot.y >= cy + 1 - span && spot.y + spot.h <= cy + 1, `${file}: its door is inside the strip's view (a strip shows the bottom of the place's view: ${(cy + 1 - span).toFixed(2)} to ${(cy + 1).toFixed(2)})`); }
+    ok(pcss.includes(`.portal.strip[data-place=${place}]{--portal-tall:url(/ww/portal/strip-${place}-tall.jpg);--portal-wide:url(/ww/portal/strip-${place}-wide.jpg)}`), `${file}: its strip has its own still for before the script draws`);
+    ok(/<h1>[a-z ]+<\/h1>/.test(html) && /<h2 class="d-title"><\/h2>/.test(html), `${file}: one page title in dot letters; a lesson's title is a second-level heading`);
+  }
+  ok(/d\.to \? `\/#\$\{d\.id\}`/.test(strip) && /!== location\.pathname/.test(strip) && /scrollIntoView/.test(strip), "a strip's doors: this page's own door brings the page up, any other goes where it goes");
+  for (const file of ['ww/index.html', 'ww/free.html', 'ww/d/free-street.html', 'ww/d/the-lab.html', 'ww/d/the-studio.html', 'ww/d/rooftop-hq.html']) {
+    const html = read(file), head = html.slice(0, html.indexOf('</head>'));
+    ok(!/fonts\.googleapis|fonts\.gstatic|realm\.js|ring\.css|ww\/scene\//.test(html), `${file}: no web fonts and none of the old sketch backdrops`);
+    ok(head.indexOf('/ww/tokens.css') < head.indexOf('/ww/dotfont.css') && head.indexOf('/ww/dotfont.css') < head.indexOf('/ww/realm.css') && head.indexOf('/ww/dotfont.css') > 0, `${file}: tokens, the dot letters, then the frame`);
+    ok(/<header class="hud"><a class="mark" href="\/">wyatt<b>\.<\/b>worldwide<\/a><nav aria-label="Pages"><a href="\/"[^>]*>hub<\/a><a href="\/free"[^>]*>guides<\/a><a href="\/blog">log<\/a><\/nav><\/header>/.test(html), `${file}: the same bar (the wordmark; hub, guides, log)`);
+  }
+  ok(/'lostpointercapture', e => \{ if \(e\.target === screen\) up\(e\); \}/.test(eng), 'a lost pointer ends the drag (the screen\'s own capture only, or a climb would stop as it starts)');
+  { const code = eng.split('\n').map(l => l.replace(/\s\/\/ .*$/, '')).join('\n');   // code only: a handler inside a comment is no handler
+    ok(/\n\s*addEventListener\('blur', \(\) => up\(\{ type: 'pointercancel' \}\)/.test(code) && /'lostpointercapture', e => \{ if \(e\.target === screen\) up\(e\); \}/.test(code), 'a window that loses focus ends the drag too (both handlers are code, not comment)'); }
+  for (const gone of ['ww/realm.js', 'ww/realm-gl.js', 'ww/ring.js', 'ww/ring.css', 'ww/scene']) ok(!fs.existsSync(path.join(ROOT, gone)), `${gone} is gone`);
+  ok(/--font-dots:"WW Dots"/.test(frame) && /html\{[^}]*background:var\(--dot-night\)/.test(frame) && /\.stage\{[^}]*background:var\(--cream\)/.test(frame) && !/backdrop-filter:var\(--frost\);/.test(frame.replace(/-webkit-backdrop-filter:none;backdrop-filter:none/g, '')), 'the frame: night page, cream sheet, dot letters, no frosted panels');
+  { const rd = read('ww/read.css'); for (const name of ['--dot-night', '--dot-off', '--dot-lit', '--dot-dim', '--dot-amber']) { const v = s => (new RegExp(name + ':\\s*([^;}]+)').exec(s) || [])[1]; ok(v(frame) && v(rd) && v(frame).toLowerCase() === v(rd).toLowerCase(), `the frame's ${name} is the reading rooms' (${v(frame)})`); } }
+  { const face = read('ww/dotfont.css'), rd = read('ww/read.css'), f = (face.match(/@font-face\{[^}]+\}/) || [])[0]; ok(f && rd.includes(f), "ww/dotfont.css holds the same dot letters as the reading rooms' stylesheet"); }
+}
+for (const img of ['world-tall.jpg', 'world-wide.jpg', 'strip-tall.jpg', 'strip-wide.jpg', 'strip-lab-tall.jpg', 'strip-lab-wide.jpg', 'strip-studio-tall.jpg', 'strip-studio-wide.jpg', 'strip-rooftop-tall.jpg', 'strip-rooftop-wide.jpg']) { const p = path.join(ROOT, 'ww/portal', img); ok(fs.existsSync(p) && fs.statSync(p).size > 8e3 && fs.statSync(p).size < 320e3, `the still ${img} is there and light`); }
 
 console.log(bad ? `${bad} of ${n} world checks FAILED` : `world: ${n} checks pass`);
 process.exit(bad ? 1 : 0);

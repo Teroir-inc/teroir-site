@@ -1,0 +1,211 @@
+{
+ "note": "what one phone visit downloads (page load, then a scroll to the bottom), kB as sent; before = phase 2 build, after = phase 3; local preview",
+ "before": {
+  "/": {
+   "requests": 18,
+   "ours_kB": 247.5,
+   "other_kB": 1.4,
+   "other_hosts": [
+    "fonts.googleapis.com",
+    "fonts.gstatic.com"
+   ],
+   "heaviest": [
+    [
+     179.8,
+     "http://127.0.0.1:8789/ww/portal/world-tall.jpg"
+    ],
+    [
+     22.4,
+     "http://127.0.0.1:8789/ww/portal/portal.js"
+    ],
+    [
+     7.0,
+     "http://127.0.0.1:8789/ww/dots/gl.js"
+    ],
+    [
+     6.8,
+     "http://127.0.0.1:8789/ww/portal/scenes/world.js"
+    ]
+   ]
+  },
+  "/free": {
+   "requests": 24,
+   "ours_kB": 340.8,
+   "other_kB": 1.4,
+   "other_hosts": [
+    "fonts.googleapis.com",
+    "fonts.gstatic.com"
+   ],
+   "heaviest": [
+    [
+     111.8,
+     "http://127.0.0.1:8789/ww/scene/hut.svg"
+    ],
+    [
+     104.5,
+     "http://127.0.0.1:8789/ww/scene/stall.svg"
+    ],
+    [
+     41.9,
+     "http://127.0.0.1:8789/ww/portal/strip-tall.jpg"
+    ],
+    [
+     22.4,
+     "http://127.0.0.1:8789/ww/portal/portal.js"
+    ]
+   ]
+  },
+  "/d/the-lab": {
+   "requests": 11,
+   "ours_kB": 131.9,
+   "other_kB": 1.4,
+   "other_hosts": [
+    "fonts.googleapis.com",
+    "fonts.gstatic.com"
+   ],
+   "heaviest": [
+    [
+     111.8,
+     "http://127.0.0.1:8789/ww/scene/hut.svg"
+    ],
+    [
+     5.6,
+     "http://127.0.0.1:8789/ww/district.js"
+    ],
+    [
+     4.5,
+     "http://127.0.0.1:8789/ww/tokens.css"
+    ],
+    [
+     4.5,
+     "http://127.0.0.1:8789/ww/realm.css"
+    ]
+   ]
+  },
+  "/d/free-street": {
+   "requests": 19,
+   "ours_kB": 365.2,
+   "other_kB": 1.4,
+   "other_hosts": [
+    "fonts.googleapis.com",
+    "fonts.gstatic.com"
+   ],
+   "heaviest": [
+    [
+     182.9,
+     "://127.0.0.1:8789/ww/portal/free-street-tall.jpg"
+    ],
+    [
+     120.2,
+     "http://127.0.0.1:8789/ww/scene/shore.svg"
+    ],
+    [
+     22.4,
+     "http://127.0.0.1:8789/ww/portal/portal.js"
+    ],
+    [
+     7.0,
+     "http://127.0.0.1:8789/ww/dots/gl.js"
+    ]
+   ]
+  }
+ },
+ "after": {
+  "/": {
+   "requests": 16,
+   "ours_kB": 249.7,
+   "other_kB": 0.0,
+   "other_hosts": [],
+   "heaviest": [
+    [
+     179.8,
+     "http://127.0.0.1:8791/ww/portal/world-tall.jpg"
+    ],
+    [
+     22.6,
+     "http://127.0.0.1:8791/ww/portal/portal.js"
+    ],
+    [
+     7.2,
+     "http://127.0.0.1:8791/ww/portal/scenes/world.js"
+    ],
+    [
+     7.0,
+     "http://127.0.0.1:8791/ww/dots/gl.js"
+    ]
+   ]
+  },
+  "/free": {
+   "requests": 20,
+   "ours_kB": 125.4,
+   "other_kB": 0.0,
+   "other_hosts": [],
+   "heaviest": [
+    [
+     42.0,
+     "http://127.0.0.1:8791/ww/portal/strip-tall.jpg"
+    ],
+    [
+     22.6,
+     "http://127.0.0.1:8791/ww/portal/portal.js"
+    ],
+    [
+     8.5,
+     "http://127.0.0.1:8791/ww/free.js"
+    ],
+    [
+     7.2,
+     "http://127.0.0.1:8791/ww/portal/scenes/world.js"
+    ]
+   ]
+  },
+  "/d/the-lab": {
+   "requests": 17,
+   "ours_kB": 117.9,
+   "other_kB": 0.0,
+   "other_hosts": [],
+   "heaviest": [
+    [
+     51.3,
+     "tp://127.0.0.1:8791/ww/portal/strip-lab-tall.jpg"
+    ],
+    [
+     22.6,
+     "http://127.0.0.1:8791/ww/portal/portal.js"
+    ],
+    [
+     7.2,
+     "http://127.0.0.1:8791/ww/portal/scenes/world.js"
+    ],
+    [
+     7.0,
+     "http://127.0.0.1:8791/ww/dots/gl.js"
+    ]
+   ]
+  },
+  "/d/free-street": {
+   "requests": 15,
+   "ours_kB": 244.1,
+   "other_kB": 0.0,
+   "other_hosts": [],
+   "heaviest": [
+    [
+     182.9,
+     "://127.0.0.1:8791/ww/portal/free-street-tall.jpg"
+    ],
+    [
+     22.6,
+     "http://127.0.0.1:8791/ww/portal/portal.js"
+    ],
+    [
+     7.0,
+     "http://127.0.0.1:8791/ww/dots/gl.js"
+    ],
+    [
+     5.7,
+     "//127.0.0.1:8791/ww/portal/scenes/free-street.js"
+    ]
+   ]
+  }
+ }
+}

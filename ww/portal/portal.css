@@ -47,25 +47,26 @@
 /* the path: three steps. The next one is the bright one. */
 .steps{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 0;padding:0}
 .step{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:68px;padding:10px 4px;text-align:center;text-decoration:none;
-  font:700 .95rem/1.15 var(--font-body);color:var(--ink);background:var(--cream);border:var(--edge) solid var(--ink);border-radius:14px;box-shadow:var(--shadow-sm);cursor:pointer}
-.step i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:2px solid var(--ink);font:700 .8rem/1 var(--font-mono);font-style:normal;background:#fff}
-.step:hover,.step:focus-visible{background:#FFE6D2}
-.step:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
-.step.is-done i{background:var(--ink);color:var(--cream);font-size:0}
+  font:700 .95rem/1.15 var(--font-body);color:var(--ink);background:none;border:2px dotted var(--ink);border-radius:10px;cursor:pointer}
+.step i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:2px solid currentColor;font:700 .8rem/1 var(--font-mono);font-style:normal}
+.step:hover,.step:focus-visible{border-style:solid}
+.step:active{transform:translateY(1px)}
+.step.is-done i{background:var(--ink);border-color:var(--ink);color:var(--cream);font-size:0}
 .step.is-done i::before{content:"✓";font-size:.8rem}
-.step.is-next{background:var(--coral)}
-.step.is-next i{background:var(--cream)}
-.step[aria-current]{background:var(--ink);color:var(--cream);cursor:default;box-shadow:none}
-.step[aria-current] i{background:var(--cream);color:var(--ink)}
+.step.is-next{background:#0b0a12;border:2px solid #0b0a12;color:#FFF6D6}
+.step[aria-current]{border-style:solid;cursor:default}
 @media (prefers-reduced-motion:no-preference){
   .step.is-next{animation:step-pulse 1.6s ease-in-out infinite}
 }
-@keyframes step-pulse{0%,100%{box-shadow:var(--shadow-sm),0 0 0 0 rgba(255,138,122,.75)}50%{box-shadow:var(--shadow-sm),0 0 0 9px rgba(255,138,122,0)}}
+@keyframes step-pulse{0%,100%{box-shadow:0 0 0 0 rgba(240,168,80,.7)}50%{box-shadow:0 0 0 8px rgba(240,168,80,0)}}
 
 /* the strip: a slice of the world on another page (the guides page stands on Free Street). It moves sideways only, so the
    page still scrolls under a finger; dragging it to the beach goes home (ww/strip.js). */
 .portal.strip{position:relative;margin:0;--portal-tall:url(/ww/portal/strip-tall.jpg);--portal-wide:url(/ww/portal/strip-wide.jpg)}
 .portal.strip .portal-screen{aspect-ratio:auto;height:clamp(150px,25svh,230px);max-height:none;background-position:50% 100%}
 .portal.strip .portal-labels,.portal.strip .portal-tools{display:none}
+.portal.strip[data-place=lab]{--portal-tall:url(/ww/portal/strip-lab-tall.jpg);--portal-wide:url(/ww/portal/strip-lab-wide.jpg)}
+.portal.strip[data-place=studio]{--portal-tall:url(/ww/portal/strip-studio-tall.jpg);--portal-wide:url(/ww/portal/strip-studio-wide.jpg)}
+.portal.strip[data-place=rooftop]{--portal-tall:url(/ww/portal/strip-rooftop-tall.jpg);--portal-wide:url(/ww/portal/strip-rooftop-wide.jpg)}
 .strip-back{position:absolute;left:10px;top:10px;z-index:2;padding:.5em .85em;border-radius:99px;background:rgba(11,10,18,.62);color:#fff3e3;font:600 12px/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.04em;text-decoration:none}
 .strip-back:hover,.strip-back:focus-visible{background:#0b0a12;outline:2px solid #3fe6ff;outline-offset:2px}

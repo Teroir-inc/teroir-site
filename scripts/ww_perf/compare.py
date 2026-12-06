@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Before against after, back to back, so a busy server hurts both the same.
-  /opt/browser/venv/bin/python compare.py OLD_BASE NEW_BASE [--rate 4] [--rounds 2] [--out f.json]
+  /opt/browser/venv/bin/python compare.py OLD_BASE NEW_BASE [--rate 4] [--rounds 2] [--pages hub,street,free,lab] [--out f.json]
 Runs perf.py on the old build, then the new one, `rounds` times over (old, new, old, new ...), and prints the median of
 each number per page and pass, with the load average seen at the start of every run. Run it under the browser lock."""
 import json, os, statistics, subprocess, sys
@@ -10,13 +10,14 @@ def opt(name, default):
         i = args.index(name); v = args[i + 1]; del args[i:i + 2]; return v
     return default
 RATE, ROUNDS, OUT = opt('--rate', '4'), int(opt('--rounds', '2')), opt('--out', '')
+PAGES = opt('--pages', '')   # passed on to perf.py (hub,street,free,lab,rooftop)
 OLD, NEW = args[0], args[1]
 HERE = os.path.dirname(os.path.abspath(__file__))
 runs = {'old': [], 'new': []}; loads = []
 for r in range(ROUNDS):
     for which, base in (('old', OLD), ('new', NEW)):
         loads.append(open('/proc/loadavg').read().split()[0])
-        out = subprocess.run([sys.executable, os.path.join(HERE, 'perf.py'), base, '--rate', RATE], capture_output=True, text=True).stdout
+        out = subprocess.run([sys.executable, os.path.join(HERE, 'perf.py'), base, '--rate', RATE] + (['--pages', PAGES] if PAGES else []), capture_output=True, text=True).stdout
         page = {}
         for line in out.splitlines():
             name, _, js = line.partition(' ')

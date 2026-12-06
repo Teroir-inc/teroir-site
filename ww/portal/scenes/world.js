@@ -24,6 +24,22 @@ export const PLACES = [
   { id: 'socials', x: XS, y: -3.55, name: 'signal.sky' },
 ];
 
+// a satellite dish seen from the side, turned up to the sky: a mast on a small foot, the bowl (a deep half oval, pale so
+// it does not read as a moon), one arm out of its middle and the lit feed at the end of it. (x, y): the foot of the mast;
+// h: the mast's height; R: half the bowl's width.
+function dish(out, x, y, h, R, lit) {
+  const D = R * 0.66, k = Math.SQRT1_2, bx = x, by = y - h;                    // (bx, by): the back of the bowl, on top of the mast
+  const cx = bx + D * k, cy = by - D * k;                                       // the middle of the rim
+  const tx = cx + R * 0.8 * k, ty = cy - R * 0.8 * k;                           // the feed, out in front
+  out.push({ t: 'poly', pts: [[x - R * 0.4, y], [x + R * 0.4, y], [x, y - R * 0.5]], c: [44, 36, 70] });
+  out.push({ t: 'line', x1: x, y1: y, x2: bx, y2: by, c: [44, 36, 70], w: 2 });
+  const pts = [];
+  for (let q = 0; q <= 10; q++) { const a = Math.PI * q / 10, u = R * Math.cos(a), v = -D * Math.sin(a); pts.push([cx + u * k + v * k, cy + u * k - v * k]); }
+  out.push({ t: 'poly', pts, c: [214, 206, 230] });
+  out.push({ t: 'line', x1: cx, y1: cy, x2: tx, y2: ty, c: [150, 140, 176], w: 2 });
+  out.push({ t: 'disc', x: tx, y: ty, r: Math.max(0.014, R * 0.16), c: [36, 72, 96], light: lit });
+}
+
 export function world() {
   const lights = {}, r = rng(1207);
   const light = (id, c, on, o = {}) => { lights[id] = { c, on, ...o }; return id; };
@@ -111,10 +127,7 @@ export function world() {
   tw.push({ t: 'poly', pts: [[XS + 0.09, -2.63], [XS + 0.27, -2.63], [XS + 0.285, -2.585], [XS + 0.075, -2.585]], c: [150, 40, 60], stripe: { c: GOLD, n: 2 } });
   tw.push({ t: 'rect', x: XS + 0.14, y: -2.585, w: 0.08, h: 0.125, c: [70, 50, 30], light: light('vip', GOLD, true, { fixed: true, pulse: 0.1, bloom: 0.1 }) });
   for (const px of [XS + 0.1, XS + 0.26]) tw.push({ t: 'line', x1: px, y1: -2.585, x2: px, y2: -2.46, c: [30, 22, 50] });
-  tw.push({ t: 'line', x1: XS - 0.1, y1: -2.775, x2: XS - 0.1, y2: -2.93, c: [30, 24, 56], w: 2 });
-  tw.push({ t: 'disc', x: XS - 0.1, y: -2.99, r: 0.085, c: [150, 140, 170] }, { t: 'disc', x: XS - 0.07, y: -3.02, r: 0.075, c: [70, 60, 104] });   // the dish, turned to the sky
-  tw.push({ t: 'line', x1: XS - 0.09, y1: -2.98, x2: XS + 0.0, y2: -3.085, c: [150, 140, 170] });
-  tw.push({ t: 'disc', x: XS + 0.005, y: -3.09, r: 0.013, c: [36, 72, 96], light: light('dish', CYAN, true, { fixed: true, blink: 5, bloom: 0.12 }) });
+  dish(tw, XS - 0.1, -2.775, 0.16, 0.1, light('dish', CYAN, true, { fixed: true, blink: 5, bloom: 0.12 }));
 
   // the ground floor: the guide shop. An awning, lanterns, the open doorway, a neon word.
   tw.push({ t: 'rect', x: TL, y: 0.36, w: TW, h: GROUND - 0.36, c: [84, 52, 92], c2: [60, 40, 76] }, { t: 'rect', x: TL - 0.01, y: 0.35, w: TW + 0.02, h: 0.02, c: [128, 92, 134] });
@@ -202,10 +215,7 @@ export function sky() {
   for (let k = 0; k < STARS.length - 1; k++) { const a = STARS[k], b = STARS[k + 1], n = 9; for (let q = 2; q < n - 1; q += 2) items.push({ t: 'disc', x: a[2] + (b[2] - a[2]) * q / n, y: a[3] + (b[3] - a[3]) * q / n, r: 0.005, c: [70, 60, 120] }); }
   // the roof's edge and the dish, close up
   fore.push({ t: 'rect', x: -3, y: 0.93, w: 6, h: 0.1, c: [44, 34, 80] }, { t: 'rect', x: -3, y: 0.915, w: 6, h: 0.02, c: [96, 72, 120] });
-  fore.push({ t: 'line', x1: 0, y1: 0.93, x2: 0, y2: 0.84, c: [30, 24, 56], w: 3 });
-  fore.push({ t: 'disc', x: 0, y: 0.79, r: 0.1, c: [150, 140, 170] }, { t: 'disc', x: 0.03, y: 0.76, r: 0.09, c: [70, 60, 104] });
-  fore.push({ t: 'line', x1: 0.01, y1: 0.8, x2: 0.1, y2: 0.69, c: [150, 140, 170], w: 2 });
-  fore.push({ t: 'disc', x: 0.105, y: 0.685, r: 0.016, c: [36, 72, 96], light: light('dish', CYAN, true, { fixed: true, blink: 5, bloom: 0.14 }) });
+  dish(fore, -0.03, 0.93, 0.1, 0.125, light('dish', CYAN, true, { fixed: true, blink: 5, bloom: 0.14 }));
   hotspots.push({ id: 'back', label: 'rooftop', light: 'dish', flash: CYAN, at: [0, 0.655], x: -0.13, y: 0.68, w: 0.28, h: 0.26, room: 'world', place: 'socials' });
   return {
     id: 'sky', name: 'signal.sky', status: true, minWidth: 0.8, steps: false,
