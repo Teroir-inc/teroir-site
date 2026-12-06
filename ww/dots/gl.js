@@ -33,6 +33,7 @@ float hash(int i, int j, int s) {
   return float(h) / 4294967296.0;
 }
 int byte(float v) { return int(v * 255.0 + 0.5); }
+int wrapi(int a, int b) { return a - b * int(floor(float(a) / float(b))); }   // a mod b for any sign (% with a negative operand is undefined in GLSL ES 3.00)
 vec4 light(int id) { return texelFetch(uL, ivec2(id, 0), 0); }   // rgb, a = level / 1.5
 // one dot of one layer with its lights applied; meta comes back for the effects
 vec4 lit(ivec2 q, out vec4 meta) {
@@ -64,14 +65,14 @@ void main() {
     if (zoom) {
       int cc = int(floor((uFocus.x + (vx - uFocus.x) / B.z + D.z - D.x) * uRows));
       int rr = int(floor((uFocus.y + (vy - uFocus.y) / B.z + D.w - D.y) * uRows));
-      if (wrap) cc = ((cc % gc) + gc) % gc;
+      if (wrap) cc = wrapi(cc, gc);
       if (cc < 0 || cc >= gc || rr < 0 || rr >= gr) continue;
       c = lit(ivec2(cc, row0 + rr), m);
       if (c.a <= 0.0) continue;
     } else {
       float fl = floor(A.x), f = A.x - fl; int cc = i + int(fl), rr = j + int(A.y);
       if (rr < 0 || rr >= gr) continue;
-      if (wrap) cc = ((cc % gc) + gc) % gc; else if (cc < 0 || cc >= gc - 1) continue;
+      if (wrap) cc = wrapi(cc, gc); else if (cc < 0 || cc >= gc - 1) continue;
       vec4 m0 = texelFetch(uM, ivec2(cc, row0 + rr), 0);
       if (byte(m0.r) == 3) {   // wind: these dots lean with the row's sway
         float d = sw * 1.5 * m0.g + f, dc = floor(d); cc += int(dc); f = d - dc;
@@ -115,7 +116,7 @@ void main() {
   }
   if (up > 0.02) { up = min(up, 1.0); acc += (vec3(1.0, 0.98, 0.925) - acc) * up * vec3(0.55, 0.5, 0.42); }
   acc = mix(acc, uFlash, uWhite);
-  float size = uP * (0.88 + (up > 0.16 ? 0.6 * up : 0.0));
+  float size = uP * (1.0 + (up > 0.16 ? 0.6 * up : 0.0));
   vCol = vec4(acc, 1.0); vSize = size; gl_PointSize = size;
   gl_Position = vec4(fi * uP / uRes.x * 2.0 - 1.0, 1.0 - fj * uP / uRes.y * 2.0, 0.0, 1.0);
 }`;
@@ -124,7 +125,7 @@ precision mediump float;
 flat in vec4 vCol; flat in float vSize;
 out vec4 o;
 void main() {
-  float r = length(gl_PointCoord - 0.5) * 2.0, edge = 2.0 / max(vSize, 2.0);
+  float r = length(gl_PointCoord - 0.5) * 2.0, edge = 1.6 / max(vSize, 2.0);   // the soft rim: under a pixel, so a dot fills as much of its square as the plain canvas's mask lets through
   float a = 1.0 - smoothstep(1.0 - edge, 1.0, r);
   if (a <= 0.0) discard;
   o = vec4(vCol.rgb, a);
@@ -192,7 +193,7 @@ export function makeGL(canvas, opts = {}) {
   gl.useProgram(P); gl.uniform1i(U.uC, 0); gl.uniform1i(U.uM, 1); gl.uniform1i(U.uG, 2); gl.uniform1i(U.uL, 3);
   gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND);
 
-  let cols = 0, rows = 0, K = 0, nMark = 0, nGlow = 0, lost = false;
+  let cols = 0, rows = 0, K = 0, nMark = 0, nGlow = 0, lost = false, gone = false;
   const G = {
     kind: 'gl', maxLayers: KMAX, gl,
     // written by the caller every frame, in place
@@ -258,7 +259,9 @@ export function makeGL(canvas, opts = {}) {
         gl.bindVertexArray(null);
       }
     },
-    onLost(fn) { canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; fn(); }); },
+    onLost(fn) { canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; if (!gone) fn(); }); },
+    // given up for the plain canvas: hand the context back (a page may hold only a few)
+    dispose() { gone = lost = true; const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); },
   };
   return G;
 }

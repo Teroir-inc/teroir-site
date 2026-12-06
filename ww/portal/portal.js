@@ -216,7 +216,7 @@ export function layout(W, H, targetCols, strip5 = true) {
 }
 
 // ---- the portal on a page
-const IDLE_FPS = 20;          // nothing touched: the water, the stars and the lights tick this often
+const IDLE_FPS = 20, IDLE_FPS_2D = 12;   // nothing touched: the water, the stars and the lights tick this often (less where the CPU stacks the layers)
 export function mount(root, rooms, opts = {}) {
   const screen = root.querySelector('.portal-screen');
   let canvas = screen && screen.querySelector('canvas');
@@ -244,7 +244,7 @@ export function mount(root, rooms, opts = {}) {
   const stName = mk('b'), stKey = mk('span'), stVal = mk('i'), stNext = mk('em');
   labels.setAttribute('aria-hidden', 'true'); status.setAttribute('aria-hidden', 'true');
   status.append(stName, stKey, stVal, stNext); screen.append(labels, status);
-  let labelEls = [], labelSig = '', stOn = -1, stAll = -1, stStep = -2;
+  let labelEls = [], labelSig = NaN, stOn = -1, stAll = -1, stStep = -2;
 
   // ---- sound: off until the speaker button is pressed. A few soft plucks, made here (no files).
   let ac = null, out = null, sound = false;
@@ -294,7 +294,7 @@ export function mount(root, rooms, opts = {}) {
   }
 
   // ---- which renderer: WebGL2 where it is real, else the plain canvas (on a fresh element: a canvas keeps its first context)
-  function toFlat() { const c2 = canvas.cloneNode(false); canvas.replaceWith(c2); canvas = c2; be = makeFlat(canvas); V = null; }
+  function toFlat() { if (be && be.dispose) be.dispose(); const c2 = canvas.cloneNode(false); canvas.replaceWith(c2); canvas = c2; be = makeFlat(canvas); V = null; }
   function pick() {
     if (want !== '2d') {
       be = makeGL(canvas, { force: want === 'gl' });
@@ -340,7 +340,7 @@ export function mount(root, rooms, opts = {}) {
     cam = clamp(cam, S.cam.min, S.cam.max); camTo = clamp(camTo, S.cam.min, S.cam.max);
     L.forEach((l, i) => { l.seen = grids.some(g => g.cells.has(i)); });   // only the lights this screen can ever show are counted
     lightsAll = L.filter(l => !l.fixed && l.seen).length;
-    rc.dirty = true; labelSig = ''; stOn = stAll = -1; stStep = -2;
+    rc.dirty = true; labelSig = NaN; stOn = stAll = -1; stStep = -2;
     for (const el of labelEls) el._w = 0;
     return true;
   }
@@ -499,7 +499,7 @@ export function mount(root, rooms, opts = {}) {
   // the labels follow the scene: a transform each, written only when something moved
   function words() {
     const cx = cam + look, hide = bare || Z >= 1.02 || white >= 0.3;
-    const sig = hide ? 'x' : `${Math.round(cx * V.rows * V.pc * 2)}|${step}`;
+    const sig = hide ? -1e9 : Math.round(cx * V.rows * V.pc * 2) * 64 + step;   // half a pixel of travel, and the step: a number, so a frame builds no string
     if (sig !== labelSig) {
       labelSig = sig;
       for (let k = 0; k < hot.length; k++) {
@@ -525,12 +525,13 @@ export function mount(root, rooms, opts = {}) {
     if (be.kind === 'gl') drawGL(); else draw2D();
     words();
   }
-  // is anything moving that a person started? (if not, the slow tick is enough)
-  const idle = () => now() > busyUntil && !anim && !ptr.down && Math.abs(camTo - cam) < 0.0004 && Math.abs(ptr.vx) < 0.002 && Math.abs(lookTo - look) < 0.0004 && !bursts.length && !ripples.length && !pending.length;
+  // is anything moving that a person started? (if not, the slow tick is enough.) A finger that rests without dragging
+  // moves nothing, and a touch whose end never reaches the page must not hold the scene at full rate.
+  const idle = () => now() > busyUntil && !anim && !ptr.drag && Math.abs(camTo - cam) < 0.0004 && Math.abs(ptr.vx) < 0.002 && Math.abs(lookTo - look) < 0.0004 && !bursts.length && !ripples.length && !pending.length;
   function tick(ms) {
     raf = 0;
     const tn = ms / 1000, gap = lastT ? tn - lastT : 0.016, dt = Math.min(0.1, gap), active = !idle(); lastT = tn;
-    if (be.kind === '2d' && active && cost > 15 && tn - lastDraw < 1 / 31) { raf = requestAnimationFrame(tick); return; }   // stacking on a slow CPU: 30 a second is plenty
+    if (be.kind === '2d' && active && cost > 7 && tn - lastDraw < 1 / 31) { raf = requestAnimationFrame(tick); return; }   // stacking on a slow CPU: 30 a second, so the page itself keeps the main thread
     lastDraw = tn; t += dt; frames++;
     // frames keep coming late while something moves: first a lower pixel ratio, then fewer dots
     if (active && wasActive) { slow = Math.max(0, slow + (gap > 0.04 ? 1 : -0.5)); if (slow > 40 && gov < 2) { gov++; slow = 0; V = null; if (!fit()) return; } }
@@ -549,7 +550,7 @@ export function mount(root, rooms, opts = {}) {
   // the next frame: at once while something moves, else on the slow tick. Never while off screen, hidden, or calm.
   function schedule() {
     if (raf || timer || !moving()) return;
-    if (idle()) timer = setTimeout(wake, 1000 / IDLE_FPS - 6); else raf = requestAnimationFrame(tick);
+    if (idle()) timer = setTimeout(wake, 1000 / (be && be.kind === '2d' ? IDLE_FPS_2D : IDLE_FPS) - 6); else raf = requestAnimationFrame(tick);
   }
   function still() { if (!V && !fit()) return; cam = camTo; look = 0; white = anim ? white : 0; levels(1); draw(); }
   function kick() {
@@ -659,7 +660,7 @@ export function mount(root, rooms, opts = {}) {
     cell(e);
     ptr.on = true; ptr.down = true; ptr.drag = false; ptr.sx = ptr.lx = e.clientX; ptr.sy = e.clientY; ptr.cam0 = camTo; ptr.t0 = ptr.lt = now(); ptr.vx = 0; ptr.mouse = e.pointerType === 'mouse';
     if (!asksTilt && coarse && e.pointerType !== 'mouse' && DOE) startTilt();
-    busy(); kick();
+    busy(ptr.mouse ? 2.5 : 0.6); kick();   // a finger may be starting a page scroll: full rate only for as long as it stays ours
   }, { passive: true });
   let cursor = '';
   screen.addEventListener('pointermove', e => {
@@ -675,7 +676,7 @@ export function mount(root, rooms, opts = {}) {
       }
     }
     if (ptr.mouse) { const cur = ptr.drag ? 'grabbing' : hotAt(ptr.x, ptr.y) ? 'pointer' : ''; if (cur !== cursor) screen.style.cursor = cursor = cur; }
-    busy(); kick();
+    busy(ptr.mouse || ptr.drag ? 2.5 : 0.6); kick();
   }, { passive: true });
   const up = e => {
     if (!ptr.down) return;
@@ -683,7 +684,8 @@ export function mount(root, rooms, opts = {}) {
     if (!ptr.drag && now() - ptr.t0 < 0.7 && e.type === 'pointerup' && !onTool(e)) tap(ptr.x, ptr.y);
     if (ptr.drag && now() - ptr.lt > 0.08) ptr.vx = 0;
     ptr.drag = false; if (!ptr.mouse) ptr.on = false;
-    busy(1); kick();
+    if (e.type === 'pointercancel') busyUntil = Math.min(busyUntil, now() + 0.15); else busy(1);   // the browser took the touch (a page scroll): back to the slow tick
+    kick();
   };
   screen.addEventListener('pointerup', up, { passive: true }); screen.addEventListener('pointercancel', up, { passive: true });
   screen.addEventListener('pointerleave', () => { if (!ptr.down) ptr.on = false; }, { passive: true });
@@ -702,7 +704,7 @@ export function mount(root, rooms, opts = {}) {
   if (opts.step) step = opts.step;
   { const r = screen.getBoundingClientRect(); lastW = r.width; lastH = r.height; }
   kick(); if (calm()) still();
-  const api = { enter, setRoom, setStep, look: lookAt, get room() { return room; }, get step() { return step; }, hotspots: () => hot.map(h => h.id), _be: () => be, _bare: v => { bare = !!v; labelSig = ''; status.style.visibility = bare ? 'hidden' : ''; still(); },
+  const api = { enter, setRoom, setStep, look: lookAt, get room() { return room; }, get step() { return step; }, hotspots: () => hot.map(h => h.id), _be: () => be, _bare: v => { bare = !!v; labelSig = NaN; status.style.visibility = bare ? 'hidden' : ''; still(); },
     _state: () => ({ cam, Z, white, lightsOn, lightsAll, cols: V && V.cols, rows: V && V.rows, running: !!(raf || timer), idle: idle(), backend: be && be.kind, gov, dpr: V && V.W / V.cssW, sound, stars: stars.length, ms: cost, frames }) };
   root.portal = api;
   root.dispatchEvent(new CustomEvent('portal:ready', { bubbles: true }));
