@@ -13,8 +13,9 @@ body{margin:0;min-height:100svh;overflow-x:hidden;display:flex;flex-direction:co
 .skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;z-index:9;background:var(--cream);color:var(--ink);padding:10px 14px;border-radius:8px}
 [hidden]{display:none!important}
 .muted{color:var(--muted)}.small{font-size:var(--text-small)}
-:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
-.stage :focus-visible{outline-color:var(--ink)}   /* cyan is lost on cream; ink is not */
+:focus-visible{outline:3px solid var(--cyan);outline-offset:2px;box-shadow:none}
+.stage :focus-visible,.gr :focus-visible{outline-color:var(--ink)}   /* cyan is lost on cream; ink is not */
+.stage h1:focus,.gr-page h1:focus,.d-title:focus{outline:none;box-shadow:none}   /* a title the script moves focus to (so a screen reader starts there) shows no box */
 
 /* the bar: the wordmark and three ways, lit on the night (the same bar as the reading rooms) */
 .hud{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin:0;padding:0 8px 0 16px;background:var(--dot-night);
