@@ -57,7 +57,7 @@ function ramp(stops, t, out) {
 
 // ---- scene data -> one grid of dots per layer. x0..x1 (and y0..y1) is the stretch of the world this layer can ever
 // show. `unit` = dots per world unit. A layer with `clouds` or `wrap` (a period in units) repeats sideways for ever.
-export function raster(layer, unit, x0, x1, lightIndex, y0 = 0, y1 = 1) {
+export function raster(layer, unit, x0, x1, lightIndex, y0 = 0, y1 = 1, aspect = 1) {
   const C = layer.clouds, period = C ? C.period : layer.wrap || 0;
   const cols = period ? Math.round(period * unit) : Math.max(2, Math.ceil((x1 - x0) * unit)), rows = Math.max(1, Math.round((y1 - y0) * unit)), n = cols * rows;
   const g = { id: layer.id, cols, rows, x0: period ? 0 : x0, y0, depth: layer.depth, drift: layer.drift || 0, wrap: !!period,
@@ -159,7 +159,8 @@ export function raster(layer, unit, x0, x1, lightIndex, y0 = 0, y1 = 1) {
         }
       }
     } else if (it.t === 'text') {   // words in dots (5 x 7, `k` dots per font dot). x: the middle (the left edge with align 'l'); y: the top. A new line: \n
-      const k = it.k || 1, adv = 6 * k, rowsOf = it.s.split('\n'), j0 = cj(it.y);
+      // `fit`: as large as fits in that share of the screen's width (of at most `max` world units), in whole dots
+      const rowsOf = it.s.split('\n'), k = it.fit ? Math.max(1, Math.floor(it.fit * Math.min(aspect, it.max || 1.5) * unit / (6 * Math.max(...rowsOf.map(x => x.length)) - 1))) : it.k || 1, adv = 6 * k, j0 = cj(it.y);
       for (let ln = 0; ln < rowsOf.length; ln++) {
         const str = rowsOf[ln], i0 = ci(it.x) - (it.align === 'l' ? 0 : Math.round((str.length * adv - k) / 2));
         for (let q = 0; q < str.length; q++) { const G = FONT[str[q]]; if (!G) continue;
@@ -248,7 +249,7 @@ export function mount(root, rooms, opts = {}) {
   let Z = 1, white = 0, flash = [255, 255, 255], anim = null;
   const focus = [0, 0.5], pos = [0, 0];
   let raf = 0, timer = 0, onScreen = true, lastT = 0, t = 0, busyUntil = 0, lastDraw = 0, cost = 0, frames = 0, gov = 0, slow = 0, wasActive = false;
-  const ptr = { x: -99, y: -99, on: false, down: false, drag: false, mouse: false, sx: 0, sy: 0, cam0: 0, t0: 0, vx: 0, lx: 0, lt: 0, axis: 0, s0: 0, so: 0, ls: 0, vs: 0 };
+  const ptr = { x: -99, y: -99, on: false, down: false, drag: false, mouse: false, sx: 0, sy: 0, cam0: 0, t0: 0, vx: 0, lx: 0, lt: 0, axis: 0, s0: 0, so: 0, ls: 0, vs: 0, sg: 1 };
   const rc = { l: 0, t: 0, dirty: true };          // where the canvas is on the page, read once per scroll or resize
   const ripples = [], bursts = [], pending = [], stars = [];
   let lightsOn = 0, lightsAll = 0, emph = null, bare = false;
@@ -322,6 +323,7 @@ export function mount(root, rooms, opts = {}) {
   }
 
   // ---- build a room for this screen
+  const act = new Int8Array(16);
   function fit() {
     const r = screen.getBoundingClientRect();
     if (r.width < 40 || r.height < 40) return false;
@@ -329,7 +331,7 @@ export function mount(root, rooms, opts = {}) {
     if (!be) return false;
     // how many dots: from the screen's width; fewer where they are stacked on the CPU, or where frames came late
     let cols = colsFor(r.width);
-    if (be.kind === '2d') cols = Math.min(Math.round(cols * 0.84), Math.max(48, Math.floor(Math.sqrt(7600 * r.width / r.height))));   // and never more than about 7,600 of them: a tall screen gets larger dots
+    if (be.kind === '2d') cols = Math.min(Math.round(cols * 0.84), Math.max(48, Math.floor(Math.sqrt((coarse ? 9600 : 16000) * r.width / r.height))));   // and never more than about 9,600 of them on a phone: a tall screen gets larger dots
     if (gov > 1) cols = Math.round(cols * 0.8);
     const dpr = Math.min(window.devicePixelRatio || 1, gov ? 1 : 1.5);
     V = grid(r.width, r.height, cols, S.status !== false);
@@ -347,7 +349,7 @@ export function mount(root, rooms, opts = {}) {
       const off = (S.cam.start * l.depth - xa - a / 2) * unit; xa -= (Math.ceil(off) - off) / unit;
       let ya = top + Math.floor(yLo * dY * unit) / unit, yb = yHi * dY + 1;                        // rows stay whole dots away from the screen's first row
       if (B) { if (B[0] > xa) xa += Math.floor((B[0] - xa) * unit) / unit; xb = Math.min(xb, B[2]); if (B[1] > ya) ya += Math.floor((B[1] - ya) * unit) / unit; yb = Math.min(yb, B[3]); }
-      const g = raster(l, unit, xa, Math.max(xb, xa + 2 / unit), index, ya, Math.max(yb, ya + 1 / unit)); g.dY = dY; return g;
+      const g = raster(l, unit, xa, Math.max(xb, xa + 2 / unit), index, ya, Math.max(yb, ya + 1 / unit), a); g.dY = dY; return g;
     });
     if (be.kind === 'gl') {
       be.view(cols, rows, V.W, V.H, V.p, unit);
@@ -519,10 +521,13 @@ export function mount(root, rooms, opts = {}) {
     const px = ptr.on ? ptr.x : -99, py = ptr.y, RG = 7.5, gl = ptr.down ? 0.75 : 0.5, nr = Math.min(ripples.length, 5), wave = TAU * 0.3 * t;
     for (let j = 0; j < rows; j++) {
       const sw = Math.sin(t * 1.5 + j * 0.2);
+      // the layers that have a row here, front first: most of a tall world is sky, so most rows stack one or two layers, not all of them
+      let na = 0;
+      for (let k = K - 1; k >= 0; k--) { const rr = j + oy[k]; if (zoom || (rr >= 0 && rr < grids[k].rows)) act[na++] = k; }
       for (let i = 0; i < cols; i++) {
         let R = 0, G = 0, B = 0, T = 1;
-        for (let k = K - 1; k >= 0 && T > 0.02; k--) {
-          const g = grids[k], gc = g.cols;
+        for (let qa = 0; qa < na && T > 0.02; qa++) {
+          const k = act[qa], g = grids[k], gc = g.cols;
           let r, gg, b, al;
           if (zoom) {
             const zk = 1 + (Z - 1) * (0.25 + 0.75 * g.depth), vx = (i + 0.5) / unit - a / 2, vy = (j + 0.5) / unit;
@@ -533,7 +538,6 @@ export function mount(root, rooms, opts = {}) {
             r = g.wr[m * 3]; gg = g.wr[m * 3 + 1]; b = g.wr[m * 3 + 2];
           } else {
             let c = i + s0[k], f = fr[k]; const rr = j + oy[k];
-            if (rr < 0 || rr >= g.rows) continue;
             if (g.wrap) c = ((c % gc) + gc) % gc; else if (c < 0 || c >= gc - 1) continue;
             let m0 = rr * gc + c;
             if (g.sway && g.fx[m0] === 3) {   // wind: these dots lean with the row's sway
@@ -616,8 +620,9 @@ export function mount(root, rooms, opts = {}) {
   const idle = () => now() > busyUntil && !anim && !ptr.drag && Math.abs(camTo - cam) < 0.0004 && sTo === sPos && Math.abs(ptr.vx) < 0.002 && Math.abs(lookTo - look) < 0.0004 && !bursts.length && !ripples.length && !pending.length;
   function tick(ms) {
     raf = 0;
-    const tn = ms / 1000, gap = lastT ? tn - lastT : 0.016, dt = Math.min(0.1, gap), active = !idle(); lastT = tn;
-    if (be.kind === '2d' && active && cost > 7 && tn - lastDraw < 1 / 31) { raf = requestAnimationFrame(tick); return; }   // stacking on a slow CPU: 30 a second, so the page itself keeps the main thread
+    const tn = ms / 1000, gap = lastT ? tn - lastT : 0.016, dt = Math.min(0.1, gap), active = !idle();
+    if (be.kind === '2d' && active && cost > 7 && tn - lastDraw < 1 / 31) { raf = requestAnimationFrame(tick); return; }
+    lastT = tn;   // after the skip above, so a skipped frame's time is not lost: the scene keeps its speed at 30 a second   // stacking on a slow CPU: 30 a second, so the page itself keeps the main thread
     lastDraw = tn; t += dt; frames++;
     // frames keep coming late while something moves: first a lower pixel ratio, then fewer dots
     if (active && wasActive) { slow = Math.max(0, slow + (gap > 0.04 ? 1 : -0.5)); if (slow > 40 && gov < 2) { gov++; slow = 0; V = null; if (!fit()) return; } }
@@ -759,10 +764,16 @@ export function mount(root, rooms, opts = {}) {
       if (!ptr.drag && (PL && !opts.flat ? Math.max(Math.abs(dx), Math.abs(dy)) > 8 : Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy))) {
         ptr.drag = true; ptr.axis = Math.abs(dx) >= Math.abs(dy) ? 0 : 1; try { screen.setPointerCapture(e.pointerId); } catch {}
         // a place scene: start from where the camera is if it can move this way from there, else from the place it is settling on
-        if (PL) { ptr.s0 = walk(sPos, ptr.axis, 1e-4) !== sPos || walk(sPos, ptr.axis, -1e-4) !== sPos ? sPos : sTo; ptr.ls = ptr.s0; }
+        if (PL) { ptr.s0 = walk(sPos, ptr.axis, 1e-4) !== sPos || walk(sPos, ptr.axis, -1e-4) !== sPos ? sPos : sTo; ptr.ls = ptr.s0;
+          // which way a swipe goes. A finger pushes the camera the way it moves (swipe right: go right; swipe up: climb), a mouse
+          // drags the world like a map. Where the road runs one way only from here, either swipe takes it: no dead swipes.
+          ptr.sg = ptr.mouse ? -1 : 1;
+          let at = ptr.s0; for (let q = 0; q < cum.length; q++) if (Math.abs(cum[q] - ptr.s0) < 0.03) at = cum[q];   // judged from the place itself when the camera is all but on it
+          const way = ptr.sg * Math.sign(ptr.axis ? dy : dx) * 1e-4;
+          if (walk(at, ptr.axis, way) === at && walk(at, ptr.axis, -way) !== at) ptr.sg = -ptr.sg; }
       }
       if (ptr.drag && PL) {   // the world moves with the finger, along the road
-        const s = walk(ptr.s0, ptr.axis, -(ptr.axis ? dy : dx) / (V.pc * V.unit)), tn = now();
+        const s = walk(ptr.s0, ptr.axis, ptr.sg * (ptr.axis ? dy : dx) / (V.pc * V.unit)), tn = now();
         if (tn > ptr.lt) ptr.vs = lerp(ptr.vs, (s - ptr.ls) / (tn - ptr.lt), 0.5);
         ptr.ls = s; ptr.lt = tn; sPos = sTo = s; along(s); placeCheck();
       } else if (ptr.drag) {

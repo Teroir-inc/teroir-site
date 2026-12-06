@@ -1,0 +1,88 @@
+// The W world (12-06): the hub is one dot-matrix map. Its scene data, its places and doors, and the page's plain list of
+// links, checked without a browser. (The browser walk is scripts/world_e2e.py, run by hand against a preview.)
+//   node cloudflare/test_world.mjs
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+let n = 0, bad = 0;
+const ok = (cond, what) => { n++; if (!cond) { bad++; console.error('FAIL', what); } };
+const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+
+const { rooms, PLACES, XS } = await import('../ww/portal/scenes/world.js');
+const { raster } = await import('../ww/portal/portal.js');
+const hub = read('ww/index.html'), glue = read('ww/world.js'), css = read('ww/world.css'), eng = read('ww/portal/portal.js'), gl = read('ww/dots/gl.js');
+const SHAPES = new Set(['rect', 'arch', 'disc', 'ring', 'poly', 'line', 'sky', 'glow', 'stars', 'water', 'noise', 'sand', 'text']);
+const KMAX = Number((gl.match(/const KMAX = (\d+)/) || [])[1]);
+ok(KMAX >= 8, 'the WebGL backend says how many layers it can stack');
+
+// ---- 1. the scene is data: plain, seeded, and within what both renderers can draw
+for (const [name, make] of Object.entries(rooms)) {
+  const S = make(), ids = Object.keys(S.lights), index = Object.fromEntries(ids.map((id, i) => [id, i]));
+  ok(JSON.stringify(make()) === JSON.stringify(S), `${name}: the scene is the same every time (seeded, no clock, no dice)`);
+  ok(JSON.stringify(JSON.parse(JSON.stringify(S))) === JSON.stringify(S), `${name}: the scene is plain data (it survives JSON, so another renderer can read it)`);
+  ok(S.layers.every((l, i) => i === 0 || l.depth >= S.layers[i - 1].depth), `${name}: layers run back to front`);
+  ok(S.layers.length <= KMAX, `${name}: no more layers than the WebGL backend stacks (${S.layers.length} of ${KMAX})`);
+  ok(ids.length <= 1024, `${name}: no more lights than the lights texture holds (${ids.length})`);
+  const items = S.layers.flatMap(l => l.items);
+  ok(items.every(it => SHAPES.has(it.t)), `${name}: only shapes the renderer knows (${[...new Set(items.map(it => it.t).filter(t => !SHAPES.has(t)))]})`);
+  ok(items.every(it => !it.light || it.light in S.lights), `${name}: every shape's light exists`);
+  ok(S.hotspots.length >= 1 && S.hotspots.every(h => /^[a-z]+([ .][a-z]+)?$/.test(h.label) && h.label.length <= 12 && h.light in S.lights && h.flash && h.at && h.w > 0 && h.h > 0), `${name}: every door has one or two words and a light`);
+  ok(S.hotspots.every(h => h.href || h.room), `${name}: every door leads somewhere`);
+  ok(S.hotspots.every(h => !h.room || h.room in rooms), `${name}: a door into a room names a room that exists`);
+  // drawn at a phone's and a wide screen's dot size: every layer becomes a grid, every door's light is on it
+  for (const [unit, a] of [[95, 0.8], [130, 1.9]]) {
+    const grids = S.layers.map(l => { const B = l.box || [(S.cam ? S.cam.min : -1) - a, 0, (S.cam ? S.cam.max : 1) + a, 1]; return raster(l, unit, B[0] < -3 ? -1.2 : B[0], B[2] > 4 ? 3.2 : B[2], index, B[1], B[3], a); });
+    ok(grids.every(g => g.rgb.length === g.cols * g.rows * 3 && g.cols > 1 && g.rows > 0), `${name} @${unit}: every layer becomes a grid of dots`);
+    for (const h of S.hotspots) ok(grids.some(g => g.cells.has(index[h.light]) && g.cells.get(index[h.light]).length >= 4), `${name} @${unit}: the ${h.id} door's light is on the grid`);
+    if (name === 'world') {
+      const t = grids.find(g => g.cells.has(index.title));
+      ok(t && t.cells.get(index.title).length > 120, `world @${unit}: the title is drawn in dots (${t ? t.cells.get(index.title).length : 0})`);
+      const back = grids[0]; let holes = 0; for (let m = 0; m < back.a.length; m++) if (!back.a[m]) holes++;
+      ok(holes === 0, `world @${unit}: the sky has no holes, from the beach to above the roof (${holes})`);
+    }
+  }
+}
+
+// ---- 2. the places: the road the camera rides, and what the brief names
+const W = rooms.world(), K = rooms.sky();
+ok(PLACES.map(p => p.id).join() === 'home,free-street,lab,studio,rooftop,socials', 'the places, in order: the beach, Free Street, the lab, the studio, the rooftop, the socials');
+ok(JSON.stringify(W.places) === JSON.stringify(PLACES) && W.minWidth > 0, 'the world room rides that road, and a tall phone sees at least its least width');
+ok(PLACES.every((p, i) => i === 0 || (p.x === PLACES[i - 1].x) !== (p.y === PLACES[i - 1].y)), 'each stretch of the road runs one way only: across, or up');
+ok(PLACES[0].x === 0 && PLACES[0].y === 0 && PLACES[1].x > PLACES[0].x && PLACES[1].y === 0, 'home is the beach; Free Street is one swipe to the right');
+ok(PLACES.slice(2).every((p, i) => p.x === XS && p.y < PLACES[i + 1].y), 'from Free Street the road climbs: lab, studio, rooftop, socials');
+// a door belongs to a place, and is in sight from it on a narrow phone (0.8 units across) without any swiping
+for (const h of W.hotspots) {
+  const p = PLACES.find(x => x.id === h.place);
+  ok(!!p, `the ${h.id} door belongs to a place (${h.place})`);
+  if (p) ok(Math.abs(h.x + h.w / 2 - p.x) < 0.4 - h.w / 4 && h.y + h.h / 2 - p.y > -0.3 && h.y + h.h - p.y < 1, `the ${h.id} door is in sight from ${p.id}`);
+}
+const door = id => W.hotspots.find(h => h.id === id) || {};
+ok(door('guides').place === 'free-street' && door('guides').href === '/free?src=hub', 'the shop on Free Street opens the free guides (counted as coming from the hub)');
+ok(door('lab').href === '/d/the-lab' && door('studio').href === '/d/the-studio' && door('rooftop').href === '/d/rooftop-hq' && door('start').href === '/d/free-street', 'the lab, the studio, the rooftop and Free Street open their own pages');
+ok(door('socials').room === 'sky' && K.hotspots.some(h => h.room === 'world' && h.place === 'socials'), 'the dish opens the night sky, and the sky has a way back to the roof');
+ok(door('log').href === '/blog' && door('teroir').href === 'https://teroir.com/?src=wyattworldwide', 'the log and teroir.com have a home in the world');
+ok(['instagram', 'tiktok', 'youtube', 'x', 'video'].every(id => K.hotspots.some(h => h.id === id && /^https:\/\//.test(h.href))), 'the sky holds Instagram, TikTok, YouTube, X and the latest video');
+const words = [...W.layers, ...K.layers].flatMap(l => l.items).filter(it => it.t === 'text').map(it => it.s);
+ok(JSON.stringify(words) === '["WYATT\\nWORLDWIDE","FREE"]', `the only words drawn in dots are the title and the shop's sign (${JSON.stringify(words)})`);
+
+// ---- 3. the page: one world, no cards, and every place as a plain link for no-script, screen readers and crawlers
+ok(!/ring-item|class="pnl|<video/.test(hub), 'no hub cards are left, and no video');
+ok(/<section class="portal world" id="world" data-scene="world"/.test(hub) && /<canvas aria-hidden="true" hidden>/.test(hub) && /role="img" aria-label="[^"]{20,}"/.test(hub), 'the world is the page: a scene with a text description');
+ok(/<title>wyatt worldwide<\/title>/.test(hub) && /<meta name="description" content="[^"]{30,}">/.test(hub) && /<link rel="canonical" href="https:\/\/www\.wyattworldwide\.com\/">/.test(hub) && /<h1[^>]*>wyatt worldwide<\/h1>/.test(hub), 'title, description, canonical address and a heading are in the page');
+const list = (hub.match(/<nav class="world-list" id="places"[\s\S]*?<\/nav>/) || [''])[0];
+ok(list && !/\shidden[\s>=]/.test(list) && !/<noscript/.test(hub.slice(0, hub.indexOf(list))), 'the list of places is always in the page (not hidden, not script-made)');
+for (const h of [...W.hotspots, ...K.hotspots]) if (h.href) ok(list.includes(`href="${h.href.replace(/&/g, '&amp;')}"`), `the list links to ${h.id} (${h.href})`);
+for (const h of W.hotspots) ok(new RegExp(`<li data-spot="${h.id}"`).test(list), `the list has a line for the ${h.id} door`);
+ok([...list.matchAll(/data-place="([a-z-]+)"/g)].every(m => PLACES.some(p => p.id === m[1])), 'the list names only places that exist');
+for (const p of PLACES.slice(1)) ok(/^[a-z-]+$/.test(p.id), `#${p.id} is a deep link`);
+ok(/location\.hash/.test(read('ww/portal/boot.js')) && /hashchange/.test(glue) && /replaceState/.test(glue), 'a deep link lands on its place, and moving keeps the address in step');
+ok((list.match(/class="lock"/g) || []).length === 3 && /setLock\(/.test(glue), 'the three locked doors show their price at the door');
+ok(!/fetch\(|\/api\//.test(glue) && !/<p>[^<]{160,}<\/p>/.test(list), 'the page decides nothing about passes (the server does), and has no paragraphs');
+ok(/ArrowRight/.test(glue) && /ArrowUp/.test(glue) && /data-go="left"/.test(hub) && /data-go="up"/.test(hub) && /world-map/.test(hub) && /world-map/.test(glue), 'arrow keys, chevrons and the dot map are wired');
+ok(/'wheel', onWheel, \{ passive: false \}/.test(eng) && /instant \|\| calm\(\)/.test(eng), 'the wheel walks one place at a time; reduced motion cuts straight to a place');
+{ const tok = read('ww/tokens.css'); ok(/touch-action:none/.test(css) && /@view-transition\{navigation:auto\}/.test(tok) && /prefers-reduced-motion:reduce\)\{::view-transition/.test(tok), 'the world owns its touches, and page changes fade unless motion is reduced'); }
+for (const img of ['world-tall.jpg', 'world-wide.jpg']) { const p = path.join(ROOT, 'ww/portal', img); ok(fs.existsSync(p) && fs.statSync(p).size > 20e3 && fs.statSync(p).size < 320e3, `the world's still ${img} is there and light`); }
+
+console.log(bad ? `${bad} of ${n} world checks FAILED` : `world: ${n} checks pass`);
+process.exit(bad ? 1 : 0);

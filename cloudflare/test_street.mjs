@@ -130,7 +130,7 @@ for (const [name, make] of Object.entries(rooms)) {
   ok(/gl\.POINTS/.test(gl) && !/new (Float32Array|Uint8Array|Array)\(/.test(gl.slice(gl.indexOf('    draw() {'), gl.indexOf('    onLost('))), 'one point per dot, and a frame allocates nothing');
   ok(/putImageData/.test(flat) && /image-rendering|dots-mask/.test(flat), 'the plain backend is one pixel per dot under a mask of round holes');
   const hub = fs.readFileSync(path.join(ROOT, 'ww/index.html'), 'utf8');
-  ok(!/<video/.test(hub) && /class="portal" id="dusk" data-scene="gulf"/.test(hub) && /<canvas aria-hidden="true" hidden>/.test(hub), 'the hub hero is the live scene: no video is downloaded or decoded behind it');
+  ok(!/<video/.test(hub) && /class="portal world" id="world" data-scene="world"/.test(hub) && /<canvas aria-hidden="true" hidden>/.test(hub), 'the hub is the live scene: no video is downloaded or decoded behind it (the world itself: test_world.mjs)');
   for (const img of ['tall.jpg', 'wide.jpg']) { const p = path.join(ROOT, 'ww/dusk', img); ok(fs.existsSync(p) && fs.statSync(p).size > 20e3 && fs.statSync(p).size < 320e3, `the hub's still ${img} is there and light`); }
   for (const gone of ['hero.js', 'scene.js', 'tall.mp4', 'tall.webm', 'wide.mp4', 'wide.webm']) ok(!fs.existsSync(path.join(ROOT, 'ww/dusk', gone)), `the old hero's ${gone} is gone`);
   const cards = fs.readFileSync(path.join(ROOT, 'ww/cards.js'), 'utf8');

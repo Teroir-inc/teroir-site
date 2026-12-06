@@ -45,7 +45,7 @@ export function world() {
 
   // ---- the ground: the beach, then a sea wall, the pavement and the road
   const gr = [];
-  gr.push({ t: 'text', x: 0.01, y: 0.07, s: 'WYATT\nWORLDWIDE', c: [255, 236, 204], light: light('title', CREAM, true, { fixed: true, pulse: 0.05 }) });
+  gr.push({ t: 'text', x: 0, y: 0.07, s: 'WYATT\nWORLDWIDE', fit: 0.9, max: 1.5, c: [255, 236, 204], light: light('title', CREAM, true, { fixed: true, pulse: 0.05 }) });
   gr.push({ t: 'sand', pts: [[-4, 0.78], [-0.42, 0.8], [0, 0.855], [0.36, 0.935], [0.6, 0.9], [0.8, 0.79], [0.81, 0.79]] });
   gr.push({ t: 'rect', x: 0.76, y: 0.775, w: 0.05, h: 0.3, c: [70, 54, 86], c2: [40, 30, 58] });                 // the sea wall
   gr.push({ t: 'rect', x: 0.8, y: GROUND, w: 6, h: KERB - GROUND, c: [98, 74, 104], c2: [74, 56, 88] });       // pavement
@@ -53,10 +53,10 @@ export function world() {
   gr.push({ t: 'rect', x: 0.8, y: KERB + 0.012, w: 6, h: 0.3, c: [40, 30, 58], c2: [22, 18, 38] });             // the road
   for (let x = 0.9; x < 4; x += 0.16) gr.push({ t: 'rect', x, y: 0.935, w: 0.07, h: 0.012, c: [150, 130, 120] });
   gr.push({ t: 'noise', x: 0.8, y: GROUND, w: 6, h: 0.22, amt: 0.2, sx: 9, sy: 30, seed: 7 });
-  // a signpost where the sand ends: the way to teroir.com
-  gr.push({ t: 'line', x1: 0.905, y1: GROUND, x2: 0.905, y2: 0.56, c: [40, 30, 56], w: 2 });
-  gr.push({ t: 'rect', x: 0.86, y: 0.585, w: 0.11, h: 0.06, c: [26, 40, 62] });
-  gr.push({ t: 'poly', pts: [[0.87, 0.6], [0.94, 0.6], [0.94, 0.592], [0.962, 0.615], [0.94, 0.638], [0.94, 0.63], [0.87, 0.63]], c: [40, 110, 130], light: light('teroir', CYAN, true, { fixed: true, pulse: 0.14, bloom: 0.07 }) });
+  // a signpost in the sand, in sight from home: the way to teroir.com
+  gr.push({ t: 'line', x1: 0.3, y1: 0.93, x2: 0.3, y2: 0.69, c: [40, 30, 56], w: 2 });
+  gr.push({ t: 'rect', x: 0.245, y: 0.7, w: 0.12, h: 0.06, c: [22, 34, 56] });
+  gr.push({ t: 'poly', pts: [[0.255, 0.714], [0.33, 0.714], [0.33, 0.706], [0.355, 0.73], [0.33, 0.754], [0.33, 0.746], [0.255, 0.746]], c: [40, 110, 130], light: light('teroir', CYAN, true, { fixed: true, pulse: 0.14, bloom: 0.07 }) });
   // a street lamp
   gr.push({ t: 'line', x1: 1.06, y1: GROUND, x2: 1.06, y2: 0.42, c: [34, 26, 52], w: 2 }, { t: 'line', x1: 1.06, y1: 0.42, x2: 1.1, y2: 0.42, c: [34, 26, 52] });
   gr.push({ t: 'disc', x: 1.1, y: 0.435, r: 0.014, c: [90, 70, 80], light: light('lamp', WARM, true, { bloom: 0.1 }) });
@@ -134,8 +134,8 @@ export function world() {
   tw.push({ t: 'rect', x: XS + 0.17, y: 0.64, w: 0.06, h: 0.16, c: [70, 60, 50], light: light('side', CREAM, true, { fixed: true, pulse: 0.1, bloom: 0.08 }) });
   tw.push({ t: 'rect', x: TL + TW - 0.03, y: 0.4, w: 0.04, h: 0.2, c: [24, 60, 80], stripeY: { c: [20, 44, 66], n: 2 }, light: light('banner', CYAN, true, { pulse: 0.1 }) });
   // on the pavement: a newspaper box (the log), a drinks machine
-  tw.push({ t: 'rect', x: XS - 0.475, y: 0.7, w: 0.075, h: 0.085, c: [196, 62, 62] }, { t: 'rect', x: XS - 0.465, y: 0.71, w: 0.055, h: 0.035, c: [70, 50, 44], light: light('news', CREAM, true, { fixed: true, pulse: 0.12, bloom: 0.07 }) });
-  for (const lx of [XS - 0.468, XS - 0.412]) tw.push({ t: 'line', x1: lx, y1: 0.785, x2: lx, y2: GROUND, c: [60, 30, 40] });
+  tw.push({ t: 'rect', x: XS - 0.29, y: 0.7, w: 0.075, h: 0.085, c: [196, 62, 62] }, { t: 'rect', x: XS - 0.28, y: 0.71, w: 0.055, h: 0.035, c: [70, 50, 44], light: light('news', CREAM, true, { fixed: true, pulse: 0.12, bloom: 0.07 }) });
+  for (const lx of [XS - 0.283, XS - 0.227]) tw.push({ t: 'line', x1: lx, y1: 0.785, x2: lx, y2: GROUND, c: [60, 30, 40] });
   tw.push({ t: 'rect', x: XS + 0.375, y: 0.64, w: 0.085, h: 0.16, c: [206, 214, 230] }, { t: 'rect', x: XS + 0.385, y: 0.65, w: 0.065, h: 0.08, c: [40, 70, 90], light: light('vend', [170, 240, 255], true, { bloom: 0.09 }) });
 
   // ---- near: the beach palms, close to the eye
@@ -169,8 +169,8 @@ export function world() {
     hotspots: [
       spot('guides', 'free-street', 'guides', 'shop', DOOR, XS - 0.175, 0.585, 0.15, 0.215, { href: '/free?src=hub' }),
       spot('start', 'free-street', 'start', 'side', CREAM, XS + 0.15, 0.62, 0.1, 0.18, { href: '/d/free-street' }),
-      spot('log', 'free-street', 'log', 'news', CREAM, XS - 0.485, 0.69, 0.095, 0.11, { href: '/blog' }),
-      spot('teroir', 'home', 'teroir.com', 'teroir', CYAN, 0.85, 0.575, 0.13, 0.08, { href: 'https://teroir.com/?src=wyattworldwide' }),
+      spot('log', 'free-street', 'log', 'news', CREAM, XS - 0.3, 0.69, 0.095, 0.11, { href: '/blog' }),
+      spot('teroir', 'home', 'teroir.com', 'teroir', CYAN, 0.235, 0.685, 0.14, 0.09, { href: 'https://teroir.com/?src=wyattworldwide' }),
       spot('lab', 'lab', 'the lab', 'lab', [120, 255, 214], XS - 0.2, -0.66, 0.34, 0.27, { href: '/d/the-lab' }),
       spot('studio', 'studio', 'the studio', 'studio', PINK, XS - 0.1, -1.68, 0.18, 0.26, { href: '/d/the-studio' }),
       spot('rooftop', 'rooftop', 'rooftop', 'roofdoor', DOOR, XS - 0.2, -2.67, 0.15, 0.21, { href: '/d/rooftop-hq' }),

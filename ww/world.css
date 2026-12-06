@@ -22,18 +22,20 @@ html.js .is-world .portal.world{flex:1 1 auto;min-height:0}
 html.js .is-world .world .portal-screen{aspect-ratio:auto;max-height:none;height:100%;border-bottom:0}
 .portal.world.is-live .portal-screen{touch-action:none;cursor:grab}
 html.js .is-world .world-foot{flex:none}
-/* the list of places, out of sight until it is asked for (the skip link, "all places", or the Tab key reaching it) */
-html.js .is-world .world-list{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;width:min(92vw,30rem);max-height:76svh;overflow:auto;margin:0;padding:18px 20px;
-  background:#fff3e3;border:var(--edge, 3px) solid var(--ink, #2a1f44);border-radius:18px;box-shadow:6px 6px 0 var(--ink, #2a1f44);visibility:hidden;opacity:0}
-html.js .is-world .world-list:target,html.js .is-world .world-list:focus-within{visibility:visible;opacity:1}
+/* the list of places: out of sight, but still read by a screen reader and reached by the Tab key. It opens as a panel when
+   it is asked for ("all places", the skip link) or when the keyboard is inside it. */
+html.js .is-world .world-list{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+html.js .is-world .world-list:target,html.js .is-world .world-list:focus-within{left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;width:min(92vw,30rem);height:auto;max-height:76svh;overflow:auto;margin:0;padding:18px 20px;
+  clip-path:none;white-space:normal;background:#fff3e3;border:var(--edge, 3px) solid var(--ink, #2a1f44);border-radius:18px;box-shadow:6px 6px 0 var(--ink, #2a1f44)}
+html:not(.js) .world-close{display:none}
 
 /* the ways on from here: a chevron at each edge that has a neighbour */
 .world-go button{position:absolute;z-index:3;width:44px;height:44px;border:0;border-radius:50%;background:rgba(11,10,18,.5);color:#fff3e3;font:700 22px/1 ui-monospace,Menlo,Consolas,monospace;
   display:grid;place-items:center;padding:0 0 3px;cursor:pointer;-webkit-tap-highlight-color:transparent;opacity:.82}
 .world-go button[hidden]{display:none}
 .world-go button:hover,.world-go button:focus-visible{opacity:1;outline:2px solid #3fe6ff;outline-offset:2px}
-.world-go [data-go=left]{left:8px;top:50%;margin-top:-22px}
-.world-go [data-go=right]{right:8px;top:50%;margin-top:-22px}
+.world-go [data-go=left]{left:8px;top:68%;margin-top:-22px}
+.world-go [data-go=right]{right:8px;top:68%;margin-top:-22px}
 .world-go [data-go=up]{left:50%;top:8px;margin-left:-22px;transform:rotate(90deg)}
 .world-go [data-go=down]{left:50%;bottom:44px;margin-left:-22px;transform:rotate(90deg)}
 @media (prefers-reduced-motion:no-preference){
