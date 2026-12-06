@@ -233,6 +233,12 @@ async def main():
         await pg.keyboard.press('ArrowUp'); ok(await at(pg, 'lab'), 'arrow up: the lab')
         await pg.keyboard.press('ArrowUp'); await pg.keyboard.press('ArrowUp'); await pg.keyboard.press('ArrowUp'); ok(await at(pg, 'socials'), 'arrow up, three more: the socials')
         await pg.keyboard.press('Home'); ok(await at(pg, 'home'), 'Home: the beach')
+        CAM = "document.getElementById('world').portal._state().cam"
+        await pg.mouse.move(900, 400); await pg.mouse.down(); await pg.mouse.move(860, 402, steps=4)   # a drag begins, then the window loses focus
+        moved = await pg.evaluate(CAM); await pg.evaluate("window.dispatchEvent(new Event('blur'))"); await pg.wait_for_timeout(1200)
+        c0 = await pg.evaluate(CAM); await pg.mouse.move(500, 406, steps=8); await pg.wait_for_timeout(400); c1 = await pg.evaluate(CAM); await pg.mouse.up()
+        ok(abs(moved) > 0.01 and abs(c1 - c0) < 0.005 and min(abs(c0), abs(c0 - 1.5)) < 0.005, f'a window that loses focus ends the drag: the world settles at a place and no longer follows the mouse (moved {moved:.3f}, then {c0:.3f} -> {c1:.3f})')
+        await pg.keyboard.press('Home'); await at(pg, 'home')
         await pg.mouse.move(900, 400); await pg.mouse.down(); await pg.mouse.move(700, 404, steps=6); await pg.mouse.move(500, 406, steps=6); await pg.mouse.up()
         ok(await at(pg, 'free-street'), 'a mouse drag pulls the world like a map: Free Street comes in from the right')
         await pg.keyboard.press('Enter')

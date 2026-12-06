@@ -806,7 +806,9 @@ export function mount(root, rooms, opts = {}) {
   };
   screen.addEventListener('pointerup', up, { passive: true }); screen.addEventListener('pointercancel', up, { passive: true });
   // a finger let go outside the page, or a window that lost the pointer: the drag is over all the same (else it held the full frame rate until the next touch)
-  screen.addEventListener('lostpointercapture', e => { if (e.target === screen) up(e); }, { passive: true });   // the screen's own capture only: taking it from the canvas under the finger also says "lost", there addEventListener('blur', () => up({ type: 'pointercancel' }), { passive: true });
+  // the screen's own capture only: taking it from the canvas under the finger also says "lost", there
+  screen.addEventListener('lostpointercapture', e => { if (e.target === screen) up(e); }, { passive: true });
+  addEventListener('blur', () => up({ type: 'pointercancel' }), { passive: true });
   screen.addEventListener('pointerleave', () => { if (!ptr.down) ptr.on = false; }, { passive: true });
 
   // ---- when to run
