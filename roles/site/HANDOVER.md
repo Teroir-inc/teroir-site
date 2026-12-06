@@ -1,7 +1,7 @@
 # Handover: site (teroir-site)
 
 Edited in place; under 150 lines. Old notes go to roles/site/archive/ (never delete; 11-19 version archived there).
-roles/ and CLAUDE.md are in .vercelignore, so nothing here is published. Last updated 2026-12-06 (the W world job, in progress; footer address job; Free Street's portal; Vercel project and Upstash store deleted).
+roles/ and CLAUDE.md are in .vercelignore, so nothing here is published. Last updated 2026-12-06 (the W world: phases 1 and 2; footer address job; Free Street's portal; Vercel project and Upstash store deleted).
 Session-level detail and runbooks: /root/.local/share/site-95/CHECKPOINT.md (server, not in git).
 
 ## Mission (11-29: goal 3 of the first-client brief)
@@ -76,25 +76,25 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 - Proof: cloudflare/test_street.mjs (deploy step), scripts/street_e2e.py (a real browser walk: phone, reduced motion,
   keyboard, no script, a paid district with --lab-pass; needs requests marked `x-ww-preview: 1`, which it sends).
   Changing the scene? Re-run street_still.py (the still must match) and both tests.
-- Not done: scenes for The Lab, The Studio and Rooftop HQ; the hub's Free Street card still shows the drawn door.
 
-## The W world job (12-06, IN PROGRESS; brief /root/orchestration/briefs/2026-12-06-ww-world.md; report to orchestrator-eb)
-Phases, in order: 1 performance; 2 the hub becomes one swipeable world (merge by 12-07 06:00Z); 3 whole-site audit
-(cohesive / efficient / immersive), list done / left. Report after each: live?, build ref, fps at 4x throttle.
-- PHASE 1 state: branch `ww-perf` (pushed). Built: ONE renderer, two backends. ww/dots/gl.js = WebGL2, one point per
-  dot, layers composed in the vertex shader (refuses a software GPU). ww/dots/flat.js = the fallback, one canvas pixel
-  per dot under a CSS mask of round holes. ww/portal/portal.js draws through either (`?dots=gl|2d` or `window.__dots`
-  forces one, for tests). Pixel ratio 1.5 max; a governor drops to 1, then to 20% fewer dots, if frames stay slow.
-  The hub hero is now scene data (ww/portal/scenes/gulf.js; shared pieces in scenes/kit.js); the videos are deleted.
-  Guide cards (ww/cards.js) use flat.js. Phones get no live blur (tokens.css). Stills regenerated.
-- Numbers (headless phone 390x844, CPU throttle; this server has NO GPU, so only the fallback path's fps is real;
-  the WebGL path is measured by main-thread cost only): roles/site/perf/2026-12-06-phase1.json. Fallback path 4x:
-  street swipe 56 -> 59.7 fps, guides swipe 53.6 -> 60, dropped frames street 4.2% -> 0, guides 18% -> 5.7%;
-  6x: street swipe 40.6 -> 59.9, guides swipe 43.8 -> 59.4. Tools: scripts/ww_perf/{perf,trace,shot}.py.
-- Headless WebGL needs swiftshader flags AND an env without DISPLAY: street_e2e.py `--gl` and street_still.py do it.
-- Left in phase 1: PR, independent review (archive copy), merge via teroir-gh, verify production, report, LOG line.
-- Local preview: `python3 cloudflare/build.py --tree`, then `wrangler pages dev cloudflare/.work/dist` (header `x-ww-preview: 1`).
-- Phase 2: guide_counts.py fails if a district line is missing from the hub's panels (change it with the cards).
+## The W world (12-06; brief /root/orchestration/briefs/2026-12-06-ww-world.md; reports to the orchestrator)
+- ONE renderer, two backends: ww/dots/gl.js (WebGL2, one point per dot, at most 8 layers; refuses a software GPU) and
+  ww/dots/flat.js (one canvas pixel per dot under a mask of round holes). ww/portal/portal.js draws through either
+  (`?dots=gl|2d` or `window.__dots` forces one). Pixel ratio 1.5 max; a governor lowers it, then the dot count.
+- The hub IS the world: ww/portal/scenes/world.js (DATA ONLY: rooms `world` and `sky`; `places` = the camera's road:
+  home, free-street, lab, studio, rooftop, socials; doors = hotspots with `href` or `room`). Page ww/index.html (scene +
+  a plain list of every place, always in the page), ww/world.js (address #lab etc., chevrons, dot map, keys, doors,
+  door prices), ww/world.css. A finger swipe goes the way it points (up = climb); a mouse drags the world like a map.
+- /free opens with a strip of the same world (`data-flat data-span`, ww/strip.js): dragging it to the beach goes home.
+- Prices at the doors come from the list in ww/index.html; scripts/guide_counts.py keeps them equal to api/_districts.js.
+- Proof: cloudflare/test_world.mjs + test_street.mjs (deploy), scripts/world_e2e.py and street_e2e.py (browser walks,
+  `--gl` for WebGL), scripts/ww_perf/{perf,compare,shot}.py (frame rates at a CPU throttle). Stills: street_still.py.
+- THIS SERVER HAS NO GPU: every fps number is the fallback renderer; WebGL is checked for correctness only (swiftshader
+  flags AND an env without DISPLAY). Nothing is measured on a real phone. Numbers: roles/site/perf/2026-12-06-*.json.
+- Local preview: `python3 cloudflare/build.py --tree`, then `wrangler pages dev cloudflare/.work/dist` (header
+  `x-ww-preview: 1`; a .dev.vars with the real GUIDE_KEY, deleted after).
+- Left (phase 3, mine): district pages for The Lab / The Studio / Rooftop HQ still use the old cards look (ring.css);
+  lessons and order/thanks that open in place (ww/free.js, ww/district.js, realm.css) should match ww/read.css.
 
 ## Footer address job (12-06; owner: home address never shown, a mailbox address replaces it; brief 2026-12-06-site-footer-postal)
 - ops' mailbox trigger queues the new address on the server; `cloudflare/footer_postal.py` (installed copy
@@ -114,28 +114,18 @@ Phases, in order: 1 performance; 2 the hub becomes one swipeable world (merge by
 - Dot letters are our font "WW Dots", inside read.css: edit `scripts/ww_read/dotfont.py` and run it (fonttools + brotli).
   `cloudflare/test_reading.mjs` (in the deploy) fails on a missing letter and holds read.css's colours equal to tokens.css.
 - The log's template is `scripts/blog_build.js`; the server publisher (`site-95/blog/publish.js`) calls it.
-- Left for the world worker's files: lessons and order/thanks open in place (`ww/free.js`, `ww/district.js`, `realm.css`).
 
 ## In progress / holds
-- PRODUCTION IS ROLLED BACK (owner, 11-29): teroir.com + wyattworldwide.com serve the 11-28 deploy dpl_DJkT6X47 (d84fc2d,
-  #103), promoted by hand (Hobby can't instant-rollback further). Auto-assign of production domains is OFF: main merges
-  build but do NOT go live. Fix forward: one preview with phone-first screenshots to Wyatt via the PA; promote only on
-  his yes, then set autoAssignCustomDomains back to true. Everything below "Live" describes main, not production.
 - THE LOOP (teroir.com/world), PR #104, branch loop-world, worktree /root/scratch-site/loop/wt. HELD for merge.
   Wyatt's notes (11-29): "scrolling through the monitor of the PC is not immersive enough and the internal matrix zone
   puts the camera way too close to the action". Fixing now:
-  - monitor dive: screen fills the frame, scanlines + bloom, FOV kick, fall onto the grid;
-  - network leg high and wide (no close-ups), glide between beats;
-  - story: tenant leak -> house -> door (rules) -> owner's person approves -> plumber's agent -> signed
-    receipt; cleaner/insurer dimmed as "coming".
-  - Optional first-node tag: ?node=<partner tag> (strict ^[A-Z]{2,4}\.BOS$; the tag lives only in the link; the
-    orchestrator has it). Approved by orchestrator-1a 11-29.
-  - Then: independent review, phone + desktop recordings to orchestrator-1a; merge after Wyatt's OK.
-  - After #104 merges: small PR adding "See where we're headed ->" on /vision to /world.
+  - monitor dive fills the frame; network leg high and wide; story: tenant leak -> house -> door (rules) -> owner's
+    person approves -> plumber's agent -> signed receipt; cleaner/insurer dimmed as "coming".
+  - Optional first-node tag: ?node=<partner tag> (strict ^[A-Z]{2,4}\.BOS$; only in the link; approved 11-29).
+  - Then: independent review, recordings to the orchestrator, merge after Wyatt's OK; then a /vision link to /world.
 - HOMEPAGE restructure (next after the Loop): three parts: (1) the service, Wyatt as your person, outcomes first;
   (2) proof: case study 11 -> 29; (3) vision: network, links to /vision and /world. Reviewed PR + screenshots.
-- Demo video re-cut (lead-dev): phone cut lacks the end card, caption lag at ~35 s, phone caption covers the header.
-  When new files arrive, swap demo/repair-media/talk-*.mp4 (re-encode phone to 720x1280 H.264 High@3.1).
+- Demo video re-cut (lead-dev): when new files arrive, swap demo/repair-media/talk-*.mp4 (phone: 720x1280 H.264 High@3.1).
 - Weekly tune: whichever step the first Monday funnel line shows weakest.
 
 ## Build and QA notes

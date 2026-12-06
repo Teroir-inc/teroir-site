@@ -17,7 +17,7 @@ async def main(url, out):
             ctx = await b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=dsf, reduced_motion='reduce')
             pg = await ctx.new_page(); await pg.goto(url + ('&' if '?' in url else '?') + 'dots=gl', wait_until='load')
             await pg.wait_for_function("document.querySelector('.portal') && document.querySelector('.portal').portal && document.querySelector('.portal').portal._state().backend === 'gl'")
-            await pg.add_style_tag(content='.portal-tools{display:none}.hud{display:none}.world-go,.world-map{display:none}')
+            await pg.add_style_tag(content='.portal-tools{display:none}.hud{display:none}.world-go,.world-map,.strip-back{display:none}')
             await pg.evaluate("document.querySelector('.portal').portal._bare(true)"); await pg.wait_for_timeout(300)
             png = await pg.locator('.portal-screen canvas').screenshot()
             im = Image.open(io.BytesIO(png)).convert('RGB')

@@ -82,7 +82,13 @@ ok(!/fetch\(|\/api\//.test(glue) && !/<p>[^<]{160,}<\/p>/.test(list), 'the page 
 ok(/ArrowRight/.test(glue) && /ArrowUp/.test(glue) && /data-go="left"/.test(hub) && /data-go="up"/.test(hub) && /world-map/.test(hub) && /world-map/.test(glue), 'arrow keys, chevrons and the dot map are wired');
 ok(/'wheel', onWheel, \{ passive: false \}/.test(eng) && /instant \|\| calm\(\)/.test(eng), 'the wheel walks one place at a time; reduced motion cuts straight to a place');
 { const tok = read('ww/tokens.css'); ok(/touch-action:none/.test(css) && /@view-transition\{navigation:auto\}/.test(tok) && /prefers-reduced-motion:reduce\)\{::view-transition/.test(tok), 'the world owns its touches, and page changes fade unless motion is reduced'); }
-for (const img of ['world-tall.jpg', 'world-wide.jpg']) { const p = path.join(ROOT, 'ww/portal', img); ok(fs.existsSync(p) && fs.statSync(p).size > 20e3 && fs.statSync(p).size < 320e3, `the world's still ${img} is there and light`); }
+// ---- 4. the guides page continues the scene: a strip of the same world, on Free Street
+{ const free = read('ww/free.html'), strip = read('ww/strip.js');
+  ok(/<section class="portal strip" id="street" data-scene="world" data-place="free-street" data-flat data-span="0\.\d+"/.test(free) && /<a class="strip-back" href="\/">/.test(free), 'the guides page opens with a strip of the world at Free Street, and a plain link to the beach');
+  ok(/portal:place/.test(strip) && /=== 'home'/.test(strip) && /location\.href = '\/'/.test(strip), 'dragging the strip to the beach goes home');
+  ok(/!opts\.flat/.test(eng) && /touch-action:pan-y/.test(read('ww/portal/portal.css')), 'a strip moves sideways only: the page still scrolls under a finger');
+  ok(/Math\.hypot\(e\.clientX - ptr\.sx, e\.clientY - ptr\.sy\) < 12/.test(eng), 'a tap stays put: a swipe the scene did not take never opens a door'); }
+for (const img of ['world-tall.jpg', 'world-wide.jpg', 'strip-tall.jpg', 'strip-wide.jpg']) { const p = path.join(ROOT, 'ww/portal', img); ok(fs.existsSync(p) && fs.statSync(p).size > 8e3 && fs.statSync(p).size < 320e3, `the still ${img} is there and light`); }
 
 console.log(bad ? `${bad} of ${n} world checks FAILED` : `world: ${n} checks pass`);
 process.exit(bad ? 1 : 0);
