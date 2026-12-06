@@ -12,7 +12,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def bands(src):
     im = Image.open(os.path.join(ROOT, src.lstrip('/'))).convert('RGB').resize((1, 10), Image.BOX)
     return 'linear-gradient(' + ','.join('#%02x%02x%02x' % im.getpixel((0, k)) for k in range(10)) + ')'
-n = 0
+n = 0; out = {}
 for name in ('ww/room.css', 'ww/world.css'):   # the rooms, and the hub (which has a tall still and a wide one)
     path = os.path.join(ROOT, name); css = open(path).read()
     use = re.search(r'^html:not\(\.arriving\) \.portal\.(room|world):not\(\.is-live\) \.portal-screen\{', css, re.M)   # the rule that shows them: the gradients are kept just above it
@@ -23,5 +23,7 @@ for name in ('ww/room.css', 'ww/world.css'):   # the rooms, and the hub (which h
         print(f'{name} {sel}: {len(line)} characters'); n += 1
         old = re.search('^' + re.escape(sel) + r'\{--portal-tiny:[^\n]*\n', css, re.M)
         css = css.replace(old.group(0), line, 1) if old else css.replace(use.group(0), line + use.group(0), 1)
-    if '--write' in sys.argv: open(path, 'w').write(css); print(f'{name} written')
-if n != 5: sys.exit(f'still_tiny: found {n} stills, expected 5 (four rooms and the hub)')
+    out[path] = css
+if n != 5: sys.exit(f'still_tiny: found {n} stills, expected 5 (four rooms and the hub): nothing written')
+if '--write' in sys.argv:
+    for path, css in out.items(): open(path, 'w').write(css); print(f'{os.path.relpath(path, ROOT)} written')

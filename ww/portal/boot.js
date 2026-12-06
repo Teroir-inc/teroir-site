@@ -7,7 +7,8 @@ try { sessionStorage.removeItem('ww-arrive'); } catch {}   // a door's light is 
 // still picture. The plain canvas draws its first frame at once, so two animation frames are enough (as before). The
 // WebGL canvas says when it has drawn its first frame (`dots:drawn`, ww/dots/gl.js) and is see-through until then;
 // the light and the still stay three more animation frames, so the frame is on the glass before they go. A scene
-// that never draws (a lost context falls back to the plain canvas) lets go after four seconds.
+// that never draws (off the screen, say) lets go after 240 animation frames, about four seconds of a page in view
+// (frames, not the clock: a tab opened in the background runs none, and must not let go the moment it is shown).
 const root = document.querySelector('.portal[data-scene]');
 if (root && /^[a-z0-9-]+$/.test(root.dataset.scene)) {
   const html = document.documentElement, screen = root.querySelector('.portal-screen');
@@ -16,12 +17,12 @@ if (root && /^[a-z0-9-]+$/.test(root.dataset.scene)) {
   const letGo = () => { html.classList.remove('arriving'); if (held) { screen.style.backgroundImage = ''; held = false; } };
   import(`./scenes/${root.dataset.scene}.js`).then(m => {
     hold();
-    let drawn = false, n = 0; const t0 = performance.now();
+    let drawn = false, n = 0, all = 0;
     root.addEventListener('dots:drawn', () => { drawn = true; n = 0; }, { once: true });
     mount(root, m.rooms, { room: root.dataset.room, step: Number(root.dataset.step) || 0, place: root.dataset.place || (/^#[a-z-]+$/.test(location.hash) ? location.hash.slice(1) : ''), flat: root.hasAttribute('data-flat'), span: Number(root.dataset.span) || 0, lift: Number(root.dataset.lift) || 0, arrive: window.__arrive || null, arriveVia: window.__arriveVia || '' });
     const tick = () => {
-      n++; let kind = ''; try { kind = root.portal ? root.portal._state().backend : ''; } catch {}
-      if ((kind === 'gl' ? drawn && n >= 3 : n >= 2) || performance.now() - t0 > 4000) letGo();   // the scene has drawn its first frame, in the light it was handed
+      n++; all++; let kind = ''; try { kind = root.portal ? root.portal._state().backend : ''; } catch {}
+      if ((kind === 'gl' ? drawn && n >= 4 : n >= 2) || all > 240) letGo();   // (n is 1 in the frame that drew: 4 = that frame and three more)   // the scene has drawn its first frame, in the light it was handed
       else requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
