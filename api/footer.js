@@ -1,5 +1,5 @@
 // /api/footer?n=<nonce>: proves which postal address this deployment puts under marketing email (FOOTER_POSTAL), without
-// ever showing it. The server's footer job (scripts/footer_postal.py) asks after it changes the address, and compares the
+// ever showing it. The server's footer job (cloudflare/footer_postal.py) asks after it changes the address, and compares the
 // answer with one it works out itself. Owner 12-06: his home address is never shown; a mailbox address replaces it.
 // The answer is an HMAC keyed with CRON_SECRET over the caller's nonce and the address, so it says nothing to anyone who
 // does not hold the secret, and it cannot be replayed. No secret set (previews): always 401. Never logs, never caches.

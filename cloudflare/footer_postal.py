@@ -69,7 +69,7 @@ def scrubber(addr):
     punctuation, or cut off part-way (any three of its words in a row go)."""
     words = re.findall(r'[A-Za-z0-9]+', addr or '')
     if len(addr or '') < 8 or len(words) < 3: return str
-    gap = r'(?:[^A-Za-z0-9]|\\u[0-9a-fA-F]{4}|%[0-9a-fA-F]{2}|&[a-z#0-9]+;){0,8}'
+    gap = r'(?:[^A-Za-z0-9]|\\u[0-9a-fA-F]{4}|%[0-9a-fA-F]{2}|&[a-z#0-9]+;){0,40}'
     runs = [gap.join(map(re.escape, words[i:i + 3])) for i in range(len(words) - 2)]
     whole = re.compile(gap.join(map(re.escape, words)), re.I)
     part = re.compile('(?:' + '|'.join(runs) + r')(?:' + gap + r'[A-Za-z0-9]+){0,' + str(len(words)) + '}', re.I)
@@ -99,7 +99,8 @@ class World:
         return r.returncode, (r.stdout + r.stderr)
     def vault(self, path, field):
         if (path, field) not in self._tok:
-            r = subprocess.run(['bash', '-c', f'. /etc/profile.d/openbao.sh; exec bao kv get -mount=secret -field={field} {path}'], capture_output=True, text=True)
+            try: r = subprocess.run(['bash', '-c', f'. /etc/profile.d/openbao.sh; exec bao kv get -mount=secret -field={field} {path}'], capture_output=True, text=True, timeout=60)
+            except subprocess.TimeoutExpired: raise Wait(f'the vault did not answer for {path}')
             if r.returncode or not r.stdout.strip(): raise Wait(f'the vault did not give {path} (sealed?)')
             self._tok[(path, field)] = r.stdout.strip()
         return self._tok[(path, field)]
@@ -125,12 +126,16 @@ class World:
         except FileNotFoundError: return {}
         except (OSError, ValueError): st = None
         if not isinstance(st, dict):
-            os.replace(path, f'{path}.bad-{int(time.time())}'); raise ValueError('unreadable state')
+            try: os.replace(path, f'{path}.bad-{int(time.time())}')
+            except OSError: pass
+            raise ValueError('unreadable state')
         return st
     def save(self, path, st):
-        fd = os.open(path + '.tmp', os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, 'w') as f: json.dump(st, f, indent=1)
-        os.replace(path + '.tmp', path)
+        try:
+            fd = os.open(path + '.tmp', os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, 'w') as f: json.dump(st, f, indent=1)
+            os.replace(path + '.tmp', path)
+        except OSError as e: self.say(f'the state file could not be written ({type(e).__name__}); the next run starts from the old one')
 
     # -- the web
     def http(self, url, headers=None, timeout=25):
@@ -256,9 +261,14 @@ def apply(W, addr, ref=None, force=False):
             W.deploy(ref)
             ok, why = W.smoke(ref)
             if not ok:
-                # never roll back over a newer build: only when ours is still the live one and the pipeline is idle
-                if prod and (W.live_ref(T['base']) != ref or pipeline_took_over()):
-                    raise Wait('the deploy pipeline took over during the smoke; the next run checks its deploy')
+                # Roll back unless production is verifiably the pipeline's now. "The site does not answer" is NOT that:
+                # a dead deployment is exactly what the rollback is for.
+                now = W.live_ref(T['base'])
+                if prod and now and now != ref: raise Wait('a newer build went live during the smoke; the next run checks it')
+                try: took = pipeline_took_over()
+                except Wait: took = False                          # cannot tell: the site's health comes first
+                if prod and took:
+                    raise Fail(f'the new deployment failed its smoke ({why}) while the deploy pipeline is running; NOT rolled back, the pipeline\'s deploy replaces it. Check production')
                 if prod and before:
                     W.rollback(before)
                     raise Fail(f'the new deployment failed its smoke ({why}); production was rolled back to the one before, which holds the OLD address')
@@ -270,7 +280,20 @@ def apply(W, addr, ref=None, force=False):
             if got: break
             W.sleep(6)
         if not got: raise Fail(f'{host.split("//")[1]} does not hold the new address after the deploy ({"no answer" if got is None else "it holds another one"})')
-    return W.live_ref(T['base']) or ref
+    # The address is live and proven. Last look: did main move while we deployed? Then the pipeline deploys too; wait for
+    # it, and say so if production does not end on the head of main (our deploy may have landed after the pipeline's).
+    warn = ''
+    if prod:
+        try:
+            if pipeline_took_over():
+                for _ in range(90):
+                    if W.pipeline_busy() is not True: break
+                    W.sleep(10)
+                live, top = W.live_ref(T['base']), W.main_head()
+                if live != top: warn = f'main moved while the address was being deployed, and production is on build {live[:7] or "?"}, not the head of main {top[:7]}. Check the last deploy run; a re-run or the next merge fixes it'
+                if W.holds(T['base'], addr) is not True: raise Fail('after the pipeline\'s own deploy production no longer holds the new address')
+        except Wait: warn = 'could not check whether main moved during the deploy (git or GitHub did not answer). Check that production is on the head of main'
+    return (W.live_ref(T['base']) or ref), warn
 
 
 def held_everywhere(W, addr):
@@ -290,8 +313,9 @@ def tick(W, queue=QUEUE, state=STATE, ref=None):
     if st.get('applied_mtime') == mtime: return 'already applied'
     if st.get('for_mtime') != mtime: st = {'target': env, 'for_mtime': mtime, 'tries': 0, 'waits': 0}
     clean = scrubber(addr)
-    def done(live):
+    def done(live, warn=''):
         recovered = st.get('tries') or st.get('waits', 0) >= WAIT_ALERT_AFTER
+        if warn: W.say(clean(warn)); W.alert(4, 'footer address applied, but check the live build (site)', clean(f'The new footer address is live. {warn}. Log: {DIR}/footer_postal.log'))
         W.save(state, {'target': env, 'applied_mtime': mtime, 'applied_at': time.strftime('%FT%TZ', time.gmtime(W.now())), 'build': live})
         W.say(f'applied: {1 + len(W.T["also"])} host(s) hold the new address, build {live[:7]}')
         if recovered: W.alert(1, 'footer address applied (site)', 'The new footer address is live after earlier trouble.')
@@ -305,10 +329,10 @@ def tick(W, queue=QUEUE, state=STATE, ref=None):
         bad = 'the queued file is not readable text' if addr is None else problem(addr)
         if bad:
             st['tries'] = TRIES - 1; raise Fail(bad + ' (it will not be applied; ops\' trigger must write it again)')
-        return done(apply(W, addr, ref))
+        return done(*apply(W, addr, ref))
     except Wait as e:
         st['waits'] = st.get('waits', 0) + 1; W.save(state, st); W.say(clean(f'waiting ({st["waits"]}): {e}'))
-        if st['waits'] == WAIT_ALERT_AFTER: W.alert(4, 'footer address not applied yet (site)', clean(f'A new footer address has been waiting for {WAIT_ALERT_AFTER} runs: {e}. The live site is unchanged. It keeps trying every 15 min. Log: {DIR}/footer_postal.log'))
+        if st['waits'] == WAIT_ALERT_AFTER: W.alert(4, 'footer address not applied yet (site)', clean(f'A new footer address has been waiting for {WAIT_ALERT_AFTER} runs: {e}. It keeps trying every 15 min. Log: {DIR}/footer_postal.log'))
         return 'wait'
     except Exception as e:
         why = str(e) if isinstance(e, Fail) else f'unexpected {type(e).__name__}'
@@ -325,7 +349,6 @@ class Pretend(World):
         super().__init__(T); self.odd, self.did, self.said, self.alerts = odd, [], [], []
         self.live, self.cfg, self.head, self.ref, self.state, self.queue = addr_live, addr_live, 'a' * 40, 'a' * 40, {}, None
     def now(self): return 1.8e9
-    def sleep(self, s): self.did.append('sleep')
     def say(self, line): self.said.append(line)
     def alert(self, pri, title, msg): self.alerts.append((pri, title, msg))
     def secret(self): return 's3'
@@ -350,16 +373,22 @@ class Pretend(World):
         if self.odd.get('echo'): raise Fail(f'Cloudflare said 400: bad value {addr.upper()}')
         self.cfg = addr
     def current_deploy(self): return 'dep-before'
-    def rollback(self, dep): self.did.append('rollback:' + dep); self.live = '1 Old Home Rd, Hometown, UT 84000'
+    def rollback(self, dep): self.did.append('rollback:' + dep); self.live = '1 Old Home Rd, Hometown, UT 84000'; self.ref = 'a' * 40
     def drop_checkout(self): self.did.append('drop')
     def checkout(self, ref): self.did.append('checkout:' + ref[:4])
     def build(self):
         self.did.append('build')
         if self.odd.get('main_moves'): self.head = 'b' * 40
         if self.odd.get('build_breaks'): raise Wait('the build failed: boom')
-    def deploy(self, ref): self.did.append('deploy:' + self.T['branch']); self.live = self.cfg
+    def deploy(self, ref):
+        self.did.append('deploy:' + self.T['branch']); self.live = self.cfg
+        if self.odd.get('push_at_deploy'): self.head = 'f' * 40; self.odd['busy'] = bool(self.odd.get('pipeline_follows'))   # a merge landed as we deployed
+    def sleep(self, s):
+        self.did.append('sleep')
+        if self.odd.get('pipeline_follows'): self.ref = self.head; self.odd['busy'] = False                        # the pipeline's own deploy lands
     def smoke(self, ref):
         self.did.append('smoke')
+        if self.odd.get('dies'): self.ref = ''; return False, 'no answer'                                          # the new deployment answers nothing at all
         if self.odd.get('pipeline_lands'): self.ref = self.head = 'e' * 40; return False, 'build aaaaaaa: FAIL'   # a newer build went live under the smoke
         return (not self.odd.get('smoke_fails')), 'build aaaaaaa: FAIL' if self.odd.get('smoke_fails') else 'pass'
     def vault_copy_matches(self, addr): return self.odd.get('vault_addr', 'old') == addr
@@ -416,7 +445,22 @@ def selftest():
     ok(r == 'wait' and not any(d.startswith('deploy') for d in w.did) and 'drop' in w.did and not w.alerts and 'started while building' in w.said[0], 'main moved while building: no deploy (the pipeline does it), checked again next run')
     w.odd.clear(); w.ref = w.head; w.live = NEW; w.did.clear(); ok(tick(w) == 'applied' and not any(d.startswith('deploy') for d in w.did), 'and the next run finds the pipeline made it live')
     w = world(pipeline_lands=1); r = tick(w)
-    ok(r == 'wait' and not any(d.startswith('rollback') for d in w.did) and not w.alerts and 'took over' in w.said[0], f'a newer build goes live during the smoke: NO rollback over it ({w.did})')
+    ok(r == 'wait' and not any(d.startswith('rollback') for d in w.did) and not w.alerts and 'newer build went live' in w.said[0], f'a newer build goes live during the smoke: NO rollback over it ({w.did})')
+    w = world(dies=1); r = tick(w)
+    ok(r == 'fail' and w.did.count('rollback:dep-before') == 1 and 'rolled back' in w.alerts[0][2] and w.ref == 'a' * 40, f'a deployment that answers nothing IS rolled back ({w.did})')
+    w = world(smoke_fails=1); calls = []; w.pipeline_busy = lambda: (calls.append(1), len(calls) > 2)[1]; r = tick(w)
+    ok(r == 'fail' and not any(d.startswith('rollback') for d in w.did) and 'NOT rolled back' in w.alerts[0][2] and w.alerts[0][0] == 4, 'smoke fails while the pipeline is running: no rollback, but an alert at once')
+    w = world(smoke_fails=1); n_fetch = []; real_head = w.main_head
+    def flaky():
+        n_fetch.append(1)
+        if len(n_fetch) > 2: raise Wait('git could not fetch main')
+        return real_head()
+    w.main_head = flaky; r = tick(w)
+    ok(r == 'fail' and w.did.count('rollback:dep-before') == 1, 'smoke fails and git cannot say whether main moved: the site comes first, rolled back')
+    w = world(push_at_deploy=1, vault_addr=NEW); r = tick(w)
+    ok(r == 'applied' and [a[0] for a in w.alerts] == [4] and 'not the head of main' in w.alerts[0][2] and w.state.get('applied_mtime') == 111, f'main moved as we deployed and production is not on it: applied, and said at once ({w.alerts})')
+    w = world(push_at_deploy=1, pipeline_follows=1, vault_addr=NEW)
+    r = tick(w); ok(r == 'applied' and not w.alerts and w.ref == 'f' * 40, f'main moved as we deployed and the pipeline\'s deploy followed: waited for it, applied, nothing to say ({w.alerts}, {w.did[-6:]})')
     w = world(smoke_fails=1, busy_later=1); orig = w.pipeline_busy; calls = []; w.pipeline_busy = lambda: (calls.append(1), len(calls) > 1)[1]
     ok(tick(w) == 'wait' and not any(d.startswith(('rollback', 'deploy')) for d in w.did), 'the pipeline starts after the first look: no deploy, no rollback')
     # stopped deploying, then a pipeline deploy makes it live: recorded on the next look, with the notes
@@ -466,12 +510,13 @@ def main(argv):
     try: fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError: return 0
     if cmd == 'rehearse':   # production, the address it ALREADY holds (read from the vault, never shown): set, redeploy, smoke, prove
-        addr = W.vault('org/teroir/site-runtime', 'FOOTER_POSTAL')
+        try: addr = W.vault('org/teroir/site-runtime', 'FOOTER_POSTAL')
+        except Wait as e: print('rehearse: Wait', e); return 1
         if T['env'] != 'production' or W.holds(T['base'], addr) is not True:
             print('rehearse: production does not hold the vault\'s address (or does not answer); nothing done'); return 1
-        try: ref = apply(W, addr, force=True)
+        try: ref, warn = apply(W, addr, force=True)
         except (Wait, Fail) as e: print('rehearse:', type(e).__name__, scrubber(addr)(e)); return 1
-        print(f'rehearse: production redeployed with the same address and proved on {1 + len(T["also"])} hosts, build {ref[:7]}'); return 0
+        print(f'rehearse: production redeployed with the same address and proved on {1 + len(T["also"])} hosts, build {ref[:7]}' + (f'. NOTE: {warn}' if warn else '')); return 0
     r = tick(W, arg('--queue', QUEUE), arg('--state', STATE), arg('--ref'))
     return 1 if r == 'fail' else 0
 
