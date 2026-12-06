@@ -322,9 +322,15 @@ async def main():
             await drag(pg, 0, dy, n=12, dt=0.03, hold=0.25, wait=300); ok(await at(pg, to), f'{say} ({to})')
         await drag(pg, 0, 60, n=4, dt=0.012); r1 = await at(pg, 'rooftop'); await drag(pg, 0, -60, n=4, dt=0.012); r2 = await at(pg, 'studio')
         ok(r1 and r2, f'a short quick flick goes one place, down the screen to climb ({r1}) and up the screen to come down ({r2})')
+        await drag(pg, 0, 240, n=3, dt=0.004); r1 = await at(pg, 'rooftop'); await pg.wait_for_timeout(400); r1 = r1 and (await pg.evaluate(CAMS))[3] == 'rooftop'
+        await drag(pg, 0, -240, n=3, dt=0.004); r2 = await at(pg, 'studio'); await pg.wait_for_timeout(400); r2 = r2 and (await pg.evaluate(CAMS))[3] == 'studio'
+        ok(r1 and r2, f'a hard throw also goes one place and no further, up ({r1}) and down ({r2}): how far it goes is how far the finger went')
+        await pg.evaluate("document.getElementById('world').portal.go('home', true)"); await at(pg, 'home')
+        await drag(pg, -150, 0, n=3, dt=0.004); await pg.wait_for_timeout(120); await drag(pg, -380, 0, x0=385, n=4, dt=0.004); r = await at(pg, 'free-street'); await pg.wait_for_timeout(500)
+        ok(r and (await pg.evaluate(CAMS))[3] == 'free-street', 'two hard throws along the street end at the corner: a sideways throw never climbs the building on its own')
         # one gesture can pass several places
         await pg.evaluate("document.getElementById('world').portal.go('free-street', true)"); await at(pg, 'free-street')
-        await drag(pg, 0, 700, y0=110, n=30, dt=0.02, hold=0.25); r1 = await at(pg, 'studio'); await drag(pg, 0, -700, y0=810, n=30, dt=0.02, hold=0.25); r2 = await at(pg, 'free-street')
+        await drag(pg, 0, 700, y0=110, n=30, dt=0.02, hold=0.25); r1 = await at(pg, 'studio'); await drag(pg, 0, -700, y0=770, n=30, dt=0.02, hold=0.25); r2 = await at(pg, 'free-street')
         ok(r1 and r2, f'one long drag passes the lab and lands on the studio ({r1}); one long drag back passes it again and lands on the street ({r2})')
         # a second drag while the first still settles: it takes the world from where it is
         await drag(pg, 0, 190); await pg.wait_for_timeout(110); m = await drag(pg, 0, -190, mid=CAMS); r1 = await at(pg, 'free-street')
@@ -345,7 +351,7 @@ async def main():
         # the browser takes the touch away mid-drag (touchcancel): it settles all the same, the way it was going
         await drag(pg, 0, 190, end='cancel'); ok(await at(pg, 'studio'), 'a drag the browser cancels settles on the place it was heading for')
         # a second finger does not take the drag over
-        if E.WEBKIT: await drag(pg, 0, 190); await at(pg, 'rooftop')   # (two fingers at once: only Chromium's protocol can send them)
+        if E.WEBKIT: await drag(pg, 0, 190); ok(await at(pg, 'rooftop'), 'the drag after a cancelled one works as ever (two fingers at once: only Chromium can send them, not run here)')
         else:
             c = await pg.context.new_cdp_session(pg); P1 = lambda y: {'x': 195, 'y': y, 'id': 1, 'radiusX': 4, 'radiusY': 4, 'force': 1}; P2 = lambda x: {'x': x, 'y': 300, 'id': 2, 'radiusX': 4, 'radiusY': 4, 'force': 1}
             await c.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [P1(400)]})

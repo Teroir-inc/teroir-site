@@ -828,15 +828,16 @@ export function mount(root, rooms, opts = {}) {
     if (!ptr.drag && !ptr.tool && now() - ptr.t0 < 0.7 && e.type === 'pointerup' && Math.hypot(e.clientX - ptr.sx, e.clientY - ptr.sy) < 12 && !onTool(e)) tap(ptr.x, ptr.y);   // a tap stays put: a swipe the scene did not take is not one
     if (ptr.drag && now() - ptr.lt > 0.08) ptr.vx = 0;
     if (ptr.drag && PL) {
-      // Let go: settle on a place. One rule, the same up, down, left and right. A flick carries on the way it was thrown, to
-      // the next place at least and further if thrown hard. A slow let-go takes the nearest place, but never back against
-      // the way it was going once it is a thumb's width (56 px) past the place behind: then it goes on to the next.
+      // Let go: settle on a place. One rule, the same up, down, left and right. A slow let-go takes the nearest place, but
+      // never back against the way it was going once it is a thumb's width (56 px) past the place behind: then it goes on
+      // to the next. A flick goes on to the next place the way it was thrown. How far a drag goes is how far the finger
+      // went (it can pass several places), never how hard it was thrown; and it never turns the corner on its own.
       const u = V.pc * V.unit, n = cum.length - 1, v = now() - ptr.lt > 0.12 ? 0 : ptr.vs, fast = Math.abs(v) * u > 160, dir = fast ? Math.sign(v) : ptr.way;
-      const aim = sPos + (fast ? v * 0.2 : 0);
-      let to = 0, bd = 1e9; for (let q = 0; q <= n; q++) { const dd = Math.abs(cum[q] - aim); if (dd < bd) { bd = dd; to = q; } }
+      let to = 0, bd = 1e9; for (let q = 0; q <= n; q++) { const dd = Math.abs(cum[q] - sPos); if (dd < bd) { bd = dd; to = q; } }
       if (dir && (cum[to] - sPos) * dir <= 1e-4) {   // the nearest place lies behind
         let b = dir > 0 ? 0 : n; for (let q = 0; q <= n; q++) if ((cum[q] - sPos) * dir <= 1e-4 && (cum[q] - cum[b]) * dir > 0) b = q;   // the place just passed
-        to = fast || Math.abs(sPos - cum[b]) * u > 56 ? clamp(b + dir, 0, n) : b;
+        const nx = clamp(b + dir, 0, n), on = Math.abs(P[nx][ptr.axis] - P[b][ptr.axis]) > 1e-9;   // does the road run on this way from there
+        to = on && (fast || Math.abs(sPos - cum[b]) * u > 56) ? nx : b;
       }
       sTo = cum[to]; ptr.vs = 0; placeCheck();
     }
