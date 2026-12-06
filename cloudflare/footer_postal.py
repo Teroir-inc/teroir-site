@@ -91,6 +91,7 @@ class World:
     def sleep(self, s): time.sleep(s)
     def say(self, line): print(f"{time.strftime('%FT%TZ', time.gmtime())} footer: {line}", flush=True)
     def alert(self, pri, title, msg):
+        if self.T['env'] != 'production': pri, title = 1, '[rehearsal, ignore] ' + title      # a rehearsal never rings anyone
         try: subprocess.run(['/usr/local/bin/server-alert', '-p', str(pri), '-t', 'site,footer-postal', title, msg], capture_output=True, timeout=30)
         except Exception: self.say('the alert could not be queued: ' + title)
     def run(self, cmd, cwd=None, env=None, timeout=900):
@@ -181,7 +182,8 @@ class World:
     def shape(self, env):
         """What must survive the change: every variable's name and kind, and every other setting of the environment."""
         c = self.cf('GET', self.P())['deployment_configs'][env]
-        return ({k: (v or {}).get('type') for k, v in (c.get('env_vars') or {}).items()}, json.dumps({k: v for k, v in c.items() if k != 'env_vars'}, sort_keys=True))
+        return ({k: (v or {}).get('type') for k, v in (c.get('env_vars') or {}).items()}, json.dumps({k: v for k, v in c.items() if k not in ('env_vars', 'wrangler_config_hash')}, sort_keys=True))
+        # wrangler_config_hash: set by each wrangler deploy, cleared by any API change, set again by the deploy that follows
     def set_secret(self, envs, addr):
         before = {e: self.shape(e) for e in envs}
         self.cf('PATCH', self.P(), {'deployment_configs': {e: {'env_vars': {'FOOTER_POSTAL': {'type': 'secret_text', 'value': addr}}} for e in envs}})
