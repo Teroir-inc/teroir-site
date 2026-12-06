@@ -160,3 +160,20 @@ a.gate{cursor:pointer}
   .stage:has(.ring) .hero{margin-left:auto;margin-right:auto}
   .hero::before{background-size:auto 100%;background-position:50% 100%}  /* the scene's own edges fade to paper */
 }
+
+/* a lesson, opened in place (ww/district.js): its back button, its next step, and the row that says where you are */
+.post .d-title{font:800 clamp(1.9rem,8vw,2.8rem)/1.02 var(--font-display);letter-spacing:-.025em;color:var(--ink);margin:0 0 18px}
+.d-read h1:focus,.d-read .d-title:focus{outline:none;box-shadow:none} /* focus is moved here by script so a screen reader starts at the title; it is not a control */
+.d-read .post-body a{overflow-wrap:anywhere}
+.d-back{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer}
+.d-back:hover,.d-back:focus-visible{text-decoration:underline}
+.d-next{display:grid;gap:10px;margin-top:22px}
+.d-next:empty{display:none}
+.d-next .btn,.d-next .btn-ghost{display:flex;justify-content:center;width:100%;min-height:56px;margin:0;text-align:center}
+.rows .btn-ghost[aria-current]{background:var(--ink);color:var(--cream);box-shadow:none;cursor:default}
+.rows .btn-ghost[aria-current] .muted{color:var(--peach)}
+@keyframes next-pulse{0%,100%{box-shadow:var(--shadow-sm),0 0 0 0 rgba(255,138,122,.75)}50%{box-shadow:var(--shadow-sm),0 0 0 9px rgba(255,138,122,0)}}
+@media (prefers-reduced-motion:no-preference){
+  .d-next .is-next{animation:next-pulse 1.6s ease-in-out infinite}
+  .d-read.is-arriving{animation:rise var(--t-boot) var(--ease-snap) both}
+}

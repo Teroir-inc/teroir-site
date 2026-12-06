@@ -177,8 +177,13 @@ def run(write=False, repo=REPO):
         page = os.path.join(repo, 'ww/d', d['id'] + '.html')
         if d['status'] == 'open' and not os.path.exists(page): bad.append(f'ww/d/{d["id"]}.html is missing for an open district'); continue
         if esc(d['line']) not in hub: bad.append(f'ww/index.html: no panel shows the {d["name"]} line: "{d["line"]}"')
-        if os.path.exists(page) and open(page, encoding='utf-8').read().count(esc(d['line'])) < 4:
-            bad.append(f'ww/d/{d["id"]}.html: the {d["name"]} line should appear 4 times (3 descriptions and the gate)')
+        if os.path.exists(page):
+            text = open(page, encoding='utf-8').read()
+            gate = 'class="gate-body"' in text      # a page with a portal (Free Street, 12-06) has no gate card: 3 descriptions only
+            if text.count(esc(d['line'])) < (4 if gate else 3):
+                bad.append(f'ww/d/{d["id"]}.html: the {d["name"]} line should appear {4 if gate else 3} times (3 descriptions' + (' and the gate)' if gate else ')'))
+            if not gate and 'class="portal"' not in text:
+                bad.append(f'ww/d/{d["id"]}.html: the page has neither a gate card nor a portal')
     if not seen: bad.append('no counted phrase found in any watched page: the check itself is broken')
     return f, bad, seen
 
