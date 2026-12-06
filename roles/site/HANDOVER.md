@@ -88,6 +88,22 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   ("FOOTER ADDRESS JOB"), LIMP-STATE section B. After changing the source, install the copy again.
 - The job does not write the vault; after an apply server-hardening updates org/teroir/site-runtime FOOTER_POSTAL.
 
+## Reading rooms (12-06, owner: "cohesive, efficient, immersive leaning into the dot.matrix world"; brief 2026-12-06-ww-reading)
+- The log, the guide reader (`/g/<id>`), a locked guide, confirm, unsubscribe, a dead download link and the W 404 are
+  one look: `ww/read.css` (a band of lit dots with the room's name, one line of ways out, a cream sheet). No script,
+  no web fonts, no images in the frame. Body text is the phone's own font; the dots frame, never sit behind text.
+- Static pages link `/ww/read.css`; `cloudflare/build.py` puts it inside each page. The worker's pages are built on
+  `api/_room.js`, which does the same and allows the styles by hash in the page's policy. First paint on a throttled
+  phone: about one round trip (numbers: `roles/site/perf/2026-12-06-reading-*.json`; probe: `scripts/ww_read/perf.py`).
+- The dot letters are our own font, "WW Dots", inside read.css. Edit the glyphs in `scripts/ww_read/dotfont.py` and run
+  it (needs fonttools + brotli; `--check` runs without writing). A heading needing a letter the font lacks fails
+  `cloudflare/test_reading.mjs` (in the deploy), which also holds read.css's colours equal to `ww/tokens.css`.
+- The log's template is `scripts/blog_build.js` (`--check` in the test). The server publisher
+  (`/root/.local/share/site-95/blog/publish.js`) calls it; its own template is only a fallback. Change the look there.
+- Not done, in the world worker's files: lesson pages and the order/thanks state open in place on `/free` and the
+  district pages (`ww/free.js`, `ww/district.js`, `ww/realm.css`). The hub, `/free` and district pages need
+  `@view-transition{navigation:auto}` for the room-to-room transition to run from them.
+
 ## In progress / holds
 - PRODUCTION IS ROLLED BACK (owner, 11-29): teroir.com + wyattworldwide.com serve the 11-28 deploy dpl_DJkT6X47 (d84fc2d,
   #103), promoted by hand (Hobby can't instant-rollback further). Auto-assign of production domains is OFF: main merges
