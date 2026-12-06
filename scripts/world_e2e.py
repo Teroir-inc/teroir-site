@@ -2,7 +2,7 @@
 """The W world (the hub), end to end, in a real (headless) browser against a running copy of the site.
   <playwright python> scripts/world_e2e.py http://127.0.0.1:8789 [--shots DIR] [--gl]
 Every request to the address carries `x-ww-preview: 1` (the worker's own switch for wyattworldwide.com).
-Walks the brief as a phone: the beach with the title, swipe right to Free Street, swipe up the high rise (lab, studio,
+Walks the brief as a phone: the beach with the title, drag left to Free Street, drag down to climb the high rise (lab, studio,
 rooftop, socials), the dot map, deep links, a tap on the shop opens the guides, a tap on the dish opens the sky and its
 channels, locked doors show their price (and stop when this device holds a pass). Then a desktop: wheel, arrow keys,
 mouse drag, the list of places by keyboard. Then reduced motion (instant cuts) and no script (a plain list of links).
@@ -54,6 +54,19 @@ async def swipe(pg, dx, dy, x0=195, y0=470):
     for k in range(1, 9):
         await c.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': pt(x0 + dx * k / 8, y0 + dy * k / 8)}); await asyncio.sleep(0.016)
     await c.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); await c.detach()
+async def drag(pg, dx, dy, x0=195, y0=470, n=8, dt=0.016, hold=0, end='touchEnd', mid=None, wait=0):
+    """a real touch drag by (dx, dy) px in n steps; hold: seconds the finger rests before it lifts (a slow let-go);
+    mid: a page expression read while the finger is still down; end: touchEnd or touchCancel"""
+    c = await pg.context.new_cdp_session(pg); got = None
+    pt = lambda x, y: [{'x': x, 'y': y, 'id': 1, 'radiusX': 4, 'radiusY': 4, 'force': 1}]
+    await c.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': pt(x0, y0)})
+    for k in range(1, n + 1):
+        await c.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': pt(x0 + dx * k / n, y0 + dy * k / n)}); await asyncio.sleep(dt)
+    if hold: await asyncio.sleep(hold)
+    if mid: got = await pg.evaluate(mid)
+    await c.send('Input.dispatchTouchEvent', {'type': end, 'touchPoints': []}); await c.detach()
+    if wait: await pg.wait_for_timeout(wait)
+    return got
 async def labels(pg):
     return await pg.evaluate("[...document.querySelectorAll('#world .portal-label')].filter(l => { const r = l.getBoundingClientRect(), c = document.querySelector('#world canvas').getBoundingClientRect(); return getComputedStyle(l).opacity > 0.3 && !l.hidden && r.left > c.left - 4 && r.right < c.right + 4 && r.top > c.top - 4 && r.bottom < c.bottom + 4; }).map(l => l.textContent.trim())")
 def token(district):
@@ -89,21 +102,22 @@ async def main():
         ok(await pg.evaluate("document.querySelectorAll('.world-map i').length === 6 && [...document.querySelectorAll('.world-map i')].findIndex(d => d.classList.contains('is-here')) === 0"), 'the dot map has six places and marks this one')
         ok(await pg.evaluate("(() => { const r = document.getElementById('places').getBoundingClientRect(); return r.width <= 2 && document.querySelectorAll('#places a[href]').length >= 13; })()"), 'the list of places is in the page, out of sight')
         await shot(pg, 'w-01-home')
-        await swipe(pg, 170, 0); ok(await at(pg, 'free-street'), 'swipe right: the beach turns into Free Street')
+        await swipe(pg, -170, 0); ok(await at(pg, 'free-street'), 'drag left: the world comes with the finger, the beach turns into Free Street')
         ok((await pg.evaluate(STATE))['hash'] == '#free-street', 'the address follows: #free-street')
         ok('guides' in await labels(pg), f'the shop says "guides" ({await labels(pg)})'); await shot(pg, 'w-02-street')
-        await swipe(pg, -170, 0); ok(await at(pg, 'home'), 'swipe left: back to the beach')
+        await swipe(pg, 170, 0); ok(await at(pg, 'home'), 'drag right: back to the beach')
         ok((await pg.evaluate(STATE))['hash'] == '', 'home has a clean address')
-        await swipe(pg, -170, 0); ok(await at(pg, 'free-street'), 'at the beach the other swipe also leads on (no dead swipe)')
-        await swipe(pg, 0, -190); ok(await at(pg, 'lab'), 'swipe up: the climb, to the lab')
+        await swipe(pg, 170, 0); await pg.wait_for_timeout(400); ok(await at(pg, 'home'), 'at the beach a drag right stays: nothing lies that way, and no drag ever goes the other way')
+        await swipe(pg, -170, 0); await at(pg, 'free-street')
+        await swipe(pg, 0, 190); ok(await at(pg, 'lab'), 'drag down: the building comes down with the finger, the climb, to the lab')
         ok(any(l.startswith('the lab') and '$97' in l for l in await labels(pg)), f'the lab is a lit window with its price at the door ({await labels(pg)})'); await shot(pg, 'w-03-lab')
-        await swipe(pg, 0, -190); ok(await at(pg, 'studio'), 'up again: the studio')
+        await swipe(pg, 0, 190); ok(await at(pg, 'studio'), 'up again: the studio')
         ok(any(l.startswith('the studio') and '$97' in l for l in await labels(pg)), 'the studio shows its price'); await shot(pg, 'w-04-studio')
-        await swipe(pg, 0, -190); ok(await at(pg, 'rooftop'), 'up again: the rooftop')
+        await swipe(pg, 0, 190); ok(await at(pg, 'rooftop'), 'up again: the rooftop')
         ok(any(l.startswith('rooftop') and '$499' in l for l in await labels(pg)), 'the rooftop shows the pass price'); await shot(pg, 'w-05-rooftop')
-        await swipe(pg, 0, -190); ok(await at(pg, 'socials'), 'up again: the dish under the night sky')
+        await swipe(pg, 0, 190); ok(await at(pg, 'socials'), 'up again: the dish under the night sky')
         ok('socials' in await labels(pg) and (await pg.evaluate(STATE))['hash'] == '#socials', 'it says "socials"'); await shot(pg, 'w-06-socials')
-        await swipe(pg, 0, 190); ok(await at(pg, 'rooftop'), 'swipe down: back to the rooftop')
+        await swipe(pg, 0, -190); ok(await at(pg, 'rooftop'), 'drag up: back down to the rooftop')
         await swipe(pg, 26, 3); await pg.wait_for_timeout(500); ok(await at(pg, 'rooftop'), 'a small nudge snaps back to the place')
         ok(await pg.evaluate("[...document.querySelectorAll('.world-map i')].findIndex(d => d.classList.contains('is-here')) === 4"), 'the dot map follows')
         try: await pg.tap('.world-go [data-go=down]', timeout=3000)
@@ -208,7 +222,7 @@ async def main():
         await ctx.add_init_script("try { localStorage.setItem('ww-passes', JSON.stringify(['%s'])); } catch {}" % token('the-lab'))
         await pg.goto(BASE + '/#lab', wait_until='load'); await ready(pg); await at(pg, 'lab'); await pg.wait_for_timeout(500)
         ls = await labels(pg); ok('the lab' in ls and not any('$97' in l for l in ls if l.startswith('the lab')), f'with a lab pass the lab door shows no price ({ls})')
-        await swipe(pg, 0, -190); await at(pg, 'studio'); await pg.wait_for_timeout(300)
+        await swipe(pg, 0, 190); await at(pg, 'studio'); await pg.wait_for_timeout(300)
         ok(any(l.startswith('the studio') and '$97' in l for l in await labels(pg)), 'the studio still shows its price')
         await ctx.close()
 
@@ -290,6 +304,71 @@ async def main():
             v = (builds.get(pg.url) or '')[:8]; code = [u for u in got if u.startswith(BASE.split('/ww')[0]) and u.split('?')[0].rsplit('.', 1)[-1] in ('js', 'mjs', 'css')]
             plain = [u for u in code if f'?v={v}' not in u]
             ok(len(v) == 8 and len(code) >= 8 and not plain, f'{page}: all {len(code)} scripts and stylesheets it loads carry the page\'s build ({v}); without: {[u.split("/")[-1] for u in plain][:4]}')
+        await ctx.close()
+        # ---- 10. the drag, with real touches: the world goes with the finger, one to one, and settles by one rule that is the
+        # same up, down, left and right. Pull the building down to climb, pull it up to come down; pull the street left to
+        # go right. No place where a drag goes the other way; where the road ends, nothing moves.
+        ctx = await ww(await b.new_context(**phone)); pg = await ctx.new_page(); errs10 = []; pg.on('pageerror', lambda e: errs10.append(str(e)) if 'ViewTransition' not in str(e) else None)
+        await pg.goto(BASE + '/', wait_until='load'); await ready(pg); await at(pg, 'home')
+        CAMS = "(() => { const p = document.getElementById('world'), s = p.portal._state(); return [s.cam, s.camY, s.unit * p.querySelector('canvas').getBoundingClientRect().width / s.cols, p.portal.place] })()"
+        GO = {'home>free-street': (-190, 0), 'free-street>lab': (0, 190), 'lab>studio': (0, 190), 'studio>rooftop': (0, 190), 'rooftop>socials': (0, 190)}
+        trips = []
+        for leg, (dx, dy) in GO.items():   # each stretch of the road: on, back, on again
+            a, z = leg.split('>'); await drag(pg, dx, dy); r1 = await at(pg, z); await drag(pg, -dx, -dy); r2 = await at(pg, a); await drag(pg, dx, dy); r3 = await at(pg, z)
+            trips.append((leg, r1, r2, r3))
+        ok(all(r1 and r2 and r3 for _, r1, r2, r3 in trips), f'every stretch there, back and there again, the same drag each time: {[(l, a, b2, c) for l, a, b2, c in trips if not (a and b2 and c)] or "all five"}')
+        for z, a in (('socials', 'rooftop'), ('rooftop', 'studio'), ('studio', 'lab'), ('lab', 'free-street')): await drag(pg, 0, -190); r = await at(pg, a); ok(r, f'{z}: one drag up comes down one place, to {a}, and stays there')
+        await pg.wait_for_timeout(500); ok((await pg.evaluate(CAMS))[3] == 'free-street', 'at the foot of the building it rests: it never springs back up')
+        # where the road ends
+        m = await drag(pg, 0, -190, mid=CAMS, wait=500); ok(abs(m[1]) < 0.003 and await at(pg, 'free-street'), f'at the street a drag up moves nothing: there is no way down from there (camera {m[1]:.3f})')
+        await pg.evaluate("document.getElementById('world').portal.go('socials', true)"); await at(pg, 'socials')
+        m = await drag(pg, 0, 190, mid=CAMS, wait=500); ok(abs(m[1] + 3.55) < 0.003 and await at(pg, 'socials'), f'at the top a drag down moves nothing (camera {m[1]:.3f})')
+        # one to one, and the same thresholds both ways (from the studio: a place with a neighbour above and below)
+        await pg.evaluate("document.getElementById('world').portal.go('studio', true)"); await at(pg, 'studio')
+        m = await drag(pg, 0, 208, n=20, dt=0.03, hold=0.25, mid=CAMS); px = abs(m[1] + 2.1) * m[2]; r = await at(pg, 'rooftop')
+        ok(abs(px - 200) < 4 and r, f'the world moves as far as the finger: 200 px of finger, {px:.0f} px of world; let go slowly a good way on, it goes on to the rooftop')
+        m = await drag(pg, 0, -208, n=20, dt=0.03, hold=0.25, mid=CAMS); px = abs(m[1] + 3.0) * m[2]; r = await at(pg, 'studio')
+        ok(abs(px - 200) < 4 and r, f'and the same the other way: {px:.0f} px of world, back to the studio')
+        for dy, to, say in ((78, 'rooftop', 'a slow 70 px pull down goes on up'), (-78, 'studio', 'a slow 70 px push up comes back down'), (48, 'studio', 'a slow 40 px pull down is a nudge: it stays'), (-48, 'studio', 'a slow 40 px push up is a nudge: it stays')):
+            await drag(pg, 0, dy, n=12, dt=0.03, hold=0.25, wait=300); ok(await at(pg, to), f'{say} ({to})')
+        await drag(pg, 0, 60, n=4, dt=0.012); r1 = await at(pg, 'rooftop'); await drag(pg, 0, -60, n=4, dt=0.012); r2 = await at(pg, 'studio')
+        ok(r1 and r2, f'a short quick flick goes one place, down the screen to climb ({r1}) and up the screen to come down ({r2})')
+        # one gesture can pass several places
+        await pg.evaluate("document.getElementById('world').portal.go('free-street', true)"); await at(pg, 'free-street')
+        await drag(pg, 0, 700, y0=110, n=30, dt=0.02, hold=0.25); r1 = await at(pg, 'studio'); await drag(pg, 0, -700, y0=810, n=30, dt=0.02, hold=0.25); r2 = await at(pg, 'free-street')
+        ok(r1 and r2, f'one long drag passes the lab and lands on the studio ({r1}); one long drag back passes it again and lands on the street ({r2})')
+        # a second drag while the first still settles: it takes the world from where it is
+        await drag(pg, 0, 190); await pg.wait_for_timeout(110); m = await drag(pg, 0, -190, mid=CAMS); r1 = await at(pg, 'free-street')
+        await drag(pg, 0, 190); await pg.wait_for_timeout(110); await drag(pg, 0, 190); r2 = await at(pg, 'studio')
+        ok(r1 and r2, f'a drag that starts while the last one settles: back the way it came lands on the street ({r1}); on again lands on the studio ({r2})')
+        await pg.evaluate("document.getElementById('world').portal.go('home', true)"); await at(pg, 'home')
+        await drag(pg, -190, 0); await pg.wait_for_timeout(90); m = await drag(pg, 0, 190, n=4, mid=CAMS); r = await at(pg, 'lab')
+        ok(r and m[0] < 1.495 and m[1] < -0.2, f'round the corner in two quick drags (left, then down before the first has settled): no jump, the camera glides in while it climbs (mid-drag at {m[0]:.2f}, {m[1]:.2f}) and lands on the lab')
+        # a drag that begins on a door, on a chevron; a tap on a chevron is still a tap
+        await pg.evaluate("document.getElementById('world').portal.go('free-street', true)"); await at(pg, 'free-street'); await pg.wait_for_timeout(300)
+        door = await pg.evaluate("(() => { const l = [...document.querySelectorAll('#world .portal-label')].find(x => x.textContent.trim().startsWith('guides')); const r = l.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] })()")
+        await drag(pg, 0, 190, x0=door[0], y0=min(door[1], 600)); r = await at(pg, 'lab'); st = await pg.evaluate(STATE)
+        ok(r and st['room'] == 'world' and '/free' not in await pg.evaluate('location.pathname'), 'a drag that begins on the shop door moves the world and opens nothing')
+        chev = await pg.evaluate("(() => { const r = document.querySelector('.world-go [data-go=down]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] })()")
+        await drag(pg, 0, 190, x0=chev[0], y0=chev[1]); r = await at(pg, 'studio')
+        ok(r, 'a drag that begins on a chevron (under the thumb) moves the world like any other: pulled down, it climbs to the studio; the chevron is not pressed')
+        await pg.wait_for_timeout(500); await pg.touchscreen.tap(chev[0], chev[1]); ok(await at(pg, 'lab'), 'a tap on the down chevron still goes down one place')
+        # the browser takes the touch away mid-drag (touchcancel): it settles all the same, the way it was going
+        await drag(pg, 0, 190, end='touchCancel'); ok(await at(pg, 'studio'), 'a drag the browser cancels settles on the place it was heading for')
+        # a second finger does not take the drag over
+        c = await pg.context.new_cdp_session(pg); P1 = lambda y: {'x': 195, 'y': y, 'id': 1, 'radiusX': 4, 'radiusY': 4, 'force': 1}; P2 = lambda x: {'x': x, 'y': 300, 'id': 2, 'radiusX': 4, 'radiusY': 4, 'force': 1}
+        await c.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [P1(400)]})
+        for k in range(1, 7): await c.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [P1(400 + 20 * k)]}); await asyncio.sleep(0.016)
+        c0 = await pg.evaluate(CAMS); await c.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [P1(520), P2(60)]})
+        for k in range(1, 7): await c.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [P1(520), P2(60 + 40 * k)]}); await asyncio.sleep(0.016)
+        c1 = await pg.evaluate(CAMS); await c.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); await c.detach(); r = await at(pg, 'rooftop')
+        ok(abs(c1[1] - c0[1]) < 0.003 and abs(c1[0] - c0[0]) < 0.003 and r, f'a second finger moving on the screen does not move the world ({c0[1]:.3f} -> {c1[1]:.3f}); the first finger lets go and it settles on the rooftop')
+        # where the road runs one way only, a slanted drag takes the part that runs along it
+        await drag(pg, 150, -120); ok(await at(pg, 'studio'), 'in the building a drag that slants sideways takes its up-and-down part: it comes down to the studio')
+        # the page itself never moves under the drag (WebKit: rubber band, pull to refresh)
+        css = await pg.evaluate("[getComputedStyle(document.querySelector('#world .portal-screen')).touchAction, getComputedStyle(document.querySelector('.world-go button')).touchAction, getComputedStyle(document.body).overscrollBehaviorY, window.scrollY, document.scrollingElement.scrollTop]")
+        ok(css == ['none', 'none', 'none', 0, 0], f'the browser may not scroll, bounce or refresh the page under a drag: the screen and the chevrons take no browser gesture, the page has no overscroll, and it has not moved ({css})')
+        ok(not errs10, f'no script error through all of it ({errs10[:2]})')
         await ctx.close(); await b.close()
     print(f"\n{len(bad)} miss(es)" if bad else '\nall good')
     sys.exit(1 if bad else 0)
