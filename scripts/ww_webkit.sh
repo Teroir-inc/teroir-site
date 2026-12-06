@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# ONE COMMAND: the WebKit walk of wyattworldwide.com. No Claude session needed.
+#   scripts/ww_webkit.sh                         every walk on WebKit (as an iPhone) against production
+#   scripts/ww_webkit.sh https://<branch>.teroir-site.pages.dev/ww      the same against a preview
+#   scripts/ww_webkit.sh --only hub,shop         some of: hub finger shop rooms read trip
+#   scripts/ww_webkit.sh --engine chromium       the same walks on Chromium (to tell an engine difference from a site fault)
+#   WW_PASS=<all-access pass token> scripts/ww_webkit.sh    also walks the open rooms (lessons in the sheet)
+# Prints one PASS/FAIL line per walk and "WEBKIT WALK: PASS" or "WEBKIT WALK: FAIL" at the end; exit 1 on any miss.
+# Logs, pictures and the trip's recording: /mnt/data/ww-webkit/<time>-<engine>/ (the last 6 runs are kept).
+# What it is: Playwright's WebKit build, headless, as an iPhone (390x844, real finger touches, mobile Safari's name).
+# What it is not: iOS Safari on a real phone (scripts/ww_engine.py says what that leaves untested).
+# About 30 minutes. One browser job at a time on this server (the lock), inside the heavy-job memory pool (WebKit with
+# software WebGL holds 600 to 900 MB of it: do not start it beside another heavy job).
+set -u
+cd "$(dirname "$0")/.."
+BASE=https://www.wyattworldwide.com; ENGINE=webkit; ALL=hub,finger,shop,rooms,read,trip; ONLY=$ALL
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --only) ONLY=$2; shift 2;;
+    --engine) ENGINE=$2; shift 2;;
+    -h|--help) sed -n 2,13p "$0"; exit 0;;
+    http*) BASE=${1%/}; shift;;
+    *) echo "ww_webkit: what is '$1'? (see --help)"; exit 2;;
+  esac
+done
+for w in ${ONLY//,/ }; do case ",$ALL," in *",$w,"*) ;; *) echo "ww_webkit: no walk is called '$w' (${ALL//,/ })"; exit 2;; esac; done
+case "$ENGINE" in webkit|chromium) ;; *) echo "ww_webkit: --engine is webkit or chromium"; exit 2;; esac
+PY=${WW_PYTHON:-/opt/browser/venv/bin/python}
+ROOT=${WW_OUT:-/mnt/data/ww-webkit}
+OUT=$ROOT/$(date -u +%Y%m%d-%H%M%S)-$ENGINE
+mkdir -p "$OUT" || { echo "ww_webkit: cannot write $OUT"; exit 2; }
+export PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-/mnt/data/pw-browsers}
+if [ "$ENGINE" = webkit ] && ! ls "$PLAYWRIGHT_BROWSERS_PATH"/webkit-*/pw_run.sh >/dev/null 2>&1; then
+  echo "ww_webkit: no WebKit build in $PLAYWRIGHT_BROWSERS_PATH. Install: PLAYWRIGHT_BROWSERS_PATH=$PLAYWRIGHT_BROWSERS_PATH $PY -m playwright install --no-shell webkit"; exit 2
+fi
+RUN=(); command -v flock >/dev/null && RUN+=(flock -w 3600 -E 75 /run/lock/headless-browser.lock);   # waits its turn for up to an hour, then gives up (exit 75)
+ command -v heavy-run >/dev/null && RUN+=(heavy-run -m 1000M --)   # the heavy-job pool is 1.2 GB for every session together: a walk that grows past 1 GB stops itself, not a neighbour
+fail=0; ran=0
+walk() {   # name, then the command
+  local name=$1; shift
+  case ",$ONLY," in *",$name,"*) ;; *) return;; esac
+  ran=$((ran + 1)); local log=$OUT/$name.log t0=$SECONDS
+  "${RUN[@]}" "$@" > "$log" 2>&1; local code=$?
+  local oks; oks=$(grep -c '^ok' "$log")
+  if [ $code -eq 0 ] && [ "$oks" -gt 0 ]; then echo "PASS  $name  ($oks checks, $((SECONDS - t0)) s)"
+  elif [ $code -eq 75 ]; then fail=$((fail + 1)); echo "FAIL  $name  (never ran: another browser job held the lock for an hour)"
+  else fail=$((fail + 1)); echo "FAIL  $name  (exit $code, $oks checks passed, $((SECONDS - t0)) s)  log: $log"; grep -E '^FAIL|Error|miss' "$log" | cut -c1-300 | head -12 | sed 's/^/      /'; fi
+}
+echo "WebKit walk of $BASE on $ENGINE  ->  $OUT"
+walk hub   "$PY" -u scripts/world_e2e.py "$BASE" --engine "$ENGINE" --shots "$OUT"
+walk finger "$PY" -u scripts/gesture_e2e.py "$BASE" --engine "$ENGINE"
+walk shop  "$PY" -u scripts/shop_e2e.py  "$BASE" --engine "$ENGINE" --shots "$OUT"
+if [ -n "${WW_PASS:-}" ]; then walk rooms "$PY" -u scripts/rooms_e2e.py "$BASE" --engine "$ENGINE" --shots "$OUT" --pass "$WW_PASS"
+else walk rooms "$PY" -u scripts/rooms_e2e.py "$BASE" --engine "$ENGINE" --shots "$OUT"; fi
+walk read  "$PY" -u scripts/read_e2e.py  "$BASE" --engine "$ENGINE" --shots "$OUT"
+walk trip  "$PY" -u scripts/ww_journey.py "$BASE" "$OUT" --engine "$ENGINE"
+# keep the last 6 runs: only folders this script names (<8 digits>-<6 digits>-<engine>), nothing else that may live there
+find "$ROOT" -mindepth 1 -maxdepth 1 -type d \( -name '[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9]-webkit' -o -name '[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9]-chromium' \) 2>/dev/null | sort | head -n -6 | while read -r old; do rm -rf -- "$old"; done
+if [ $fail -eq 0 ]; then echo "${ENGINE^^} WALK: PASS  ($ran walks, $BASE)"; else echo "${ENGINE^^} WALK: FAIL  ($fail of $ran walks, $BASE)"; fi
+exit $((fail > 0))

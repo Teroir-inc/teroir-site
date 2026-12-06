@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """The lab, the studio and the rooftop as rooms, and the way UP through them, end to end in a real (headless) browser.
-  <playwright python> scripts/rooms_e2e.py http://127.0.0.1:8793 [--shots DIR] [--pass TOKEN]
+  <playwright python> scripts/rooms_e2e.py http://127.0.0.1:8793 [--shots DIR] [--pass TOKEN] [--engine webkit]
+(--engine webkit: the same walk in Playwright's WebKit as an iPhone; see scripts/ww_engine.py.)
 On a Pages preview address the world's pages live under /ww: give https://<branch>.teroir-site.pages.dev/ww
 Every request carries `x-ww-preview: 1`. As a phone, with no pass: the shop's ladder goes UP into the lab (the door's
 light is carried, never a white or blank frame), the lab is a dark full-screen room whose terminal shows the price,
@@ -9,10 +10,10 @@ up into the night sky, and "back" down every step. With --pass (an all-access pa
 the lessons are things by name, a lesson opens in the sheet and closes into the room, the clipboard lists them, the
 flasks are the downloads. Then: a link straight to a lesson, reduced motion, the keyboard. Exit 1 on any miss."""
 import asyncio, io, os, sys
+import ww_engine as E   # first: it sets up the engine before Playwright starts
 from playwright.async_api import async_playwright
 from PIL import Image
 
-EXE = os.environ.get('CHROME', '/root/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell')
 args = sys.argv[1:]
 def opt(name):
     if name in args: i = args.index(name); v = args[i + 1]; del args[i:i + 2]; return v
@@ -23,7 +24,7 @@ bad = []; PLAIN = 1
 def ok(cond, what):
     print(('ok   ' if cond else 'FAIL ') + what)
     if not cond: bad.append(what)
-phone = dict(viewport={'width': 390, 'height': 844}, device_scale_factor=1, has_touch=True, is_mobile=True)
+phone = E.phone(1)
 ROOM = "document.querySelector('.portal.room') && document.querySelector('.portal.room').portal && document.querySelector('.portal.room').portal._state().cols"
 SETTLED = "(() => { const p = document.querySelector('.portal.room, .portal.world'); if (!p || !p.portal) return false; const s = p.portal._state(); return s.cols && Math.abs(s.Z - 1) < 0.001 && s.white < 0.01; })()"
 SPOT = """async id => { const p = document.querySelector('.portal.room'), f = p.dataset.scene, m = await import(`/ww/portal/scenes/${f}.js`), h = m.rooms[p.portal.room]().hotspots.find(x => x.id === id), s = p.portal._state(), r = p.querySelector('canvas').getBoundingClientRect(), d = r.width / s.cols;
@@ -37,6 +38,8 @@ async def ww(ctx):
     await ctx.add_init_script("window.__cls0 = ''; new MutationObserver(() => { const d = document.documentElement; if (d && d.classList.contains('arriving')) window.__cls0 = 'arriving'; }).observe(document, { attributes: true, subtree: true, childList: true, attributeFilter: ['class'] })")   # was the door's light ever on this page? (asked at any one moment, a fast page has already let it go)
     return ctx
 async def tap(pg, id):
+    try: await pg.wait_for_function(SETTLED, timeout=WAIT)   # a thing is where the scene's sums say only once the room stands still (a slow renderer is still zooming back out)
+    except Exception: pass
     x, y = await pg.evaluate(SPOT, id); await pg.touchscreen.tap(x, y)
 async def room(pg):
     await pg.wait_for_function(ROOM, timeout=WAIT); await pg.wait_for_function(SETTLED, timeout=WAIT); await pg.wait_for_timeout(350)
@@ -46,7 +49,7 @@ async def frames(pg, n, gap, name):
     hi, lo, got = 0, 255, 0
     for i in range(n):
         try:
-            im = Image.open(io.BytesIO(await pg.screenshot())).convert('L'); px = im.crop((0, 60, im.width, im.height - 60)).tobytes()
+            im = Image.open(io.BytesIO(await pg.screenshot(**E.css()))).convert('L'); px = im.crop((0, 60, im.width, im.height - 60)).tobytes()
             hi = max(hi, sum(1 for v in px if v > 250) / len(px)); lo = min(lo, sum(px) / len(px)); got += 1
             if SHOTS: im.save(os.path.join(SHOTS, f'{name}-{i:02d}.png'))
         except Exception: pass
@@ -54,16 +57,16 @@ async def frames(pg, n, gap, name):
     return got, hi, lo
 async def wall(pg):
     """how bright the lab's wall of screens is (mean of 0..255)"""
-    im = Image.open(io.BytesIO(await pg.screenshot())).convert('L'); px = im.crop((20, 245, 215, 445)).tobytes(); return sum(px) / len(px)
+    im = Image.open(io.BytesIO(await pg.screenshot(**E.css()))).convert('L'); px = im.crop((20, 245, 215, 445)).tobytes(); return sum(px) / len(px)
 async def shelves(pg):
     """how bright the guide shop's two shelves of upgrades are (mean of 0..255)"""
-    im = Image.open(io.BytesIO(await pg.screenshot())).convert('L'); px = im.crop((60, 390, 330, 560)).tobytes(); return sum(px) / len(px)   # the two shelves of upgrades
+    im = Image.open(io.BytesIO(await pg.screenshot(**E.css()))).convert('L'); px = im.crop((60, 390, 330, 560)).tobytes(); return sum(px) / len(px)   # the two shelves of upgrades
 async def shot(pg, name):
     if SHOTS: await pg.screenshot(path=os.path.join(SHOTS, name + '.png'))
 
 async def main():
     async with async_playwright() as pw:
-        b = await pw.chromium.launch(executable_path=EXE, args=['--no-sandbox', '--disable-dev-shm-usage'])
+        b = await E.launch(pw)
         # ---- 1. no pass: UP from the shop, room by room, to the night sky; and back down
         ctx = await ww(await b.new_context(**phone)); pg = await ctx.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)) if 'ViewTransition' not in str(e) else None)
