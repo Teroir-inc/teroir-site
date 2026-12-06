@@ -59,22 +59,23 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   /root/orchestration/scoreboard/funnel-<sunday>.md. Counts only, test rows excluded. Visits: Cloudflare dashboard.
 - Self-test bookings: ref starting "site-selftest" are skipped by ops' booking_poll (no store, no ping; ops #76).
 
-## Free Street's portal (12-06, owner: "the first room of a world"; brief 2026-12-06-free-street + addendum)
-- /d/free-street opens with a dot-matrix street you can move in. Files: ww/portal/portal.js (the renderer: parallax
-  layers, pointer glow, tap ring + burst, lights that switch, zoom through a hotspot, sound off until its button, tilt
-  after a tap), ww/portal/scenes/free-street.js (SCENE DATA ONLY: layers of plain shapes, lights, hotspots, the lit
-  trail; two rooms, street and inside), portal.css, boot.js, free-street-tall/wide.jpg (the still: first paint and no script).
-- A new district scene = one file in ww/portal/scenes/<id>.js exporting `rooms`, plus on its page
-  `<section class="portal" data-scene="<id>">` (copy Free Street's markup) and a still (`scripts/street_still.py`).
-  The renderer says `portal:hit` {id}; the page decides what a hotspot does (ww/district.js `act`).
-- The path: step 1 opens the start page in place (?l=start-here, no reload), step 2 = the first free guide
-  (/free?src=street#read=<first free id>, from api/district.js `next`), step 3 = the next open district. The step you
-  are on is marked, never a link. Done steps are remembered on the device (localStorage ww-walk).
-- Every district: a lesson opens in place; its row is marked, not linked; "next lesson" / "next district" at its end.
-  Addresses written out in lesson text come back as links (api/_linkify.js; https only; code blocks left alone).
-- Proof: cloudflare/test_street.mjs (deploy step), scripts/street_e2e.py (a real browser walk: phone, reduced motion,
-  keyboard, no script, a paid district with --lab-pass; needs requests marked `x-ww-preview: 1`, which it sends).
-  Changing the scene? Re-run street_still.py (the still must match) and both tests.
+## Rooms: a place is a setting you are INSIDE (12-06, brief 2026-12-06-ww-inside.md; reports to the orchestrator)
+- Owner's rule: a door tap goes IN (the zoom continues into a full-screen room, never a blank frame), then UP (ladder,
+  lift, hatch). What a place offers = THINGS in the room. The cream sheet opens only from a thing and closes back.
+- Part (a), the guide shop = Free Street: /free. Scene ww/portal/scenes/shop.js (DATA ONLY; books = the catalog's guides,
+  ticket = the pass, bell = news, note = "start here", door = out, ladder = up; the format is described in scenes/kit.js).
+  Page shell ww/room.css + ww/room.js (shared, for every room page): `<section class="portal room" data-scene>`, a list
+  of things (`#things`, built from the cards; keyboard and screen readers), `<main class="sheet">`. A thing is a hotspot
+  with `pick: true`; the page maps it to `data-open` (a part of the sheet) or a link. The address keeps step: #g=<id>,
+  #news, #start, #buy, #read=<id>; back closes the sheet. /d/free-street only leads into the shop (?l= opens the note).
+- The door's light is carried between pages: the leaving page writes sessionStorage `ww-arrive` {c, p, t}; the next
+  page's first inline script paints dots in that colour (`html.arriving`); boot.js hands it to the renderer, which opens
+  out of it. Reduced motion: a cut. boot.js always clears the key, so the light is for the very next page only.
+- NOT DONE (part b): the lab, the studio and the rooftop are still a strip over a page (ww/strip.js, ww/district.js);
+  the up moves between them; then polish (c). The lock is server-side and was not touched (api/, cloudflare/src/).
+- Proof: cloudflare/test_street.mjs (deploy step; the shop's section 5), scripts/shop_e2e.py (browser walk; `--gl`;
+  on a Pages preview give `<address>/ww`). Changing the scene? `scripts/street_still.py ... room` (the still must match).
+- Lesson text: written-out addresses come back as links (api/_linkify.js). The start page read: localStorage ww-walk.
 
 ## The W world (12-06; brief /root/orchestration/briefs/2026-12-06-ww-world.md; reports to the orchestrator)
 - ONE renderer, two backends: ww/dots/gl.js (WebGL2, one point per dot, at most 8 layers; refuses a software GPU) and
@@ -84,18 +85,17 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   home, free-street, lab, studio, rooftop, socials; doors = hotspots with `href` or `room`). Page ww/index.html (scene +
   a plain list of every place, always in the page), ww/world.js (address #lab etc., chevrons, dot map, keys, doors,
   door prices), ww/world.css. A finger swipe goes the way it points (up = climb); a mouse drags the world like a map.
-- /free and /d/the-lab, /d/the-studio, /d/rooftop-hq open with a strip of the same world at their own place (ww/strip.js,
+- /d/the-lab, /d/the-studio, /d/rooftop-hq open with a strip of the same world at their own place (ww/strip.js,
   `data-place data-flat data-span data-lift`). ONE FRAME (phase 3): ww/realm.css = night page, dark bar, cream sheet, dot
   letters (ww/dotfont.css, written by scripts/ww_read/dotfont.py), no web fonts: the look of ww/read.css.
   Weight budget: cloudflare/test_budget.mjs (deploy; `--print` for the table). Raise a budget only with a reason.
 - Prices at the doors come from the list in ww/index.html; scripts/guide_counts.py keeps them equal to api/_districts.js.
-- Proof: cloudflare/test_world.mjs + test_street.mjs (deploy), scripts/world_e2e.py and street_e2e.py (browser walks,
+- Proof: cloudflare/test_world.mjs + test_street.mjs (deploy), scripts/world_e2e.py and shop_e2e.py (browser walks,
   `--gl` for WebGL), scripts/ww_perf/{perf,compare,shot}.py (frame rates at a CPU throttle). Stills: street_still.py.
 - THIS SERVER HAS NO GPU: every fps number is the fallback renderer; WebGL is checked for correctness only (swiftshader
-  flags AND an env without DISPLAY). Nothing is measured on a real phone. Numbers: roles/site/perf/2026-12-06-*.json.
+  flags AND an env without DISPLAY). Nothing is measured on a real phone OR ON WEBKIT (not installed). Numbers: roles/site/perf/2026-12-06-*.json.
 - Local preview: `cloudflare/build.py --tree`, `wrangler pages dev cloudflare/.work/dist`, header `x-ww-preview: 1`.
-- An item marked `full: true` (the title) is left out of strips. LEFT: /d/free-street draws its own street (scenes/
-  free-street.js; ww/district.js needs rooms street/inside, doors door/guide/lab); one drawing needs a design first.
+- An item marked `full: true` (the title) is left out of strips.
 
 ## Footer address job (12-06; owner: home address never shown, a mailbox address replaces it; brief 2026-12-06-site-footer-postal)
 - ops' mailbox trigger queues the new address on the server; `cloudflare/footer_postal.py` (installed copy
