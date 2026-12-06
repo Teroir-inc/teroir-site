@@ -1,7 +1,7 @@
 # Handover: site (teroir-site)
 
 Edited in place; under 150 lines. Old notes go to roles/site/archive/ (never delete; 11-19 version archived there).
-roles/ and CLAUDE.md are in .vercelignore, so nothing here is published. Last updated 2026-12-05 (Vercel retired).
+roles/ and CLAUDE.md are in .vercelignore, so nothing here is published. Last updated 2026-12-06 (Vercel project and Upstash store deleted).
 Session-level detail and runbooks: /root/.local/share/site-95/CHECKPOINT.md (server, not in git).
 
 ## Mission (11-29: goal 3 of the first-client brief)
@@ -31,24 +31,26 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 - Cloudflare Pages project teroir-site serves all four hosts; the store is D1 (teroir-site-db). How it is built and what
   was done: cloudflare/CUTOVER_RUNBOOK.md. Every push to main deploys (.github/workflows/deploy.yml: preview, smoke,
   production, smoke, automatic rollback). By hand from the server: cloudflare/build.py, then `wrangler pages deploy`.
-- Vercel RETIRED 12-05 (orchestrator; owner asked why its bot still notified him). vercel.json has
-  `git.deploymentEnabled: false` and `github.silent: true`: pushes and PRs no longer build or comment there. The project
-  (prj_OHxdyV2puoTqfbKUmwfIenIBdu41) and its last deployment (e1a2177, 12-05) are kept dormant and serve nobody; it is no
-  longer a rollback (Cloudflare rolls itself back, deploy.yml). vercel.json STAYS: the Cloudflare worker reads its
-  redirects, headers and rewrites. Owner step, no rush: delete the project and disconnect the Vercel GitHub app in
-  Vercel settings (that also ends the Upstash store integration).
+- Vercel is GONE (12-06, owner asked; brief 2026-12-06-vercel-delete). Deleted through the Vercel API: the Upstash store
+  (upstash-kv-indigo-kite) and its integration, then the project (was prj_OHxdyV2puoTqfbKUmwfIenIBdu41). teroir.vercel.app
+  answers 404 DEPLOYMENT_NOT_FOUND. Before the delete the whole store was exported once more: 14 keys (13 + this run's
+  marker; 6 bookings, 1 share sign-up, the founding counter, a yard counter, 2 old export markers), every data key identical
+  in D1, nothing to copy. An encrypted copy (team sops keys, mode 600, never in git) is on the server with the project's
+  env var NAMES; its place is in CHECKPOINT. It holds booking emails and D1 has the same rows: delete it once nobody needs it.
+  vercel.json STAYS: the Cloudflare worker reads its redirects, headers and rewrites (its `git` and `github` keys do nothing now).
+  Left for the owner: uninstall the Vercel GitHub app from the Teroir-inc org (our GitHub token cannot see app installs).
+  The vault's teroir/vercel token is retired (revoked through the API 12-06).
 - Nurture runs from one place: the server's hourly tick (site-95/nurture_tick.sh). Stripe live webhook: one endpoint on
   www.wyattworldwide.com/api/stripe-webhook (created 12-04; the Vercel-era one is disabled, not deleted).
 - Scripts that call the site must send a named user agent (Cloudflare answers the default Python one with 403).
 - The Cloudflare token cannot read or change zone settings. Cloudflare's email rewriting is handled in build.py.
 - Vercel Web Analytics stopped counting at the cutover; its script tag was removed from every page and builder 12-05.
-  Visits: Cloudflare dashboard. /privacy v1.3 (12-05, #162 + the library cookie paragraph) names Cloudflare as host and store, says how visits
-  are counted and describes the ww_lib cookie. It keeps one dated "Vercel and Upstash" row because both still hold records from before 12-04: remove that row
-  (new version + date) after the owner deletes the Vercel project and its Upstash store.
+  Visits: Cloudflare dashboard. /privacy v1.4 (12-06) names Cloudflare as host and store, says how visits are counted and
+  describes the ww_lib cookie. The dated "Vercel and Upstash" row left with v1.4, after both were deleted.
 
 ## Live (as of 11-29)
 - teroir.com: home, /property-management and /coliving/* lead with the five SERVICE_V1 phrases (#110, #111);
-  /talk (Cal.com booking); /vision; /integrations; /privacy v1.3; /demo/repair with the re-recorded
+  /talk (Cal.com booking); /vision; /integrations; /privacy v1.4; /demo/repair with the re-recorded
   "ask about your houses" video (#112; sales calls + this page only, never on service pages).
 - wyattworldwide.com: /free guide claim (Stripe customer metadata), guide shop, districts, lessons, blog (daily
   publisher ~/.local/share/site-95/blog/publish.js), nurture emails (cron), share links.
@@ -93,7 +95,7 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 ## Hard rules
 - /root/.claude/CLAUDE.md guardrails. AGENTS.md (no date or permanence promises; verify; fail loudly; loop guard:
   builder never judges own work, max 3 rounds).
-- VAULT: read only DIRECTORY Keys paths: teroir/vercel, teroir-finance/stripe, personal/gemini, teroir/yard,
+- VAULT: read only DIRECTORY Keys paths: teroir-finance/stripe, personal/gemini, teroir/yard,
   teroir/booking, teroir/cloudflare-site, teroir/cloudflare-deploy, teroir/site-runtime, teroir/resend. Never browse the vault. SEARCH: no secret/key sweeps across /root, /etc, /srv.
 - Never print or commit secrets. Never copy pmbos data (property registry) anywhere public.
 - Publish as Wyatt Horton via teroir-gh, the REQUIRED wrapper for every gh action on Teroir-inc repos (orchestrator, 12-04);
