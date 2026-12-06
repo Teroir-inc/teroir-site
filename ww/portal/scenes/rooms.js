@@ -149,8 +149,8 @@ export function rooftop() {
   R.wall.push({ t: 'disc', x: -0.26, y: -0.34, r: 0.05, c: [244, 238, 214] }, { t: 'disc', x: -0.238, y: -0.352, r: 0.045, c: [8, 7, 22] });
   for (let k = 0; k < 16; k++) {   // the town below, far off
     const x = -0.5 + k * 0.066, h = 0.05 + 0.13 * rnd();
-    R.wall.push({ t: 'rect', x, y: 0.5 - h, w: 0.058, h: h + 0.02, c: [40, 30, 78] });
-    for (let q = 0; q < 3; q++) if (rnd() < 0.5) R.wall.push({ t: 'rect', x: x + 0.011 + (q % 2) * 0.022, y: 0.5 - h + 0.022 + q * 0.03, w: 0.011, h: 0.011, c: mul(WARM, 0.95) });
+    R.wall.push({ t: 'rect', x, y: 0.5 - h, w: 0.058, h: h + 0.02, c: [62, 46, 112] });
+    for (let q = 0; q < 3; q++) if (rnd() < 0.62) R.wall.push({ t: 'rect', x: x + 0.011 + (q % 2) * 0.022, y: 0.5 - h + 0.022 + q * 0.03, w: 0.011, h: 0.011, c: mul(WARM, 0.95) });
   }
   // the parapet and the deck
   R.wall.push({ t: 'rect', x: -3, y: 0.5, w: 6, h: 0.03, c: [110, 84, 130] }, { t: 'rect', x: -3, y: 0.53, w: 6, h: DECK - 0.53, c: [52, 40, 88], c2: [38, 30, 70], stripe: { c: [44, 34, 78], n: 9 } });
@@ -171,10 +171,10 @@ export function rooftop() {
   R.wall.push({ t: 'rect', x: 0.04, y: 0.468, w: 0.21, h: 0.02, c: [110, 84, 130] });
   // the dish: UP, to the night sky
   const up = R.light('up', CYAN, true, { fixed: true, blink: 5, bloom: 0.16, level: 0.95 });
-  R.things.push({ t: 'rect', x: 0.27, y: 0.3, w: 0.2, h: 0.2, c: [44, 36, 78] }, { t: 'rect', x: 0.27, y: 0.3, w: 0.2, h: 0.016, c: [96, 76, 124] });
-  dish(R.things, 0.3, 0.3, 0.12, 0.085, up);
-  R.things.push({ t: 'poly', ghost: true, light: up, a: 0.16, pts: [[0.36, 0.02], [0.42, -0.04], [0.9, -2], [0.24, -2]] });
-  R.hotspots.push({ id: 'up', kind: 'up', label: '↑ the sky', x: 0.2, y: -0.22, w: 0.25, h: 0.49, at: [0.325, -0.18], light: up, flash: CYAN });
+  R.things.push({ t: 'rect', x: 0.235, y: 0.3, w: 0.24, h: 0.2, c: [44, 36, 78] }, { t: 'rect', x: 0.235, y: 0.3, w: 0.24, h: 0.016, c: [96, 76, 124] });
+  dish(R.things, 0.265, 0.3, 0.13, 0.11, up);
+  R.things.push({ t: 'poly', ghost: true, light: up, a: 0.16, pts: [[0.33, 0.04], [0.4, -0.03], [0.9, -2], [0.2, -2]] });
+  R.hotspots.push({ id: 'up', kind: 'up', label: '↑ the sky', x: 0.2, y: -0.22, w: 0.25, h: 0.49, at: [0.3, -0.09], light: up, flash: CYAN });
   hatch(R, 'the studio', PINK);
   // near you: a string of lights across the top
   for (let k = 0; k < 9; k++) {

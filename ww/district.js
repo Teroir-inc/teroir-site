@@ -97,7 +97,7 @@
     if (w.show === 'lesson') openLesson(w.id); else if (reading) shutLesson();
   }
   document.addEventListener('ww:open', e => { wanted = e.detail; act(); });
-  document.addEventListener('ww:shut', () => { wanted = null; if (reading) shutLesson(); });
+  document.addEventListener('ww:shut', () => { wanted = null; asked++; if (reading) shutLesson(); });   // (a lesson still on its way is no longer wanted)
   if (back) back.addEventListener('click', () => { const a = list.querySelector('a[data-open="lessons"]'); if (a) a.click(); });
 
   fetch(`/api/district?d=${encodeURIComponent(id)}&k=${K}`).then(r => r.json()).then(j => {
@@ -133,7 +133,7 @@
       (j.guides || []).forEach((g, k) => p.setLight(`g${k + 1}`, true));
     });
     paintRows(); act();
-  }).catch(() => { isOpen = false; $('.d-error').hidden = false; $('.d-locked').hidden = false; act(); });
+  }).catch(() => { if (isOpen === null) isOpen = false; $('.d-error').hidden = false; act(); });   // the server did not answer: say so, and offer nothing to buy (a pass holder on a bad line must not be asked to pay again)
 })();
 
 // a locked district page: buy its pass (Stripe Checkout; the email typed here is the one the pass is locked to)

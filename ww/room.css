@@ -48,5 +48,6 @@ html.js:not(.no-room) .is-room .sheet[data-show=lesson] [data-part~=lesson]:not(
 html.js:not(.no-room) .is-room .sheet[data-show=lessons] [data-part~=lessons]:not([hidden]),
 html.js:not(.no-room) .is-room .sheet[data-show=files] [data-part~=files]:not([hidden]){display:block}
 html.js:not(.no-room) .is-room .sheet .foot{margin-top:28px}
+.is-room .stage .foot{color:var(--muted)}.is-room .stage .foot a{color:var(--ink)}   /* the foot is on the cream sheet here, not on the night: ink, not light */
 html.js:not(.no-room) .is-room .sheet #guides > .note{display:none}   /* the price is on each card */
 #start .d-title{margin-top:0}

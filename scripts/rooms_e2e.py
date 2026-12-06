@@ -111,6 +111,13 @@ async def main():
         # a link straight to a lesson, with no pass: the way to buy
         await pg.goto(BASE + '/d/the-lab?l=tokens-explained', wait_until='load'); await room(pg); await up_sheet(pg); s = await pg.evaluate(SHEET)
         ok(s['show'] == 'buy' and await pg.evaluate(VIS, '#d-buy') and not await pg.evaluate(VIS, '.d-read'), 'a link to a lesson without a pass shows the way to buy, and no lesson')
+        # the foot of the sheet can be read (ink on cream), and a server that does not answer sells nothing
+        foot = await pg.evaluate("(() => { const a = document.querySelector('main .foot a'), c = getComputedStyle(a).color.match(/\\d+/g).map(Number), b = getComputedStyle(document.getElementById('main')).backgroundColor.match(/\\d+/g).map(Number); return [c[0] + c[1] + c[2], b[0] + b[1] + b[2]]; })()")
+        ok(foot[1] - foot[0] > 300, f'the links at the foot of the sheet are dark on the cream ({foot})')
+        await pg.route('**/api/district*', lambda r: r.abort())
+        await pg.goto(BASE + '/d/the-studio', wait_until='load'); await room(pg); await tap(pg, 'l1'); await up_sheet(pg)
+        ok(await pg.evaluate(VIS, '.d-error') and not await pg.evaluate(VIS, '#d-buy') and not await pg.evaluate(VIS, '.d-read'), 'the server does not answer: the sheet says so, with no buy form and no lesson')
+        await pg.unroute('**/api/district*')
         ok(not errs, f'no script errors on the way ({errs[:2]})')
         await ctx.close()
 
