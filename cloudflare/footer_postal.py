@@ -220,11 +220,13 @@ class World:
     def deploy(self, ref):
         env = {**os.environ, 'CLOUDFLARE_API_TOKEN': self.vault('org/teroir/cloudflare-deploy', 'token'), 'CLOUDFLARE_ACCOUNT_ID': self.ids()['account'],
                'XDG_CONFIG_HOME': WCFG, 'WRANGLER_SEND_METRICS': 'false'}
-        c, out = self.run(['/usr/local/bin/heavy-run', '--', f'{TOOLS}/wrangler', 'pages', 'deploy', '.work/dist', '--project-name', PROJECT, '--branch', self.T['branch'],
-                           '--commit-hash', ref, '--commit-dirty=true'], cwd=WT + '/cloudflare', env=env)
+        try: c, out = self.run(['/usr/local/bin/heavy-run', '--', f'{TOOLS}/wrangler', 'pages', 'deploy', '.work/dist', '--project-name', PROJECT, '--branch', self.T['branch'],
+                                '--commit-hash', ref, '--commit-dirty=true'], cwd=WT + '/cloudflare', env=env)
+        except subprocess.TimeoutExpired: self.say('the deploy command timed out; the smoke decides what is live'); return
         if c or 'Deployment complete' not in out: raise Fail('the deploy failed: ' + out[-300:])
     def smoke(self, ref):
-        c, out = self.run([sys.executable, '-I', WT + '/cloudflare/smoke.py', self.T['base'], '--ref', ref], timeout=1500)
+        try: c, out = self.run([sys.executable, '-I', WT + '/cloudflare/smoke.py', self.T['base'], '--ref', ref], timeout=1500)
+        except subprocess.TimeoutExpired: return False, 'the smoke timed out'
         return c == 0, out.strip().splitlines()[-1][:200] if out.strip() else 'no output'
     def vault_copy_matches(self, addr):
         try: return hmac.compare_digest(self.vault('org/teroir/site-runtime', 'FOOTER_POSTAL'), addr)
@@ -270,7 +272,8 @@ def apply(W, addr, ref=None, force=False):
                 if prod and took:
                     raise Fail(f'the new deployment failed its smoke ({why}) while the deploy pipeline is running; NOT rolled back, the pipeline\'s deploy replaces it. Check production')
                 if prod and before:
-                    W.rollback(before)
+                    try: W.rollback(before)
+                    except Exception as e: raise Fail(f'the new deployment failed its smoke ({why}) AND the rollback failed ({e if isinstance(e, Fail) else type(e).__name__}). PRODUCTION MAY BE DOWN: roll back by hand in the Cloudflare dashboard (Pages, teroir-site, Deployments)')
                     raise Fail(f'the new deployment failed its smoke ({why}); production was rolled back to the one before, which holds the OLD address')
                 raise Fail(f'the new deployment failed its smoke ({why})')
         finally: W.drop_checkout()
@@ -373,7 +376,9 @@ class Pretend(World):
         if self.odd.get('echo'): raise Fail(f'Cloudflare said 400: bad value {addr.upper()}')
         self.cfg = addr
     def current_deploy(self): return 'dep-before'
-    def rollback(self, dep): self.did.append('rollback:' + dep); self.live = '1 Old Home Rd, Hometown, UT 84000'; self.ref = 'a' * 40
+    def rollback(self, dep):
+        if self.odd.get('rollback_breaks'): raise Fail('Cloudflare said 500 to POST deployments/x/rollback (error numbers [])')
+        self.did.append('rollback:' + dep); self.live = '1 Old Home Rd, Hometown, UT 84000'; self.ref = 'a' * 40
     def drop_checkout(self): self.did.append('drop')
     def checkout(self, ref): self.did.append('checkout:' + ref[:4])
     def build(self):
@@ -448,6 +453,8 @@ def selftest():
     ok(r == 'wait' and not any(d.startswith('rollback') for d in w.did) and not w.alerts and 'newer build went live' in w.said[0], f'a newer build goes live during the smoke: NO rollback over it ({w.did})')
     w = world(dies=1); r = tick(w)
     ok(r == 'fail' and w.did.count('rollback:dep-before') == 1 and 'rolled back' in w.alerts[0][2] and w.ref == 'a' * 40, f'a deployment that answers nothing IS rolled back ({w.did})')
+    w = world(dies=1, rollback_breaks=1); r = tick(w)
+    ok(r == 'fail' and 'PRODUCTION MAY BE DOWN' in w.alerts[0][2] and 'failed its smoke' in w.alerts[0][2] and w.alerts[0][0] == 4, 'the rollback itself fails: the alert says production may be down')
     w = world(smoke_fails=1); calls = []; w.pipeline_busy = lambda: (calls.append(1), len(calls) > 2)[1]; r = tick(w)
     ok(r == 'fail' and not any(d.startswith('rollback') for d in w.did) and 'NOT rolled back' in w.alerts[0][2] and w.alerts[0][0] == 4, 'smoke fails while the pipeline is running: no rollback, but an alert at once')
     w = world(smoke_fails=1); n_fetch = []; real_head = w.main_head
@@ -508,7 +515,9 @@ def main(argv):
     if cmd not in ('tick', 'rehearse'): print(__doc__); return 2
     lock = open(LOCK, 'w')                                          # one run at a time, rehearsals included
     try: fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except OSError: return 0
+    except OSError:
+        if cmd == 'rehearse': print('rehearse: another run holds the lock; nothing done'); return 1
+        return 0
     if cmd == 'rehearse':   # production, the address it ALREADY holds (read from the vault, never shown): set, redeploy, smoke, prove
         try: addr = W.vault('org/teroir/site-runtime', 'FOOTER_POSTAL')
         except Wait as e: print('rehearse: Wait', e); return 1
