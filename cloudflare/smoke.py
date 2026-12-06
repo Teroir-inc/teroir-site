@@ -17,6 +17,7 @@ CHECKS = [('/', 200), ('/plan', 200), ('/packs', 200), ('/learn', 200), ('/priva
           ('/g/repeat-task', 200), ('/api/g?id=repeat-task&card=1', 200), ('/api/g?id=repeat-task&pdf=1', 200),   # a free guide is open to everyone
           ('/api/lesson?d=free-street&s=start-here', 200), ('/api/lesson?d=the-lab&s=what-is-an-agent', 403),   # Free Street's page is open with no pass; The Lab's are not
           ('/ww/d/free-street', 200), ('/ww/portal/portal.js', 200), ('/ww/portal/scenes/free-street.js', 200), ('/ww/portal/free-street-tall.jpg', 200),   # Free Street's portal: page, renderer, scene, still
+          ('/api/footer', 401),                              # the footer address proof: nothing without the secret
           ('/api/waitlist?list=news', 405), ('/api/waitlist?list=news&c=x', 400)]   # the "new guides" box: POST only; a bad confirm link is refused
 BUILD_HEADER = 'x-teroir-build'
 class NoRedirect(urllib.request.HTTPRedirectHandler):
