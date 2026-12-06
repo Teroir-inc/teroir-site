@@ -72,6 +72,23 @@ function checkPage(name, html, { budget = 14000, sheets: want = ['/ww/read.css']
 const B = require('../scripts/blog_build.js');
 const bad = B.stale(ROOT);
 ok(bad.length === 0, `every built log page matches its post and the template (not: ${bad.join(', ')}); run node scripts/blog_build.js`);
+{ // a post that does not parse changes nothing on disk (the pages are made before any is removed); a page with no post goes
+  const os = require('node:os'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ww-log-')), bd = path.join(tmp, B.BD);
+  try {
+    fs.cpSync(path.join(ROOT, B.BD), bd, { recursive: true });
+    const all = () => fs.readdirSync(bd).filter(f => /\.(html|xml)$/.test(f)).sort().map(f => `${f}:${fs.readFileSync(path.join(bd, f), 'utf8').length}`).join();
+    const before = all();
+    fs.writeFileSync(path.join(bd, 'posts', '2099-01-01-broken.md'), 'no front matter here\n');
+    let threw = false; try { B.build(tmp); } catch { threw = true; }
+    ok(threw && all() === before, 'a broken post stops the build and every page is still there');
+    fs.unlinkSync(path.join(bd, 'posts', '2099-01-01-broken.md'));
+    fs.writeFileSync(path.join(bd, 'gone-post.html'), 'x');
+    B.build(tmp);
+    ok(!fs.existsSync(path.join(bd, 'gone-post.html')) && all() === before && B.stale(tmp).length === 0, 'a good build removes a page with no post and leaves the rest as built');
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+}
+// on a post the band is a big way back to tap; it is the same link as the bar's "log", so it is out of the keyboard's and a screen reader's way
+ok(/<a class="band band-s" href="\/blog" aria-hidden="true" tabindex="-1">/.test(read(`${B.BD}/${B.pages(ROOT).posts[0].slug}.html`)), 'a post: the band link is not a second "log" for keyboard or screen reader');
 const { files, posts } = B.pages(ROOT);
 ok(posts.length >= 13, 'the log has its posts');
 for (const [name, html] of Object.entries(files)) if (name.endsWith('.html')) checkPage(`blog/${name}`, html);
@@ -124,7 +141,7 @@ for (const x of G.GUIDES) {
   const o = await ask(g, { id: x.id });
   ok(o.code === (x.price ? 403 : 200), `/g/${x.id} answers ${x.price ? 'locked' : 'open'}`);
   checkPage(`/g/${x.id}`, o.body, GUIDE_SHEETS); sealed(`/g/${x.id}`, o);
-  ok(o.body.includes(`<h1 id="g-h">${R.esc(x.title)}</h1>`) && /<a class="band band-s" href="\/free#guides"><span class="sign">guides<\/span><\/a>/.test(o.body), `/g/${x.id}: its title is the h1, the band leads back to the guides`);
+  ok(o.body.includes(`<h1 id="g-h">${R.esc(x.title)}</h1>`) && /<a class="band band-s" href="\/free#guides" aria-hidden="true" tabindex="-1"><span class="sign">guides<\/span><\/a>/.test(o.body), `/g/${x.id}: its title is the h1, the band leads back to the guides`);
   if (x.price) ok(o.body.includes(`<button class="door" type="submit"><span class="sign">unlock · $${x.price / 100} <span aria-hidden="true">›</span></span></button>`) && !/pdf=1|post-body/.test(o.body), `/g/${x.id}: locked: one door with its price, no guide text, no PDF link`);
   else ok(o.body.includes(`<div class="post-body g-body">\n${stand(x.id)}\n  </div>`) && (o.body.match(new RegExp(`href="/api/g\\?id=${x.id}&amp;pdf=1"`, 'g')) || []).length === 2, `/g/${x.id}: open: the guide's text as stored, and its PDF link at the top and the end`);
 }
@@ -167,4 +184,6 @@ for (const x of G.GUIDES) {
   for (const name of new Set([...gcss.matchAll(/var\((--[\w-]+)/g)].map(m => m[1]))) ok(valueOf(css, name) !== null && valueOf(tokens, name) !== null, `guide.css uses ${name}, which read.css and tokens.css both define`);
   ok(!/@import|fonts\.googleapis/.test(gcss), 'guide.css asks for nothing outside this site');
 }
+ok(/\.bar a\{[^}]*min-width:44px;min-height:44px/.test(css) && /\.foot a\{[^}]*min-width:44px;min-height:44px/.test(css), 'every way out is at least 44 px to tap, both ways');
+ok(/\.sheet :focus-visible[^{]*\{outline-color:var\(--ink\)\}/.test(css), 'on the cream sheet the focus ring is ink (cyan is lost on cream)');
 console.log(`reading pages: ${n} checks passed`);

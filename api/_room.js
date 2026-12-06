@@ -17,12 +17,13 @@ const ROOMS = { guides: 'room-guides', night: 'room-night', log: 'room-log' };
 //   sign   the word in the band, one word, lowercase (ours, never a visitor's)
 //   room   'guides' | 'night' | 'log': which sky
 //   back   where the band leads (a path on this site); null: the sign is the page's h1; false: the sign is only a picture
+//          (a band that leads somewhere is a big way back to tap; the bar holds the ways out for keyboard and screen reader)
 //   here   'guides' | 'log' | null: the way out that is marked as where you are
 //   body   the sheet's HTML (already escaped by the caller)
 //   css    more stylesheets on this site (the guide's drawn blocks)
 function room({ b = '', title, sign, room = 'guides', back = null, here = null, body, css = [] }) {
   const cur = k => (here === k ? ' aria-current="page"' : '');
-  const band = back ? `<a class="band band-s" href="${esc(b + back)}"><span class="sign">${esc(sign)}</span></a>`
+  const band = back ? `<a class="band band-s" href="${esc(b + back)}" aria-hidden="true" tabindex="-1"><span class="sign">${esc(sign)}</span></a>`
     : back === false ? `<div class="band band-s" aria-hidden="true"><span class="sign">${esc(sign)}</span></div>` : `<h1 class="band band-s"><span class="sign">${esc(sign)}</span></h1>`;
   return `<!doctype html>
 <html lang="en">

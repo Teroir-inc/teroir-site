@@ -134,7 +134,7 @@ ${md(p.body)}
   </div>
   <a class="door" href="/free?src=blog-${p.slug}"><span class="sign">free guides <span aria-hidden="true">›</span></span></a>
 </article>`;
-  return page({ title: `${p.title} — wyatt worldwide`, desc: p.description, url, og: p.og, body, type: 'article', band: '<a class="band band-s" href="/blog"><span class="sign">log</span></a>',
+  return page({ title: `${p.title} — wyatt worldwide`, desc: p.description, url, og: p.og, body, type: 'article', band: '<a class="band band-s" href="/blog" aria-hidden="true" tabindex="-1"><span class="sign">log</span></a>',   // a big way back to tap; the bar's "log" is the same link for keyboard and screen reader
     extraHead: `<meta property="article:published_time" content="${p.date}">\n<script type="application/ld+json">${ld}</script>\n` });
 }
 function indexPage(posts) {
@@ -177,8 +177,11 @@ function pages(dir) {
   return { files, posts };
 }
 // Build ww/blog in a checkout. Returns the posts (newest first).
+// Every page is made BEFORE anything on disk changes: a post that does not parse stops here and the old pages stay.
+// A page whose post is gone is removed (a post is taken down by deleting its .md).
 function build(dir) {
   const { files, posts } = pages(dir);
+  for (const f of fs.readdirSync(path.join(dir, BD))) if (f.endsWith('.html') && !(f in files)) fs.unlinkSync(path.join(dir, BD, f));
   for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(dir, BD, name), text);
   return posts;
 }
@@ -197,8 +200,6 @@ if (require.main === module) {
     if (bad.length) { console.error(`log: not what scripts/blog_build.js builds (run it): ${bad.join(', ')}`); process.exit(1); }
     console.log('log: every built page matches its post and the template');
   } else {
-    // pages whose post is gone are removed (a post is taken down by deleting its .md)
-    for (const f of fs.readdirSync(path.join(dir, BD))) if (f.endsWith('.html')) fs.unlinkSync(path.join(dir, BD, f));
     console.log(`log: built ${build(dir).length} posts`);
   }
 }
