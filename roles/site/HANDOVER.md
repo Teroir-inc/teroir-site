@@ -1,7 +1,7 @@
 # Handover: site (teroir-site)
 
 Edited in place; under 150 lines. Old notes go to roles/site/archive/ (never delete; 11-19 version archived there).
-roles/ and CLAUDE.md are in .vercelignore, so nothing here is published. Last updated 2026-12-06 (Free Street's portal; Vercel project and Upstash store deleted).
+roles/ and CLAUDE.md are in .vercelignore, so nothing here is published. Last updated 2026-12-06 (footer address job; Free Street's portal; Vercel project and Upstash store deleted).
 Session-level detail and runbooks: /root/.local/share/site-95/CHECKPOINT.md (server, not in git).
 
 ## Mission (11-29: goal 3 of the first-client brief)
@@ -77,6 +77,16 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   keyboard, no script, a paid district with --lab-pass; needs requests marked `x-ww-preview: 1`, which it sends).
   Changing the scene? Re-run street_still.py (the still must match) and both tests.
 - Not done: scenes for The Lab, The Studio and Rooftop HQ; the hub's Free Street card still shows the drawn door.
+
+## Footer address job (12-06; owner: home address never shown, a mailbox address replaces it; brief 2026-12-06-site-footer-postal)
+- ops' mailbox trigger queues the new address on the server; `cloudflare/footer_postal.py` (installed copy
+  site-95/footer_postal.py, root crontab every 15 min, no model) sets the FOOTER_POSTAL secret on the Pages project,
+  redeploys the LIVE build (Pages binds secrets at deploy time), smokes it, and proves all three hosts hold it through
+  `/api/footer` (an HMAC keyed with the cron secret; the address is never shown, printed or logged).
+- It waits while the deploy pipeline runs and never rolls back over a newer build. Failure = server-alert p4; three tries.
+- Check by hand: `python3 -I /root/.local/share/site-95/footer_postal.py check` (yes/no per host). Details: CHECKPOINT
+  ("FOOTER ADDRESS JOB"), LIMP-STATE section B. After changing the source, install the copy again.
+- The job does not write the vault; after an apply server-hardening updates org/teroir/site-runtime FOOTER_POSTAL.
 
 ## In progress / holds
 - PRODUCTION IS ROLLED BACK (owner, 11-29): teroir.com + wyattworldwide.com serve the 11-28 deploy dpl_DJkT6X47 (d84fc2d,
