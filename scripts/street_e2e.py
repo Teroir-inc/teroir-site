@@ -63,7 +63,7 @@ async def main():
 
         # ---- 1. a phone, motion on
         ctx = await ww(await b.new_context(**phone)); pg = await ctx.new_page()
-        errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+        errs = []; pg.on('pageerror', lambda e: errs.append(str(e)) if 'ViewTransition' not in str(e) else None)   # a skipped page fade is reported as an error by this browser when the test jumps pages; it is not a script fault
         pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' and 'favicon' not in m.text else None)
         await pg.goto(BASE + '/d/free-street', wait_until='load'); await ready(pg); await pg.wait_for_timeout(900)
         s = await pg.evaluate(STATE)

@@ -85,7 +85,7 @@ async def main():
                 for _ in range(n): await drag(cdp, 195, 260, 195, 660, 420, 21); await pg.wait_for_timeout(120)
             res['scroll'] = await measure(pg, cdp, scroll); res['scroll']['px'] = dist; res['scroll']['reached'] = reached[0] if reached else 0   # how far the page really went
             await pg.evaluate('scrollTo(0, 0)'); await pg.wait_for_timeout(400)
-            box = await pg.evaluate("""() => { const el = document.querySelector('.gc-track, .world-screen, .portal-screen, .dusk-screen'); if (!el) return null; el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); return [r.left, r.top, r.width, r.height, el.className]; }""")
+            box = await pg.evaluate("""() => { const el = document.querySelector('.gc-track') || document.querySelector('.world-screen, .portal-screen, .dusk-screen'); if (!el) return null; el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); return [r.left, r.top, r.width, r.height, el.className]; }""")
             if box:
                 y = box[1] + box[3] * 0.5
                 async def swipe():
