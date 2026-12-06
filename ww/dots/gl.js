@@ -5,6 +5,11 @@
 // The same layers can feed a WebXR renderer later: each one carries its depth.
 // makeGL(canvas, { force }) -> the backend, or null when WebGL2 is missing or would run in software (the caller then
 // uses ww/dots/flat.js). `force` skips the software check (tests).
+// The first frame: the canvas is see-through until a frame of the scene has really been drawn. (Made opaque, a WebGL
+// canvas is a black rectangle from the moment it is shown until its first frame reaches the screen: on WebKit that was
+// one or more all-black frames at every page of the world, over the door's light and over the still picture.) Every
+// frame is drawn fully opaque, so nothing shows through afterwards. The first drawn frame is announced once on the
+// canvas (`dots:drawn`, bubbles): ww/portal/boot.js keeps what was on the screen until then.
 const KMAX = 8, RIPS = 5, SPRITES = 320, LW = 1024;
 
 const VS = `#version 300 es
@@ -155,7 +160,7 @@ void main() {
 
 export function makeGL(canvas, opts = {}) {
   let gl;
-  try { gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power', preserveDrawingBuffer: !!opts.keep, failIfMajorPerformanceCaveat: !opts.force }); } catch { return null; }
+  try { gl = canvas.getContext('webgl2', { alpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power', preserveDrawingBuffer: !!opts.keep, failIfMajorPerformanceCaveat: !opts.force }); } catch { return null; }
   if (!gl) return null;
   if (!opts.force) {   // software GL would cost more than the plain canvas
     const dbg = gl.getExtension('WEBGL_debug_renderer_info');
@@ -193,7 +198,7 @@ export function makeGL(canvas, opts = {}) {
   gl.useProgram(P); gl.uniform1i(U.uC, 0); gl.uniform1i(U.uM, 1); gl.uniform1i(U.uG, 2); gl.uniform1i(U.uL, 3);
   gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND);
 
-  let cols = 0, rows = 0, K = 0, nMark = 0, nGlow = 0, lost = false, gone = false;
+  let cols = 0, rows = 0, K = 0, nMark = 0, nGlow = 0, lost = false, gone = false, drawn = false;
   const G = {
     kind: 'gl', maxLayers: KMAX, gl,
     // written by the caller every frame, in place
@@ -237,7 +242,8 @@ export function makeGL(canvas, opts = {}) {
     draw() {
       if (lost || !cols) return;
       const W = canvas.width, H = canvas.height;
-      gl.clearColor(G.bg[0], G.bg[1], G.bg[2], 1); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.colorMask(true, true, true, true); gl.clearColor(G.bg[0], G.bg[1], G.bg[2], 1); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.colorMask(true, true, true, false);   // the dots blend their colour only: the frame stays opaque from edge to edge
       gl.useProgram(P); gl.bindVertexArray(vaoGrid);
       gl.activeTexture(gl.TEXTURE3); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, LW, 1, gl.RGBA, gl.UNSIGNED_BYTE, G.lights);
       gl.uniform2i(U.uGrid, cols, rows); gl.uniform1f(U.uP, G.p); gl.uniform2f(U.uRes, W, H); gl.uniform1i(U.uK, K);
@@ -258,6 +264,7 @@ export function makeGL(canvas, opts = {}) {
         }
         gl.bindVertexArray(null);
       }
+      if (!drawn && K) { drawn = true; canvas.dispatchEvent(new CustomEvent('dots:drawn', { bubbles: true })); }   // the first frame of the scene itself
     },
     onLost(fn) { canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; if (!gone) fn(); }); },
     // given up for the plain canvas: hand the context back (a page may hold only a few)
