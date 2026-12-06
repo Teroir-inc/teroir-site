@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>guides — wyatt worldwide</title>
 <meta name="description" content="Short AI guides for people running a business. Open the free ones right now, no email needed. Upgrades and the all-access pass too.">
-<meta name="theme-color" content="#FFF3E3">
+<meta name="theme-color" content="#0b0a12">
 <meta name="color-scheme" content="light">
 <link rel="canonical" href="https://www.wyattworldwide.com/free">
 <meta property="og:type" content="website">
@@ -27,17 +27,28 @@
 <link rel="stylesheet" href="/ww/guide.css">
 <link rel="stylesheet" href="/ww/carousel.css">
 <link rel="stylesheet" href="/ww/portal/portal.css">
+<link rel="stylesheet" href="/ww/room.css">
+<script>(function(d){d.classList.add('js');try{var a=JSON.parse(sessionStorage.getItem('ww-arrive')||'null');sessionStorage.removeItem('ww-arrive');if(a&&Date.now()-a.t<9000&&a.c&&a.c.length===3&&!matchMedia('(prefers-reduced-motion: reduce)').matches){d.classList.add('arriving');d.style.setProperty('--arrive','rgb('+a.c.map(Number).join(',')+')');d.style.setProperty('--arrive-dot',(Number(a.p)||5)+'px');window.__arrive=a.c.map(Number)}}catch(e){}setTimeout(function(){var p=document.querySelector('.portal');if(!p||!p.portal||(p.classList.contains('room')&&!d.classList.contains('room-on'))){d.classList.add('no-room');d.classList.remove('arriving','sheet-open')}},7000)})(document.documentElement)</script>
 <script type="module" src="/ww/portal/boot.js"></script>
-<script type="module" src="/ww/strip.js"></script>
+<script type="module" src="/ww/room.js"></script>
 </head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
+<body class="is-room">
+<a class="skip" href="#things">Skip to the list of things in this room</a>
 <header class="hud"><a class="mark" href="/">wyatt<b>.</b>worldwide</a><nav aria-label="Pages"><a href="/">hub</a><a href="/free" aria-current=page>guides</a><a href="/blog">log</a></nav></header>
-<section class="portal strip" id="street" data-scene="world" data-place="free-street" data-flat data-span="0.69" data-down="guides" aria-label="Free Street">
-  <div class="portal-screen" role="img" aria-label="Dot-matrix scene: the guide shop on Free Street, the beach to the left."><canvas aria-hidden="true" hidden></canvas></div>
-  <a class="strip-back" href="/"><span aria-hidden="true">‹</span> beach</a>
+<section class="portal room" id="room" data-scene="shop" aria-label="Inside the guide shop">
+  <div class="portal-screen" role="img" aria-label="Dot-matrix room: inside the guide shop on Free Street. Guides on the shelves, a counter, the door to the street, a ladder up to the lab."><canvas aria-hidden="true" hidden></canvas></div>
 </section>
-<main id="main" class="stage wide">
+<nav class="room-list" id="things" aria-label="In this room">
+  <ul>
+    <li><a data-thing="note" data-open="note" href="#start">start here</a></li>
+    <li><a data-thing="news" data-open="news" href="#news">new guides first</a></li>
+    <li><a data-thing="up" href="/d/the-lab">the lab</a></li>
+    <li><a data-thing="out" href="/#free-street">street</a></li>
+  </ul>
+</nav>
+<button type="button" class="sheet-shade" tabindex="-1" aria-hidden="true"></button>
+<main id="main" class="stage wide sheet">
+<div class="sheet-top"><button type="button" class="sheet-close" aria-label="Close"><span aria-hidden="true">×</span></button></div>
 <section id="top" aria-labelledby="free-h">
   <div class="card gc-intro boot" style="--i:0">
     <h1 id="free-h">guides. open the free ones now.</h1>
@@ -238,6 +249,9 @@
     <p class="msg" id="sh-msg" role="status" aria-live="polite"></p>
   </div>
 </section>
+<section id="start" aria-labelledby="start-h" hidden>
+  <article class="card post"><h2 class="d-title" id="start-h"></h2><div class="post-body" id="start-body"></div></article>
+</section>
 <section id="news" aria-labelledby="news-h">
   <div class="card">
     <form id="nw-form" action="/api/waitlist?list=news" method="post">
@@ -257,6 +271,10 @@
   </div>
 </section>
 <p class="note gc-biz">Want AI built into your business instead? <a href="https://teroir.com/talk?for=business&amp;src=wyattworldwide">Book a call with Teroir</a></p>
+<footer class="foot">
+  <nav aria-label="Elsewhere"><a href="https://www.instagram.com/_wyattworldwide_/" rel="me noopener" target="_blank">Instagram</a><a href="https://www.tiktok.com/@wyatt.hortton" rel="me noopener" target="_blank">TikTok</a><a href="https://www.youtube.com/channel/UCNuHk2QIYh6yZo_xX4RPTYA" rel="me noopener" target="_blank">YouTube</a><a href="https://x.com/WyattHorton" rel="me noopener" target="_blank">X</a><a href="https://teroir.com/privacy">Privacy</a></nav>
+  <p>AI for your business → <a href="https://teroir.com/?src=wyattworldwide">teroir.com</a></p>
+</footer>
 </main>
 <!-- the full guide, over the whole page: filled by ww/free.js from /api/g?id=<id>&card=1 (the server decides who gets it) -->
 <div class="gr" id="gr" role="dialog" aria-modal="true" aria-labelledby="gr-h" hidden>
@@ -270,9 +288,5 @@
 </div>
 <script src="/ww/free.js" defer></script>
 <script type="module" src="/ww/cards.js"></script>
-<footer class="foot">
-  <nav aria-label="Elsewhere"><a href="https://www.instagram.com/_wyattworldwide_/" rel="me noopener" target="_blank">Instagram</a><a href="https://www.tiktok.com/@wyatt.hortton" rel="me noopener" target="_blank">TikTok</a><a href="https://www.youtube.com/channel/UCNuHk2QIYh6yZo_xX4RPTYA" rel="me noopener" target="_blank">YouTube</a><a href="https://x.com/WyattHorton" rel="me noopener" target="_blank">X</a><a href="https://teroir.com/privacy">Privacy</a></nav>
-  <p>AI for your business → <a href="https://teroir.com/?src=wyattworldwide">teroir.com</a></p>
-</footer>
 </body>
 </html>

@@ -1,0 +1,43 @@
+/* room.css: a page that is a room of the dot world (12-06, owner: "the areas should be settings"). The scene fills the
+   screen under the top bar. What the place offers lives in the scene as things; the cream sheet (the page's <main>)
+   comes up only when a thing is tapped, and goes back down into the room. Wiring: ww/room.js. Scene: ww/portal/scenes/.
+   No script, or a scene that cannot start: the still picture, the list of things as plain links, and the sheet as a
+   plain page under them. */
+.portal.room{position:relative;margin:0}
+.portal[data-scene=shop]{--portal-tall:url(/ww/portal/shop-tall.jpg);--portal-wide:url(/ww/portal/shop-tall.jpg)}
+.room-list{max-width:34rem;margin:18px auto 8px;padding:0 20px;font:500 1rem/1.5 var(--font-body);color:var(--cream,#fff3e3)}
+.room-list ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.room-list a{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:6px 2px;display:inline-block}
+.room-list .lock{font:600 .82rem ui-monospace,"SF Mono",Menlo,Consolas,monospace;opacity:.75}
+.sheet-top,.sheet-shade{display:none}
+
+/* ---- with script: one screen. The room takes all of it; the sheet waits under the bottom edge. */
+html.js:not(.no-room) body.is-room{height:100svh;min-height:0;display:flex;flex-direction:column;overflow:hidden;background:#0b0a12}
+html.js:not(.no-room) .is-room .hud{flex:none}
+html.js:not(.no-room) .is-room .portal.room{flex:1 1 auto;min-height:0;display:flex;justify-content:center}
+html.js:not(.no-room) .is-room .room .portal-screen{aspect-ratio:auto;max-height:none;height:100%;width:100%;max-width:calc((100svh - 52px)*.62);margin:0;border-bottom:0;background-position:50% 100%}
+.portal.room.is-live .portal-screen{touch-action:manipulation}
+html.js:not(.no-room) .is-room .room-list{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+html.js:not(.no-room) .is-room .room-list:target,html.js:not(.no-room) .is-room .room-list:focus-within{left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;width:min(92vw,30rem);height:auto;max-height:76svh;overflow:auto;
+  margin:0;padding:18px 20px;clip-path:none;white-space:normal;color:var(--ink,#2a1f44);background:#fff3e3;border:var(--edge,3px) solid var(--ink,#2a1f44);border-radius:18px}
+html.js:not(.no-room) .is-room .sheet{position:fixed;z-index:8;left:0;right:0;bottom:0;top:calc(52px + 11svh);margin:0 auto;max-width:44rem;width:100%;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  border-radius:20px 20px 0 0;padding-top:0;box-shadow:0 -10px 40px rgba(0,0,0,.45);transform:translateY(104%);visibility:hidden}
+html.js:not(.no-room).sheet-open .is-room .sheet{transform:none;visibility:visible}
+html.js:not(.no-room) .is-room .sheet-shade{display:block;position:fixed;z-index:7;inset:0;border:0;padding:0;background:rgba(11,10,18,.5);opacity:0;visibility:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html.js:not(.no-room).sheet-open .is-room .sheet-shade{opacity:1;visibility:visible}
+html.js:not(.no-room) .is-room .sheet-top{display:flex;position:sticky;top:0;z-index:3;justify-content:flex-end;padding:8px 10px 0;margin:0 0 -6px;pointer-events:none}
+.sheet-close{pointer-events:auto;width:44px;height:44px;border-radius:50%;border:2px dotted var(--ink,#2a1f44);background:var(--cream,#fff3e3);color:var(--ink,#2a1f44);font:700 20px/1 ui-monospace,Menlo,Consolas,monospace;cursor:pointer;display:grid;place-items:center;padding:0}
+@media (prefers-reduced-motion:no-preference){
+  html.js.room-on .is-room .sheet{transition:transform .34s cubic-bezier(.2,.7,.2,1),visibility 0s .34s}
+  html.js.room-on.sheet-open .is-room .sheet{transition:transform .34s cubic-bezier(.2,.7,.2,1),visibility 0s}
+  html.js.room-on .is-room .sheet-shade{transition:opacity .3s,visibility 0s .3s}
+  html.js.room-on.sheet-open .is-room .sheet-shade{transition:opacity .3s,visibility 0s}
+}
+/* the sheet shows the thing that was tapped, and nothing else */
+html.js:not(.no-room) .is-room .sheet > #top{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%)}
+html.js:not(.no-room) .is-room .sheet[data-show=guides] > :is(#news,#start,.gc-biz),
+html.js:not(.no-room) .is-room .sheet[data-show=news] > :is(#guides,#share,#start,.gc-biz),
+html.js:not(.no-room) .is-room .sheet[data-show=note] > :is(#guides,#share,#news,.gc-biz){display:none}
+html.js:not(.no-room) .is-room .sheet .foot{margin-top:28px}
+html.js:not(.no-room) .is-room .sheet #guides > .note{display:none}   /* the price is on each card */
+#start .d-title{margin-top:0}

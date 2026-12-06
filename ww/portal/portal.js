@@ -606,7 +606,7 @@ export function mount(root, rooms, opts = {}) {
         const x = pos[0] * V.pc, y = pos[1] * V.pc, off = x < 0 ? -1 : x > V.cssW ? 1 : 0;
         const cls = !nextUp ? '' : off < 0 ? ' is-next is-left' : ' is-next';
         if (el._cls !== cls) { el.className = `portal-label${cls}`; el._cls = cls; el._w = 0; }
-        let show = !hide && !(off && !nextUp) && y > 6 && y < V.cssH - 6;   // only the next step is named while it is off screen: its label waits at the edge it lies beyond
+        let show = !!h.label && !hide && !(off && !nextUp) && y > 6 && y < V.cssH - 6;   // a thing with no label (a book on a shelf) gets no chip   // only the next step is named while it is off screen: its label waits at the edge it lies beyond
         if (show && !el._w) el._w = el.offsetWidth || 60;
         const w = el._w, xx = clamp(x, w / 2 + 4, V.cssW - w / 2 - 4);
         if (show && !nextUp && Math.abs(xx - x) > w * 0.3) show = false;
@@ -669,9 +669,14 @@ export function mount(root, rooms, opts = {}) {
       const e = u * u * u; Z = 1 + 13 * e; white = sstep(0.45, 0.96, u);
       if (u >= 1) { const id = anim.id, done = anim.done; anim = { kind: 'hold', t0: now(), dur: 1.4 }; done(id); }
     } else if (anim.kind === 'hold') { white = 1; if (u >= 1) anim = { kind: 'out', t0: now(), dur: 0.5 }; }   // the page went nowhere: come back
+    else if (anim.kind === 'pick') {   // a thing in the room, picked up: a short lean toward it and back, no light. The page opens it half way.
+      Z = 1 + 0.22 * Math.sin(Math.PI * u);
+      if (u >= 0.5 && anim.done) { const id = anim.id, done = anim.done; anim.done = null; done(id); }
+      if (u >= 1) { anim = null; Z = 1; }
+    }
     else { white = 1 - sstep(0, 1, u); Z = 1 + 0.5 * (1 - u) * (1 - u); if (u >= 1) { anim = null; Z = 1; white = 0; } }
   }
-  const hit = id => { const h = hot.find(x => x.id === id); root.dispatchEvent(new CustomEvent('portal:hit', { detail: { id, room, href: h && h.href, to: h && h.room, place: h && h.place }, bubbles: true })); };
+  const hit = id => { const h = hot.find(x => x.id === id); root.dispatchEvent(new CustomEvent('portal:hit', { detail: { id, room, href: h && h.href, to: h && h.room, place: h && h.place, kind: h && h.kind, flash: h && h.flash }, bubbles: true })); };
   function enter(id) {
     const h = hot.find(x => x.id === id);
     if (!h || !V || calm() || !onScreen || document.hidden) { hit(id); return; }
@@ -681,6 +686,7 @@ export function mount(root, rooms, opts = {}) {
     focus[0] = cxw - (cam + look) * DEPTH0; focus[1] = cyw - camY - V.top; flash = h.flash;
     const c = V.unit * (focus[0] + a / 2), r = V.unit * focus[1];
     ripples.push({ x: c, y: r, t0: t }); burst(c, r, h.flash, 22);
+    if (h.pick) { busy(2); anim = { kind: 'pick', t0: now(), dur: 0.36, id, done: hit }; kick(); return; }
     whoosh(); busy(3);
     anim = { kind: 'in', t0: now(), dur: 0.95, id, done: hit };
     kick();
@@ -831,9 +837,13 @@ export function mount(root, rooms, opts = {}) {
   if (opts.step) step = opts.step;
   if (opts.place && PL) { const k = S.places.findIndex(p => p.id === opts.place); if (k >= 0) { sPos = sTo = cum[k]; placeAt = k; root.dataset.place = opts.place; stName.textContent = S.places[k].name || S.name; } }
   { const r = screen.getBoundingClientRect(); lastW = r.width; lastH = r.height; }
+  // arrive: this page was entered through a door on the page before, whose light filled the screen. Start in that same
+  // light and let it open into the room, so the way in is one move across the two pages.
+  if (Array.isArray(opts.arrive) && !calm()) { anim = { kind: 'out', t0: now() + 0.12, dur: 0.75 }; white = 1; Z = 1.5; flash = opts.arrive; }
   kick(); if (calm()) still();
   const setLock = (id, text) => { const k = hot.findIndex(h => h.id === id); if (k < 0) return; const el = labelEls[k]; el.textContent = hot[k].label; if (text) { const i = mk('i'); i.textContent = text; el.append(' ', i); } el._w = 0; labelSig = NaN; kick(); if (calm()) still(); };
-  const api = { enter, setRoom, setStep, look: lookAt, go, move, stepBy, setLock, get room() { return room; }, get step() { return step; }, get place() { return PL ? S.places[placeAt].id : ''; },
+  const setLight = (id, on) => { const l = lightOf(id); if (!l || l.on === !!on) return; l.on = !!on; l.kickT = t; busy(1.5); kick(); if (calm()) still(); };
+  const api = { enter, setRoom, setStep, look: lookAt, go, move, stepBy, setLock, setLight, get room() { return room; }, get step() { return step; }, get place() { return PL ? S.places[placeAt].id : ''; },
     places: () => (PL ? S.places.map(p => ({ id: p.id, x: p.x, y: p.y, name: p.name })) : []), hotspots: () => hot.map(h => h.id), _be: () => be, _bare: v => { bare = !!v; labelSig = NaN; status.style.visibility = bare ? 'hidden' : ''; still(); },
     _state: () => ({ cam, camY, place: PL ? S.places[placeAt].id : '', unit: V && V.unit, Z, white, lightsOn, lightsAll, cols: V && V.cols, rows: V && V.rows, running: !!(raf || timer), idle: idle(), backend: be && be.kind, gov, dpr: V && V.W / V.cssW, sound, stars: stars.length, ms: cost, frames }) };
   root.portal = api;

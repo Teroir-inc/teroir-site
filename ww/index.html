@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="/ww/realm.css">
 <link rel="stylesheet" href="/ww/portal/portal.css">
 <link rel="stylesheet" href="/ww/world.css">
-<script>document.documentElement.classList.add('js')</script>
+<script>(function(d){d.classList.add('js');try{var a=JSON.parse(sessionStorage.getItem('ww-arrive')||'null');sessionStorage.removeItem('ww-arrive');if(a&&Date.now()-a.t<9000&&a.c&&a.c.length===3&&!matchMedia('(prefers-reduced-motion: reduce)').matches){d.classList.add('arriving');d.style.setProperty('--arrive','rgb('+a.c.map(Number).join(',')+')');d.style.setProperty('--arrive-dot',(Number(a.p)||5)+'px');window.__arrive=a.c.map(Number)}}catch(e){}setTimeout(function(){var p=document.querySelector('.portal');if(!p||!p.portal||(p.classList.contains('room')&&!d.classList.contains('room-on'))){d.classList.add('no-room');d.classList.remove('arriving','sheet-open')}},7000)})(document.documentElement)</script>
 <script type="module" src="/ww/portal/boot.js"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","@id":"https://www.wyattworldwide.com/#wyatt","name":"Wyatt Horton","url":"https://www.wyattworldwide.com/","image":"https://www.wyattworldwide.com/ww/og.jpg","jobTitle":"Founder and CEO","worksFor":{"@type":"Organization","name":"Teroir","url":"https://teroir.com/"},"sameAs":["https://www.instagram.com/_wyattworldwide_/","https://www.tiktok.com/@wyatt.hortton","https://www.youtube.com/channel/UCNuHk2QIYh6yZo_xX4RPTYA","https://x.com/WyattHorton","https://www.linkedin.com/in/wyatt-horton","https://teroir.com/wyatt"]}</script>
 </head>
@@ -44,7 +44,7 @@
     <p>Wyatt Horton: videos, a daily blog and free AI guides. Founder of Teroir.</p>
     <ul>
       <li data-spot="guides" data-place="free-street"><a href="/free?src=hub">guides</a></li>
-      <li data-spot="start" data-id="free-street"><a href="/d/free-street">free street</a></li>
+      <li data-id="free-street"><a href="/d/free-street">free street</a></li>
       <li data-spot="log"><a href="/blog">log</a></li>
       <li data-spot="lab" data-place="lab" data-id="the-lab"><a href="/d/the-lab">the lab</a> <span class="lock">$97</span></li>
       <li data-spot="studio" data-place="studio" data-id="the-studio"><a href="/d/the-studio">the studio</a> <span class="lock">$97</span></li>

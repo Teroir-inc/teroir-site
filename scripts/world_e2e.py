@@ -166,30 +166,13 @@ async def main():
         ok(not errs, f'no script errors at the doors ({errs[:2]})')
         await ctx.close()
 
-        # ---- 3b. the guides page continues the scene: a strip of Free Street; dragging it to the beach goes home
+        # ---- 3b. the guides page is a room now: inside the shop (its own walk is scripts/shop_e2e.py)
         ctx = await ww(await b.new_context(**phone)); pg = await ctx.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)) if 'ViewTransition' not in str(e) else None)
         await pg.goto(BASE + '/free?src=hub', wait_until='load')
-        await pg.wait_for_function("document.getElementById('street') && document.getElementById('street').portal && document.getElementById('street').portal._state().cols", timeout=WAIT); await pg.wait_for_timeout(500)
-        st = await pg.evaluate("(() => { const a = document.getElementById('street').portal; return { place: a.place, ...a._state() }; })()")
-        ok(st['place'] == 'free-street' and st['rows'] >= 24, f"the guides page opens on Free Street, in the same world ({st['place']}, {st['cols']}x{st['rows']} dots)")
-        box = await pg.evaluate("(() => { const r = document.querySelector('#street canvas').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })()")
-        yy = box[1] + box[3] * 0.5
-        await swipe(pg, 0, -160, 195, yy + 50); await pg.wait_for_timeout(500)
-        ok(await pg.evaluate('scrollY') > 80 and await pg.evaluate("document.getElementById('street').portal.place") == 'free-street', 'a finger on the strip still scrolls the page (the strip moves sideways only)')
-        await pg.evaluate('scrollTo(0, 0)'); await pg.wait_for_timeout(300)
-        x, y = await pg.evaluate("(() => { const p = document.getElementById('street'), s = p.portal._state(), r = p.querySelector('canvas').getBoundingClientRect(), d = r.width / s.cols; return [r.left + (1.4 - s.cam + s.cols / s.unit / 2) * s.unit * d, r.top + (0.7 - (1 - s.rows / s.unit)) * s.unit * d]; })()")
-        await pg.touchscreen.tap(x, y)
-        try: await pg.wait_for_function("scrollY > 60", timeout=WAIT); went = True
-        except Exception: went = False
-        ok(went and '/free' in pg.url, 'a tap on the shop door there brings the guides up (the same page)')
-        await pg.wait_for_timeout(900); await pg.evaluate('scrollTo(0, 0)')
-        await pg.wait_for_function("document.getElementById('street').portal._state().Z < 1.001 && document.getElementById('street').portal._state().white < 0.01", timeout=WAIT); await pg.wait_for_timeout(300)
-        await swipe(pg, -200, 0, 300, yy)
-        try: await pg.wait_for_url(BASE + '/', timeout=WAIT); went = True
-        except Exception: went = False
-        ok(went, f'swipe left on the strip returns to the beach ({pg.url})')
-        if went: await ready(pg); ok(await at(pg, 'home'), 'and the world is at home')
+        await pg.wait_for_function("document.getElementById('room') && document.getElementById('room').portal && document.getElementById('room').portal._state().cols", timeout=WAIT); await pg.wait_for_timeout(500)
+        st = await pg.evaluate("(() => { const a = document.getElementById('room').portal; return { room: a.room, ...a._state() }; })()")
+        ok(st['room'] == 'shop' and st['rows'] >= 60 and await pg.locator('.portal.strip').count() == 0, f"the guides page is inside the shop: a room that fills the screen, not a strip ({st['room']}, {st['cols']}x{st['rows']} dots)")
         ok(not errs, f'no script errors on the guides page ({errs[:2]})')
         await ctx.close()
 

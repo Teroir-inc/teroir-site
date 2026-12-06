@@ -24,9 +24,11 @@ function scripts(u, seen = new Set()) {
 }
 const PAGES = {   // page: [code budget (HTML + CSS + JS, gzip), first picture budget (raw bytes)]
   'ww/index.html': [75e3, 200e3], 'ww/free.html': [90e3, 60e3],
-  'ww/d/free-street.html': [66e3, 200e3], 'ww/d/the-lab.html': [71e3, 60e3], 'ww/d/the-studio.html': [71e3, 60e3], 'ww/d/rooftop-hq.html': [71e3, 60e3],
+  'ww/d/the-lab.html': [71e3, 60e3], 'ww/d/the-studio.html': [71e3, 60e3], 'ww/d/rooftop-hq.html': [71e3, 60e3],
 };
 const rows = [];
+{ const way = fs.readFileSync(path.join(ROOT, 'ww/d/free-street.html'), 'utf8');   // Free Street's old address: a way in to the guide shop, nothing more
+  ok(way.length < 4000 && !/<script[^>]+src=|<img|data-scene/.test(way) && /location\.replace\(/.test(way), `ww/d/free-street.html is a way in to the shop and carries nothing of its own (${way.length} bytes)`); }
 for (const [page, [codeMax, picMax]] of Object.entries(PAGES)) {
   const html = fs.readFileSync(path.join(ROOT, page), 'utf8'), head = html.slice(0, html.indexOf('</head>'));
   ok(!/<(?:link|script)[^>]+(?:href|src)="https?:\/\//.test(head.replace(/<link rel="(?:canonical|alternate)"[^>]*>/g, '')), `${page}: the head asks no other site for anything (fonts, scripts, styles)`);

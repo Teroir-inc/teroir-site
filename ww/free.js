@@ -51,6 +51,19 @@
     paint();
   }
   const showSlide = id => { const i = slides.indexOf(slideOf(id)); if (i >= 0) go(i); };
+  // ---- the room (ww/room.js) brings the sheet up on a thing: a book is its card, the note on the counter is "start here"
+  const jump = id => { const s = slideOf(id); if (!s) return; track.scrollTo({ left: wide.matches ? s.offsetLeft - track.offsetLeft - 16 : s.offsetLeft - track.offsetLeft - (track.clientWidth - s.offsetWidth) / 2, behavior: 'auto' }); };
+  let startAsked = false;
+  async function startHere() {
+    const box = $('start'); if (!box || startAsked) return; startAsked = true;
+    try {
+      const x = await fetch('/api/lesson?d=free-street&s=start-here&k=').then(r => r.json()); if (!x.ok) throw 0;
+      $('start-h').textContent = x.title; $('start-body').innerHTML = x.html;   // rendered and escaped on the server at build time, never visitor text
+      box.hidden = false;
+      try { const w = JSON.parse(localStorage.getItem('ww-walk') || '{}') || {}; if (!w.door) { w.door = 1; localStorage.setItem('ww-walk', JSON.stringify(w)); } } catch {}
+    } catch { startAsked = false; $('start-h').textContent = 'start here'; $('start-body').textContent = SORRY; box.hidden = false; }
+  }
+  document.addEventListener('ww:open', e => { const d = e.detail || {}; if (d.show === 'guides' && d.id) { jump(d.id); requestAnimationFrame(() => jump(d.id)); } else if (d.show === 'note') startHere(); });
 
   // ---- where the visitor came from (ManyChat link: /free?src=manychat)
   let src = (qs.get('src') || qs.get('utm_source') || '').replace(/[^\w.\-]/g, '').slice(0, 60);

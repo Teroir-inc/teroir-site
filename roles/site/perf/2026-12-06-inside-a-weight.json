@@ -1,0 +1,50 @@
+{
+ "/": {
+  "requests": 16,
+  "ours_kB": 249.8,
+  "other_kB": 0.0,
+  "other_hosts": [],
+  "heaviest": [
+   [
+    179.8,
+    "http://127.0.0.1:8793/ww/portal/world-tall.jpg"
+   ],
+   [
+    23.1,
+    "http://127.0.0.1:8793/ww/portal/portal.js"
+   ],
+   [
+    7.3,
+    "http://127.0.0.1:8793/ww/portal/scenes/world.js"
+   ],
+   [
+    7.0,
+    "http://127.0.0.1:8793/ww/dots/gl.js"
+   ]
+  ]
+ },
+ "/free": {
+  "requests": 20,
+  "ours_kB": 129.3,
+  "other_kB": 0.0,
+  "other_hosts": [],
+  "heaviest": [
+   [
+    47.2,
+    "http://127.0.0.1:8793/ww/portal/shop-tall.jpg"
+   ],
+   [
+    23.1,
+    "http://127.0.0.1:8793/ww/portal/portal.js"
+   ],
+   [
+    8.9,
+    "http://127.0.0.1:8793/ww/free.js"
+   ],
+   [
+    7.0,
+    "http://127.0.0.1:8793/ww/dots/gl.js"
+   ]
+  ]
+ }
+}

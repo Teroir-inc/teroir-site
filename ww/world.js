@@ -78,7 +78,12 @@ function start(api) {
   root.addEventListener('portal:hit', e => {
     const d = e.detail;
     if (d.to) { api.setRoom(d.to, d.place ? { place: d.place } : {}); return; }       // the dish: into the night sky and back
-    if (d.href) location.href = d.href;
+    if (!d.href) return;
+    try {   // hand the door's light to the next page, which opens out of it (ww/portal/boot.js)
+      const st = api._state(), r = root.querySelector('.portal-screen').getBoundingClientRect();
+      if (Array.isArray(d.flash) && d.href[0] === '/' && !matchMedia('(prefers-reduced-motion: reduce)').matches) sessionStorage.setItem('ww-arrive', JSON.stringify({ c: d.flash.map(Math.round), p: st.cols ? +(r.width / st.cols).toFixed(2) : 5, t: Date.now() }));
+    } catch {}
+    location.href = (d.href[0] === '/' && location.pathname.startsWith('/ww/') ? '/ww' : '') + d.href;   // a preview address serves these pages under /ww
   });
 
   // ---- what a locked door says: its price, from the list in the page (kept true by scripts/guide_counts.py), unless

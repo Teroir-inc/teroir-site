@@ -7,7 +7,7 @@
 <meta name="description" content="Free Street: open to everyone, with a short start page that tells you what to do next.">
 <meta name="theme-color" content="#FFF3E3">
 <meta name="color-scheme" content="light">
-<link rel="canonical" href="https://www.wyattworldwide.com/d/free-street">
+<link rel="canonical" href="https://www.wyattworldwide.com/free">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="wyatt worldwide">
 <meta property="og:url" content="https://www.wyattworldwide.com/d/free-street">
@@ -24,40 +24,14 @@
 <link rel="stylesheet" href="/ww/tokens.css">
 <link rel="stylesheet" href="/ww/dotfont.css">
 <link rel="stylesheet" href="/ww/realm.css">
-<link rel="stylesheet" href="/ww/portal/portal.css">
-<script type="module" src="/ww/portal/boot.js"></script>
+<script>location.replace((location.pathname.indexOf('/ww/')===0?'/ww':'')+'/free'+(/[?&]l=/.test(location.search)?'#start':''))</script>
+<noscript><meta http-equiv="refresh" content="0;url=/free"></noscript>
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
 <header class="hud"><a class="mark" href="/">wyatt<b>.</b>worldwide</a><nav aria-label="Pages"><a href="/">hub</a><a href="/free">guides</a><a href="/blog">log</a></nav></header>
 <main id="main" class="stage">
-  <section class="portal" id="portal" data-scene="free-street" data-room="street" aria-labelledby="portal-h">
-    <h1 class="vh" id="portal-h">Free Street</h1>
-    <div class="portal-screen" role="img" aria-label="Dot-matrix scene: a street at dusk. One door glows open.">
-      <canvas aria-hidden="true" hidden></canvas>
-      <div class="portal-tools">
-        <button type="button" class="portal-btn portal-tilt" aria-pressed="false" aria-label="Tilt your phone to look around" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2" transform="rotate(18 12 12)"/><path d="M3 9c-1 2-1 4 0 6M21 9c1 2 1 4 0 6"/></svg></button>
-        <button type="button" class="portal-btn portal-snd" aria-pressed="false" aria-label="Sound" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
-      </div>
-    </div>
-    <ol class="steps" aria-label="Your path on Free Street">
-      <li><a class="step is-next" data-step="door" href="?l=start-here"><i>1</i><span>start here</span></a></li>
-      <li><a class="step" data-step="guide" href="/free?src=street#read=repeat-task"><i>2</i><span>first guide</span></a></li>
-      <li><a class="step" data-step="lab" href="/d/the-lab"><i>3</i><span>the lab</span></a></li>
-    </ol>
-    <noscript><style>.steps{display:none}</style><nav class="rows" aria-label="Your path on Free Street" style="margin-top:14px"><a class="btn" href="/g/repeat-task">first guide <span aria-hidden="true">→</span></a><a class="btn-ghost" href="/free?src=street">all free guides <span aria-hidden="true">→</span></a><a class="btn-ghost" href="/d/the-lab">the lab <span aria-hidden="true">→</span></a></nav></noscript>
-  </section>
-  <section id="district" data-id="free-street">
-    <div class="d-open" hidden>
-      <article class="card post d-read" hidden tabindex="-1"><p class="label"><button type="button" class="d-back">← street</button></p><h2 class="d-title"></h2><div class="post-body"></div><nav class="d-next" aria-label="Next"></nav></article>
-    </div>
-    <p class="card d-error" hidden>Couldn't open this just now. <a href="/free?src=street">Open the free guides</a> instead.</p>
-  </section>
+  <h1>free street</h1>
+  <p><a class="btn" href="/free">the guide shop <span aria-hidden="true">→</span></a></p>
 </main>
-<script src="/ww/district.js" defer></script>
-<footer class="foot">
-  <nav aria-label="Elsewhere"><a href="https://www.instagram.com/_wyattworldwide_/" rel="me noopener" target="_blank">Instagram</a><a href="https://www.tiktok.com/@wyatt.hortton" rel="me noopener" target="_blank">TikTok</a><a href="https://www.youtube.com/channel/UCNuHk2QIYh6yZo_xX4RPTYA" rel="me noopener" target="_blank">YouTube</a><a href="https://x.com/WyattHorton" rel="me noopener" target="_blank">X</a><a href="https://teroir.com/privacy">Privacy</a></nav>
-  <p>AI for your business → <a href="https://teroir.com/?src=wyattworldwide">teroir.com</a></p>
-</footer>
 </body>
 </html>

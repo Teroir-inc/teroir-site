@@ -1,3 +1,10 @@
+// THE FORMAT every scene file here follows. A room is a list of layers (back to front), each a list of plain shapes in
+// world units (1 unit = the height of the dot area, or the screen's width over `minWidth` on a tall screen; y runs down
+// and the bottom row is y = 1), plus lights and hotspots (the doors and things a tap can enter). Nothing in a scene file
+// draws: ww/portal/portal.js turns the lists into dots, and another renderer could read the same lists.
+// Shapes: rect, arch, disc, poly, line, text, sky, glow, stars, water, noise. `light: id` ties a shape to a light that
+// can be switched; `ghost` shapes show only while their light is on (a wash of light on the layer they are listed in).
+// `sway` marks dots that move with the wind. A hotspot with `pick` is a thing in a room (a short lean, no light).
 // kit.js: pieces the scenes share (12-06). DATA ONLY, like the scenes: every function here returns or appends plain
 // shapes for ww/portal/portal.js to turn into dots. The palette is the hub's "gulf at dusk".
 export const SKY = [[0, 34, 24, 74], [0.3, 78, 46, 128], [0.55, 164, 62, 128], [0.75, 232, 98, 80], [0.9, 250, 150, 62], [1, 255, 196, 96]];

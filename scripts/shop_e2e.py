@@ -1,0 +1,265 @@
+#!/usr/bin/env python3
+"""Inside the guide shop (Free Street as a room), end to end, in a real (headless) browser against a running copy of the site.
+  <playwright python> scripts/shop_e2e.py http://127.0.0.1:8793 [--shots DIR] [--gl] [--lab-pass TOKEN]
+On a Pages preview address the world's pages live under /ww: give https://<branch>.teroir-site.pages.dev/ww
+Every request to the address carries `x-ww-preview: 1` (the worker's own switch for wyattworldwide.com).
+Walks the owner's path as a phone: the hub's door on Free Street goes IN (the zoom, the door's light, the same light on
+the next page, then the room: never a white or blank frame), the room fills the screen, each thing opens its part of the
+page as a sheet and closes back into the room (back button, close button, Escape, the shade), the ladder goes up, the
+door goes out. Then: old addresses and deep links, the keyboard, reduced motion, no script, a desktop, and (with
+--lab-pass, a pass signed with the server's own key) a paid district's lessons opened in place. Exit 1 on any miss."""
+import asyncio, io, os, sys
+from playwright.async_api import async_playwright
+from PIL import Image
+
+EXE = os.environ.get('CHROME', '/root/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell')
+args = sys.argv[1:]
+SHOTS = ''
+if '--shots' in args: i = args.index('--shots'); SHOTS = args[i + 1]; del args[i:i + 2]
+LAB = ''
+if '--lab-pass' in args: i = args.index('--lab-pass'); LAB = args[i + 1]; del args[i:i + 2]
+GL = '--gl' in args
+if GL: args.remove('--gl')
+BASE = args[0].rstrip('/'); WAIT = 45000 if GL else 9000
+ORIGIN = '/'.join(BASE.split('/')[:3])
+if GL:   # software GL shows only a few frames a second: every fixed pause is six times longer there
+    from playwright.async_api import Page
+    _pause = Page.wait_for_timeout
+    async def _slow(self, ms): await _pause(self, ms * 6)
+    Page.wait_for_timeout = _slow
+bad = []
+def ok(cond, what):
+    print(('ok   ' if cond else 'FAIL ') + what)
+    if not cond: bad.append(what)
+phone = dict(viewport={'width': 390, 'height': 844}, device_scale_factor=1, has_touch=True, is_mobile=True)
+ROOM = "document.querySelector('.portal.room') && document.querySelector('.portal.room').portal && document.querySelector('.portal.room').portal._state().cols"
+SETTLED = "(() => { const p = document.querySelector('.portal.room, .portal.world'); if (!p || !p.portal) return false; const s = p.portal._state(); return s.cols && Math.abs(s.Z - 1) < 0.001 && s.white < 0.01; })()"
+HTML = "document.documentElement.className"
+# where a thing is on the page: the scene's own data, through the same sums the renderer uses
+SPOT = """async id => { const m = await import('/ww/portal/scenes/shop.js'), h = m.rooms.shop().hotspots.find(x => x.id === id), p = document.querySelector('.portal.room'), s = p.portal._state(), r = p.querySelector('canvas').getBoundingClientRect(), d = r.width / s.cols;
+  return [r.left + (h.x + h.w / 2 - s.cam + s.cols / s.unit / 2) * s.unit * d, r.top + (h.y + h.h / 2 - s.camY - (1 - s.rows / s.unit)) * s.unit * d]; }"""
+HUBSPOT = """([wx, wy]) => { const p = document.getElementById('world'), s = p.portal._state(), r = p.querySelector('canvas').getBoundingClientRect(), d = r.width / s.cols;
+  return [r.left + (wx - s.cam + s.cols / s.unit / 2) * s.unit * d, r.top + (wy - s.camY - (1 - s.rows / s.unit)) * s.unit * d]; }"""
+SHEET = "(() => { const m = document.getElementById('main'), c = getComputedStyle(m), r = m.getBoundingClientRect(); return { open: document.documentElement.classList.contains('sheet-open'), seen: c.visibility === 'visible' && r.top < innerHeight - 40, top: r.top, show: m.dataset.show || '', inert: m.inert, hash: location.hash, count: document.getElementById('gc-count').textContent.trim() }; })()"
+ACTIVE = "(() => { const t = document.getElementById('gc-track'), mid = t.getBoundingClientRect().left + t.clientWidth / 2; let best = null, bd = 1e9; for (const s of document.querySelectorAll('.gc-slide')) { const r = s.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - mid); if (d < bd) { bd = d; best = s; } } return best.dataset.guide; })()"
+
+async def ww(ctx):
+    await ctx.set_extra_http_headers({'x-ww-preview': '1'})
+    if GL: await ctx.add_init_script("window.__dots = 'gl'")
+    await ctx.add_init_script("addEventListener('DOMContentLoaded', () => { window.__cls0 = document.documentElement.className; })")
+    return ctx
+async def tap(pg, id, touch=True):
+    x, y = await pg.evaluate(SPOT, id)
+    if touch: await pg.touchscreen.tap(x, y)
+    else: await pg.mouse.click(x, y)
+async def room(pg):
+    await pg.wait_for_function(ROOM, timeout=WAIT); await pg.wait_for_function(SETTLED, timeout=WAIT); await pg.wait_for_timeout(250)
+async def frames(pg, n, gap, name):
+    """screenshots across a move; -> (how many were taken, the brightest frame's mean, the darkest scene area's mean)"""
+    hi, lo, got = 0, 255, 0
+    for i in range(n):
+        try:
+            png = await pg.screenshot()
+            im = Image.open(io.BytesIO(png)).convert('L'); scene = im.crop((0, 60, im.width, im.height - 60)); px = scene.tobytes(); mean = sum(px) / len(px)
+            white = sum(1 for v in px if v > 250) / len(px)
+            hi = max(hi, white); lo = min(lo, mean); got += 1
+            if SHOTS: im.save(os.path.join(SHOTS, f'{name}-{i:02d}.png'))
+        except Exception: pass
+        await pg.wait_for_timeout(gap)
+    return got, hi, lo
+
+async def self_links(pg):
+    """links on the page that lead to the address the visitor is on"""
+    return await pg.evaluate("""() => { const here = location.pathname + location.search; return [...document.querySelectorAll('main a[href]')].filter(a => { const u = new URL(a.href, location.href); return u.origin === location.origin && u.pathname + u.search === here && !u.hash; }).map(a => a.outerHTML.slice(0, 120)); }""")
+async def bare_urls(pg, sel):
+    """written-out addresses in the lesson that are not links"""
+    return await pg.evaluate("""sel => { const out = [], root = document.querySelector(sel), w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for (let n; (n = w.nextNode());) { if (n.parentElement.closest('a, pre, code')) continue; const m = n.textContent.match(/https?:\\/\\/\\S+|(?:wyattworldwide|teroir)\\.com\\S*/g); if (m) out.push(...m); } return out; }""", sel)
+
+async def main():
+    async with async_playwright() as pw:
+        b = await pw.chromium.launch(executable_path=EXE, args=['--no-sandbox', '--disable-dev-shm-usage'] + (['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] if GL else []), env={k: v for k, v in os.environ.items() if k not in ('DISPLAY', 'WAYLAND_DISPLAY')})
+        # ---- 1. the owner's path, as a phone: hub -> the door on Free Street -> IN
+        ctx = await ww(await b.new_context(**phone)); pg = await ctx.new_page(); errs = []; asked = []
+        pg.on('pageerror', lambda e: errs.append(str(e)) if 'ViewTransition' not in str(e) else None)
+        pg.on('request', lambda r: asked.append(r.url) if not r.url.startswith(ORIGIN) and not r.url.startswith('data:') else None)
+        await pg.goto(BASE + '/#free-street', wait_until='load'); await pg.wait_for_function("document.getElementById('world') && document.getElementById('world').portal && document.getElementById('world').portal._state().cols", timeout=WAIT)
+        await pg.wait_for_function("document.getElementById('world').portal.place === 'free-street'", timeout=WAIT); await pg.wait_for_timeout(900)
+        labels = await pg.evaluate("[...document.querySelectorAll('#world .portal-label')].filter(e => e.style.visibility === 'visible').map(e => e.textContent.trim())")
+        ok('guides' in labels and 'start' not in labels, f'Free Street has one door in: the shop ({labels})')
+        x, y = await pg.evaluate(HUBSPOT, [1.5 - 0.1, 0.7]); await pg.touchscreen.tap(x, y)
+        got, white, dark = await frames(pg, 16, 90, 'in')
+        try: await pg.wait_for_url('**/free?src=hub', timeout=WAIT); went = True
+        except Exception: went = False
+        ok(went, f'a tap on the shop door goes to the guide shop ({pg.url})')
+        ok(got >= 10 and white < 0.5, f'through the door there is never a white frame (most white: {white:.0%} of the scene, over {got} frames)')
+        ok(dark > 12, f'and never a blank dark one (darkest frame: {dark:.0f} of 255)')
+        ok('arriving' in (await pg.evaluate('window.__cls0') or ''), "the shop's page starts in the door's light, before any script of the scene has run")
+        await room(pg)
+        ok('arriving' not in await pg.evaluate(HTML) and 'room-on' in await pg.evaluate(HTML), 'then the light opens into the room')
+        st = await pg.evaluate("(() => { const p = document.querySelector('.portal.room'), s = p.portal._state(), r = p.querySelector('canvas').getBoundingClientRect(); return { room: p.portal.room, w: r.width, h: r.height, top: r.top, vh: innerHeight, vw: innerWidth, doc: document.documentElement.scrollHeight }; })()")
+        ok((await pg.evaluate("document.querySelector('.portal.room').portal._state().backend")) == ('gl' if GL else '2d'), f"drawn by the {'WebGL' if GL else 'plain canvas'} renderer")
+        ok(st['room'] == 'shop' and st['w'] >= st['vw'] - 1 and st['h'] >= st['vh'] * 0.82 and st['doc'] <= st['vh'] + 1, f"you are INSIDE: the room fills the phone's screen and nothing scrolls ({st['w']:.0f}x{st['h']:.0f} of {st['vw']}x{st['vh']})")
+        s = await pg.evaluate(SHEET)
+        ok(not s['open'] and not s['seen'] and s['inert'], 'the cream sheet is not what you land on: it is down and out of reach')
+        ok(await pg.locator('.steps, .step').count() == 0, 'no 1-2-3 step tiles: the room leads')
+        chips = await pg.evaluate("[...document.querySelectorAll('.portal.room .portal-label')].filter(e => e.style.visibility === 'visible').map(e => e.textContent.trim())")
+        ok(len(chips) == 3 and len(' '.join(chips)) < 40, f'few words in the room: {chips}')
+        if SHOTS: await pg.screenshot(path=os.path.join(SHOTS, 'room.png'))
+
+        # ---- 2. things: a book is its card
+        await tap(pg, 'ai-starter-kit'); await pg.wait_for_function("document.documentElement.classList.contains('sheet-open')", timeout=WAIT); await pg.wait_for_timeout(700)
+        s = await pg.evaluate(SHEET)
+        ok(s['seen'] and s['show'] == 'guides' and s['hash'] == '#g=ai-starter-kit' and await pg.evaluate(ACTIVE) == 'ai-starter-kit' and not s['inert'], f"a tap on a book brings its card up ({s['hash']}, card {s['count']})")
+        ok(90 < s['top'] < st['vh'] * 0.3, f"the sheet leaves the room in sight above it (its top is at {s['top']:.0f} px)")
+        ok(await pg.evaluate("getComputedStyle(document.getElementById('news')).display") == 'none', 'the sheet shows the thing you tapped and nothing else')
+        if SHOTS: await pg.screenshot(path=os.path.join(SHOTS, 'book.png'))
+        await pg.go_back(); await pg.wait_for_timeout(700); s = await pg.evaluate(SHEET)
+        ok(not s['open'] and not s['seen'] and s['hash'] == '' and '/free' in pg.url, 'the back button closes the sheet: you are in the room again')
+        await tap(pg, 'prompting-101'); await pg.wait_for_function("document.documentElement.classList.contains('sheet-open')", timeout=WAIT); await pg.wait_for_timeout(700)
+        card = await pg.evaluate("(() => { const s = document.querySelector('.gc-slide[data-guide=\"prompting-101\"]'); return { price: s.querySelector('.gd-price').textContent, form: !!s.querySelector('form[action=\"/api/checkout\"]') }; })()")
+        ok(await pg.evaluate(ACTIVE) == 'prompting-101' and card['price'].startswith('$') and card['form'], f"an upgrade shows its price on the thing you tapped, and its buy form opens from it ({card['price']})")
+        code = await pg.evaluate("fetch('/api/g?id=prompting-101&card=1').then(r => r.status)")
+        ok(code == 403, f'the lock is where it was: the server gives nothing of a paid guide ({code})')
+        await pg.locator('.sheet-close').click(); await pg.wait_for_timeout(600); s = await pg.evaluate(SHEET)
+        ok(not s['open'] and s['hash'] == '', 'the close button puts it back')
+        await tap(pg, 'bundle'); await pg.wait_for_function("document.documentElement.classList.contains('sheet-open')", timeout=WAIT); await pg.wait_for_timeout(600)
+        ok(await pg.evaluate(ACTIVE) == 'bundle', 'the gold ticket on the counter is the all-access pass')
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(600); ok(not (await pg.evaluate(SHEET))['open'], 'Escape closes the sheet')
+        await tap(pg, 'news'); await pg.wait_for_function("document.documentElement.classList.contains('sheet-open')", timeout=WAIT); await pg.wait_for_timeout(600); s = await pg.evaluate(SHEET)
+        ok(s['show'] == 'news' and s['hash'] == '#news' and await pg.locator('#nw-email').is_visible() and await pg.evaluate("getComputedStyle(document.getElementById('guides')).display") == 'none', 'the bell is "new guides first": its form, alone')
+        await pg.mouse.click(195, 90); await pg.wait_for_timeout(600); ok(not (await pg.evaluate(SHEET))['open'], 'a tap on the room above the sheet closes it')
+        await tap(pg, 'note'); await pg.wait_for_function("document.documentElement.classList.contains('sheet-open')", timeout=WAIT)
+        try: await pg.wait_for_function("!document.getElementById('start').hidden && document.getElementById('start-body').textContent.length > 200", timeout=WAIT); read = True
+        except Exception: read = False
+        s = await pg.evaluate(SHEET)
+        ok(read and s['hash'] == '#start' and s['show'] == 'note', f"the note on the counter is \"start here\": the district's start page, in the sheet ({await pg.evaluate('document.getElementById(\"start-h\").textContent')})")
+        if SHOTS: await pg.screenshot(path=os.path.join(SHOTS, 'note.png'))
+        await pg.go_back(); await pg.wait_for_timeout(600)
+
+        # ---- 3. UP and OUT
+        await tap(pg, 'up')
+        try: await pg.wait_for_url('**/d/the-lab', timeout=WAIT); went = True
+        except Exception: went = False
+        ok(went, f'the ladder goes up to the lab ({pg.url})')
+        await pg.go_back(wait_until='load'); await room(pg)
+        ok('/free' in pg.url and not (await pg.evaluate(SHEET))['open'], '"back" from the lab is the room again, not the light')
+        await tap(pg, 'out'); got, white, dark = await frames(pg, 14, 90, 'out')
+        try: await pg.wait_for_url(BASE + '/#free-street', timeout=WAIT); went = True
+        except Exception: went = False
+        ok(went and white < 0.5 and dark > 12, f'the door goes back out to Free Street in the world, with no white or blank frame ({pg.url}, {white:.0%}, {dark:.0f})')
+        if went:
+            await pg.wait_for_function("document.getElementById('world') && document.getElementById('world').portal", timeout=WAIT); await pg.wait_for_function(SETTLED, timeout=WAIT)
+            ok(await pg.evaluate("document.getElementById('world').portal.place") == 'free-street' and 'arriving' in (await pg.evaluate('window.__cls0') or ''), "the world opens out of the door's light, on Free Street")
+        ok(not errs, f'no script errors on the way ({errs[:2]})')
+        ok(not [u for u in asked if 'cloudflareinsights' not in u], f"nothing is asked of another site ({[u for u in asked if 'cloudflareinsights' not in u][:2]})")
+        await ctx.close()
+
+        # ---- 4. old addresses and links straight to a thing
+        ctx = await ww(await b.new_context(**phone)); pg = await ctx.new_page()
+        await pg.goto(BASE + '/d/free-street', wait_until='load'); await room(pg)
+        ok('/free' in pg.url and not (await pg.evaluate(SHEET))['open'], f"Free Street's old address goes into the shop ({pg.url})")
+        await pg.goto(BASE + '/d/free-street?l=start-here', wait_until='load'); await pg.wait_for_function(ROOM, timeout=WAIT)
+        try: await pg.wait_for_function("!document.getElementById('start').hidden && document.documentElement.classList.contains('sheet-open')", timeout=WAIT); read = True
+        except Exception: read = False
+        ok(read and pg.url.endswith('/free#start'), f'a link to its start page opens the note in the shop ({pg.url})')
+        await pg.locator('.sheet-close').click(); await pg.wait_for_timeout(500); s = await pg.evaluate(SHEET)
+        ok(not s['open'] and s['hash'] == '', 'opened by a link, the sheet still closes into the room')
+        for link, show, want in (('/free#g=computer-use', 'guides', 'computer-use'), ('/free#buy', 'guides', ''), ('/free?guide=get-paid', 'guides', 'get-paid'), ('/free#news', 'news', '')):
+            await pg.goto(BASE + '/blog', wait_until='load'); await pg.goto(BASE + link, wait_until='load'); await pg.wait_for_function(ROOM, timeout=WAIT); await pg.wait_for_timeout(900); s = await pg.evaluate(SHEET)
+            ok(s['seen'] and s['show'] == show and (not want or await pg.evaluate(ACTIVE) == want), f'{link}: the sheet is up on what the link asks for')
+        await pg.goto(BASE + '/blog', wait_until='load'); await pg.goto(BASE + '/free#read=repeat-task', wait_until='load')
+        try: await pg.wait_for_function("!document.getElementById('gr').hidden && document.getElementById('gr-h').textContent.length > 3", timeout=WAIT); read = True
+        except Exception: read = False
+        ok(read, 'a link to a free guide still opens the guide itself, with no email and no pass')
+        if read:
+            await pg.locator('#gr-close').click(); await pg.wait_for_timeout(600); s = await pg.evaluate(SHEET)
+            ok(await pg.evaluate("document.getElementById('gr').hidden") and s['seen'] and await pg.evaluate(ACTIVE) == 'repeat-task', 'closing the guide leaves its card, in the sheet')
+        # review 12-06: an old link (?guide=) closed, another thing opened, then "back": the first sheet must not come up again
+        await pg.goto(BASE + '/blog', wait_until='load'); await pg.goto(BASE + '/free?guide=repeat-task', wait_until='load'); await room(pg); await pg.wait_for_timeout(500)
+        await pg.locator('.sheet-close').click(); await pg.wait_for_timeout(500)
+        ok('guide=' not in pg.url and not (await pg.evaluate(SHEET))['open'], f'closing a sheet an old link opened clears what asked for it ({pg.url})')
+        await tap(pg, 'get-paid'); await pg.wait_for_function("document.documentElement.classList.contains('sheet-open')", timeout=WAIT); await pg.wait_for_timeout(500)
+        await pg.go_back(); await pg.wait_for_timeout(600); s = await pg.evaluate(SHEET)
+        ok(not s['open'] and '/free' in pg.url, 'then "back" from another thing is the room, not the first sheet again')
+        # the keyboard and a screen reader: the list of things
+        await pg.goto(BASE + '/free', wait_until='load'); await room(pg)
+        n = await pg.locator('#things a[data-thing]').count()
+        ok(n == 21, f'the list of things names all of them: 17 guides, the note, the bell, the way up, the way out ({n})')
+        await pg.locator('#things a[data-thing="get-paid"]').focus()
+        vis = await pg.evaluate("(() => { const r = document.getElementById('things').getBoundingClientRect(); return r.width > 200 && r.height > 100; })()")
+        await pg.keyboard.press('Enter'); await pg.wait_for_timeout(700); s = await pg.evaluate(SHEET)
+        ok(vis and s['seen'] and await pg.evaluate(ACTIVE) == 'get-paid', 'by keyboard: the list opens as a panel, and Enter on a thing brings its sheet up')
+        await ctx.close()
+
+        # ---- 5. reduced motion: cuts; nothing is left running
+        ctx = await ww(await b.new_context(**phone, reduced_motion='reduce')); pg = await ctx.new_page()
+        await pg.goto(BASE + '/#free-street', wait_until='load'); await pg.wait_for_function("document.getElementById('world') && document.getElementById('world').portal && document.getElementById('world').portal._state().cols", timeout=WAIT); await pg.wait_for_timeout(500)
+        x, y = await pg.evaluate(HUBSPOT, [1.5 - 0.1, 0.7]); await pg.touchscreen.tap(x, y)
+        try: await pg.wait_for_url('**/free?src=hub', timeout=WAIT); went = True
+        except Exception: went = False
+        await pg.wait_for_function(ROOM, timeout=WAIT); await pg.wait_for_timeout(400)
+        s0 = await pg.evaluate("document.querySelector('.portal.room').portal._state()")
+        ok(went and 'arriving' not in (await pg.evaluate('window.__cls0') or '') and not s0['running'] and s0['white'] == 0, 'reduced motion: the door is a cut (no light carried), and the room stands still')
+        await tap(pg, 'run-while-out'); await pg.wait_for_timeout(300); s = await pg.evaluate(SHEET)
+        ok(s['seen'] and await pg.evaluate(ACTIVE) == 'run-while-out' and await pg.evaluate("getComputedStyle(document.getElementById('main')).transitionDuration") in ('0s', ''), 'reduced motion: a thing opens at once, with no slide')
+        await ctx.close()
+
+        # ---- 6. no script: a plain page
+        ctx = await ww(await b.new_context(**phone, java_script_enabled=False)); pg = await ctx.new_page()
+        await pg.goto(BASE + '/free', wait_until='load')
+        ok(await pg.locator('.gc-slide[data-guide="repeat-task"] a[href="/g/repeat-task"]').is_visible() and await pg.locator('#things a[href="/d/the-lab"]').is_visible() and await pg.locator('#nw-email').count() == 1,
+           'no script: the still, the ways on as plain links, and every card and form as a plain page')
+        await pg.goto(BASE + '/d/free-street', wait_until='load'); await pg.wait_for_timeout(600)
+        ok('/free' in pg.url or await pg.locator('a.btn[href="/free"]').is_visible(), f"no script: Free Street's old address still leads to the shop ({pg.url})")
+        await ctx.close()
+
+        # ---- 6b. review 12-06: the room's own script never arrives (a dropped request): after 7 s the page is a plain page, not a dead one
+        ctx = await ww(await b.new_context(**phone)); pg = await ctx.new_page()
+        await pg.route('**/ww/room.js', lambda r: r.abort())
+        await pg.goto(BASE + '/free', wait_until='load'); await pg.wait_for_timeout(7600)
+        vis = await pg.evaluate("(() => { const m = document.getElementById('main'), c = getComputedStyle(m); return [document.documentElement.classList.contains('no-room'), c.visibility, c.position]; })()")
+        ok(vis[0] and vis[1] == 'visible' and vis[2] != 'fixed' and await pg.locator('.gc-slide[data-guide="repeat-task"] h2').is_visible(), f'the room script lost (the scene still draws): a plain page after 7 s, every card in reach ({vis})')
+        await ctx.close()
+        ctx = await ww(await b.new_context(**phone)); pg = await ctx.new_page()
+        await pg.route('**/ww/portal/boot.js', lambda r: r.abort()); await pg.route('**/ww/room.js', lambda r: r.abort())
+        await pg.goto(BASE + '/free', wait_until='load'); await pg.wait_for_timeout(7600)
+        vis = await pg.evaluate("(() => { const m = document.getElementById('main'), c = getComputedStyle(m); return [document.documentElement.classList.contains('no-room'), c.visibility, c.position]; })()")
+        ok(vis[0] and vis[1] == 'visible' and vis[2] != 'fixed' and await pg.locator('.gc-slide[data-guide="repeat-task"] h2').is_visible(), f'no script of the room arrives at all: a plain page after 7 s, every card in reach ({vis})')
+        await ctx.close()
+
+        # ---- 7. a desktop: the same tall room, in the middle
+        ctx = await ww(await b.new_context(viewport={'width': 1280, 'height': 800})); pg = await ctx.new_page()
+        await pg.goto(BASE + '/free', wait_until='load'); await room(pg)
+        r = await pg.evaluate("(() => { const c = document.querySelector('.portal.room canvas').getBoundingClientRect(); return [c.left, c.width, c.height, innerWidth]; })()")
+        ok(r[1] <= r[2] * 0.7 and abs((r[0] + r[1] / 2) - r[3] / 2) < 4, f'on a wide screen the room stays a tall room, in the middle ({r[1]:.0f}x{r[2]:.0f})')
+        await tap(pg, 'get-paid', touch=False); await pg.wait_for_timeout(800); s = await pg.evaluate(SHEET)
+        ok(s['seen'] and s['hash'] == '#g=get-paid' and await pg.locator('.gc-slide[data-guide="get-paid"] h2').is_visible(), 'a click on a book opens its card')
+        if SHOTS: await pg.screenshot(path=os.path.join(SHOTS, 'desk.png'))
+        await ctx.close()
+        # ---- 8. a paid district's lessons (needs a pass): in place, no row that links to itself, a next step at the end
+        if LAB:
+            ctx = await ww(await b.new_context(**phone)); pg = await ctx.new_page()
+            await pg.goto(BASE + '/d/the-lab?k=' + LAB, wait_until='load'); await pg.wait_for_selector('.d-reads a', timeout=WAIT)
+            await pg.evaluate('window.__same = 1'); n = await pg.eval_on_selector_all('.d-reads a', 'els => els.length')
+            await pg.click('.d-reads a'); await pg.wait_for_selector('.d-read:not([hidden])'); await pg.wait_for_timeout(300)
+            ok(await pg.evaluate('window.__same') == 1 and '?l=' in pg.url, 'The Lab: a lesson opens in place')
+            slug1 = pg.url.split('?l=')[1].split('&')[0]
+            ok(await self_links(pg) == [] and await pg.eval_on_selector_all('.d-reads a', 'els => els.length') == n - 1 and await pg.eval_on_selector_all('.d-reads [aria-current]', 'els => els.length') == 1, 'The Lab: the open lesson is marked, not linked')
+            ok(await bare_urls(pg, '.d-read .post-body') == [], 'The Lab: no address left as plain text')
+            t1 = await pg.inner_text('.d-read .d-title'); nx = await pg.inner_text('.d-next a'); await pg.click('.d-next a'); await pg.wait_for_timeout(700)
+            t2 = await pg.inner_text('.d-read .d-title'); ok(t1 != t2 and t2.lower() in nx.lower(), f'The Lab: the next button opens the next lesson ("{t1}" -> "{t2}")')
+            if SHOTS: await pg.screenshot(path=os.path.join(SHOTS, 'lab-lesson.png'))
+            await pg.click('.d-back'); await pg.wait_for_timeout(300)
+            ok(await pg.evaluate("document.querySelector('.d-read').hidden") and '?l=' not in pg.url and await pg.eval_on_selector_all('.d-reads a', 'els => els.length') == n, 'The Lab: back shows every lesson again')
+            await pg.go_back(); await pg.wait_for_timeout(500)
+            ok('/d/the-lab' not in pg.url or await pg.evaluate("document.querySelector('.d-read').hidden"), 'The Lab: the browser back button does not reopen a lesson you left')
+            # arriving by a link straight to a lesson (no list behind you): the way out still shows the list on the first press
+            await pg.goto(BASE + '/d/the-lab?l=' + slug1 + '&k=' + LAB, wait_until='load'); await pg.wait_for_selector('.d-read:not([hidden])', timeout=WAIT)
+            await pg.click('.d-next a'); await pg.wait_for_timeout(700); await pg.click('.d-back'); await pg.wait_for_timeout(400)
+            ok(await pg.evaluate("document.querySelector('.d-read').hidden") and '?l=' not in pg.url and await pg.eval_on_selector_all('.d-reads a', 'els => els.length') == n, 'The Lab: from a direct lesson link, back shows the list on the first press')
+            await ctx.close()
+        await b.close()
+    print('all good' if not bad else f'{len(bad)} FAILED')
+    sys.exit(1 if bad else 0)
+asyncio.run(main())

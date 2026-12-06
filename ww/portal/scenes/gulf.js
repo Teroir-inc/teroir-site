@@ -1,7 +1,7 @@
 // gulf.js: "gulf at dusk", the beach the W world starts on (12-06). The same picture as the hub's first dot-matrix loop
 // (the dusk sky, the sun on the water, two palms, the headland with the mast and its cyan signal), now as scene data
 // for the shared renderer, so it is drawn live on the GPU instead of played as a video, and so the world can walk on
-// from it. DATA ONLY: layers of plain shapes (see free-street.js for the format).
+// from it. DATA ONLY: layers of plain shapes (see kit.js for the format).
 import { SKY, WARM, CREAM, CYAN, DARK, palm } from './kit.js';
 export const HORIZON = 0.58, SUN = 0.09;
 const TRUNK = [44, 28, 44], BARK = [186, 102, 52], LEAF = [40, 72, 48], LIT = [228, 150, 58];
