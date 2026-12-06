@@ -127,7 +127,7 @@ const worker = {
 
     // 0b. a preview address (*.pages.dev) serves the W pages under /ww/, but their links are written for the real domain
     // ("/", "/free", "/d/the-lab"). A step taken from a W page stays in the W pages: /x -> /ww/x. Production hosts never get here.
-    if (host.endsWith('.pages.dev') && request.method === 'GET' && !path.startsWith('/ww/') && !path.startsWith('/api/') && request.headers.get('x-ww-preview') !== '1') {
+    if (host.endsWith('.pages.dev') && request.method === 'GET' && path !== '/ww' && !path.startsWith('/ww/') && !path.startsWith('/api/') && request.headers.get('x-ww-preview') !== '1') {
       let from = null; try { from = new URL(request.headers.get('referer') || ''); } catch {}
       if (from && from.hostname.toLowerCase() === host && from.pathname.startsWith('/ww/')) return new Response(null, { status: 302, headers: { Location: `/ww${path}${url.search}`, 'Cache-Control': 'no-store' } });
     }
