@@ -6,13 +6,9 @@
 // (every layer carries its depth).
 // Shapes: rect, arch, disc, poly, line, sky, glow, stars, water, noise. `light: id` ties a shape to a light that can be
 // switched; `ghost` shapes show only while their light is on. `sway` marks dots that move with the wind.
-const SKY = [[0, 34, 24, 74], [0.3, 78, 46, 128], [0.55, 164, 62, 128], [0.75, 232, 98, 80], [0.9, 250, 150, 62], [1, 255, 196, 96]];
-const WARM = [255, 206, 110], DOOR = [255, 226, 156], CYAN = [63, 230, 255], PINK = [255, 120, 170], CREAM = [255, 240, 214];
+import { SKY, WARM, DOOR, CYAN, PINK, CREAM, DARK, mul, rng, palm } from './kit.js';
 const GROUND = 0.8, HORIZON = 0.72, KERB = 0.856;
 const SUN = 0.23;   // in the sky layer's own units: behind the roofs from the door, inside the arch once the walk reaches it
-const mul = (c, k) => [Math.min(255, c[0] * k), Math.min(255, c[1] * k), Math.min(255, c[2] * k)];
-
-function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 const WALLS = [[176, 84, 88], [52, 112, 118], [190, 136, 62], [120, 92, 160], [196, 104, 120], [84, 78, 128], [206, 150, 112]];
 
@@ -113,7 +109,6 @@ export function street() {
   for (let x = -0.89; x > -5.2;) { const w = 0.26 + 0.12 * r(); x -= w; plain(x, w, 0.22 + 0.2 * r(), WALLS[Math.floor(r() * WALLS.length)], Math.floor(r() * 3)); if (r() < 0.3) x -= 0.03; }
 
   // ---- far away (moves less): a spit of palms, and the headland with the hub's mast and its cyan signal
-  const DARK = [40, 26, 62];
   far.push({ t: 'poly', pts: [[0.24, HORIZON], [0.3, HORIZON - 0.03], [0.42, HORIZON - 0.045], [0.56, HORIZON - 0.04], [0.74, HORIZON - 0.05], [1.3, HORIZON - 0.04], [1.3, HORIZON + 0.1], [0.24, HORIZON + 0.1]], c: DARK });
   far.push({ t: 'line', x1: 0.4, y1: HORIZON - 0.045, x2: 0.4, y2: HORIZON - 0.2, c: [30, 22, 50] });
   far.push({ t: 'rect', x: 0.415, y: HORIZON - 0.075, w: 0.05, h: 0.032, c: [34, 24, 52] });
@@ -123,21 +118,6 @@ export function street() {
   for (const [px, ph] of [[-0.62, 0.13], [-0.74, 0.17], [-0.95, 0.12], [-1.2, 0.16], [0.9, 0.14], [1.1, 0.11]]) palm(far, px, HORIZON - 0.03, ph, 0.07, DARK, DARK, px > 0 ? 0.02 : -0.02, false);
 
   // ---- up close (moves most): street lamps with a string of bulbs between them, a palm
-  function palm(into, bx, by, h, len, trunk, leaf, lean, sway = true) {
-    const cx = bx + lean, cy = by - h;
-    into.push({ t: 'line', x1: bx, y1: by, x2: bx + lean * 0.3, y2: by - h * 0.55, c: trunk, w: sway ? 3 : 1 });
-    into.push({ t: 'line', x1: bx + lean * 0.3, y1: by - h * 0.55, x2: cx, y2: cy, c: trunk, w: sway ? 2 : 1 });
-    for (let k = 0; k < 9; k++) {
-      const th = 3.55 - (3.97 * k) / 8, dx = Math.cos(th), dy = -Math.sin(th), n = 7, L = len * (0.8 + 0.4 * ((k * 37) % 10) / 10);
-      let px = cx, py = cy;
-      for (let m = 1; m <= n; m++) {
-        const s = m / n, x = cx + L * s * dx, y = cy + L * (s * dy + 0.3 * s * s);
-        into.push({ t: 'line', x1: px, y1: py, x2: x, y2: y, c: sway ? mul(leaf, 1 + 0.9 * Math.max(0, dx) * s) : leaf, w: sway && m < 5 ? 2 : 1, sway: sway ? s : 0 });
-        if (sway && m > 1 && m < n) into.push({ t: 'line', x1: x, y1: y, x2: x, y2: y + 0.022 * Math.sin(Math.PI * s), c: [26, 44, 44], sway: s });
-        px = x; py = y;
-      }
-    }
-  }
   const POLE = [24, 18, 40], BULBS = [WARM, PINK, CYAN, CREAM];
   const lamps = [];
   for (let k = -5; k <= 5; k++) lamps.push(-0.34 + 0.9 * k);

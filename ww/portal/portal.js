@@ -7,7 +7,16 @@
 // sets (`root.portal.setStep`, `.setRoom`, `.look`, `.enter`). Scene data is separate from this renderer on purpose, so
 // the same data can move to WebGL or WebXR later.
 // Reduced motion: one still frame, no loop, hotspots act at once. No script: the still image and the links in the page.
-// Nothing runs while the portal is off screen or the tab is hidden. DPR is capped. Sound is off until its button is pressed.
+// Nothing runs while the portal is off screen or the tab is hidden. Sound is off until its button is pressed.
+// DRAWING (12-06, the phone was laggy): this file turns the data into grids of dots once (`raster`), then hands them to
+// the shared renderer. ww/dots/gl.js draws them with WebGL2 (one point per dot, the layers stacked on the GPU: a frame
+// costs a few uniform writes). Where WebGL2 is missing or would run in software, the layers are stacked here (`compose`)
+// into ww/dots/flat.js: one canvas pixel per dot, fewer dots, 30 frames a second. Either way: the pixel ratio is capped
+// at 1.5, nothing is allocated per frame, labels and the status line are plain elements moved with transforms, frames
+// are only asked for while something moves (a slow tick keeps the water and the lights alive), and the layout is read
+// once per resize or scroll, never per pointer move.
+import { makeGL } from '../dots/gl.js';
+import { makeFlat } from '../dots/flat.js';
 const TAU = Math.PI * 2, BG = [11, 10, 18];
 const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace';
 const CLOUD = [[0, 122, 86, 166], [0.45, 206, 96, 150], [0.8, 255, 138, 116], [1, 255, 190, 120]];
@@ -38,20 +47,21 @@ function ramp(stops, t, out) {
   return out;
 }
 
-// ---- scene data -> one grid of dots per layer. x0..x1 is the stretch of the world this layer can ever show.
-export function raster(layer, rows, x0, x1, lightIndex) {
-  const C = layer.clouds;
-  const cols = C ? Math.round(C.period * rows) : Math.max(2, Math.ceil((x1 - x0) * rows)), n = cols * rows;
-  const g = { id: layer.id, cols, rows, x0: C ? 0 : x0, depth: layer.depth, drift: layer.drift || 0, wrap: !!C,
-    rgb: new Uint8ClampedArray(n * 3), a: new Uint8Array(n), fx: new Uint8Array(n), ph: new Uint8Array(n), tag: new Uint16Array(n),
-    wr: new Uint8ClampedArray(n * 3), wa: new Uint8Array(n), ghosts: [], cells: new Map(), at: new Map(), sig: NaN, anim: false, sway: false };
-  const { rgb, a: al, fx, ph, tag } = g;
-  const X = i => g.x0 + (i + 0.5) / rows, Y = j => (j + 0.5) / rows;
-  const ci = x => Math.round((x - g.x0) * rows), cj = y => Math.round(y * rows);
+// ---- scene data -> one grid of dots per layer. x0..x1 (and y0..y1) is the stretch of the world this layer can ever
+// show. `unit` = dots per world unit. A layer with `clouds` or `wrap` (a period in units) repeats sideways for ever.
+export function raster(layer, unit, x0, x1, lightIndex, y0 = 0, y1 = 1) {
+  const C = layer.clouds, period = C ? C.period : layer.wrap || 0;
+  const cols = period ? Math.round(period * unit) : Math.max(2, Math.ceil((x1 - x0) * unit)), rows = Math.max(1, Math.round((y1 - y0) * unit)), n = cols * rows;
+  const g = { id: layer.id, cols, rows, x0: period ? 0 : x0, y0, depth: layer.depth, drift: layer.drift || 0, wrap: !!period,
+    rgb: new Uint8ClampedArray(n * 3), a: new Uint8Array(n), fx: new Uint8Array(n), ph: new Uint8Array(n), ex: new Uint8Array(n), tag: new Uint16Array(n),
+    wr: null, wa: null, ghosts: [], cells: new Map(), at: new Map(), sig: NaN, anim: false, sway: false };
+  const { rgb, a: al, fx, ph, ex, tag } = g;
+  const X = i => g.x0 + (i + 0.5) / unit, Y = j => y0 + (j + 0.5) / unit;
+  const ci = x => Math.round((x - g.x0) * unit), cj = y => Math.round((y - y0) * unit);
   const c3 = [0, 0, 0];
   if (C) {   // a band of cloud that repeats every `period` units, so it can drift for ever
     for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
-      const x = (i + 0.5) / rows, y = Y(j), m = j * cols + i;
+      const x = (i + 0.5) / unit, y = Y(j), m = j * cols + i;
       const n1 = vnoise(x * 1.25 + 7.3, y * 7.5 + 3.1, C.seed, C.period * 1.25) * 0.65 + vnoise(x * 3 + 1.7, y * 17 + 0.4, C.seed + 1, C.period * 3) * 0.35;
       const E = sstep(0.45, 0.66, n1) * sstep(C.y0, C.y0 + 0.1, y) * (1 - sstep(C.y1 - 0.08, C.y1, y));
       if (E < 0.04) continue;
@@ -87,7 +97,7 @@ export function raster(layer, rows, x0, x1, lightIndex) {
         put(i, j, col(it, i, j, i0, j0, j1), it);
       }
     } else if (it.t === 'disc' || it.t === 'ring') {
-      const cx = (it.x - g.x0) * rows, cy = it.y * rows, R = Math.max(0.7, it.r * rows), W = it.t === 'ring' ? Math.max(1.2, it.w * rows) / 2 : 0;
+      const cx = (it.x - g.x0) * unit, cy = (it.y - y0) * unit, R = Math.max(0.7, it.r * unit), W = it.t === 'ring' ? Math.max(1.2, it.w * unit) / 2 : 0;
       for (let j = Math.floor(cy - R - W - 1); j <= cy + R + W + 1; j++) for (let i = Math.floor(cx - R - W - 1); i <= cx + R + W + 1; i++) {
         const d = Math.hypot(i + 0.5 - cx, j + 0.5 - cy);
         if (it.t === 'disc' ? d <= R : Math.abs(d - R) <= W && (!it.half || j + 0.5 <= cy)) put(i, j, it.c, it);
@@ -102,14 +112,14 @@ export function raster(layer, rows, x0, x1, lightIndex) {
         if (ins) put(i, j, it.c ? col(it, i, j, i0, j0, j1) : BG, it, it.ghost ? 1 - 0.75 * (j - j0) / Math.max(1, j1 - j0) : 1);
       }
     } else if (it.t === 'line') {
-      const ax = (it.x1 - g.x0) * rows, ay = it.y1 * rows, bx = (it.x2 - g.x0) * rows, by = it.y2 * rows;
+      const ax = (it.x1 - g.x0) * unit, ay = (it.y1 - y0) * unit, bx = (it.x2 - g.x0) * unit, by = (it.y2 - y0) * unit;
       const steps = Math.max(1, Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay)) * 1.5)), w = it.w || 1, tall = Math.abs(by - ay) >= Math.abs(bx - ax);
       for (let s = 0; s <= steps; s++) {
         const i = Math.floor(ax + ((bx - ax) * s) / steps), j = Math.floor(ay + ((by - ay) * s) / steps);
         for (let q = 0; q < w; q++) put(tall ? i + q : i, tall ? j : j + q, it.c, it);
       }
     } else if (it.t === 'sky') {
-      for (let j = 0; j < Math.min(rows, cj(it.y1)); j++) { ramp(it.stops, Y(j) / it.y1, c3); for (let i = 0; i < cols; i++) put(i, j, c3, it); }
+      for (let j = 0; j < Math.min(rows, cj(it.y1)); j++) { ramp(it.stops, Y(j) / it.y1, c3); for (let i = 0; i < cols; i++) put(i, j, c3, it); }   // above y = 0 the sky keeps its top colour
     } else if (it.t === 'glow') {
       for (let m = 0; m < n; m++) {
         if (!al[m]) continue;
@@ -118,14 +128,27 @@ export function raster(layer, rows, x0, x1, lightIndex) {
         const o = m * 3; rgb[o] = lerp(rgb[o], it.c[0], k); rgb[o + 1] = lerp(rgb[o + 1], it.c[1], k); rgb[o + 2] = lerp(rgb[o + 2], it.c[2], k);
       }
     } else if (it.t === 'stars') {
-      for (let j = 0; j < cj(it.y1); j++) for (let i = 0; i < cols; i++) if (hash(i, j, it.seed) < it.n) { fx[j * cols + i] = 1; ph[j * cols + i] = 255 * hash(i, j, it.seed + 1); g.anim = true; }
+      for (let j = Math.max(0, it.y0 === undefined ? 0 : cj(it.y0)); j < Math.min(rows, cj(it.y1)); j++) for (let i = 0; i < cols; i++) if (hash(i, j, it.seed) < it.n) { fx[j * cols + i] = 1; ph[j * cols + i] = 255 * hash(i, j, it.seed + 1); g.anim = true; }
     } else if (it.t === 'water') {   // the gulf: teal, warmer far away, a road of light under the sun
-      for (let j = cj(it.y); j < Math.min(rows, cj(it.y + it.h)); j++) for (let i = 0; i < cols; i++) {
+      for (let j = Math.max(0, cj(it.y)); j < Math.min(rows, cj(it.y + it.h)); j++) for (let i = 0; i < cols; i++) {
         const dn = (Y(j) - it.y) / it.h, k = Math.pow(dn, 0.7), warm = 0.34 * Math.exp(-dn * 9), m = j * cols + i;
         c3[0] = lerp(lerp(62, 22, k), 255, warm); c3[1] = lerp(lerp(150, 82, k), 172, warm); c3[2] = lerp(lerp(158, 122, k), 104, warm);
         const rx = (X(i) - it.sun) / (0.035 + 0.3 * dn), R = Math.exp(-rx * rx * 1.6) * (1 - 0.55 * dn);
         c3[0] = lerp(c3[0], 246, R * 0.45); c3[1] = lerp(c3[1], 150, R * 0.45); c3[2] = lerp(c3[2], 70, R * 0.45);
-        put(i, j, c3, it); fx[m] = 2; ph[m] = Math.round(255 * R); g.anim = true;
+        put(i, j, c3, it); fx[m] = 2; ph[m] = Math.round(255 * R); ex[m] = Math.round(255 * clamp(dn, 0, 1)); g.anim = true;
+      }
+    } else if (it.t === 'sand') {   // a beach under a shoreline (`pts`: [x, y] along it): mustard where the light lands, olive scrub, a wet band the surf runs up
+      const P = it.pts, AMP = 0.05;
+      for (let i = 0; i < cols; i++) {
+        const x = X(i); let k = 0; while (k < P.length - 2 && x > P[k + 1][0]) k++;
+        const u = clamp((x - P[k][0]) / (P[k + 1][0] - P[k][0]), 0, 1), ys = lerp(P[k][1], P[k + 1][1], u * u * (3 - 2 * u)) + 0.012 * Math.sin(x * 9);
+        for (let j = Math.max(0, cj(ys)); j < rows; j++) {
+          const y = Y(j), d = y - ys; if (d < 0) continue;
+          const sh = sstep(0.42, 0.72, vnoise(x * 3.1 + 20, y * 9 + 5, 41)), scrub = sstep(0.58, 0.78, vnoise(x * 4.3 + 40, y * 6.5 + 11, 42)) * sstep(AMP + 0.03, AMP + 0.09, d), wet = (1 - sstep(AMP * 0.7, AMP * 1.25, d)) * 0.8;
+          c3[0] = lerp(lerp(lerp(204, 124, sh), 38, scrub), 104, wet); c3[1] = lerp(lerp(lerp(158, 88, sh), 58, scrub), 80, wet); c3[2] = lerp(lerp(lerp(66, 50, sh), 40, scrub), 104, wet);
+          put(i, j, c3, it);
+          if (d < AMP + 1.5 / unit) { const m = j * cols + i; fx[m] = 5; ph[m] = Math.round(255 * clamp(d / 0.065, 0, 1)); g.anim = true; }
+        }
       }
     } else if (it.t === 'noise') {
       for (let j = Math.max(0, cj(it.y)); j < Math.min(rows, cj(it.y + it.h)); j++) for (let i = 0; i < cols; i++) {
@@ -143,7 +166,7 @@ export function raster(layer, rows, x0, x1, lightIndex) {
   for (const [li, l] of by) {
     g.cells.set(li, Int32Array.from(l));
     let sx = 0, sy = 0; for (const m of l) { sx += m % cols; sy += Math.floor(m / cols); }
-    g.at.set(li, [g.x0 + (sx / l.length + 0.5) / rows, (sy / l.length + 0.5) / rows]);
+    g.at.set(li, [g.x0 + (sx / l.length + 0.5) / unit, y0 + (sy / l.length + 0.5) / unit]);
   }
   // wind: the empty dots beside a leaf must know the leaf can move into them
   if (g.sway) for (let j = 0; j < rows; j++) for (let pass = 0; pass < 2; pass++) for (const d of [1, -1]) {
@@ -160,6 +183,7 @@ function relight(g, L) {
   for (const gh of g.ghosts) sig += Math.round(L[gh.li].e * 64) * (gh.li + 7);
   if (sig === g.sig) return;
   g.sig = sig;
+  if (!g.wr) { g.wr = new Uint8ClampedArray(g.rgb.length); g.wa = new Uint8Array(g.a.length); }
   const { wr, wa, rgb } = g;
   wr.set(rgb); wa.set(g.a);
   for (const [li, cells] of g.cells) {
@@ -176,6 +200,15 @@ function relight(g, L) {
   }
 }
 
+// how many dots fit a screen of w x h CSS px: `cols` across (the caller picks it from the width and the device), a
+// status strip under them when wanted. The dot pitch is exact (not rounded), so the dots fill the width.
+export function grid(w, h, cols, strip = true) {
+  const pc = w / cols, st = strip ? Math.max(5 * pc, 24) : 0, rows = Math.max(8, Math.floor((h - st) / pc));
+  return { cols, rows, pc, strip: h - rows * pc };
+}
+// how many dots across for a screen this wide (CSS px): about 90 on a phone, up to 192 on a wide screen
+export const colsFor = w => (w >= 760 ? Math.min(192, Math.round(w / 6.6)) : clamp(Math.round(w / 4.33), 64, 104));
+
 export function layout(W, H, targetCols, strip5 = true) {
   const p = Math.max(4, Math.round(W / targetCols)), strip = strip5 ? 5 * p : 0;
   const cols = Math.floor(W / p), rows = Math.max(8, Math.floor((H - strip) / p));
@@ -183,23 +216,35 @@ export function layout(W, H, targetCols, strip5 = true) {
 }
 
 // ---- the portal on a page
+const IDLE_FPS = 20, IDLE_FPS_2D = 12;   // nothing touched: the water, the stars and the lights tick this often (less where the CPU stacks the layers)
 export function mount(root, rooms, opts = {}) {
-  const screen = root.querySelector('.portal-screen'), canvas = screen.querySelector('canvas');
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
+  const screen = root.querySelector('.portal-screen');
+  let canvas = screen && screen.querySelector('canvas');
+  if (!canvas || !canvas.getContext) return null;
   const calmQ = matchMedia('(prefers-reduced-motion: reduce)');
-  const lo = document.createElement('canvas'), lctx = lo.getContext('2d'), mask = document.createElement('canvas');
-  let V = null, img = null, jit = null;            // the view: layout, its pixels, each dot's own brightness
-  let room = null, S = null, grids = [], L = [], hot = [], step = 0;
+  const want = (/[?&]dots=(gl|2d)\b/.exec(location.search) || [])[1] || (window.__dots === 'gl' || window.__dots === '2d' ? window.__dots : '');   // tests: force a backend
+  let be = null;                                   // the renderer in use: ww/dots/gl.js or ww/dots/flat.js
+  let V = null, data = null, jit = null;           // the view; (2D only) its pixels and each dot's own brightness
+  let room = null, S = null, grids = [], L = [], hot = [], step = 0, blooms = [];
   let cam = 0, camTo = 0, look = 0, lookTo = 0, tilt = 0;
-  let Z = 1, white = 0, flash = [255, 255, 255], focus = [0, 0.5], anim = null;
-  let raf = 0, onScreen = true, lastT = 0, t = 0, busyUntil = 0, lastDraw = 0, cost = 0, frames = 0;
-  const ptr = { x: -1, y: -1, on: false, down: false, drag: false, sx: 0, sy: 0, cam0: 0, t0: 0, vx: 0 };
+  let Z = 1, white = 0, flash = [255, 255, 255], anim = null;
+  const focus = [0, 0.5], pos = [0, 0];
+  let raf = 0, timer = 0, onScreen = true, lastT = 0, t = 0, busyUntil = 0, lastDraw = 0, cost = 0, frames = 0, gov = 0, slow = 0, wasActive = false;
+  const ptr = { x: -99, y: -99, on: false, down: false, drag: false, mouse: false, sx: 0, sy: 0, cam0: 0, t0: 0, vx: 0, lx: 0, lt: 0 };
+  const rc = { l: 0, t: 0, dirty: true };          // where the canvas is on the page, read once per scroll or resize
   const ripples = [], bursts = [], pending = [], stars = [];
-  let swell = [], lightsOn = 0, lightsAll = 0, emph = null, bare = false;   // bare: no labels (the still image is made this way)
+  let lightsOn = 0, lightsAll = 0, emph = null, bare = false;
   const calm = () => calmQ.matches;
   const now = () => performance.now() / 1000;
   const busy = (s = 2.5) => { busyUntil = Math.max(busyUntil, now() + s); };
+
+  // ---- words on the scene are plain elements over the canvas: short labels at the places you can go, and the status line
+  const mk = (tag, cls) => { const x = document.createElement(tag); if (cls) x.className = cls; return x; };
+  const labels = mk('div', 'portal-labels'), status = mk('div', 'portal-status');
+  const stName = mk('b'), stKey = mk('span'), stVal = mk('i'), stNext = mk('em');
+  labels.setAttribute('aria-hidden', 'true'); status.setAttribute('aria-hidden', 'true');
+  status.append(stName, stKey, stVal, stNext); screen.append(labels, status);
+  let labelEls = [], labelSig = NaN, stOn = -1, stAll = -1, stStep = -2;
 
   // ---- sound: off until the speaker button is pressed. A few soft plucks, made here (no files).
   let ac = null, out = null, sound = false;
@@ -236,8 +281,8 @@ export function mount(root, rooms, opts = {}) {
   // ---- tilt: only after a tap. iOS asks its own question first (the tilt button); elsewhere the first tap turns it on.
   let tiltOn = false, tilt0 = null;
   const onTilt = e => { if (e.gamma == null) return; const gm = screenAngle() ? e.beta : e.gamma; if (tilt0 === null) tilt0 = gm; tilt = clamp((gm - tilt0) / 22, -1, 1); busy(1); kick(); };
-  const screenAngle = () => { const a = (window.screen && screen.orientation && screen.orientation.angle) || 0; return a === 90 || a === 270; };
-  const startTilt = () => { if (tiltOn || calm()) return; tiltOn = true; tilt0 = null; addEventListener('deviceorientation', onTilt); };
+  const screenAngle = () => { const a = (window.screen && window.screen.orientation && window.screen.orientation.angle) || 0; return a === 90 || a === 270; };
+  const startTilt = () => { if (tiltOn || calm()) return; tiltOn = true; tilt0 = null; addEventListener('deviceorientation', onTilt, { passive: true }); };
   const DOE = window.DeviceOrientationEvent, tiltBtn = root.querySelector('.portal-tilt');
   const coarse = matchMedia('(pointer: coarse)').matches, asksTilt = DOE && typeof DOE.requestPermission === 'function';
   if (tiltBtn && asksTilt && coarse) {
@@ -248,31 +293,55 @@ export function mount(root, rooms, opts = {}) {
     });
   }
 
+  // ---- which renderer: WebGL2 where it is real, else the plain canvas (on a fresh element: a canvas keeps its first context)
+  function toFlat() { if (be && be.dispose) be.dispose(); const c2 = canvas.cloneNode(false); canvas.replaceWith(c2); canvas = c2; be = makeFlat(canvas); V = null; }
+  function pick() {
+    if (want !== '2d') {
+      be = makeGL(canvas, { force: want === 'gl' });
+      if (be) { be.onLost(() => { toFlat(); kick(); if (calm()) still(); }); return; }
+    }
+    toFlat();
+  }
+
   // ---- build a room for this screen
   function fit() {
     const r = screen.getBoundingClientRect();
     if (r.width < 40 || r.height < 40) return false;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
-    while (dpr > 1 && r.width * r.height * dpr * dpr > 2.4e6) dpr -= 0.25;
-    const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
-    const wide = r.width >= 760;
-    V = layout(W, H, wide ? Math.min(192, Math.round(r.width / 6.6)) : 90, S.status !== false);
-    canvas.width = W; canvas.height = H;
-    const { cols, rows, p } = V, a = cols / rows;
-    lo.width = cols; lo.height = rows; img = lctx.createImageData(cols, rows);
-    jit = new Float32Array(cols * rows);
-    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const vx = (i + 0.5) / cols - 0.5, vy = (j + 0.5) / rows - 0.5; jit[j * cols + i] = (0.9 + 0.14 * hash(i, j, 99)) * (1 - 0.3 * (vx * vx + vy * vy)); }
-    // the mask: the gaps between the dots
-    mask.width = cols * p; mask.height = rows * p;
-    const tile = document.createElement('canvas'); tile.width = tile.height = p;
-    const tc = tile.getContext('2d'); tc.fillStyle = `rgb(${BG})`; tc.fillRect(0, 0, p, p); tc.globalCompositeOperation = 'destination-out'; tc.beginPath(); tc.arc(p / 2, p / 2, p * 0.44, 0, TAU); tc.fill();
-    const mc = mask.getContext('2d'); mc.clearRect(0, 0, mask.width, mask.height); mc.fillStyle = mc.createPattern(tile, 'repeat'); mc.fillRect(0, 0, mask.width, mask.height);
+    if (!be) pick();
+    if (!be) return false;
+    // how many dots: from the screen's width; fewer where they are stacked on the CPU, or where frames came late
+    let cols = colsFor(r.width);
+    if (be.kind === '2d') cols = Math.round(cols * 0.84);
+    if (gov > 1) cols = Math.round(cols * 0.8);
+    const dpr = Math.min(window.devicePixelRatio || 1, gov ? 1 : 1.5);
+    V = grid(r.width, r.height, cols, S.status !== false);
+    V.cssW = r.width; V.cssH = V.rows * V.pc; V.W = Math.round(r.width * dpr); V.H = Math.round(V.cssH * dpr); V.p = V.W / cols;
+    const { rows } = V, a = cols / rows, reach = a / 2 + 0.16;
+    canvas.style.height = labels.style.height = `${V.cssH}px`;
+    status.hidden = S.status === false || V.strip < 14; status.style.height = `${V.strip}px`; status.style.fontSize = `${clamp(2.5 * V.pc, 10, 13).toFixed(1)}px`;
     const index = Object.fromEntries(L.map((l, i) => [l.id, i]));
-    const reach = a / 2 + 0.16;
-    grids = S.layers.map(l => raster(l, rows, (S.cam.min - 0.08) * l.depth - reach, (S.cam.max + 0.08) * l.depth + reach, index));
+    grids = S.layers.map(l => {
+      let xa = (S.cam.min - 0.08) * l.depth - reach;   // moved left by a part of a dot, so that at the starting place this layer sits exactly on the dots (thin lines stay crisp)
+      const off = (S.cam.start * l.depth - xa - a / 2) * rows; xa -= (Math.ceil(off) - off) / rows;
+      return raster(l, rows, xa, (S.cam.max + 0.08) * l.depth + reach, index);
+    });
+    if (be.kind === 'gl') {
+      be.view(cols, rows, V.W, V.H, V.p, rows);
+      if (L.length > 1024 || !be.layers(grids)) { toFlat(); return fit(); }   // more than this GPU holds: the plain canvas
+      for (let i = 0; i < L.length; i++) { be.lights[i * 4] = L[i].c[0]; be.lights[i * 4 + 1] = L[i].c[1]; be.lights[i * 4 + 2] = L[i].c[2]; }
+    } else {
+      data = be.size(cols, rows);
+      const mask = be.mask(); if (mask) mask.style.height = `${V.cssH}px`;
+      jit = new Float32Array(cols * rows);
+      for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const vx = (i + 0.5) / cols - 0.5, vy = (j + 0.5) / rows - 0.5; jit[j * cols + i] = (0.9 + 0.14 * hash(i, j, 99)) * (1 - 0.3 * (vx * vx + vy * vy)); }
+    }
+    blooms = [];   // where light spills past its dots
+    for (const g of grids) for (const [li, at] of g.at) if (L[li].bloom) blooms.push({ li, x: at[0], y: at[1], depth: g.depth });
     cam = clamp(cam, S.cam.min, S.cam.max); camTo = clamp(camTo, S.cam.min, S.cam.max);
     L.forEach((l, i) => { l.seen = grids.some(g => g.cells.has(i)); });   // only the lights this screen can ever show are counted
     lightsAll = L.filter(l => !l.fixed && l.seen).length;
+    rc.dirty = true; labelSig = NaN; stOn = stAll = -1; stStep = -2;
+    for (const el of labelEls) el._w = 0;
     return true;
   }
   function setScene(name) {
@@ -280,14 +349,16 @@ export function mount(root, rooms, opts = {}) {
     L = Object.entries(S.lights).map(([id, l]) => ({ id, ...l, max: l.level === undefined ? 1 : l.level, v: l.on ? (l.level === undefined ? 1 : l.level) : 0, e: 0, kickT: -9 }));
     hot = S.hotspots; ripples.length = bursts.length = pending.length = stars.length = 0;
     cam = camTo = S.cam.start; Z = 1; root.dataset.room = name;
+    labelEls = hot.map(h => { const el = mk('span', 'portal-label'); el.textContent = h.label; el.style.setProperty('--c', `rgb(${h.flash})`); el.style.visibility = 'hidden'; el._show = false; el._cls = ''; el._w = 0; return el; });
+    labels.replaceChildren(...labelEls);
+    stName.textContent = S.name; stKey.textContent = 'lights';
   }
   const lightOf = id => L.find(l => l.id === id);
 
   // ---- one frame
-  const s0 = [], fr = [];
   function levels(dt) {
     lightsOn = 0;
-    const target = hot[step] && hot[step].light, em = emph && emph.until > t ? emph.light : null;
+    const target = hot[step] && hot[step].light, em = emph && emph.until > t ? emph.light : null, still = calm();
     for (let i = 0; i < L.length; i++) {
       const l = L[i], to = l.on ? l.max : 0;
       l.v += (to - l.v) * Math.min(1, dt * 7);
@@ -296,18 +367,70 @@ export function mount(root, rooms, opts = {}) {
       if (l.pulse) e *= 1 + (l.id === target || l.id === em ? 0.34 : l.pulse) * Math.sin(t * (l.id === target ? 3.4 : 2.1) + i);
       if (l.blink) e *= frac(t * l.blink / 10) < 0.22 ? 1 : 0.1;
       if (l.id !== target && l.fixed && l.pulse && hot.length > 1 && l.id !== em) e *= 0.62;          // the next step is the bright one
-      l.e = calm() ? to * (l.id !== target && l.fixed && l.pulse && hot.length > 1 ? 0.62 : 1) : e;
+      l.e = still ? to * (l.id !== target && l.fixed && l.pulse && hot.length > 1 ? 0.62 : 1) : e;
       if (!l.fixed && l.on && l.seen) lightsOn++;
     }
     for (let q = pending.length - 1; q >= 0; q--) if (pending[q].when <= t) { const l = L[pending[q].li]; if (l.on !== pending[q].on) { l.on = pending[q].on; l.kickT = t; if (l.on) pluck(pending[q].note, 0.25); } pending.splice(q, 1); }
   }
-  function compose() {
-    const { cols, rows } = V, a = cols / rows, K = grids.length, data = img.data, zoom = Z > 1.001;
+  // a place in the world -> where it is on the screen, in dots (into `pos`)
+  function toDot(wx, wy, depth) {
+    const rows = V.rows, a = V.cols / rows; let vx = wx - (cam + look) * depth, vy = wy;
+    if (Z > 1.001) { const zk = 1 + (Z - 1) * (0.25 + 0.75 * depth); vx = focus[0] + (vx - focus[0]) * zk; vy = focus[1] + (vy - focus[1]) * zk; }
+    pos[0] = (vx + a / 2) * rows; pos[1] = vy * rows;
+  }
+  // marks on top of the layers, one dot each: stars the visitor put up, and the lit trail to the next step
+  function marks(put) {
+    if (Z > 1.001) return;
+    const { rows, cols } = V, a = cols / rows, cx = cam + look, still = calm(), fade = 1 - white;
+    for (let q = 0; q < stars.length; q++) { const st = stars[q]; put(Math.round((st.x - cx * st.depth + a / 2) * rows - 0.5), st.j, 240, 232, 255, (still ? 1 : 0.6 + 0.4 * Math.sin(t * 3 + st.x * 9)) * fade); }
+    const tr = S.trail[step], h = hot[step];
+    if (!tr || !h) return;
+    const head = Math.floor(t * 11), c = h.flash;
+    for (let s = 0, m = 0; s < tr.length - 1; s++) {
+      const x1 = tr[s][0], y1 = tr[s][1], x2 = tr[s + 1][0], y2 = tr[s + 1][1], len = Math.max(1, Math.round(Math.hypot(x2 - x1, y2 - y1) * rows));
+      for (let q = 0; q < len; q++, m++) {
+        if (m % 2) continue;
+        const u = q / len, ph = ((m / 2 - head) % 7 + 7) % 7, lit = still ? 0.75 : ph === 0 ? 1 : ph === 6 ? 0.6 : 0.28;
+        put(Math.round((lerp(x1, x2, u) - cx * DEPTH0 + a / 2) * rows - 0.5), Math.round(lerp(y1, y2, u) * rows - 0.5), c[0], c[1], c[2], lit * fade);
+      }
+    }
+  }
+  const markGL = (i, j, r, g, b, k) => { if (i >= 0 && i < V.cols && j >= 0 && j < V.rows) be.mark((i + 0.5) * V.p, (j + 0.5) * V.p, V.p * 0.88, r, g, b, k); };
+  const mark2D = (i, j, r, g, b, k) => { if (i < 0 || i >= V.cols || j < 0 || j >= V.rows) return; const o = (j * V.cols + i) * 4; data[o] = lerp(data[o], r, k); data[o + 1] = lerp(data[o + 1], g, k); data[o + 2] = lerp(data[o + 2], b, k); };
+  // WebGL: hand the camera, the lights and the loose discs to the GPU. No loop over the dots here.
+  function drawGL() {
+    const { cols, rows, p, W } = V, a = cols / rows, cx = cam + look;
+    for (let k = 0; k < grids.length; k++) {
+      const g = grids[k], o = k * 4; let off = (cx * g.depth + g.drift * t - g.x0 - a / 2) * rows;
+      if (g.wrap) off -= Math.floor(off / g.cols) * g.cols;
+      be.A[o] = off; be.A[o + 1] = 0; be.B[o + 2] = 1 + (Z - 1) * (0.25 + 0.75 * g.depth); be.D[o + 2] = cx * g.depth + g.drift * t; be.D[o + 3] = 0;
+    }
+    for (let i = 0; i < L.length; i++) be.lights[i * 4 + 3] = Math.min(255, Math.round(L[i].e * 170));
+    be.t = t; be.zoom = Z; be.white = white; be.focus[0] = focus[0]; be.focus[1] = focus[1];
+    be.flash[0] = flash[0] / 255; be.flash[1] = flash[1] / 255; be.flash[2] = flash[2] / 255;
+    be.ptr[0] = ptr.x; be.ptr[1] = ptr.y; be.ptr[2] = ptr.on ? (ptr.down ? 0.75 : 0.5) : 0; be.ptr[3] = 7.5;
+    for (let q = 0; q < 5; q++) { const rp = ripples[q], o = q * 3; if (rp && t - rp.t0 < 1.1) { be.rip[o] = rp.x; be.rip[o + 1] = rp.y; be.rip[o + 2] = t - rp.t0; } else be.rip[o + 2] = -1; }
+    be.begin();
+    marks(markGL);
+    for (let q = 0; q < blooms.length; q++) {
+      const b = blooms[q], l = L[b.li]; if (l.e < 0.05) continue;
+      toDot(b.x, b.y, b.depth); const x = pos[0] * p, y = pos[1] * p; if (x < -W * 0.3 || x > W * 1.3) continue;
+      be.glow(x, y, 2 * l.bloom * rows * p * (Z > 1 ? 1 + (Z - 1) * 0.6 : 1) * (1 + 0.1 * l.e), l.c[0], l.c[1], l.c[2], Math.min(0.5, 0.34 * l.e) * (1 - white), true);
+    }
+    for (let q = 0; q < bursts.length; q++) {   // a tap's burst: dots thrown out along the grid
+      const b = bursts[q], age = t - b.t0; if (age > b.life) continue;
+      const u = age / b.life, j = Math.round(b.y + b.vy * age * (1 - 0.4 * u) + 14 * u * u); if (j >= rows) continue;
+      be.glow((Math.round(b.x + b.vx * age * (1 - 0.4 * u)) + 0.5) * p, (j + 0.5) * p, p * (1 - 0.5 * u), b.c[0], b.c[1], b.c[2], 1 - u * u, false);
+    }
+    be.draw();
+  }
+  // no WebGL: stack the layers here, one pixel per dot
+  const s0 = [], fr = [];
+  function draw2D() {
+    const { cols, rows } = V, a = cols / rows, K = grids.length, zoom = Z > 1.001;
     const cx = cam + look;
     for (let k = 0; k < K; k++) { const g = grids[k], off = (cx * g.depth + g.drift * t - g.x0 - a / 2) * rows; s0[k] = Math.floor(off); fr[k] = off - s0[k]; relight(g, L); }
-    swell = [];
-    const px = ptr.on ? ptr.x : -99, py = ptr.y, RG = 7.5, gl = ptr.down ? 0.75 : 0.5;
-    const rip = ripples.filter(r => t - r.t0 < 1.1);
+    const px = ptr.on ? ptr.x : -99, py = ptr.y, RG = 7.5, gl = ptr.down ? 0.75 : 0.5, nr = Math.min(ripples.length, 5), wave = TAU * 0.3 * t;
     for (let j = 0; j < rows; j++) {
       const sw = Math.sin(t * 1.5 + j * 0.2);
       for (let i = 0; i < cols; i++) {
@@ -319,11 +442,12 @@ export function mount(root, rooms, opts = {}) {
             const zk = 1 + (Z - 1) * (0.25 + 0.75 * g.depth), vx = (i + 0.5) / rows - a / 2, vy = (j + 0.5) / rows;
             let c = Math.floor((focus[0] + (vx - focus[0]) / zk + cx * g.depth + g.drift * t - g.x0) * rows); const rr = Math.floor((focus[1] + (vy - focus[1]) / zk) * rows);
             if (g.wrap) c = ((c % gc) + gc) % gc;
-            if (c < 0 || c >= gc || rr < 0 || rr >= rows) continue;
+            if (c < 0 || c >= gc || rr < 0 || rr >= g.rows) continue;
             const m = rr * gc + c; al = g.wa[m] / 255; if (!al) continue;
             r = g.wr[m * 3]; gg = g.wr[m * 3 + 1]; b = g.wr[m * 3 + 2];
           } else {
             let c = i + s0[k], f = fr[k];
+            if (j >= g.rows) continue;
             if (g.wrap) c = ((c % gc) + gc) % gc; else if (c < 0 || c >= gc - 1) continue;
             let m0 = j * gc + c;
             if (g.sway && g.fx[m0] === 3) {   // wind: these dots lean with the row's sway
@@ -337,126 +461,105 @@ export function mount(root, rooms, opts = {}) {
             if (g.anim) {
               const e = g.fx[m0];
               if (e === 1) { const tw = (0.5 + 0.5 * Math.sin(TAU * (t * 0.1 * (1 + (g.ph[m0] & 3)) + g.ph[m0] / 255))) * 0.8; r = lerp(r, 236, tw); gg = lerp(gg, 226, tw); b = lerp(b, 255, tw); }
-              else if (e === 2) { const Rr = g.ph[m0] / 255, h = ((m0 * 2654435761) >>> 0) / 4294967296; if (frac((1 + (m0 % 3) + 10 * Rr) * t * 0.1 + h) < 0.008 + 0.5 * Math.pow(Rr, 1.5)) { r = 255; gg = lerp(252, 236, Rr); b = lerp(238, 190, Rr); } }
+              else if (e === 2) {
+                const Rr = g.ph[m0] / 255, band = Math.sin(55 * Math.pow(g.ex[m0] / 255, 0.55) - wave), bm = 1 + 0.1 * band, h = frac(m0 * 0.6180339887);
+                r *= bm; gg *= bm; b *= bm;
+                if (frac((1 + (m0 % 3) + 10 * Rr) * t * 0.1 + h) < (0.008 + 0.5 * Math.pow(Rr, 1.5)) * (0.7 + 0.5 * band)) { r = 255; gg = lerp(252, 236, Rr); b = lerp(238, 190, Rr); }
+              } else if (e === 5) {
+                const over = (0.05 * Math.pow(0.5 - 0.5 * Math.cos(TAU * 0.2 * t - 1.8 * ((c + 0.5) / rows + g.x0)), 1.4) - g.ph[m0] / 255 * 0.065) * rows;
+                if (over > -0.9) { if (over < 1.25) { r = 240; gg = 244; b = 234; } else { r = lerp(r, 84, 0.62); gg = lerp(gg, 158, 0.62); b = lerp(b, 160, 0.62); } }
+              }
             }
           }
           R += T * al * r; G += T * al * gg; B += T * al * b; T *= 1 - al;
         }
         if (T > 0.02) { R += T * BG[0]; G += T * BG[1]; B += T * BG[2]; }
         const n = j * cols + i, q = jit[n]; R *= q; G *= q; B *= q;
-        // the pointer: the dots near it glow and swell; a tap sends a ring out
+        // the pointer: the dots near it glow; a tap sends a ring out
         let up = 0;
         const dx = i + 0.5 - px, dy = j + 0.5 - py;
         if (dx > -RG && dx < RG && dy > -RG && dy < RG) { const d = Math.sqrt(dx * dx + dy * dy); if (d < RG) { const u = 1 - d / RG; up = gl * u * u; } }
-        for (let q2 = 0; q2 < rip.length; q2++) {
-          const rp = rip[q2], age = t - rp.t0, d = Math.abs(Math.hypot(i + 0.5 - rp.x, j + 0.5 - rp.y) - age * 42);
+        for (let q2 = 0; q2 < nr; q2++) {
+          const rp = ripples[q2], age = t - rp.t0; if (age >= 1.1) continue;
+          const d = Math.abs(Math.hypot(i + 0.5 - rp.x, j + 0.5 - rp.y) - age * 42);
           if (d < 2.4) up += (1 - d / 2.4) * (1 - age / 1.1) * 0.7;
         }
-        if (up > 0.02) { if (up > 1) up = 1; R += (255 - R) * up * 0.55; G += (250 - G) * up * 0.5; B += (236 - B) * up * 0.42; if (up > 0.16) swell.push(n, up); }
+        if (up > 0.02) { if (up > 1) up = 1; R += (255 - R) * up * 0.55; G += (250 - G) * up * 0.5; B += (236 - B) * up * 0.42; }
         if (white > 0) { R = lerp(R, flash[0], white); G = lerp(G, flash[1], white); B = lerp(B, flash[2], white); }
-        const o = n * 4; data[o] = R; data[o + 1] = G; data[o + 2] = B; data[o + 3] = 255;
+        const o = n * 4; data[o] = R; data[o + 1] = G; data[o + 2] = B;
       }
     }
-    // marks on top of the layers (in dots): stars the visitor put up, and the lit trail to the next step
-    const set = (i, j, c, k) => { if (i < 0 || i >= cols || j < 0 || j >= rows) return; const o = (j * cols + i) * 4; data[o] = lerp(data[o], c[0], k); data[o + 1] = lerp(data[o + 1], c[1], k); data[o + 2] = lerp(data[o + 2], c[2], k); };
-    if (!zoom) {
-      for (const st of stars) { const tw = calm() ? 1 : 0.6 + 0.4 * Math.sin(t * 3 + st.x * 9); set(Math.round((st.x - cx * st.depth + a / 2) * rows - 0.5), st.j, [240, 232, 255], tw * (1 - white)); }
-      const tr = S.trail[step], h = hot[step];
-      if (tr && h) {
-        let m = 0; const head = Math.floor(t * 11);
-        for (let s = 0; s < tr.length - 1; s++) {
-          const [x1, y1] = tr[s], [x2, y2] = tr[s + 1], len = Math.max(1, Math.round(Math.hypot(x2 - x1, y2 - y1) * rows));
-          for (let q = 0; q < len; q++, m++) {
-            if (m % 2) continue;
-            const u = q / len, lit = calm() ? 0.75 : ((m / 2 - head) % 7 + 7) % 7 === 0 ? 1 : ((m / 2 - head) % 7 + 7) % 7 === 6 ? 0.6 : 0.28;
-            set(Math.round((lerp(x1, x2, u) - cx * DEPTH0 + a / 2) * rows - 0.5), Math.round(lerp(y1, y2, u) * rows - 0.5), h.flash, lit * (1 - white));
-          }
-        }
-      }
+    marks(mark2D);
+    for (let q = 0; q < bursts.length; q++) {
+      const b = bursts[q], age = t - b.t0; if (age > b.life) continue;
+      const u = age / b.life; mark2D(Math.round(b.x + b.vx * age * (1 - 0.4 * u)), Math.round(b.y + b.vy * age * (1 - 0.4 * u) + 14 * u * u), b.c[0], b.c[1], b.c[2], 1 - u * u);
     }
+    be.present();
   }
-  const toPx = (wx, wy, depth = DEPTH0) => { const { rows, p, ox } = V, a = V.cols / rows; let vx = wx - (cam + look) * depth, vy = wy; if (Z > 1.001) { const zk = 1 + (Z - 1) * (0.25 + 0.75 * depth); vx = focus[0] + (vx - focus[0]) * zk; vy = focus[1] + (vy - focus[1]) * zk; } return [ox + (vx + a / 2) * rows * p, vy * rows * p]; };
+  // the labels follow the scene: a transform each, written only when something moved
+  function words() {
+    const cx = cam + look, hide = bare || Z >= 1.02 || white >= 0.3;
+    const sig = hide ? -1e9 : Math.round(cx * V.rows * V.pc * 2) * 64 + step;   // half a pixel of travel, and the step: a number, so a frame builds no string
+    if (sig !== labelSig) {
+      labelSig = sig;
+      for (let k = 0; k < hot.length; k++) {
+        const h = hot[k], el = labelEls[k], nextUp = k === step;
+        toDot(h.at[0], h.at[1], DEPTH0);
+        const x = pos[0] * V.pc, y = pos[1] * V.pc, off = x < 0 ? -1 : x > V.cssW ? 1 : 0;
+        const cls = !nextUp ? '' : off < 0 ? ' is-next is-left' : ' is-next';
+        if (el._cls !== cls) { el.className = `portal-label${cls}`; el._cls = cls; el._w = 0; }
+        let show = !hide && !(off && !nextUp);   // only the next step is named while it is off screen: its label waits at the edge it lies beyond
+        if (show && !el._w) el._w = el.offsetWidth || 60;
+        const w = el._w, xx = clamp(x, w / 2 + 4, V.cssW - w / 2 - 4);
+        if (show && !nextUp && Math.abs(xx - x) > w * 0.3) show = false;
+        if (show) el.style.transform = `translate3d(${xx.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-50%)`;
+        if (el._show !== show) { el.style.visibility = show ? 'visible' : 'hidden'; el._show = show; }
+      }
+    }
+    if (status.hidden) return;
+    if (lightsOn !== stOn || lightsAll !== stAll) { stOn = lightsOn; stAll = lightsAll; stKey.hidden = stVal.hidden = !lightsAll; stVal.textContent = `${String(lightsOn).padStart(2, '0')}/${String(lightsAll).padStart(2, '0')}`; }
+    if (step !== stStep) { stStep = step; const h = hot[step]; stNext.hidden = !h; if (h) { stNext.textContent = h.label; stNext.style.setProperty('--c', `rgb(${h.flash})`); } }
+  }
   function draw() {
     if (!V) return;
-    compose();
-    const { W, H, p, cols, rows, ox } = V, half = p / 2;
-    lctx.putImageData(img, 0, 0);
-    ctx.fillStyle = `rgb(${BG})`; ctx.fillRect(0, 0, W, H);
-    ctx.imageSmoothingEnabled = false; ctx.drawImage(lo, 0, 0, cols, rows, ox, 0, cols * p, rows * p);
-    ctx.drawImage(mask, ox, 0);
-    const d = img.data;
-    // dots that swell under the pointer and on a ring
-    for (let q = 0; q < swell.length; q += 2) {
-      const n = swell[q], o = n * 4, x = ox + (n % cols) * p + half, y = Math.floor(n / cols) * p + half;
-      ctx.fillStyle = `rgb(${d[o]},${d[o + 1]},${d[o + 2]})`; ctx.beginPath(); ctx.arc(x, y, p * (0.44 + 0.3 * swell[q + 1]), 0, TAU); ctx.fill();
-    }
-    // light spills past its dots
-    ctx.globalCompositeOperation = 'lighter';
-    for (const g of grids) for (const [li, at] of g.at) {
-      const l = L[li]; if (!l.bloom || l.e < 0.05) continue;
-      const [x, y] = toPx(at[0], at[1], g.depth); if (x < -W * 0.3 || x > W * 1.3) continue;
-      const rad = l.bloom * rows * p * (Z > 1 ? 1 + (Z - 1) * 0.6 : 1) * (1 + 0.1 * l.e), gr = ctx.createRadialGradient(x, y, 0, x, y, rad), k = Math.min(0.5, 0.34 * l.e) * (1 - white);
-      gr.addColorStop(0, `rgba(${l.c[0]},${l.c[1]},${l.c[2]},${k})`); gr.addColorStop(1, `rgba(${l.c[0]},${l.c[1]},${l.c[2]},0)`);
-      ctx.fillStyle = gr; ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
-    }
-    // a tap's burst: dots thrown out along the grid
-    for (const b of bursts) {
-      const age = t - b.t0; if (age > b.life) continue;
-      const u = age / b.life, x = ox + (Math.round(b.x + b.vx * age * (1 - 0.4 * u)) + 0.5) * p, y = (Math.round(b.y + b.vy * age * (1 - 0.4 * u) + 14 * u * u) + 0.5) * p;
-      if (y > rows * p) continue;
-      ctx.fillStyle = `rgba(${b.c[0]},${b.c[1]},${b.c[2]},${1 - u * u})`; ctx.beginPath(); ctx.arc(x, y, p * 0.5 * (1 - 0.5 * u), 0, TAU); ctx.fill();
-    }
-    ctx.globalCompositeOperation = 'source-over';
-    // short labels at the places you can go; the next one is the bright one
-    if (!bare && Z < 1.02 && white < 0.3) {
-      const fs = Math.max(11 * (W / screen.clientWidth), Math.min(V.fs, 15 * (W / screen.clientWidth)));
-      ctx.font = `700 ${fs}px ${MONO}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
-      hot.forEach((h, k) => {
-        const [x, y] = toPx(h.at[0], h.at[1]), nextUp = k === step, off = x < 0 ? -1 : x > W ? 1 : 0;
-        if (off && !nextUp) return;   // only the next step is named while it is off screen: its label waits at the edge it lies beyond
-        const text = !nextUp ? h.label : off < 0 ? `‹ ${h.label}` : `${h.label} ›`, w = ctx.measureText(text).width + fs * 1.1, hh = fs * 1.8;
-        const xx = clamp(x, w / 2 + 4, W - w / 2 - 4); if (!nextUp && Math.abs(xx - x) > w * 0.3) return;
-        ctx.globalAlpha = (nextUp ? 1 : 0.62) * (1 - white / 0.3);
-        ctx.fillStyle = 'rgba(11,10,18,.86)'; ctx.beginPath(); (ctx.roundRect ? ctx.roundRect(xx - w / 2, y - hh / 2, w, hh, hh / 2) : ctx.rect(xx - w / 2, y - hh / 2, w, hh)); ctx.fill();
-        if (nextUp) { ctx.strokeStyle = `rgb(${h.flash})`; ctx.lineWidth = Math.max(1, fs / 9); ctx.stroke(); }
-        ctx.fillStyle = nextUp ? `rgb(${h.flash})` : '#d8cfe6'; ctx.fillText(text, xx, y + fs * 0.04);
-      });
-      ctx.globalAlpha = 1;
-    }
-    // the status line: fixed character columns, like the hub's
-    if (V.strip > p) {
-      const y = rows * p + V.strip / 2, x0 = ox + p;
-      ctx.font = `${V.fs}px ${MONO}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-      const adv = ctx.measureText('0').width || V.fs * 0.6, seg = (c, s, color) => { ctx.fillStyle = color; ctx.fillText(s, x0 + c * adv, y); };
-      const name = S.name, two = x => String(x).padStart(2, '0');
-      seg(0, name, '#f0a850');
-      seg(name.length + 2, 'lights', '#8f879c'); seg(name.length + 9, `${two(lightsOn)}/${two(lightsAll)}`, '#e6dfd0');
-      const h = hot[step];
-      if (h && (name.length + 17 + h.label.length + 2) * adv < W - 2 * x0) { seg(name.length + 16, '›', `rgb(${h.flash})`); seg(name.length + 18, h.label, '#e6dfd0'); }
-    }
+    if (be.kind === 'gl') drawGL(); else draw2D();
+    words();
   }
+  // is anything moving that a person started? (if not, the slow tick is enough.) A finger that rests without dragging
+  // moves nothing, and a touch whose end never reaches the page must not hold the scene at full rate.
+  const idle = () => now() > busyUntil && !anim && !ptr.drag && Math.abs(camTo - cam) < 0.0004 && Math.abs(ptr.vx) < 0.002 && Math.abs(lookTo - look) < 0.0004 && !bursts.length && !ripples.length && !pending.length;
   function tick(ms) {
     raf = 0;
-    const tn = ms / 1000, dt = Math.min(0.05, lastT ? tn - lastT : 0.016); lastT = tn;
-    const idle = now() > busyUntil && !anim;
-    if ((idle || cost > 15) && tn - lastDraw < 1 / 31) { raf = requestAnimationFrame(tick); return; }   // nothing touched, or a slow phone: 30 a second is plenty
+    const tn = ms / 1000, gap = lastT ? tn - lastT : 0.016, dt = Math.min(0.1, gap), active = !idle(); lastT = tn;
+    if (be.kind === '2d' && active && cost > 7 && tn - lastDraw < 1 / 31) { raf = requestAnimationFrame(tick); return; }   // stacking on a slow CPU: 30 a second, so the page itself keeps the main thread
     lastDraw = tn; t += dt; frames++;
+    // frames keep coming late while something moves: first a lower pixel ratio, then fewer dots
+    if (active && wasActive) { slow = Math.max(0, slow + (gap > 0.04 ? 1 : -0.5)); if (slow > 40 && gov < 2) { gov++; slow = 0; V = null; if (!fit()) return; } }
+    wasActive = active;
     if (anim) stepAnim();
     if (!ptr.drag) { cam += (camTo - cam) * Math.min(1, dt * 4.5); if (Math.abs(ptr.vx) > 0.002) { camTo = clamp(camTo + ptr.vx * dt, S.cam.min, S.cam.max); ptr.vx *= Math.pow(0.02, dt); } }
     lookTo = (ptr.on && !ptr.drag && ptr.mouse ? (ptr.x / V.cols - 0.5) * 0.09 : 0) + tilt * 0.13;
     look += (lookTo - look) * Math.min(1, dt * 6);
-    const c0 = performance.now(); levels(dt); draw(); cost += (performance.now() - c0 - cost) * 0.08;   // what a frame costs, smoothed (ms)
+    const c0 = performance.now(); levels(dt); draw(); cost += (performance.now() - c0 - cost) * 0.08;   // what a frame costs the main thread, smoothed (ms)
     while (ripples.length && t - ripples[0].t0 > 1.2) ripples.shift();
     while (bursts.length && t - bursts[0].t0 > bursts[0].life) bursts.shift();
-    raf = requestAnimationFrame(tick);
+    schedule();
   }
   const moving = () => !calm() && onScreen && !document.hidden;
+  const wake = () => { timer = 0; if (!raf && moving()) raf = requestAnimationFrame(tick); };
+  // the next frame: at once while something moves, else on the slow tick. Never while off screen, hidden, or calm.
+  function schedule() {
+    if (raf || timer || !moving()) return;
+    if (idle()) timer = setTimeout(wake, 1000 / (be && be.kind === '2d' ? IDLE_FPS_2D : IDLE_FPS) - 6); else raf = requestAnimationFrame(tick);
+  }
   function still() { if (!V && !fit()) return; cam = camTo; look = 0; white = anim ? white : 0; levels(1); draw(); }
   function kick() {
     if (!V && !fit()) return;
     canvas.hidden = false; root.classList.add('is-live');
-    if (moving()) { if (!raf) { lastT = 0; raf = requestAnimationFrame(tick); } }
-    else { cancelAnimationFrame(raf); raf = 0; if (calm() && onScreen) still(); }
+    if (moving()) {
+      if (timer && !idle()) { clearTimeout(timer); timer = 0; }
+      if (!raf && !timer) { lastT = 0; raf = requestAnimationFrame(tick); }
+    } else { cancelAnimationFrame(raf); raf = 0; clearTimeout(timer); timer = 0; lastT = 0; wasActive = false; if (calm() && onScreen) still(); }
   }
 
   // ---- going through a hotspot: the layers rush past, the light takes the screen, the page takes the next step
@@ -475,7 +578,7 @@ export function mount(root, rooms, opts = {}) {
     if (anim) return;
     const a = V.cols / V.rows, cxw = h.x + h.w / 2, cyw = h.y + h.h * 0.55;
     camTo = cam = clamp(cam, cxw - a / 2 + 0.06, cxw + a / 2 - 0.06);   // on screen before the zoom
-    focus = [cxw - (cam + look) * DEPTH0, cyw]; flash = h.flash;
+    focus[0] = cxw - (cam + look) * DEPTH0; focus[1] = cyw; flash = h.flash;
     const c = V.rows * (focus[0] + a / 2), r = V.rows * cyw;
     ripples.push({ x: c, y: r, t0: t }); burst(c, r, h.flash, 22);
     whoosh(); busy(3);
@@ -506,12 +609,13 @@ export function mount(root, rooms, opts = {}) {
     for (let k = 0; k < n; k++) { const th = TAU * (k + Math.random()) / n, sp = 9 + 22 * Math.random(); bursts.push({ x: c, y: r, vx: Math.cos(th) * sp, vy: Math.sin(th) * sp - 6, c: col, t0: t, life: 0.45 + 0.35 * Math.random() }); }
     if (bursts.length > 120) bursts.splice(0, bursts.length - 120);
   }
-  const cell = e => { const r = canvas.getBoundingClientRect(), k = canvas.width / r.width; return [((e.clientX - r.left) * k - V.ox) / V.p, ((e.clientY - r.top) * k) / V.p]; };
+  // the pointer in dots. The canvas's place on the page is read once per scroll or resize, not per move.
+  const cell = e => { if (rc.dirty) { const r = canvas.getBoundingClientRect(); rc.l = r.left; rc.t = r.top; rc.dirty = false; } ptr.x = (e.clientX - rc.l) / V.pc; ptr.y = (e.clientY - rc.t) / V.pc; };
   const hotAt = (c, r) => { const a = V.cols / V.rows, wx = c / V.rows - a / 2 + (cam + look) * DEPTH0, wy = r / V.rows, pad = 0.035; return hot.find(h => wx > h.x - pad && wx < h.x + h.w + pad && wy > h.y - pad && wy < h.y + h.h + pad); };
+  const colOf = (g, c, r) => Math.round(c - 0.5 + ((cam + look) * g.depth + g.drift * t - g.x0 - V.cols / V.rows / 2) * V.rows);
   function lightAt(c, r) {   // the nearest light under a tap, front layer first
-    const a = V.cols / V.rows;
     for (let k = grids.length - 1; k >= 0; k--) {
-      const g = grids[k], gc = Math.round(c - 0.5 + ((cam + look) * g.depth + g.drift * t - g.x0 - a / 2) * V.rows), gr = Math.floor(r);
+      const g = grids[k], gc = colOf(g, c), gr = Math.floor(r);
       let best = -1, bd = 9;
       for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) {
         const i = gc + di, j = gr + dj; if (i < 0 || i >= g.cols || j < 0 || j >= g.rows) continue;
@@ -522,73 +626,86 @@ export function mount(root, rooms, opts = {}) {
     }
     return -1;
   }
+  function colourAt(c, r) {   // what is under a tap, brightened: the colour of its burst
+    const j = clamp(Math.floor(r), 0, V.rows - 1);
+    for (let k = grids.length - 1; k >= 0; k--) {
+      const g = grids[k]; let i = colOf(g, c); if (g.wrap) i = ((i % g.cols) + g.cols) % g.cols;
+      if (i < 0 || i >= g.cols || j >= g.rows) continue;
+      const m = j * g.cols + i; if (g.a[m] > 100) return [Math.min(255, g.rgb[m * 3] * 1.5 + 50), Math.min(255, g.rgb[m * 3 + 1] * 1.5 + 44), Math.min(255, g.rgb[m * 3 + 2] * 1.5 + 40)];
+    }
+    return [90, 76, 110];
+  }
   function tap(c, r) {
     busy(3);
     const h = hotAt(c, r);
     if (h) { enter(h.id); return; }
     if (calm()) return;
-    const o = (clamp(Math.floor(r), 0, V.rows - 1) * V.cols + clamp(Math.floor(c), 0, V.cols - 1)) * 4, d = img.data;
-    const col = [Math.min(255, d[o] * 1.5 + 50), Math.min(255, d[o + 1] * 1.5 + 44), Math.min(255, d[o + 2] * 1.5 + 40)];
     ripples.push({ x: c, y: r, t0: t }); if (ripples.length > 5) ripples.shift();
     const note = (c / V.cols) * 8, li = r < V.rows ? lightAt(c, r) : -1;
     if (li >= 0) {
       const l = L[li]; l.on = !l.on; l.kickT = t; burst(c, r, l.c, 16); pluck(note, 0.5);
       if (l.chain) L.forEach((x, k) => { if (x.chain === l.chain && k !== li) pending.push({ li: k, on: l.on, when: t + Math.abs(x.at - l.at) * 0.07, note: (note + Math.abs(x.at - l.at)) % 9 }); });
     } else {
-      burst(c, r, col); pluck(note, 0.35);
+      burst(c, r, colourAt(c, r)); pluck(note, 0.35);
       const sky = grids[0], a = V.cols / V.rows;   // a tap on open sky leaves a star there
-      if (room === 'street' && r / V.rows < 0.42 && !grids.slice(2).some(g => { const gc = Math.round(c - 0.5 + ((cam + look) * g.depth - g.x0 - a / 2) * V.rows); return gc >= 0 && gc < g.cols && g.a[Math.floor(r) * g.cols + gc] > 100; })) {
+      if (S.starry !== false && r / V.rows < 0.42 && !grids.slice(2).some(g => { if (g.wrap) return false; const gc = colOf(g, c); return gc >= 0 && gc < g.cols && g.a[Math.floor(r) * g.cols + gc] > 100; })) {
         stars.push({ x: c / V.rows - a / 2 + (cam + look) * sky.depth, j: Math.floor(r), depth: sky.depth }); if (stars.length > 40) stars.shift();
       }
     }
     kick();
   }
-  canvas.addEventListener('pointerdown', e => {
-    if (!V || anim) return;
-    const [c, r] = cell(e);
-    Object.assign(ptr, { x: c, y: r, on: true, down: true, drag: false, sx: e.clientX, sy: e.clientY, cam0: camTo, t0: now(), vx: 0, mouse: e.pointerType === 'mouse', lx: e.clientX, lt: now() });
+  const onTool = e => e.target && e.target.closest && e.target.closest('button, a');   // the round buttons on the screen are not the scene
+  screen.addEventListener('pointerdown', e => {
+    if (!V || anim || onTool(e)) return;
+    cell(e);
+    ptr.on = true; ptr.down = true; ptr.drag = false; ptr.sx = ptr.lx = e.clientX; ptr.sy = e.clientY; ptr.cam0 = camTo; ptr.t0 = ptr.lt = now(); ptr.vx = 0; ptr.mouse = e.pointerType === 'mouse';
     if (!asksTilt && coarse && e.pointerType !== 'mouse' && DOE) startTilt();
-    busy(); kick();
-  });
-  canvas.addEventListener('pointermove', e => {
+    busy(ptr.mouse ? 2.5 : 0.6); kick();   // a finger may be starting a page scroll: full rate only for as long as it stays ours
+  }, { passive: true });
+  let cursor = '';
+  screen.addEventListener('pointermove', e => {
     if (!V) return;
-    const [c, r] = cell(e); ptr.x = c; ptr.y = r; ptr.on = true; ptr.mouse = e.pointerType === 'mouse';
+    cell(e); ptr.on = true; ptr.mouse = e.pointerType === 'mouse';
     if (ptr.down && !anim) {
       const dx = e.clientX - ptr.sx;
-      if (!ptr.drag && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.clientY - ptr.sy)) { ptr.drag = true; try { canvas.setPointerCapture(e.pointerId); } catch {} }
+      if (!ptr.drag && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.clientY - ptr.sy)) { ptr.drag = true; try { screen.setPointerCapture(e.pointerId); } catch {} }
       if (ptr.drag) {
-        const unit = canvas.getBoundingClientRect().width / (V.cols / V.rows);   // css px per world unit
+        const unit = V.pc * V.rows;   // css px per world unit
         camTo = cam = clamp(ptr.cam0 - dx / unit, S.cam.min, S.cam.max);
         const tn = now(); if (tn > ptr.lt) ptr.vx = lerp(ptr.vx, -(e.clientX - ptr.lx) / unit / (tn - ptr.lt), 0.5); ptr.lx = e.clientX; ptr.lt = tn;
       }
     }
-    canvas.style.cursor = ptr.drag ? 'grabbing' : hotAt(c, r) ? 'pointer' : '';
-    busy(); kick();
-  });
+    if (ptr.mouse) { const cur = ptr.drag ? 'grabbing' : hotAt(ptr.x, ptr.y) ? 'pointer' : ''; if (cur !== cursor) screen.style.cursor = cursor = cur; }
+    busy(ptr.mouse || ptr.drag ? 2.5 : 0.6); kick();
+  }, { passive: true });
   const up = e => {
     if (!ptr.down) return;
     ptr.down = false;
-    if (!ptr.drag && now() - ptr.t0 < 0.7 && e.type === 'pointerup') tap(ptr.x, ptr.y);
+    if (!ptr.drag && now() - ptr.t0 < 0.7 && e.type === 'pointerup' && !onTool(e)) tap(ptr.x, ptr.y);
     if (ptr.drag && now() - ptr.lt > 0.08) ptr.vx = 0;
     ptr.drag = false; if (!ptr.mouse) ptr.on = false;
+    if (e.type === 'pointercancel') busyUntil = Math.min(busyUntil, now() + 0.15); else busy(1);   // the browser took the touch (a page scroll): back to the slow tick
+    kick();
   };
-  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
-  canvas.addEventListener('pointerleave', () => { if (!ptr.down) ptr.on = false; });
+  screen.addEventListener('pointerup', up, { passive: true }); screen.addEventListener('pointercancel', up, { passive: true });
+  screen.addEventListener('pointerleave', () => { if (!ptr.down) ptr.on = false; }, { passive: true });
 
   // ---- when to run
   calmQ.addEventListener('change', () => { tilt = 0; kick(); });
   document.addEventListener('visibilitychange', kick);
+  addEventListener('scroll', () => { rc.dirty = true; }, { passive: true });
   if ('IntersectionObserver' in window) new IntersectionObserver(es => { onScreen = es[0].isIntersecting; kick(); }).observe(screen);
   let rz = 0, lastW = 0, lastH = 0;
-  const refit = () => { const r = screen.getBoundingClientRect(); if (Math.abs(r.width - lastW) < 1 && Math.abs(r.height - lastH) < 1) return; lastW = r.width; lastH = r.height; clearTimeout(rz); rz = setTimeout(() => { V = null; kick(); if (calm()) still(); }, 140); };
-  if ('ResizeObserver' in window) new ResizeObserver(refit).observe(screen); else addEventListener('resize', refit);
+  const refit = () => { const r = screen.getBoundingClientRect(); rc.dirty = true; if (Math.abs(r.width - lastW) < 1 && Math.abs(r.height - lastH) < 1) return; lastW = r.width; lastH = r.height; clearTimeout(rz); rz = setTimeout(() => { V = null; kick(); if (calm()) still(); }, 140); };
+  if ('ResizeObserver' in window) new ResizeObserver(refit).observe(screen); else addEventListener('resize', refit, { passive: true });
   addEventListener('pageshow', e => { if (e.persisted) { anim = null; Z = 1; white = 0; kick(); if (calm()) still(); } });   // back from the next page: the street again, not the light
 
   setScene(opts.room && rooms[opts.room] ? opts.room : Object.keys(rooms)[0]);
   if (opts.step) step = opts.step;
   { const r = screen.getBoundingClientRect(); lastW = r.width; lastH = r.height; }
   kick(); if (calm()) still();
-  const api = { enter, setRoom, setStep, look: lookAt, get room() { return room; }, get step() { return step; }, hotspots: () => hot.map(h => h.id), _bare: v => { bare = !!v; still(); }, _state: () => ({ cam, Z, white, lightsOn, lightsAll, cols: V && V.cols, rows: V && V.rows, running: !!raf, sound, stars: stars.length, ms: cost, frames }) };
+  const api = { enter, setRoom, setStep, look: lookAt, get room() { return room; }, get step() { return step; }, hotspots: () => hot.map(h => h.id), _be: () => be, _bare: v => { bare = !!v; labelSig = NaN; status.style.visibility = bare ? 'hidden' : ''; still(); },
+    _state: () => ({ cam, Z, white, lightsOn, lightsAll, cols: V && V.cols, rows: V && V.rows, running: !!(raf || timer), idle: idle(), backend: be && be.kind, gov, dpr: V && V.W / V.cssW, sound, stars: stars.length, ms: cost, frames }) };
   root.portal = api;
   root.dispatchEvent(new CustomEvent('portal:ready', { bubbles: true }));
   return api;

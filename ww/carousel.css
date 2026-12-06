@@ -25,10 +25,13 @@
 .gc-track:focus-visible{outline:3px solid var(--ink);outline-offset:-3px;box-shadow:inset 0 0 0 6px var(--cyan);border-radius:22px}
 .gc-slide{flex:0 0 min(80vw,300px);display:flex;scroll-snap-align:center}
 @media (min-width:760px){.gc-slide{flex-basis:296px;scroll-snap-align:start}}
-.gc-slide{perspective:1400px}
+.gc-slide[data-side]{perspective:1400px}   /* only a card that has been turned gets its own 3D layer (17 always-on layers made the row heavy to swipe) */
 /* a card has two sides in one grid cell, so they are the same size: the front (in the page) and the back (ww/free.js) */
-.gc-flip{position:relative;display:grid;width:100%;transform-style:preserve-3d}
-.gc-flip>.gc-card{grid-area:1/1;min-width:0;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.gc-flip{position:relative;display:grid;width:100%}
+.gc-flip>.gc-card{grid-area:1/1;min-width:0}
+.gc-slide[data-side] .gc-flip{transform-style:preserve-3d}
+.gc-slide[data-side] .gc-flip>.gc-card{-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.gc-slide:not([data-side]) .gc-back{visibility:hidden}
 .gc-card{position:relative;display:flex;flex-direction:column;width:100%;margin:0;overflow:hidden;color:var(--ink);
   background:var(--cream);border:var(--edge) solid var(--ink);border-radius:var(--radius-card);box-shadow:var(--shadow-sm)}
 .gc-back{transform:rotateY(180deg)}
@@ -51,9 +54,11 @@
 }
 
 /* the screen: dark, round dots, a mono status line under them (the dusk hero's look) */
-.gc-screen{background:#0b0a12;border-bottom:var(--edge) solid var(--ink)}
+.gc-screen{position:relative;background:#0b0a12;border-bottom:var(--edge) solid var(--ink)}
 /* before the script draws (or with scripts off) the screen is a plain grid of unlit dots */
 .gc-screen canvas{display:block;width:100%;aspect-ratio:4/3;background:radial-gradient(circle,#2b2147 0 36%,transparent 40%) 0 0/calc(100%/44) calc(100%/33)}
+/* the canvas holds one pixel per dot (ww/dots/flat.js); this mask of round holes lies over it */
+.gc-screen .dots-mask{position:absolute;left:0;top:0;width:100%;aspect-ratio:4/3;pointer-events:none}
 .gc-status{display:flex;align-items:center;gap:12px;margin:0;padding:6px 12px 9px;font:500 .74rem/1.2 var(--font-mono);color:#a59db3}
 .gc-status b{font-weight:500;color:#f0a850}
 .gc-status .gc-lock{color:#e6dfd0}

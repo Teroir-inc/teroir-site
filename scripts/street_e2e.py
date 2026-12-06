@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Free Street, end to end, in a real (headless) browser against a running copy of the site.
-  <playwright python> scripts/street_e2e.py http://127.0.0.1:8788 [--shots DIR] [--lab-pass TOKEN]
+  <playwright python> scripts/street_e2e.py http://127.0.0.1:8788 [--shots DIR] [--lab-pass TOKEN] [--gl]
 The address must answer as wyattworldwide.com does: every request to it carries `x-ww-preview: 1` (the worker's own switch).
 Walks the owner's path as a phone: the portal runs and reacts, the door opens the start page in place, written-out
 addresses are links, no step links to the page it is on, the next step opens the first free guide, then the next district.
@@ -16,6 +16,14 @@ def opt(name):
         i = args.index(name); v = args[i + 1]; del args[i:i + 2]; return v
     return ''
 SHOTS, LAB = opt('--shots'), opt('--lab-pass')
+GL = '--gl' in args   # walk it on the WebGL renderer (software GL in the headless browser); default is the plain canvas
+if GL: args.remove('--gl')
+WAIT = 40000 if GL else 8000   # software GL is slow: give page changes longer there
+if GL:   # ... and it shows only a few frames a second, so every fixed pause is six times longer there
+    from playwright.async_api import Page
+    _pause = Page.wait_for_timeout
+    async def _slow(self, ms): await _pause(self, ms * 6)
+    Page.wait_for_timeout = _slow
 BASE = args[0].rstrip('/')
 bad = []
 def ok(cond, what):
@@ -43,8 +51,11 @@ async def bare_urls(pg, sel):
 
 async def main():
     async with async_playwright() as pw:
-        b = await pw.chromium.launch(executable_path=EXE, args=['--no-sandbox', '--autoplay-policy=no-user-gesture-required'])
+        flags = ['--no-sandbox', '--autoplay-policy=no-user-gesture-required']
+        if GL: flags += ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage']
+        b = await pw.chromium.launch(executable_path=EXE, args=flags, env={k: v for k, v in os.environ.items() if k not in ('DISPLAY', 'WAYLAND_DISPLAY')})   # with a display set, ANGLE tries X11 and WebGL is off
         async def ww(ctx):   # only our own address gets the switch (a font host refuses the extra header)
+            if GL: await ctx.add_init_script("window.__dots = 'gl'")
             async def add(route): await route.continue_(headers={**route.request.headers, 'x-ww-preview': '1'})
             await ctx.route(lambda u: u.startswith(BASE), add)
             return ctx
@@ -57,6 +68,7 @@ async def main():
         await pg.goto(BASE + '/d/free-street', wait_until='load'); await ready(pg); await pg.wait_for_timeout(900)
         s = await pg.evaluate(STATE)
         ok(s and s['running'] and s['room'] == 'street' and s['step'] == 0, f'the portal runs: {s}')
+        if GL: ok(s['backend'] == 'gl', f"it is drawn by WebGL ({s['backend']})")
         ok(not await pg.evaluate("document.querySelector('.portal canvas').hidden"), 'the canvas is showing')
         st = await steps(pg)
         ok([x['next'] for x in st] == [True, False, False] and st[0]['href'] == '?l=start-here', f'step 1 is the next step: {st}')
@@ -85,8 +97,12 @@ async def main():
         # the door: a tap pulls you in and the start page opens in place
         await pg.evaluate("window.__same = 1; document.getElementById('portal').portal.look('door')"); await pg.wait_for_timeout(900)
         x, y = await spot(pg, 0, 0.71); await pg.touchscreen.tap(x, y)
-        await pg.wait_for_timeout(450); z = await pg.evaluate(STATE); ok(z['Z'] > 1.05, f"the door pulls you in (zoom {z['Z']:.2f})"); await shot(pg, '04-zoom')
-        await pg.wait_for_selector('.d-read:not([hidden])', timeout=8000); await pg.wait_for_timeout(900)
+        if GL:   # software GL draws a few frames a second: wait for the zoom instead of trusting a clock
+            try: await pg.wait_for_function("document.getElementById('portal').portal._state().Z > 1.05", polling=30, timeout=WAIT)
+            except Exception: pass
+        else: await pg.wait_for_timeout(450)
+        z = await pg.evaluate(STATE); ok(z['Z'] > 1.05, f"the door pulls you in (zoom {z['Z']:.2f})"); await shot(pg, '04-zoom')
+        await pg.wait_for_selector('.d-read:not([hidden])', timeout=WAIT); await pg.wait_for_timeout(900)
         ok(await pg.evaluate('window.__same') == 1 and '?l=start-here' in pg.url, f'the start page opened in place, no reload ({pg.url})')
         ok((await pg.evaluate(STATE))['room'] == 'inside', 'the portal is now the room inside')
         ok('start here' in (await pg.inner_text('.d-read .d-title')).lower(), 'the start page has its title')
@@ -112,7 +128,7 @@ async def main():
         await pg.go_back(); await pg.wait_for_timeout(600); ok(await pg.evaluate("document.querySelector('.d-read').hidden") and '?l=' not in pg.url and await pg.evaluate('window.__same') == 1, 'and back returns to the street, same page, no reload')
         # step 2: the first free guide, opened
         await pg.click('.step[data-step=guide]')
-        await pg.wait_for_url('**/free?src=street#read=repeat-task', timeout=8000)
+        await pg.wait_for_url('**/free?src=street#read=repeat-task', timeout=WAIT)
         await pg.wait_for_selector('#gr:not([hidden])', timeout=10000)
         ok(len(await pg.inner_text('#gr-body')) > 400, f"the first free guide is open to read ({await pg.inner_text('#gr-h')})")
         await shot(pg, '08-first-guide')
@@ -120,7 +136,7 @@ async def main():
         st = await steps(pg); s6 = await pg.evaluate(STATE)
         ok(st[0]['done'] and st[1]['done'] and st[2]['next'] and s6['white'] < 0.05, f'back from the guide: the street again, step 3 (the next district) is next')
         await shot(pg, '09-street-step3')
-        await pg.click('.step[data-step=lab]'); await pg.wait_for_url('**/d/the-lab', timeout=8000)
+        await pg.click('.step[data-step=lab]'); await pg.wait_for_url('**/d/the-lab', timeout=WAIT)
         ok(True, 'step 3 leads to The Lab')
         ok(errs == [], f'no script errors ({errs[:3]})')
         # a link straight to the start page opens it, inside
@@ -147,7 +163,7 @@ async def main():
             seen.append(await pg.evaluate("(() => { const a = document.activeElement; return a.dataset.step || a.className || a.textContent.trim().slice(0, 20); })()"))
             if seen[-1] == 'door': break
         ok(seen[-1] == 'door', f'the keyboard reaches step 1 ({seen})')
-        await pg.keyboard.press('Enter'); await pg.wait_for_selector('.d-read:not([hidden])', timeout=8000); await pg.wait_for_timeout(900)
+        await pg.keyboard.press('Enter'); await pg.wait_for_selector('.d-read:not([hidden])', timeout=WAIT); await pg.wait_for_timeout(900)
         ok(await pg.evaluate("document.activeElement.classList.contains('d-title')"), 'Enter opens the start page and focus lands on its title')
         await shot(pg, '12-inside-desktop')
         order = []
@@ -173,7 +189,7 @@ async def main():
         # ---- 5. a paid district's lessons (needs a pass): in place, no row that links to itself, a next step at the end
         if LAB:
             ctx = await ww(await b.new_context(**phone)); pg = await ctx.new_page()
-            await pg.goto(BASE + '/d/the-lab?k=' + LAB, wait_until='load'); await pg.wait_for_selector('.d-reads a', timeout=8000)
+            await pg.goto(BASE + '/d/the-lab?k=' + LAB, wait_until='load'); await pg.wait_for_selector('.d-reads a', timeout=WAIT)
             await pg.evaluate('window.__same = 1'); n = await pg.eval_on_selector_all('.d-reads a', 'els => els.length')
             await pg.click('.d-reads a'); await pg.wait_for_selector('.d-read:not([hidden])'); await pg.wait_for_timeout(300)
             ok(await pg.evaluate('window.__same') == 1 and '?l=' in pg.url, 'The Lab: a lesson opens in place')
@@ -188,7 +204,7 @@ async def main():
             await pg.go_back(); await pg.wait_for_timeout(500)
             ok('/d/the-lab' not in pg.url or await pg.evaluate("document.querySelector('.d-read').hidden"), 'The Lab: the browser back button does not reopen a lesson you left')
             # arriving by a link straight to a lesson (no list behind you): the way out still shows the list on the first press
-            await pg.goto(BASE + '/d/the-lab?l=' + slug1 + '&k=' + LAB, wait_until='load'); await pg.wait_for_selector('.d-read:not([hidden])', timeout=8000)
+            await pg.goto(BASE + '/d/the-lab?l=' + slug1 + '&k=' + LAB, wait_until='load'); await pg.wait_for_selector('.d-read:not([hidden])', timeout=WAIT)
             await pg.click('.d-next a'); await pg.wait_for_timeout(700); await pg.click('.d-back'); await pg.wait_for_timeout(400)
             ok(await pg.evaluate("document.querySelector('.d-read').hidden") and '?l=' not in pg.url and await pg.eval_on_selector_all('.d-reads a', 'els => els.length') == n, 'The Lab: from a direct lesson link, back shows the list on the first press')
             await ctx.close()

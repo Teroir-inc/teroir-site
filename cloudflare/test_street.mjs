@@ -97,9 +97,11 @@ const css = fs.readFileSync(path.join(ROOT, 'ww/portal/portal.css'), 'utf8');
 ok(/prefers-reduced-motion:no-preference\)\{[^}]*animation/.test(css) && !/^[^@]*\banimation:/m.test(css.replace(/@media \(prefers-reduced-motion:no-preference\)\{[\s\S]*?\n\}/g, '').replace(/@keyframes[^\n]*/g, '')), 'the path only pulses when motion is welcome');
 
 // ---- 4. the scene data, and the renderer's first step (data -> dots), in Node
-const { rooms } = await import('../ww/portal/scenes/free-street.js');
+const { rooms: streetRooms } = await import('../ww/portal/scenes/free-street.js');
+const { rooms: gulfRooms } = await import('../ww/portal/scenes/gulf.js');   // the hub's beach: scenery only, nothing to tap
+const rooms = { ...streetRooms, ...gulfRooms }, SCENERY = new Set(Object.keys(gulfRooms));
 const { raster, layout } = await import('../ww/portal/portal.js');
-const SHAPES = new Set(['rect', 'arch', 'disc', 'ring', 'poly', 'line', 'sky', 'glow', 'stars', 'water', 'noise']);
+const SHAPES = new Set(['rect', 'arch', 'disc', 'ring', 'poly', 'line', 'sky', 'glow', 'stars', 'water', 'noise', 'sand']);
 for (const [name, make] of Object.entries(rooms)) {
   const S = make(), ids = Object.keys(S.lights), index = Object.fromEntries(ids.map((id, i) => [id, i]));
   ok(JSON.stringify(make()) === JSON.stringify(S), `${name}: the scene is the same every time (seeded, no clock, no dice)`);
@@ -109,7 +111,7 @@ for (const [name, make] of Object.entries(rooms)) {
   ok(items.every(it => SHAPES.has(it.t)), `${name}: only shapes the renderer knows (${[...new Set(items.map(it => it.t).filter(t => !SHAPES.has(t)))]})`);
   ok(items.every(it => !it.light || it.light in S.lights), `${name}: every shape's light exists`);
   ok(items.every(it => !it.ghost || it.light), `${name}: a ghost shape belongs to a light`);
-  ok(S.hotspots.length >= 1 && S.hotspots.every(h => h.label && h.label.length <= 12 && h.light in S.lights && h.flash && h.at && h.w > 0 && h.h > 0), `${name}: every hotspot has a short label and a light`);
+  ok((SCENERY.has(name) ? S.hotspots.length === 0 : S.hotspots.length >= 1) && S.hotspots.every(h => h.label && h.label.length <= 12 && h.light in S.lights && h.flash && h.at && h.w > 0 && h.h > 0), `${name}: every hotspot has a short label and a light`);
   ok(S.trail.length === 0 || S.trail.length === S.hotspots.length, `${name}: one lit trail per hotspot`);
   ok(S.hotspots.every(h => h.x + h.w / 2 > S.cam.min - 0.5 && h.x + h.w / 2 < S.cam.max + 0.5), `${name}: every hotspot can be reached by the camera`);
   for (const [W, H, cols] of [[780, 975, 90], [1920, 800, 192]]) {   // a phone and a wide screen
@@ -122,10 +124,21 @@ for (const [name, make] of Object.entries(rooms)) {
     ok(V.cols * V.rows < 16000, `${name} ${W}: few enough dots to redraw every frame (${V.cols * V.rows})`);
   }
 }
+{ // both ways of drawing start from the same grids: the WebGL backend packs them into textures, the plain one composes them
+  const gl = fs.readFileSync(path.join(ROOT, 'ww/dots/gl.js'), 'utf8'), flat = fs.readFileSync(path.join(ROOT, 'ww/dots/flat.js'), 'utf8');
+  ok(/getContext\('webgl2'/.test(gl) && /failIfMajorPerformanceCaveat/.test(gl) && /swiftshader/.test(gl), 'the WebGL backend refuses a software GPU (the plain canvas is cheaper there)');
+  ok(/gl\.POINTS/.test(gl) && !/new (Float32Array|Uint8Array|Array)\(/.test(gl.slice(gl.indexOf('    draw() {'), gl.indexOf('    onLost('))), 'one point per dot, and a frame allocates nothing');
+  ok(/putImageData/.test(flat) && /image-rendering|dots-mask/.test(flat), 'the plain backend is one pixel per dot under a mask of round holes');
+  const hub = fs.readFileSync(path.join(ROOT, 'ww/index.html'), 'utf8');
+  ok(!/<video/.test(hub) && /class="portal" id="dusk" data-scene="gulf"/.test(hub) && /<canvas aria-hidden="true" hidden>/.test(hub), 'the hub hero is the live scene: no video is downloaded or decoded behind it');
+  for (const img of ['tall.jpg', 'wide.jpg']) { const p = path.join(ROOT, 'ww/dusk', img); ok(fs.existsSync(p) && fs.statSync(p).size > 20e3 && fs.statSync(p).size < 320e3, `the hub's still ${img} is there and light`); }
+  for (const gone of ['hero.js', 'scene.js', 'tall.mp4', 'tall.webm', 'wide.mp4', 'wide.webm']) ok(!fs.existsSync(path.join(ROOT, 'ww/dusk', gone)), `the old hero's ${gone} is gone`);
+  const cards = fs.readFileSync(path.join(ROOT, 'ww/cards.js'), 'utf8');
+  ok(/makeFlat/.test(cards) && !/\.arc\(/.test(cards) && /IntersectionObserver/.test(cards) && /visibilitychange/.test(cards), 'the guide cards draw one pixel per dot, only on screen, and never in a hidden tab'); }
 { const S = rooms.street(); ok(JSON.stringify(S.hotspots.map(h => h.id)) === '["door","guide","lab"]', 'the street has the three places the path names, in order');
   ok([...fsPage.matchAll(/data-step="(\w+)"/g)].map(m => m[1]).join() === S.hotspots.map(h => h.id).join(), 'the page\'s steps are the scene\'s hotspots, in the same order'); }
 const eng = fs.readFileSync(path.join(ROOT, 'ww/portal/portal.js'), 'utf8');
-ok(/prefers-reduced-motion: reduce/.test(eng) && /IntersectionObserver/.test(eng) && /visibilitychange/.test(eng) && /Math\.min\(window\.devicePixelRatio \|\| 1, 2\)/.test(eng), 'the renderer honours reduced motion, stops off screen and in a hidden tab, and caps the pixel ratio');
+ok(/prefers-reduced-motion: reduce/.test(eng) && /IntersectionObserver/.test(eng) && /visibilitychange/.test(eng) && /Math\.min\(window\.devicePixelRatio \|\| 1, gov \? 1 : 1\.5\)/.test(eng) && /passive: true/.test(eng), 'the renderer honours reduced motion, stops off screen and in a hidden tab, caps the pixel ratio at 1.5, and listens passively');
 ok(!/new (?:window\.)?(?:AudioContext|webkitAudioContext)/.test(eng.replace(/sndBtn\.addEventListener\('click'[\s\S]*?\n    \}\);/, '')), 'sound is only ever started by the speaker button');
 ok(!/requestPermission\(\)/.test(eng.replace(/tiltBtn\.addEventListener\('click'[\s\S]*?\n    \}\);/, '')), 'the motion question is only ever asked by the tilt button');
 

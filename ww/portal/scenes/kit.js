@@ -1,0 +1,35 @@
+// kit.js: pieces the scenes share (12-06). DATA ONLY, like the scenes: every function here returns or appends plain
+// shapes for ww/portal/portal.js to turn into dots. The palette is the hub's "gulf at dusk".
+export const SKY = [[0, 34, 24, 74], [0.3, 78, 46, 128], [0.55, 164, 62, 128], [0.75, 232, 98, 80], [0.9, 250, 150, 62], [1, 255, 196, 96]];
+export const WARM = [255, 206, 110], DOOR = [255, 226, 156], CYAN = [63, 230, 255], PINK = [255, 120, 170], CREAM = [255, 240, 214], DARK = [40, 26, 62];
+export const mul = (c, k) => [Math.min(255, c[0] * k), Math.min(255, c[1] * k), Math.min(255, c[2] * k)];
+export function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+// a palm: a leaning trunk and nine fronds. `sway` fronds move with the wind and catch the sun on their right side
+// (`lit`: the colour the low sun turns them; without it they only brighten).
+const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+export function palm(into, bx, by, h, len, trunk, leaf, lean, sway = true, lit = null) {
+  const cx = bx + lean, cy = by - h;
+  into.push({ t: 'line', x1: bx, y1: by, x2: bx + lean * 0.3, y2: by - h * 0.55, c: trunk, w: sway ? 3 : 1 });
+  into.push({ t: 'line', x1: bx + lean * 0.3, y1: by - h * 0.55, x2: cx, y2: cy, c: trunk, w: sway ? 2 : 1 });
+  for (let k = 0; k < 9; k++) {
+    const th = 3.55 - (3.97 * k) / 8, dx = Math.cos(th), dy = -Math.sin(th), n = 7, L = len * (0.8 + 0.4 * ((k * 37) % 10) / 10);
+    let px = cx, py = cy;
+    for (let m = 1; m <= n; m++) {
+      const s = m / n, x = cx + L * s * dx, y = cy + L * (s * dy + 0.3 * s * s);
+      into.push({ t: 'line', x1: px, y1: py, x2: x, y2: y, c: !sway ? leaf : lit ? mix(leaf, lit, 0.18 + 0.72 * Math.max(0, dx) * (0.4 + 0.6 * s)) : mul(leaf, 1 + 0.9 * Math.max(0, dx) * s), w: sway && m < 5 ? 2 : 1, sway: sway ? s : 0 });
+      if (sway && m > 1 && m < n) into.push({ t: 'line', x1: x, y1: y, x2: x, y2: y + 0.022 * Math.sin(Math.PI * s), c: [26, 44, 44], sway: s });
+      px = x; py = y;
+    }
+  }
+}
+
+// the sky every outdoor scene shares: the dusk ramp, the sun on the horizon with its glow, a few stars, the gulf under it
+export const sky = (horizon, sun) => [
+  { t: 'sky', stops: SKY, y1: horizon },
+  { t: 'glow', x: sun, y: horizon - 0.02, rx: 0.42, ry: 0.36, c: [255, 186, 92], k: 0.62 },
+  { t: 'glow', x: sun, y: horizon, rx: 3, ry: 0.07, c: [255, 186, 92], k: 0.3 },
+  { t: 'disc', x: sun, y: horizon - 0.012, r: 0.082, c: [255, 246, 214] },
+  { t: 'stars', y1: 0.24, n: 0.012, seed: 77 },
+  { t: 'water', y: horizon, h: 1 - horizon + 0.02, sun },
+];
