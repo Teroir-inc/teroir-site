@@ -1,5 +1,6 @@
-// node cloudflare/test_reading.mjs : the READING pages of wyattworldwide.com (ww/read.css; the log built by
-// scripts/blog_build.js). Run in the deploy. It keeps four promises:
+// node cloudflare/test_reading.mjs : the READING pages of wyattworldwide.com (ww/read.css): the log built by
+// scripts/blog_build.js, the 404 page, and the pages the worker writes on api/_room.js (the guide reader, a locked
+// guide, confirm, unsubscribe, a download link that does not work). Run in the deploy. It keeps four promises:
 //   one look    read.css's palette holds the same values as ww/tokens.css and the dot world's own colours
 //   efficient   a reading page is its HTML plus ONE stylesheet: no script file, no web-font or other outside request,
 //               and both stay inside a size budget
@@ -45,13 +46,13 @@ ok(/@view-transition\{navigation:auto\}/.test(bare), 'rooms opt in to the page t
 const chars = new Set([...read('scripts/ww_read/dotfont.chars.txt')]);
 const TEXT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", '#39': "'", nbsp: ' ' };
 const text = h => h.replace(/<[^>]+>/g, '').replace(/&(#39|[a-z]+);/g, (m, k) => TEXT[k] ?? m);
-function checkPage(name, html, { budget = 14000 } = {}) {
+function checkPage(name, html, { budget = 14000, sheets: want = ['/ww/read.css'] } = {}) {
   const head = html.slice(0, html.indexOf('</head>'));
   const sheets = [...head.matchAll(/<link[^>]+rel="stylesheet"[^>]*>/g)].map(m => /href="([^"]+)"/.exec(m[0])[1]);
-  ok(sheets.length === 1 && sheets[0] === '/ww/read.css', `${name}: one stylesheet, /ww/read.css (found ${sheets.join(', ') || 'none'})`);
+  ok(sheets.join() === want.join(), `${name}: its stylesheets are ${want.join(' + ')} and no other (found ${sheets.join(', ') || 'none'})`);
   ok(!/<script(?![^>]*type="application\/ld\+json")/.test(html), `${name}: no script`);
   ok(!/fonts\.g(oogleapis|static)\.com|rel="preconnect"/.test(html), `${name}: no web-font request`);
-  ok(!/<img\b|<video\b|<canvas\b|<iframe\b/.test(html.replace(/<div class="post-body[\s\S]*?<\/div>\s*(?:<a class="door|<\/article>)/, '')), `${name}: no image, video or canvas in the page's frame`);
+  ok(!/<img\b|<video\b|<canvas\b|<iframe\b/.test(html.replace(/<div class="post-body[\s\S]*<\/div>(?=[\s\S]*<\/article>)/, '')), `${name}: no image, video or canvas in the page's frame`);
   ok(!/\sstyle="/.test(html), `${name}: no inline styles`);
   ok(html.length <= budget || /class="post-body/.test(html), `${name}: the frame is small (${html.length} bytes)`);
   ok(/<header class="top">[\s\S]*class="band[\s\S]*class="sign"[\s\S]*<nav class="bar"/.test(html) && /<main id="main" class="sheet">/.test(html) && /<a class="skip" href="#main">/.test(html), `${name}: the room's frame (band, ways out, sheet, skip link)`);
@@ -90,5 +91,80 @@ for (const p of posts) {
   ok(caught(() => checkPage('x', good.replace('>guides</a>', '>all the free guides</a>'))), 'control: a wordy way out is caught');
   ok(caught(() => checkPage('x', good.replace('<span class="sign">log</span>', '<span class="sign">lög</span>'))), 'control: a letter the dot font lacks is caught');
   n = before + 4;
+}
+
+// ---- the 404 page (static; Pages serves ww/404.html for anything missing under /ww/, so on wyattworldwide.com)
+{
+  const html = read('ww/404.html');
+  checkPage('404', html);
+  ok(/<meta name="robots" content="noindex">/.test(html) && /<a class="door" href="\/">/.test(html), '404: not indexed, and a door home');
+}
+
+// ---- the pages the worker writes. Stand-in guide files under this test's own key; Stripe, mail and the store are stubs.
+const crypto = require('node:crypto');
+Object.assign(process.env, { GUIDE_KEY: crypto.randomBytes(32).toString('hex'), STRIPE_SECRET_KEY: 'sk_test_x', RESEND_API_KEY: 'k', KV_REST_API_URL: 'https://store.test', KV_REST_API_TOKEN: 't' });
+const G = require('../api/_guides.js'), R = require('../api/_room.js');
+const stand = id => `<section class="g-page g-cover">\n<p>Cover of ${id}.</p>\n</section>\n<section class="g-page">\n<h2>Part one of ${id}</h2>\n<p>Text.</p>\n<div class="tpl"><div class="tl">Template: x</div><pre><code>do [this]\n</code></pre></div>\n</section>`;
+const realRead = fs.readFileSync;
+fs.readFileSync = (p, ...a) => { const m = /\/guides\/([\w-]+)\.(pdf|html)\.enc$/.exec(String(p)); return m ? G.encrypt(m[2] === 'pdf' ? Buffer.from('%PDF-1.7') : zlib.gzipSync(stand(m[1]))) : realRead(p, ...a); };
+globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ data: [] }), text: async () => '{}' });
+const ask = async (h, query, { method = 'GET', host = 'www.wyattworldwide.com' } = {}) => {
+  const o = { headers: {} }, res = { setHeader(k, v) { o.headers[k.toLowerCase()] = v; return res; }, removeHeader() { return res; }, status(c) { o.code = c; return res; }, send(b) { o.body = b; return res; }, json(b) { o.body = JSON.stringify(b); return res; }, end() { return res; } };
+  await h({ method, query, headers: { host }, body: {} }, res); return o;
+};
+const quiet = async fn => { const e = console.error; console.error = () => {}; try { return await fn(); } finally { console.error = e; } };
+const g = require('../api/g.js'), unsub = require('../api/unsub.js'), guide = require('../api/guide.js'), waitlist = require('../api/waitlist.js');
+const GUIDE_SHEETS = { sheets: ['/ww/read.css', '/ww/guide.css'] };
+const policy = o => o.headers['content-security-policy'] || '';
+const sealed = (name, o) => ok(/default-src 'none'/.test(policy(o)) && /style-src 'self';/.test(policy(o)) && !/googleapis|gstatic|unsafe/.test(policy(o)) && /font-src 'self' data:/.test(policy(o)),
+  `${name}: the page's policy allows no script and nothing from outside (the dot font is inside the stylesheet)`);
+ok(g.CSP === R.CSP, "the guide pages' policy is the room's");
+// every guide: its page (free: open; paid: the door with its price), and its title in dots
+for (const x of G.GUIDES) {
+  const o = await ask(g, { id: x.id });
+  ok(o.code === (x.price ? 403 : 200), `/g/${x.id} answers ${x.price ? 'locked' : 'open'}`);
+  checkPage(`/g/${x.id}`, o.body, GUIDE_SHEETS); sealed(`/g/${x.id}`, o);
+  ok(o.body.includes(`<h1 id="g-h">${R.esc(x.title)}</h1>`) && /<a class="band band-s" href="\/free#guides"><span class="sign">guides<\/span><\/a>/.test(o.body), `/g/${x.id}: its title is the h1, the band leads back to the guides`);
+  if (x.price) ok(o.body.includes(`<button class="door" type="submit"><span class="sign">unlock · $${x.price / 100} <span aria-hidden="true">›</span></span></button>`) && !/pdf=1|post-body/.test(o.body), `/g/${x.id}: locked: one door with its price, no guide text, no PDF link`);
+  else ok(o.body.includes(`<div class="post-body g-body">\n${stand(x.id)}\n  </div>`) && (o.body.match(new RegExp(`href="/api/g\\?id=${x.id}&amp;pdf=1"`, 'g')) || []).length === 2, `/g/${x.id}: open: the guide's text as stored, and its PDF link at the top and the end`);
+}
+{ // not a guide; a host that is not wyattworldwide.com keeps its links under /ww
+  const no = await ask(g, { id: 'nope' }); ok(no.code === 404, 'an unknown guide is a 404'); checkPage('/g/nope', no.body, GUIDE_SHEETS); sealed('/g/nope', no);
+  const other = await ask(g, { id: G.GUIDES.find(x => !x.price).id }, { host: 'teroir.com' });
+  ok(/href="\/ww\/free#guides"/.test(other.body) && /href="\/ww\/blog"/.test(other.body) && /<a class="mark" href="\/ww\/">/.test(other.body) && /href="\/ww\/read\.css"/.test(other.body), 'on another host the ways out stay under /ww');
+}
+{ // unsubscribe: the bad link, the question (a GET never unsubscribes: it shows one door, a form's button)
+  const bad = await ask(unsub, { t: 'x' }); ok(bad.code === 400, 'unsubscribe: a bad link is refused'); checkPage('unsub bad link', bad.body); sealed('unsub', bad);
+  const q = await ask(unsub, { t: G.sign('unsub', 'qa+reading@example.com', 30) });
+  ok(q.code === 200 && /<form method="post" action="\/api\/unsub\?t=[^"]+"><button class="door" type="submit"><span class="sign">Unsubscribe /.test(q.body), 'unsubscribe: the question is a form with one door');
+  checkPage('unsub question', q.body); sealed('unsub question', q);
+}
+{ // confirm (the new-guides list): bad link, the question, the yes
+  const bad = await ask(waitlist, { list: 'news', c: 'x' }); ok(bad.code === 400, 'confirm: a bad link is refused'); checkPage('confirm bad link', bad.body); sealed('confirm', bad);
+  const c = G.sign('news', 'qa+reading@example.com', 14);
+  const q = await ask(waitlist, { list: 'news', c });
+  ok(q.code === 200 && /<form method="post"[^>]*><button class="door door-s" type="submit"><span class="sign">Confirm my email /.test(q.body), 'confirm: the question is a form with one door');
+  checkPage('confirm question', q.body); sealed('confirm question', q);
+  const yes = await quiet(() => ask(waitlist, { list: 'news', c }, { method: 'POST' }));
+  ok(yes.code === 200 && /on the list/.test(yes.body), 'confirm: the yes page'); checkPage('confirm yes', yes.body);
+}
+{ // a download link that does not work
+  const bad = await quiet(() => ask(guide, { t: 'x.y' })); ok(bad.code === 404 && /not valid/.test(bad.body), 'a bad download link gets the page, not a PDF'); checkPage('download link', bad.body); sealed('download link', bad);
+}
+// a door never wraps: its label fits a 390 px phone (sheet 350 px wide) at its dot pitch. Widths are the font's own.
+{
+  const src = read('scripts/ww_read/dotfont.py');
+  const wide = c => { if (c === ' ' || c === ' ') return 3; const key = c === "'" ? `"'"` : c === '\\' ? `'\\\\\\\\'` : `'${c}'`; const at = src.indexOf(`\n ${key}: `); ok(at > 0, `the dot font's source has ${c}`);
+    const line = src.slice(at, src.indexOf('\n', at + 1)); return Math.max(...[...line.matchAll(/'([#.]*)'/g)].map(m => m[1].length)) + 1; };
+  for (const label of [...G.GUIDES.filter(x => x.price).map(x => `unlock · $${x.price / 100}`), 'guides', 'home', 'free guides', 'Unsubscribe', 'Confirm my email']) {
+    const cells = 2 + [...`${label} ›`].reduce((a, c) => a + wide(c), 0), pitch = label.length > 13 ? 3 : 4;
+    ok(cells * pitch <= 350, `the door "${label}" fits a phone (${cells} dots at ${pitch} px = ${cells * pitch} px)`);
+  }
+}
+// guide.css serves two frames (read.css here, tokens.css + realm.css on /free): every name it uses is defined in both
+{
+  const gcss = noComments(read('ww/guide.css'));
+  for (const name of new Set([...gcss.matchAll(/var\((--[\w-]+)/g)].map(m => m[1]))) ok(valueOf(css, name) !== null && valueOf(tokens, name) !== null, `guide.css uses ${name}, which read.css and tokens.css both define`);
+  ok(!/@import|fonts\.googleapis/.test(gcss), 'guide.css asks for nothing outside this site');
 }
 console.log(`reading pages: ${n} checks passed`);
