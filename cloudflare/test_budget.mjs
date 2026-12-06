@@ -36,6 +36,7 @@ for (const [page, [codeMax, picMax]] of Object.entries(PAGES)) {
   for (const m of html.matchAll(/<script[^>]+src="(\/ww\/[^"]+)"/g)) for (const u of scripts(m[1])) js.add(u);
   const scene = (html.match(/data-scene="([a-z0-9-]+)"/) || [])[1];
   if (scene) for (const u of scripts(`/ww/portal/scenes/${scene}.js`)) js.add(u);
+  for (const u of css) if (fs.existsSync(file(u))) ok(!/@import|url\(\s*["']?https?:/.test(fs.readFileSync(file(u), 'utf8')), `${page}: ${u} pulls nothing from another site (no @import, no outside url)`);
   const missing = [...css, ...js].filter(u => !fs.existsSync(file(u)));
   ok(missing.length === 0, `${page}: every stylesheet and script it names exists (${missing})`);
   if (missing.length) continue;

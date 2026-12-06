@@ -4,7 +4,6 @@
    Nothing here moves. */
 *,*::before,*::after{box-sizing:border-box}
 :root{--dot-night:#0b0a12;--dot-off:#191624;--dot-lit:#e6dfd0;--dot-dim:#8f879c;--dot-amber:#f0a850;--dot-sun:#FFF6D6;
-  --font-body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--font-display:var(--font-body);
   --font-mono:ui-monospace,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;--font-dots:"WW Dots",ui-monospace,Menlo,Consolas,monospace;
   --glass:transparent;--glass-strong:var(--cream);--frost:none}
 html{-webkit-text-size-adjust:100%;background:var(--dot-night)}

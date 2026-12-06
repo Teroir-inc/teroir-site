@@ -1,7 +1,7 @@
 # Handover: site (teroir-site)
 
 Edited in place; under 150 lines. Old notes go to roles/site/archive/ (never delete; 11-19 version archived there).
-roles/ and CLAUDE.md are in .vercelignore, so nothing here is published. Last updated 2026-12-06 (the W world: phases 1 and 2; footer address job; Free Street's portal; Vercel project and Upstash store deleted).
+roles/ and CLAUDE.md are in .vercelignore, so nothing here is published. Last updated 2026-12-06 (the W world: phases 1 to 3; footer address job; Free Street's portal; Vercel project and Upstash store deleted).
 Session-level detail and runbooks: /root/.local/share/site-95/CHECKPOINT.md (server, not in git).
 
 ## Mission (11-29: goal 3 of the first-client brief)
@@ -85,16 +85,16 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   home, free-street, lab, studio, rooftop, socials; doors = hotspots with `href` or `room`). Page ww/index.html (scene +
   a plain list of every place, always in the page), ww/world.js (address #lab etc., chevrons, dot map, keys, doors,
   door prices), ww/world.css. A finger swipe goes the way it points (up = climb); a mouse drags the world like a map.
-- /free opens with a strip of the same world (`data-flat data-span`, ww/strip.js): dragging it to the beach goes home.
+- /free and /d/the-lab, /d/the-studio, /d/rooftop-hq open with a strip of the same world at their own place (ww/strip.js,
+  `data-place data-flat data-span data-lift`). ONE FRAME (phase 3): ww/realm.css = night page, dark bar, cream sheet, dot
+  letters (ww/dotfont.css, written by scripts/ww_read/dotfont.py), no web fonts: the look of ww/read.css.
+  Weight budget: cloudflare/test_budget.mjs (deploy; `--print` for the table). Raise a budget only with a reason.
 - Prices at the doors come from the list in ww/index.html; scripts/guide_counts.py keeps them equal to api/_districts.js.
 - Proof: cloudflare/test_world.mjs + test_street.mjs (deploy), scripts/world_e2e.py and street_e2e.py (browser walks,
   `--gl` for WebGL), scripts/ww_perf/{perf,compare,shot}.py (frame rates at a CPU throttle). Stills: street_still.py.
 - THIS SERVER HAS NO GPU: every fps number is the fallback renderer; WebGL is checked for correctness only (swiftshader
   flags AND an env without DISPLAY). Nothing is measured on a real phone. Numbers: roles/site/perf/2026-12-06-*.json.
-- Local preview: `python3 cloudflare/build.py --tree`, then `wrangler pages dev cloudflare/.work/dist` (header
-  `x-ww-preview: 1`; a .dev.vars with the real GUIDE_KEY, deleted after).
-- Left (phase 3, mine): district pages for The Lab / The Studio / Rooftop HQ still use the old cards look (ring.css);
-  lessons and order/thanks that open in place (ww/free.js, ww/district.js, realm.css) should match ww/read.css.
+- Local preview: `cloudflare/build.py --tree`, `wrangler pages dev cloudflare/.work/dist`, header `x-ww-preview: 1`.
 
 ## Footer address job (12-06; owner: home address never shown, a mailbox address replaces it; brief 2026-12-06-site-footer-postal)
 - ops' mailbox trigger queues the new address on the server; `cloudflare/footer_postal.py` (installed copy
@@ -111,8 +111,8 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   one look, `ww/read.css`: a band of lit dots, one line of ways out, a cream sheet. No script, no web fonts.
 - The stylesheet rides inside each page: `cloudflare/build.py` for static pages, `api/_room.js` for the worker's pages
   (allowed by hash in the page's policy). Numbers: `roles/site/perf/2026-12-06-reading-*.json`; probe `scripts/ww_read/perf.py`.
-- Dot letters are our font "WW Dots", inside read.css: edit `scripts/ww_read/dotfont.py` and run it (fonttools + brotli).
-  `cloudflare/test_reading.mjs` (in the deploy) fails on a missing letter and holds read.css's colours equal to tokens.css.
+- Dot letters = our font "WW Dots" (in read.css): edit `scripts/ww_read/dotfont.py`, run it with PYTHONPATH=site-95/pdfpkgs.
+  `cloudflare/test_reading.mjs` (deploy) fails on a missing letter and holds read.css's colours equal to tokens.css.
 - The log's template is `scripts/blog_build.js`; the server publisher (`site-95/blog/publish.js`) calls it.
 
 ## In progress / holds

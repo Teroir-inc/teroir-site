@@ -24,21 +24,20 @@ export const PLACES = [
   { id: 'socials', x: XS, y: -3.55, name: 'signal.sky' },
 ];
 
-// a satellite dish seen from the side, turned up to the sky: a mast on a small foot, the bowl (a half oval, pale so it
-// does not read as a moon), three struts and the lit feed where they meet. (x, y): the foot of the mast; h: the mast's
-// height; R: half the bowl's width.
+// a satellite dish seen from the side, turned up to the sky: a mast on a small foot, the bowl (a deep half oval, pale so
+// it does not read as a moon), one arm out of its middle and the lit feed at the end of it. (x, y): the foot of the mast;
+// h: the mast's height; R: half the bowl's width.
 function dish(out, x, y, h, R, lit) {
-  const D = R * 0.5, k = Math.SQRT1_2, bx = x, by = y - h;                     // (bx, by): the back of the bowl, on top of the mast
+  const D = R * 0.66, k = Math.SQRT1_2, bx = x, by = y - h;                    // (bx, by): the back of the bowl, on top of the mast
   const cx = bx + D * k, cy = by - D * k;                                       // the middle of the rim
-  const tx = cx + R * 1.05 * k, ty = cy - R * 1.05 * k;                         // the feed, out in front
+  const tx = cx + R * 0.8 * k, ty = cy - R * 0.8 * k;                           // the feed, out in front
   out.push({ t: 'poly', pts: [[x - R * 0.4, y], [x + R * 0.4, y], [x, y - R * 0.5]], c: [44, 36, 70] });
   out.push({ t: 'line', x1: x, y1: y, x2: bx, y2: by, c: [44, 36, 70], w: 2 });
   const pts = [];
-  for (let q = 0; q <= 8; q++) { const a = Math.PI * q / 8, u = R * Math.cos(a), v = -D * Math.sin(a); pts.push([cx + u * k + v * k, cy + u * k - v * k]); }
-  out.push({ t: 'poly', pts, c: [206, 198, 224] });
-  out.push({ t: 'line', x1: cx - R * k, y1: cy - R * k, x2: cx + R * k, y2: cy + R * k, c: [120, 108, 150], w: 2 });   // the rim, a shade darker: the bowl has an inside
-  for (const e of [-1, 0, 1]) out.push({ t: 'line', x1: cx + e * R * 0.9 * k, y1: cy + e * R * 0.9 * k, x2: tx, y2: ty, c: [150, 140, 176] });
-  out.push({ t: 'disc', x: tx, y: ty, r: Math.max(0.013, R * 0.14), c: [36, 72, 96], light: lit });
+  for (let q = 0; q <= 10; q++) { const a = Math.PI * q / 10, u = R * Math.cos(a), v = -D * Math.sin(a); pts.push([cx + u * k + v * k, cy + u * k - v * k]); }
+  out.push({ t: 'poly', pts, c: [214, 206, 230] });
+  out.push({ t: 'line', x1: cx, y1: cy, x2: tx, y2: ty, c: [150, 140, 176], w: 2 });
+  out.push({ t: 'disc', x: tx, y: ty, r: Math.max(0.014, R * 0.16), c: [36, 72, 96], light: lit });
 }
 
 export function world() {

@@ -181,6 +181,39 @@ async def main():
         ok(not errs, f'no script errors on the guides page ({errs[:2]})')
         await ctx.close()
 
+        # ---- 3c. each district page stands in the world: a strip at its own place, the shared frame, the way back
+        ctx = await ww(await b.new_context(**phone)); pg = await ctx.new_page(); errs = []; asked = []
+        pg.on('pageerror', lambda e: errs.append(str(e)) if 'ViewTransition' not in str(e) else None)
+        pg.on('request', lambda r: asked.append(r.url))
+        for page, place, wy in (('/d/the-lab', 'lab', -0.52), ('/d/the-studio', 'studio', -1.55), ('/d/rooftop-hq', 'rooftop', -2.56)):
+            await pg.goto(BASE + page, wait_until='load')
+            await pg.wait_for_function("document.getElementById('street') && document.getElementById('street').portal && document.getElementById('street').portal._state().cols", timeout=WAIT); await pg.wait_for_timeout(500)
+            st = await pg.evaluate("(() => { const a = document.getElementById('street').portal; return { place: a.place, ...a._state() }; })()")
+            ok(st['place'] == place and st['rows'] >= 24, f"{page} opens with the world at {place} ({st['cols']}x{st['rows']} dots)")
+            look = await pg.evaluate("""(async () => { await document.fonts.ready; const h = document.querySelector('main h1'), cs = getComputedStyle(h);
+              return { dots: cs.fontFamily.includes('WW Dots') && document.fonts.check('30px "WW Dots"'), night: getComputedStyle(document.documentElement).backgroundColor, sheet: getComputedStyle(document.querySelector('main')).backgroundColor,
+                       bar: getComputedStyle(document.querySelector('.hud')).backgroundColor, wide: document.documentElement.scrollWidth <= innerWidth }; })()""")
+            ok(look['dots'] and look['night'] == 'rgb(11, 10, 18)' and look['bar'] == 'rgb(11, 10, 18)' and look['sheet'] == 'rgb(255, 243, 227)' and look['wide'], f'{page}: night page, dark bar, cream sheet, the title in dot letters, nothing wider than the screen ({look})')
+            await pg.wait_for_function("!document.querySelector('#district .d-locked').hidden || !document.querySelector('#district .d-open').hidden", timeout=WAIT)
+            ok(await pg.evaluate("!document.querySelector('#district .d-locked').hidden && !!document.querySelector('#d-buy button[type=submit]')"), f'{page}: with no pass the door is locked and the way to buy is there (the gate is as it was)')
+            if place == 'lab':
+                await pg.set_viewport_size({'width': 390, 'height': 560})   # a short screen, so the page has somewhere to go
+                await pg.wait_for_timeout(500)
+                x, y = await pg.evaluate("(() => { const p = document.getElementById('street'), s = p.portal._state(), r = p.querySelector('canvas').getBoundingClientRect(), d = r.width / s.cols; return [r.left + (%s - s.cam + s.cols / s.unit / 2) * s.unit * d, r.top + (%s - (s.camY + 1 - s.rows / s.unit)) * s.unit * d]; })()" % (1.5, wy))
+                await pg.touchscreen.tap(x, y)
+                try: await pg.wait_for_function("scrollY > 40", timeout=WAIT); went = True
+                except Exception: went = False
+                ok(went and pg.url.endswith(page), f"a tap on the lab's own window brings the page up (stays on {page})")
+                await pg.set_viewport_size({'width': 390, 'height': 844}); await pg.evaluate('scrollTo(0, 0)'); await pg.wait_for_timeout(900)
+            await pg.click('.strip-back')
+            try: await pg.wait_for_url(BASE + '/#' + place, timeout=WAIT); went = True
+            except Exception: went = False
+            ok(went, f'{page}: the way back lands in the world at {place} ({pg.url})')
+            if went: await ready(pg); ok(await at(pg, place), f'and the world is at {place}')
+        ok(not any('fonts.googleapis' in u or 'fonts.gstatic' in u or '/ww/scene/' in u for u in asked), 'no page asked for a web font or an old backdrop')
+        ok(not errs, f'no script errors on the district pages ({errs[:2]})')
+        await ctx.close()
+
         # ---- 4. a pass on this device: the door stops showing its price (the label only; the server decides what opens)
         ctx = await ww(await b.new_context(**phone)); pg = await ctx.new_page()
         await ctx.add_init_script("try { localStorage.setItem('ww-passes', JSON.stringify(['%s'])); } catch {}" % token('the-lab'))

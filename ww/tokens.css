@@ -1,4 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Inter:wght@400;500;600;700&display=swap");
 /* Wyatt Worldwide look v5 (Wyatt 11-20) for wyattworldwide.com. REPLACES Horizon v1.
    Spec: social-media BRAND_STRATEGY.md §7, art/brand/style_v5.html, palette.json.
    "Sunset by day": a light pastel sky behind everything, cream comic panels with a thick ink edge and a hard ink shadow,
@@ -64,8 +63,8 @@
   --glow-cyan: none; --glow-magenta: none; --glow-text: none; --shadow-card: none;
 
   /* type */
-  --font-display: "Bricolage Grotesque", "Inter", system-ui, sans-serif;   /* headlines, 800 */
-  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;   /* the phone's own fonts: no web font is fetched (12-06) */
+  --font-display: var(--font-body);
   --font-mono: ui-monospace, Menlo, Consolas, monospace;                    /* code only */
   --text-hero: clamp(2.6rem, 13vw, 5.4rem);
   --text-h2: 1.6rem;
