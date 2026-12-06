@@ -106,6 +106,16 @@ Phases, in order: 1 performance; 2 the hub becomes one swipeable world (merge by
   ("FOOTER ADDRESS JOB"), LIMP-STATE section B. After changing the source, install the copy again.
 - The job does not write the vault; after an apply server-hardening updates org/teroir/site-runtime FOOTER_POSTAL.
 
+## Reading rooms (12-06; brief 2026-12-06-ww-reading)
+- The log, the guide reader (`/g/<id>`), a locked guide, confirm, unsubscribe, a dead download link and the W 404 share
+  one look, `ww/read.css`: a band of lit dots, one line of ways out, a cream sheet. No script, no web fonts.
+- The stylesheet rides inside each page: `cloudflare/build.py` for static pages, `api/_room.js` for the worker's pages
+  (allowed by hash in the page's policy). Numbers: `roles/site/perf/2026-12-06-reading-*.json`; probe `scripts/ww_read/perf.py`.
+- Dot letters are our font "WW Dots", inside read.css: edit `scripts/ww_read/dotfont.py` and run it (fonttools + brotli).
+  `cloudflare/test_reading.mjs` (in the deploy) fails on a missing letter and holds read.css's colours equal to tokens.css.
+- The log's template is `scripts/blog_build.js`; the server publisher (`site-95/blog/publish.js`) calls it.
+- Left for the world worker's files: lessons and order/thanks open in place (`ww/free.js`, `ww/district.js`, `realm.css`).
+
 ## In progress / holds
 - PRODUCTION IS ROLLED BACK (owner, 11-29): teroir.com + wyattworldwide.com serve the 11-28 deploy dpl_DJkT6X47 (d84fc2d,
   #103), promoted by hand (Hobby can't instant-rollback further). Auto-assign of production domains is OFF: main merges

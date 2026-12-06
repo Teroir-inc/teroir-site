@@ -1,0 +1,38 @@
+{
+ "base": "https://www.wyattworldwide.com",
+ "cpu": 4.0,
+ "net": "slow4g",
+ "runs": 3,
+ "pages": {
+  "blog": {
+   "path": "/blog",
+   "status": 200,
+   "fcp": 832,
+   "lcp": 832,
+   "cls": 0,
+   "load": 1335,
+   "ttfb": 64,
+   "reqs": 4,
+   "kb": 19.5,
+   "hosts": 2,
+   "main": 0.4,
+   "height": 1683,
+   "cls_worst": 0
+  },
+  "post": {
+   "path": "/blog/keep-your-evenings-grow-your-business",
+   "status": 200,
+   "fcp": 808,
+   "lcp": 808,
+   "cls": 0,
+   "load": 1371,
+   "ttfb": 48,
+   "reqs": 4,
+   "kb": 20.5,
+   "hosts": 2,
+   "main": 0.41,
+   "height": 3282,
+   "cls_worst": 0
+  }
+ }
+}

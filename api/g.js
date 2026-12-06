@@ -11,7 +11,8 @@ const G = require('./_guides');
 const L = require('./_library');
 const S = require('./_share');
 
-const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const R = require('./_room');
+const { esc, door } = R;
 const file = (id, ext) => path.join(__dirname, '..', 'guides', `${id}.${ext}.enc`);
 async function gunzip(buf) {
   return Buffer.from(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
@@ -19,9 +20,8 @@ async function gunzip(buf) {
 // the guide's page text (HTML made at build time by scripts/guides_web.py, never from a visitor)
 const pageText = async id => (await gunzip(await G.decrypt(fs.readFileSync(file(id, 'html'))))).toString('utf8');
 
-// No script runs on these pages. Forms may post to this site and follow Stripe Checkout's redirect.
-const CSP = "default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; " +
-  "form-action 'self' https://checkout.stripe.com; base-uri 'none'; frame-ancestors 'none'";
+// No script runs on these pages and nothing loads from outside (api/_room.js).
+const CSP = R.CSP;
 function headers(res) {
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('Vary', 'Cookie');
@@ -31,49 +31,19 @@ function headers(res) {
   res.setHeader('Content-Security-Policy', CSP);
 }
 
-const shell = (b, title, body) => `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>${esc(title)} — wyatt worldwide</title>
-<meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#FFF3E3">
-<meta name="color-scheme" content="light">
-<link rel="icon" href="/ww/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="/ww/tokens.css">
-<link rel="stylesheet" href="/ww/realm.css">
-<link rel="stylesheet" href="/ww/guide.css">
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="hud"><a class="mark" href="${b}/">wyatt<b>.</b>worldwide</a><nav aria-label="Pages"><a href="${b}/">hub</a><a href="${b}/free" aria-current=page>guides</a><a href="${b}/blog">log</a></nav></header>
-<main id="main" class="stage g-stage">
-${body}
-</main>
-<footer class="foot">
-  <p>AI for your business → <a href="https://teroir.com/?src=wyattworldwide">teroir.com</a></p>
-</footer>
-</body>
-</html>
-`;
+// a guide's page: the guides room (ww/read.css); an open guide also carries its drawn blocks' styles (ww/guide.css)
+const shell = (b, title, body, { room = 'guides', blocks = false } = {}) => R.room({ b, title, sign: 'guides', room, back: '/free#guides', here: 'guides', body, blocks });
 
 // the locked page (paid guides only): what /free already shows for this guide
 function locked(b, g) {
   const usd = `$${Math.round(g.price / 100)}`;
-  return shell(b, g.title, `  <p class="label"><a href="${b}/free#guides">← all guides</a></p>
-  <article class="card g-locked">
-    <p class="label">guide · locked</p>
-    <h1>${esc(g.title)}</h1>
-    <p>${esc(g.blurb)}</p>
-    <p class="price">${esc(usd)}</p>
-    <form action="/api/checkout" method="post"><input type="hidden" name="item" value="${esc(g.id)}"><input type="hidden" name="src" value="guide-page">
-      <button class="btn wide" type="submit">unlock · ${esc(usd)} <span aria-hidden="true">→</span></button></form>
-    <p class="note">Already have it? Open the link in your email on this device.</p>
-  </article>`);
+  return shell(b, g.title, `<article class="g-locked" aria-labelledby="g-h">
+  <h1 id="g-h">${esc(g.title)}</h1>
+  <p>${esc(g.blurb)}</p>
+  <form action="/api/checkout" method="post"><input type="hidden" name="item" value="${esc(g.id)}"><input type="hidden" name="src" value="guide-page">
+    ${door(`unlock · ${usd}`)}</form>
+  <p class="plain">Already have it? Open the link in your email on this device.</p>
+</article>`);
 }
 
 // The card's tips: one per section of the guide, in the guide's own words (the section's heading and its first line).
@@ -91,17 +61,17 @@ function tipsOf(html) {
   }
   return out;
 }
-const open = (b, g, html) => shell(b, g.title, `  <p class="label"><a href="${b}/free#guides">← all guides</a></p>
-  <article class="card post g-open">
-    <p class="label">${g.paidOnly ? 'your guide' : 'free guide'}</p>
-    <h1>${esc(g.title)}</h1>
-    <p class="g-get"><a class="btn-ghost" href="/api/g?id=${esc(g.id)}&amp;pdf=1">download the PDF <span aria-hidden="true">↓</span></a></p>
-    <div class="post-body g-body">
+const pdfLink = g => `<a class="get" href="/api/g?id=${esc(g.id)}&amp;pdf=1">pdf <span aria-hidden="true">↓</span></a>`;
+const open = (b, g, html) => shell(b, g.title, `<article class="g-open" aria-labelledby="g-h">
+  <h1 id="g-h">${esc(g.title)}</h1>
+  <p class="meta">${g.paidOnly ? 'your guide' : 'free guide'} ${pdfLink(g)}</p>
+  <div class="post-body g-body">
 ${html}
-    </div>
-    <p class="g-get"><a class="btn-ghost" href="/api/g?id=${esc(g.id)}&amp;pdf=1">download the PDF <span aria-hidden="true">↓</span></a></p>
-  </article>`);
-const plain = (b, title, msg) => shell(b, title, `  <article class="card"><h1>${esc(title)}</h1><p>${esc(msg)}</p><p><a href="${b}/free#guides">Back to the guides</a></p></article>`);
+  </div>
+  <p class="meta g-pdf">${pdfLink(g)}</p>
+  ${door('guides', `${b}/free#guides`)}
+</article>`, { blocks: true });
+const plain = (b, title, msg) => shell(b, title, `<article aria-labelledby="g-h"><h1 id="g-h">${esc(title)}</h1><p>${esc(msg)}</p>${door('guides', `${b}/free#guides`)}</article>`, { room: 'night' });
 
 module.exports = async (req, res) => {
   if (req.query?.lib === '1') return require('./_library_route')(req, res); // /api/library (see that file)
