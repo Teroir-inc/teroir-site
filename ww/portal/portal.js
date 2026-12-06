@@ -27,6 +27,14 @@ export function hash(i, j, s) {
   h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
   return (h >>> 0) / 4294967296;
 }
+// a 5 x 7 dot face for the few words a scene writes (the `text` shape). One number per row, the left dot is bit 4.
+const FONT = { A: [14, 17, 17, 31, 17, 17, 17], B: [30, 17, 17, 30, 17, 17, 30], C: [14, 17, 16, 16, 16, 17, 14], D: [30, 17, 17, 17, 17, 17, 30], E: [31, 16, 16, 30, 16, 16, 31],
+  F: [31, 16, 16, 30, 16, 16, 16], G: [14, 17, 16, 23, 17, 17, 15], H: [17, 17, 17, 31, 17, 17, 17], I: [14, 4, 4, 4, 4, 4, 14], J: [7, 2, 2, 2, 2, 18, 12], K: [17, 18, 20, 24, 20, 18, 17],
+  L: [16, 16, 16, 16, 16, 16, 31], M: [17, 27, 21, 21, 17, 17, 17], N: [17, 25, 21, 19, 17, 17, 17], O: [14, 17, 17, 17, 17, 17, 14], P: [30, 17, 17, 30, 16, 16, 16], Q: [14, 17, 17, 17, 21, 18, 13],
+  R: [30, 17, 17, 30, 20, 18, 17], S: [15, 16, 16, 14, 1, 1, 30], T: [31, 4, 4, 4, 4, 4, 4], U: [17, 17, 17, 17, 17, 17, 14], V: [17, 17, 17, 17, 17, 10, 4], W: [17, 17, 17, 21, 21, 27, 17],
+  X: [17, 17, 10, 4, 10, 17, 17], Y: [17, 17, 10, 4, 4, 4, 4], Z: [31, 1, 2, 4, 8, 16, 31], 0: [14, 17, 19, 21, 25, 17, 14], 1: [4, 12, 4, 4, 4, 4, 14], 2: [14, 17, 1, 2, 4, 8, 31],
+  3: [30, 1, 1, 14, 1, 1, 30], 4: [2, 6, 10, 18, 31, 2, 2], 5: [31, 16, 30, 1, 1, 17, 14], 6: [6, 8, 16, 30, 17, 17, 14], 7: [31, 1, 2, 4, 8, 8, 8], 8: [14, 17, 17, 14, 17, 17, 14],
+  9: [14, 17, 17, 15, 1, 2, 12], '.': [0, 0, 0, 0, 0, 12, 12], $: [4, 15, 20, 14, 5, 30, 4], '-': [0, 0, 0, 31, 0, 0, 0], '>': [8, 4, 2, 1, 2, 4, 8], '<': [2, 4, 8, 16, 8, 4, 2], '!': [4, 4, 4, 4, 4, 0, 4] };
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -150,6 +158,13 @@ export function raster(layer, unit, x0, x1, lightIndex, y0 = 0, y1 = 1) {
           if (d < AMP + 1.5 / unit) { const m = j * cols + i; fx[m] = 5; ph[m] = Math.round(255 * clamp(d / 0.065, 0, 1)); g.anim = true; }
         }
       }
+    } else if (it.t === 'text') {   // words in dots (5 x 7, `k` dots per font dot). x: the middle (the left edge with align 'l'); y: the top. A new line: \n
+      const k = it.k || 1, adv = 6 * k, rowsOf = it.s.split('\n'), j0 = cj(it.y);
+      for (let ln = 0; ln < rowsOf.length; ln++) {
+        const str = rowsOf[ln], i0 = ci(it.x) - (it.align === 'l' ? 0 : Math.round((str.length * adv - k) / 2));
+        for (let q = 0; q < str.length; q++) { const G = FONT[str[q]]; if (!G) continue;
+          for (let r = 0; r < 7; r++) for (let c = 0; c < 5; c++) if ((G[r] >> (4 - c)) & 1) for (let b = 0; b < k * k; b++) put(i0 + q * adv + c * k + (b % k), j0 + ln * 10 * k + r * k + Math.floor(b / k), it.c, it); }
+      }
     } else if (it.t === 'noise') {
       for (let j = Math.max(0, cj(it.y)); j < Math.min(rows, cj(it.y + it.h)); j++) for (let i = 0; i < cols; i++) {
         const m = j * cols + i, o = m * 3; if (!al[m]) continue;
@@ -226,11 +241,14 @@ export function mount(root, rooms, opts = {}) {
   let be = null;                                   // the renderer in use: ww/dots/gl.js or ww/dots/flat.js
   let V = null, data = null, jit = null;           // the view; (2D only) its pixels and each dot's own brightness
   let room = null, S = null, grids = [], L = [], hot = [], step = 0, blooms = [];
-  let cam = 0, camTo = 0, look = 0, lookTo = 0, tilt = 0;
+  let cam = 0, camTo = 0, camY = 0, look = 0, lookTo = 0, tilt = 0;
+  // a scene with `places` is a road of them (a line from place to place, each stretch level or upright): the camera rides
+  // it. s = how far along. A drag moves it along the stretch that runs the finger's way; letting go settles on a place.
+  let PL = false, P = [], cum = [], sPos = 0, sTo = 0, placeAt = -1, wheelOn = false, wheelAcc = 0, wheelT = 0, wheelLast = 0;
   let Z = 1, white = 0, flash = [255, 255, 255], anim = null;
   const focus = [0, 0.5], pos = [0, 0];
   let raf = 0, timer = 0, onScreen = true, lastT = 0, t = 0, busyUntil = 0, lastDraw = 0, cost = 0, frames = 0, gov = 0, slow = 0, wasActive = false;
-  const ptr = { x: -99, y: -99, on: false, down: false, drag: false, mouse: false, sx: 0, sy: 0, cam0: 0, t0: 0, vx: 0, lx: 0, lt: 0 };
+  const ptr = { x: -99, y: -99, on: false, down: false, drag: false, mouse: false, sx: 0, sy: 0, cam0: 0, t0: 0, vx: 0, lx: 0, lt: 0, axis: 0, s0: 0, so: 0, ls: 0, vs: 0 };
   const rc = { l: 0, t: 0, dirty: true };          // where the canvas is on the page, read once per scroll or resize
   const ripples = [], bursts = [], pending = [], stars = [];
   let lightsOn = 0, lightsAll = 0, emph = null, bare = false;
@@ -316,17 +334,23 @@ export function mount(root, rooms, opts = {}) {
     const dpr = Math.min(window.devicePixelRatio || 1, gov ? 1 : 1.5);
     V = grid(r.width, r.height, cols, S.status !== false);
     V.cssW = r.width; V.cssH = V.rows * V.pc; V.W = Math.round(r.width * dpr); V.H = Math.round(V.cssH * dpr); V.p = V.W / cols;
-    const { rows } = V, a = cols / rows, reach = a / 2 + 0.16;
+    // dots per world unit: the screen's height is one unit, unless the scene asks for a least width (then a tall screen shows more sky)
+    const { rows } = V, unit = S.minWidth ? Math.max(8, Math.min(rows, Math.floor(cols / S.minWidth))) : rows, a = cols / unit, hgt = rows / unit, top = 1 - hgt, reach = a / 2 + 0.16;
+    V.unit = unit; V.a = a; V.hgt = hgt; V.top = top;   // top: the world y of the screen's first row when the camera is at height 0 (the bottom row is always y = 1)
     canvas.style.height = labels.style.height = `${V.cssH}px`;
     status.hidden = S.status === false || V.strip < 14; status.style.height = `${V.strip}px`; status.style.fontSize = `${clamp(2.5 * V.pc, 10, 13).toFixed(1)}px`;
     const index = Object.fromEntries(L.map((l, i) => [l.id, i]));
+    let yLo = 0, yHi = 0; for (const p of P) { yLo = Math.min(yLo, p[1]); yHi = Math.max(yHi, p[1]); }
     grids = S.layers.map(l => {
-      let xa = (S.cam.min - 0.08) * l.depth - reach;   // moved left by a part of a dot, so that at the starting place this layer sits exactly on the dots (thin lines stay crisp)
-      const off = (S.cam.start * l.depth - xa - a / 2) * rows; xa -= (Math.ceil(off) - off) / rows;
-      return raster(l, rows, xa, (S.cam.max + 0.08) * l.depth + reach, index);
+      const dY = l.depthY === undefined ? l.depth : l.depthY, B = l.box;   // box: the only part of the world this layer draws in [x0, y0, x1, y1]
+      let xa = (S.cam.min - 0.08) * l.depth - reach, xb = (S.cam.max + 0.08) * l.depth + reach;   // moved left by a part of a dot, so that at the starting place this layer sits exactly on the dots (thin lines stay crisp)
+      const off = (S.cam.start * l.depth - xa - a / 2) * unit; xa -= (Math.ceil(off) - off) / unit;
+      let ya = top + Math.floor(yLo * dY * unit) / unit, yb = yHi * dY + 1;                        // rows stay whole dots away from the screen's first row
+      if (B) { if (B[0] > xa) xa += Math.floor((B[0] - xa) * unit) / unit; xb = Math.min(xb, B[2]); if (B[1] > ya) ya += Math.floor((B[1] - ya) * unit) / unit; yb = Math.min(yb, B[3]); }
+      const g = raster(l, unit, xa, Math.max(xb, xa + 2 / unit), index, ya, Math.max(yb, ya + 1 / unit)); g.dY = dY; return g;
     });
     if (be.kind === 'gl') {
-      be.view(cols, rows, V.W, V.H, V.p, rows);
+      be.view(cols, rows, V.W, V.H, V.p, unit);
       if (L.length > 1024 || !be.layers(grids)) { toFlat(); return fit(); }   // more than this GPU holds: the plain canvas
       for (let i = 0; i < L.length; i++) { be.lights[i * 4] = L[i].c[0]; be.lights[i * 4 + 1] = L[i].c[1]; be.lights[i * 4 + 2] = L[i].c[2]; }
     } else {
@@ -336,8 +360,8 @@ export function mount(root, rooms, opts = {}) {
       for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const vx = (i + 0.5) / cols - 0.5, vy = (j + 0.5) / rows - 0.5; jit[j * cols + i] = (0.9 + 0.14 * hash(i, j, 99)) * (1 - 0.3 * (vx * vx + vy * vy)); }
     }
     blooms = [];   // where light spills past its dots
-    for (const g of grids) for (const [li, at] of g.at) if (L[li].bloom) blooms.push({ li, x: at[0], y: at[1], depth: g.depth });
-    cam = clamp(cam, S.cam.min, S.cam.max); camTo = clamp(camTo, S.cam.min, S.cam.max);
+    for (const g of grids) for (const [li, at] of g.at) if (L[li].bloom) blooms.push({ li, x: at[0], y: at[1], depth: g.depth, dY: g.dY });
+    cam = clamp(cam, S.cam.min, S.cam.max); camTo = clamp(camTo, S.cam.min, S.cam.max); if (PL) along(sPos);
     L.forEach((l, i) => { l.seen = grids.some(g => g.cells.has(i)); });   // only the lights this screen can ever show are counted
     lightsAll = L.filter(l => !l.fixed && l.seen).length;
     rc.dirty = true; labelSig = NaN; stOn = stAll = -1; stStep = -2;
@@ -346,12 +370,18 @@ export function mount(root, rooms, opts = {}) {
   }
   function setScene(name) {
     room = name; S = rooms[name]();
+    PL = !!S.places; P = PL ? S.places.map(p => [p.x, p.y]) : [[0, 0], [0, 0]];
+    cum = [0]; for (let q = 1; q < P.length; q++) cum.push(cum[q - 1] + Math.hypot(P[q][0] - P[q - 1][0], P[q][1] - P[q - 1][1]));
+    if (PL && !S.cam) S.cam = { min: Math.min(...P.map(p => p[0])), max: Math.max(...P.map(p => p[0])), start: P[0][0] };
+    sPos = sTo = 0; camY = 0; placeAt = PL ? 0 : -1; if (PL) root.dataset.place = S.places[0].id; else delete root.dataset.place;
+    if (PL && !wheelOn) { wheelOn = true; screen.addEventListener('wheel', onWheel, { passive: false }); }   // only a scene with places takes the wheel (it must stop the page scrolling under it)
+    if (PL || S.steps === false) step = -1;
     L = Object.entries(S.lights).map(([id, l]) => ({ id, ...l, max: l.level === undefined ? 1 : l.level, v: l.on ? (l.level === undefined ? 1 : l.level) : 0, e: 0, kickT: -9 }));
     hot = S.hotspots; ripples.length = bursts.length = pending.length = stars.length = 0;
     cam = camTo = S.cam.start; Z = 1; root.dataset.room = name;
-    labelEls = hot.map(h => { const el = mk('span', 'portal-label'); el.textContent = h.label; el.style.setProperty('--c', `rgb(${h.flash})`); el.style.visibility = 'hidden'; el._show = false; el._cls = ''; el._w = 0; return el; });
+    labelEls = hot.map(h => { const el = mk('span', 'portal-label'); el.textContent = h.label; if (h.lock) { const i = mk('i'); i.textContent = h.lock; el.append(' ', i); } el.style.setProperty('--c', `rgb(${h.flash})`); el.style.visibility = 'hidden'; el._show = false; el._cls = ''; el._w = 0; return el; });
     labels.replaceChildren(...labelEls);
-    stName.textContent = S.name; stKey.textContent = 'lights';
+    stName.textContent = (PL && S.places[0].name) || S.name; stKey.textContent = 'lights';
   }
   const lightOf = id => L.find(l => l.id === id);
 
@@ -366,32 +396,88 @@ export function mount(root, rooms, opts = {}) {
       if (t - l.kickT < 0.22 && hash(i, Math.floor(t * 40), 5) < 0.4) e *= 0.3;                       // a new light flickers once
       if (l.pulse) e *= 1 + (l.id === target || l.id === em ? 0.34 : l.pulse) * Math.sin(t * (l.id === target ? 3.4 : 2.1) + i);
       if (l.blink) e *= frac(t * l.blink / 10) < 0.22 ? 1 : 0.1;
-      if (l.id !== target && l.fixed && l.pulse && hot.length > 1 && l.id !== em) e *= 0.62;          // the next step is the bright one
-      l.e = still ? to * (l.id !== target && l.fixed && l.pulse && hot.length > 1 ? 0.62 : 1) : e;
+      if (step >= 0 && l.id !== target && l.fixed && l.pulse && hot.length > 1 && l.id !== em) e *= 0.62;          // the next step is the bright one
+      l.e = still ? to * (step >= 0 && l.id !== target && l.fixed && l.pulse && hot.length > 1 ? 0.62 : 1) : e;
       if (!l.fixed && l.on && l.seen) lightsOn++;
     }
     for (let q = pending.length - 1; q >= 0; q--) if (pending[q].when <= t) { const l = L[pending[q].li]; if (l.on !== pending[q].on) { l.on = pending[q].on; l.kickT = t; if (l.on) pluck(pending[q].note, 0.25); } pending.splice(q, 1); }
   }
   // a place in the world -> where it is on the screen, in dots (into `pos`)
-  function toDot(wx, wy, depth) {
-    const rows = V.rows, a = V.cols / rows; let vx = wx - (cam + look) * depth, vy = wy;
+  function toDot(wx, wy, depth, dY = depth) {
+    let vx = wx - (cam + look) * depth, vy = wy - camY * dY - V.top;
     if (Z > 1.001) { const zk = 1 + (Z - 1) * (0.25 + 0.75 * depth); vx = focus[0] + (vx - focus[0]) * zk; vy = focus[1] + (vy - focus[1]) * zk; }
-    pos[0] = (vx + a / 2) * rows; pos[1] = vy * rows;
+    pos[0] = (vx + V.a / 2) * V.unit; pos[1] = vy * V.unit;
   }
+  // the camera's place on its road, `s` along it
+  function along(s) {
+    let k = 0; while (k < P.length - 2 && s > cum[k + 1]) k++;
+    const len = cum[k + 1] - cum[k], u = len > 0 ? clamp((s - cum[k]) / len, 0, 1) : 0;
+    cam = camTo = lerp(P[k][0], P[k + 1][0], u); camY = lerp(P[k][1], P[k + 1][1], u);
+  }
+  // from s, move m world units along an axis (0 = across, 1 = up and down), staying on the road. At a corner the stretch
+  // that runs along this axis the right way is taken; a stretch that runs the other way does not move.
+  function walk(s, ax, m) {
+    for (let n = 0; n < 12 && Math.abs(m) > 1e-6; n++) {
+      let k = -1;
+      for (let q = 0; q < P.length - 1; q++) {
+        const d = P[q + 1][ax] - P[q][ax]; if (Math.abs(d) < 1e-9) continue;
+        const fwd = d * m > 0;
+        if ((s > cum[q] + 1e-6 && s < cum[q + 1] - 1e-6) || (Math.abs(s - cum[q]) <= 1e-6 && fwd) || (Math.abs(s - cum[q + 1]) <= 1e-6 && !fwd)) { k = q; break; }
+      }
+      if (k < 0) break;
+      const sg = Math.sign(P[k + 1][ax] - P[k][ax]), s2 = clamp(s + m * sg, cum[k], cum[k + 1]);
+      m -= (s2 - s) * sg; s = s2;
+    }
+    return s;
+  }
+  // which place the camera is at, or heading for: named in the status line, told to the page
+  function placeCheck() {
+    if (!PL) return;
+    let k = 0, bd = 1e9; for (let q = 0; q < cum.length; q++) { const d = Math.abs(cum[q] - sTo); if (d < bd) { bd = d; k = q; } }
+    if (k === placeAt) return;
+    placeAt = k; stName.textContent = S.places[k].name || S.name; root.dataset.place = S.places[k].id;
+    root.dispatchEvent(new CustomEvent('portal:place', { detail: { id: S.places[k].id, room }, bubbles: true }));
+  }
+  function go(id, instant) {
+    const k = PL ? S.places.findIndex(p => p.id === id) : -1; if (k < 0) return false;
+    sTo = cum[k]; if (instant || calm() || !V) { sPos = sTo; if (V) along(sPos); }
+    placeCheck(); busy(2); kick(); if (calm()) still();
+    return true;
+  }
+  const stepBy = n => PL && go(S.places[clamp(placeAt + n, 0, P.length - 1)].id);
+  // the arrow keys: to the neighbour that lies that way (dx, dy = -1, 0 or 1)
+  function move(dx, dy) {
+    if (!PL) return false;
+    for (const n of [placeAt + 1, placeAt - 1]) {
+      if (n < 0 || n >= P.length) continue;
+      const vx = P[n][0] - P[placeAt][0], vy = P[n][1] - P[placeAt][1];
+      if (dx && vx * dx > 0 && Math.abs(vx) > Math.abs(vy) || dy && vy * dy > 0 && Math.abs(vy) >= Math.abs(vx)) return go(S.places[n].id);
+    }
+    return false;
+  }
+  const onWheel = e => {
+    if (!PL || !V) return;
+    e.preventDefault(); if (anim) return;
+    const tn = now(), d = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode === 1 ? 30 : 1);
+    if (tn - wheelT < 0.55) { wheelAcc = 0; return; }   // one place per flick: a trackpad keeps sending after the fingers lift
+    if (tn - wheelLast > 0.25) wheelAcc = 0;
+    wheelLast = tn; wheelAcc += d;
+    if (Math.abs(wheelAcc) >= 40) { stepBy(wheelAcc > 0 ? 1 : -1); wheelAcc = 0; wheelT = tn; }
+  };
   // marks on top of the layers, one dot each: stars the visitor put up, and the lit trail to the next step
   function marks(put) {
     if (Z > 1.001) return;
-    const { rows, cols } = V, a = cols / rows, cx = cam + look, still = calm(), fade = 1 - white;
-    for (let q = 0; q < stars.length; q++) { const st = stars[q]; put(Math.round((st.x - cx * st.depth + a / 2) * rows - 0.5), st.j, 240, 232, 255, (still ? 1 : 0.6 + 0.4 * Math.sin(t * 3 + st.x * 9)) * fade); }
+    const { unit, a } = V, cx = cam + look, still = calm(), fade = 1 - white;
+    for (let q = 0; q < stars.length; q++) { const st = stars[q]; put(Math.round((st.x - cx * st.depth + a / 2) * unit - 0.5), Math.round((st.y - camY * st.dY - V.top) * unit - 0.5), 240, 232, 255, (still ? 1 : 0.6 + 0.4 * Math.sin(t * 3 + st.x * 9)) * fade); }
     const tr = S.trail[step], h = hot[step];
     if (!tr || !h) return;
     const head = Math.floor(t * 11), c = h.flash;
     for (let s = 0, m = 0; s < tr.length - 1; s++) {
-      const x1 = tr[s][0], y1 = tr[s][1], x2 = tr[s + 1][0], y2 = tr[s + 1][1], len = Math.max(1, Math.round(Math.hypot(x2 - x1, y2 - y1) * rows));
+      const x1 = tr[s][0], y1 = tr[s][1], x2 = tr[s + 1][0], y2 = tr[s + 1][1], len = Math.max(1, Math.round(Math.hypot(x2 - x1, y2 - y1) * unit));
       for (let q = 0; q < len; q++, m++) {
         if (m % 2) continue;
         const u = q / len, ph = ((m / 2 - head) % 7 + 7) % 7, lit = still ? 0.75 : ph === 0 ? 1 : ph === 6 ? 0.6 : 0.28;
-        put(Math.round((lerp(x1, x2, u) - cx * DEPTH0 + a / 2) * rows - 0.5), Math.round(lerp(y1, y2, u) * rows - 0.5), c[0], c[1], c[2], lit * fade);
+        put(Math.round((lerp(x1, x2, u) - cx * DEPTH0 + a / 2) * unit - 0.5), Math.round((lerp(y1, y2, u) - camY - V.top) * unit - 0.5), c[0], c[1], c[2], lit * fade);
       }
     }
   }
@@ -399,11 +485,11 @@ export function mount(root, rooms, opts = {}) {
   const mark2D = (i, j, r, g, b, k) => { if (i < 0 || i >= V.cols || j < 0 || j >= V.rows) return; const o = (j * V.cols + i) * 4; data[o] = lerp(data[o], r, k); data[o + 1] = lerp(data[o + 1], g, k); data[o + 2] = lerp(data[o + 2], b, k); };
   // WebGL: hand the camera, the lights and the loose discs to the GPU. No loop over the dots here.
   function drawGL() {
-    const { cols, rows, p, W } = V, a = cols / rows, cx = cam + look;
+    const { rows, p, W, H, unit, a } = V, cx = cam + look;
     for (let k = 0; k < grids.length; k++) {
-      const g = grids[k], o = k * 4; let off = (cx * g.depth + g.drift * t - g.x0 - a / 2) * rows;
+      const g = grids[k], o = k * 4, yt = camY * g.dY + V.top; let off = (cx * g.depth + g.drift * t - g.x0 - a / 2) * unit;
       if (g.wrap) off -= Math.floor(off / g.cols) * g.cols;
-      be.A[o] = off; be.A[o + 1] = 0; be.B[o + 2] = 1 + (Z - 1) * (0.25 + 0.75 * g.depth); be.D[o + 2] = cx * g.depth + g.drift * t; be.D[o + 3] = 0;
+      be.A[o] = off; be.A[o + 1] = Math.round((yt - g.y0) * unit); be.B[o + 2] = 1 + (Z - 1) * (0.25 + 0.75 * g.depth); be.D[o + 2] = cx * g.depth + g.drift * t; be.D[o + 3] = yt;
     }
     for (let i = 0; i < L.length; i++) be.lights[i * 4 + 3] = Math.min(255, Math.round(L[i].e * 170));
     be.t = t; be.zoom = Z; be.white = white; be.focus[0] = focus[0]; be.focus[1] = focus[1];
@@ -414,8 +500,8 @@ export function mount(root, rooms, opts = {}) {
     marks(markGL);
     for (let q = 0; q < blooms.length; q++) {
       const b = blooms[q], l = L[b.li]; if (l.e < 0.05) continue;
-      toDot(b.x, b.y, b.depth); const x = pos[0] * p, y = pos[1] * p; if (x < -W * 0.3 || x > W * 1.3) continue;
-      be.glow(x, y, 2 * l.bloom * rows * p * (Z > 1 ? 1 + (Z - 1) * 0.6 : 1) * (1 + 0.1 * l.e), l.c[0], l.c[1], l.c[2], Math.min(0.5, 0.34 * l.e) * (1 - white), true);
+      toDot(b.x, b.y, b.depth, b.dY); const x = pos[0] * p, y = pos[1] * p; if (x < -W * 0.3 || x > W * 1.3 || y < -H * 0.3 || y > H * 1.3) continue;
+      be.glow(x, y, 2 * l.bloom * unit * p * (Z > 1 ? 1 + (Z - 1) * 0.6 : 1) * (1 + 0.1 * l.e), l.c[0], l.c[1], l.c[2], Math.min(0.5, 0.34 * l.e) * (1 - white), true);
     }
     for (let q = 0; q < bursts.length; q++) {   // a tap's burst: dots thrown out along the grid
       const b = bursts[q], age = t - b.t0; if (age > b.life) continue;
@@ -425,11 +511,11 @@ export function mount(root, rooms, opts = {}) {
     be.draw();
   }
   // no WebGL: stack the layers here, one pixel per dot
-  const s0 = [], fr = [];
+  const s0 = [], fr = [], oy = [], yt = [];
   function draw2D() {
-    const { cols, rows } = V, a = cols / rows, K = grids.length, zoom = Z > 1.001;
+    const { cols, rows, unit, a } = V, K = grids.length, zoom = Z > 1.001;
     const cx = cam + look;
-    for (let k = 0; k < K; k++) { const g = grids[k], off = (cx * g.depth + g.drift * t - g.x0 - a / 2) * rows; s0[k] = Math.floor(off); fr[k] = off - s0[k]; relight(g, L); }
+    for (let k = 0; k < K; k++) { const g = grids[k], off = (cx * g.depth + g.drift * t - g.x0 - a / 2) * unit; s0[k] = Math.floor(off); fr[k] = off - s0[k]; yt[k] = camY * g.dY + V.top; oy[k] = Math.round((yt[k] - g.y0) * unit); relight(g, L); }
     const px = ptr.on ? ptr.x : -99, py = ptr.y, RG = 7.5, gl = ptr.down ? 0.75 : 0.5, nr = Math.min(ripples.length, 5), wave = TAU * 0.3 * t;
     for (let j = 0; j < rows; j++) {
       const sw = Math.sin(t * 1.5 + j * 0.2);
@@ -439,22 +525,22 @@ export function mount(root, rooms, opts = {}) {
           const g = grids[k], gc = g.cols;
           let r, gg, b, al;
           if (zoom) {
-            const zk = 1 + (Z - 1) * (0.25 + 0.75 * g.depth), vx = (i + 0.5) / rows - a / 2, vy = (j + 0.5) / rows;
-            let c = Math.floor((focus[0] + (vx - focus[0]) / zk + cx * g.depth + g.drift * t - g.x0) * rows); const rr = Math.floor((focus[1] + (vy - focus[1]) / zk) * rows);
+            const zk = 1 + (Z - 1) * (0.25 + 0.75 * g.depth), vx = (i + 0.5) / unit - a / 2, vy = (j + 0.5) / unit;
+            let c = Math.floor((focus[0] + (vx - focus[0]) / zk + cx * g.depth + g.drift * t - g.x0) * unit); const rr = Math.floor((focus[1] + (vy - focus[1]) / zk + yt[k] - g.y0) * unit);
             if (g.wrap) c = ((c % gc) + gc) % gc;
             if (c < 0 || c >= gc || rr < 0 || rr >= g.rows) continue;
             const m = rr * gc + c; al = g.wa[m] / 255; if (!al) continue;
             r = g.wr[m * 3]; gg = g.wr[m * 3 + 1]; b = g.wr[m * 3 + 2];
           } else {
-            let c = i + s0[k], f = fr[k];
-            if (j >= g.rows) continue;
+            let c = i + s0[k], f = fr[k]; const rr = j + oy[k];
+            if (rr < 0 || rr >= g.rows) continue;
             if (g.wrap) c = ((c % gc) + gc) % gc; else if (c < 0 || c >= gc - 1) continue;
-            let m0 = j * gc + c;
+            let m0 = rr * gc + c;
             if (g.sway && g.fx[m0] === 3) {   // wind: these dots lean with the row's sway
               const d = sw * 1.5 * g.ph[m0] / 255 + f, dc = Math.floor(d); c += dc; f = d - dc;
-              if (c < 0 || c >= gc - 1) continue; m0 = j * gc + c;
+              if (c < 0 || c >= gc - 1) continue; m0 = rr * gc + c;
             }
-            const m1 = g.wrap && c === gc - 1 ? j * gc : m0 + 1, w0 = g.wa[m0] * (1 - f), w1 = g.wa[m1] * f, ws = w0 + w1;
+            const m1 = g.wrap && c === gc - 1 ? rr * gc : m0 + 1, w0 = g.wa[m0] * (1 - f), w1 = g.wa[m1] * f, ws = w0 + w1;
             if (ws < 1) continue;
             al = ws / 255; const o0 = m0 * 3, o1 = m1 * 3;
             r = (g.wr[o0] * w0 + g.wr[o1] * w1) / ws; gg = (g.wr[o0 + 1] * w0 + g.wr[o1 + 1] * w1) / ws; b = (g.wr[o0 + 2] * w0 + g.wr[o1 + 2] * w1) / ws;
@@ -466,7 +552,7 @@ export function mount(root, rooms, opts = {}) {
                 r *= bm; gg *= bm; b *= bm;
                 if (frac((1 + (m0 % 3) + 10 * Rr) * t * 0.1 + h) < (0.008 + 0.5 * Math.pow(Rr, 1.5)) * (0.7 + 0.5 * band)) { r = 255; gg = lerp(252, 236, Rr); b = lerp(238, 190, Rr); }
               } else if (e === 5) {
-                const over = (0.05 * Math.pow(0.5 - 0.5 * Math.cos(TAU * 0.2 * t - 1.8 * ((c + 0.5) / rows + g.x0)), 1.4) - g.ph[m0] / 255 * 0.065) * rows;
+                const over = (0.05 * Math.pow(0.5 - 0.5 * Math.cos(TAU * 0.2 * t - 1.8 * ((c + 0.5) / unit + g.x0)), 1.4) - g.ph[m0] / 255 * 0.065) * unit;
                 if (over > -0.9) { if (over < 1.25) { r = 240; gg = 244; b = 234; } else { r = lerp(r, 84, 0.62); gg = lerp(gg, 158, 0.62); b = lerp(b, 160, 0.62); } }
               }
             }
@@ -499,7 +585,7 @@ export function mount(root, rooms, opts = {}) {
   // the labels follow the scene: a transform each, written only when something moved
   function words() {
     const cx = cam + look, hide = bare || Z >= 1.02 || white >= 0.3;
-    const sig = hide ? -1e9 : Math.round(cx * V.rows * V.pc * 2) * 64 + step;   // half a pixel of travel, and the step: a number, so a frame builds no string
+    const sig = hide ? -1e9 : (Math.round(cx * V.unit * V.pc * 2) * 8192 + Math.round(camY * V.unit * V.pc)) * 64 + step + 1;   // half a pixel of travel, and the step: a number, so a frame builds no string
     if (sig !== labelSig) {
       labelSig = sig;
       for (let k = 0; k < hot.length; k++) {
@@ -508,7 +594,7 @@ export function mount(root, rooms, opts = {}) {
         const x = pos[0] * V.pc, y = pos[1] * V.pc, off = x < 0 ? -1 : x > V.cssW ? 1 : 0;
         const cls = !nextUp ? '' : off < 0 ? ' is-next is-left' : ' is-next';
         if (el._cls !== cls) { el.className = `portal-label${cls}`; el._cls = cls; el._w = 0; }
-        let show = !hide && !(off && !nextUp);   // only the next step is named while it is off screen: its label waits at the edge it lies beyond
+        let show = !hide && !(off && !nextUp) && y > 6 && y < V.cssH - 6;   // only the next step is named while it is off screen: its label waits at the edge it lies beyond
         if (show && !el._w) el._w = el.offsetWidth || 60;
         const w = el._w, xx = clamp(x, w / 2 + 4, V.cssW - w / 2 - 4);
         if (show && !nextUp && Math.abs(xx - x) > w * 0.3) show = false;
@@ -527,7 +613,7 @@ export function mount(root, rooms, opts = {}) {
   }
   // is anything moving that a person started? (if not, the slow tick is enough.) A finger that rests without dragging
   // moves nothing, and a touch whose end never reaches the page must not hold the scene at full rate.
-  const idle = () => now() > busyUntil && !anim && !ptr.drag && Math.abs(camTo - cam) < 0.0004 && Math.abs(ptr.vx) < 0.002 && Math.abs(lookTo - look) < 0.0004 && !bursts.length && !ripples.length && !pending.length;
+  const idle = () => now() > busyUntil && !anim && !ptr.drag && Math.abs(camTo - cam) < 0.0004 && sTo === sPos && Math.abs(ptr.vx) < 0.002 && Math.abs(lookTo - look) < 0.0004 && !bursts.length && !ripples.length && !pending.length;
   function tick(ms) {
     raf = 0;
     const tn = ms / 1000, gap = lastT ? tn - lastT : 0.016, dt = Math.min(0.1, gap), active = !idle(); lastT = tn;
@@ -537,7 +623,8 @@ export function mount(root, rooms, opts = {}) {
     if (active && wasActive) { slow = Math.max(0, slow + (gap > 0.04 ? 1 : -0.5)); if (slow > 40 && gov < 2) { gov++; slow = 0; V = null; if (!fit()) return; } }
     wasActive = active;
     if (anim) stepAnim();
-    if (!ptr.drag) { cam += (camTo - cam) * Math.min(1, dt * 4.5); if (Math.abs(ptr.vx) > 0.002) { camTo = clamp(camTo + ptr.vx * dt, S.cam.min, S.cam.max); ptr.vx *= Math.pow(0.02, dt); } }
+    if (PL) { if (!ptr.drag && sPos !== sTo) { sPos += (sTo - sPos) * Math.min(1, dt * 6.5); if (Math.abs(sTo - sPos) < 0.0008) sPos = sTo; along(sPos); } }
+    else if (!ptr.drag) { cam += (camTo - cam) * Math.min(1, dt * 4.5); if (Math.abs(ptr.vx) > 0.002) { camTo = clamp(camTo + ptr.vx * dt, S.cam.min, S.cam.max); ptr.vx *= Math.pow(0.02, dt); } }
     lookTo = (ptr.on && !ptr.drag && ptr.mouse ? (ptr.x / V.cols - 0.5) * 0.09 : 0) + tilt * 0.13;
     look += (lookTo - look) * Math.min(1, dt * 6);
     const c0 = performance.now(); levels(dt); draw(); cost += (performance.now() - c0 - cost) * 0.08;   // what a frame costs the main thread, smoothed (ms)
@@ -552,7 +639,7 @@ export function mount(root, rooms, opts = {}) {
     if (raf || timer || !moving()) return;
     if (idle()) timer = setTimeout(wake, 1000 / (be && be.kind === '2d' ? IDLE_FPS_2D : IDLE_FPS) - 6); else raf = requestAnimationFrame(tick);
   }
-  function still() { if (!V && !fit()) return; cam = camTo; look = 0; white = anim ? white : 0; levels(1); draw(); }
+  function still() { if (!V && !fit()) return; if (PL) { sPos = sTo; along(sPos); } cam = camTo; look = 0; white = anim ? white : 0; levels(1); draw(); }
   function kick() {
     if (!V && !fit()) return;
     canvas.hidden = false; root.classList.add('is-live');
@@ -571,15 +658,15 @@ export function mount(root, rooms, opts = {}) {
     } else if (anim.kind === 'hold') { white = 1; if (u >= 1) anim = { kind: 'out', t0: now(), dur: 0.5 }; }   // the page went nowhere: come back
     else { white = 1 - sstep(0, 1, u); Z = 1 + 0.5 * (1 - u) * (1 - u); if (u >= 1) { anim = null; Z = 1; white = 0; } }
   }
-  const hit = id => root.dispatchEvent(new CustomEvent('portal:hit', { detail: { id, room }, bubbles: true }));
+  const hit = id => { const h = hot.find(x => x.id === id); root.dispatchEvent(new CustomEvent('portal:hit', { detail: { id, room, href: h && h.href }, bubbles: true })); };
   function enter(id) {
     const h = hot.find(x => x.id === id);
     if (!h || !V || calm() || !onScreen || document.hidden) { hit(id); return; }
     if (anim) return;
-    const a = V.cols / V.rows, cxw = h.x + h.w / 2, cyw = h.y + h.h * 0.55;
-    camTo = cam = clamp(cam, cxw - a / 2 + 0.06, cxw + a / 2 - 0.06);   // on screen before the zoom
-    focus[0] = cxw - (cam + look) * DEPTH0; focus[1] = cyw; flash = h.flash;
-    const c = V.rows * (focus[0] + a / 2), r = V.rows * cyw;
+    const a = V.a, cxw = h.x + h.w / 2, cyw = h.y + h.h * 0.55;
+    if (!PL) camTo = cam = clamp(cam, cxw - a / 2 + 0.06, cxw + a / 2 - 0.06);   // on screen before the zoom
+    focus[0] = cxw - (cam + look) * DEPTH0; focus[1] = cyw - camY - V.top; flash = h.flash;
+    const c = V.unit * (focus[0] + a / 2), r = V.unit * focus[1];
     ripples.push({ x: c, y: r, t0: t }); burst(c, r, h.flash, 22);
     whoosh(); busy(3);
     anim = { kind: 'in', t0: now(), dur: 0.95, id, done: hit };
@@ -589,15 +676,16 @@ export function mount(root, rooms, opts = {}) {
     if (!rooms[name]) return;
     const was = room;
     if (name !== room) { setScene(name); V = null; if (!fit()) { canvas.hidden = true; return; } }
-    if (o.step !== undefined) step = o.step; else if (was !== name) step = 0;
+    if (o.step !== undefined) step = o.step; else if (was !== name) step = PL || S.steps === false ? -1 : 0;
+    if (o.place) go(o.place, true);
     if (was && was !== name && !calm() && anim) { anim = { kind: 'out', t0: now(), dur: 0.6 }; white = 1; flash = o.flash || flash; busy(2); }
     else if (anim && anim.kind === 'hold') anim = { kind: 'out', t0: now(), dur: 0.45 };
     kick(); if (calm()) still();
   }
   function setStep(k) { step = clamp(k, 0, Math.max(0, hot.length - 1)); lookAt(hot[step] && hot[step].id, false); busy(1.5); kick(); if (calm()) still(); }
   function lookAt(id, mark = true) {
-    const h = hot.find(x => x.id === id); if (!h || !V) return;
-    const a = V.cols / V.rows, x = h.x + h.w / 2, m = 0.24 * a;
+    const h = hot.find(x => x.id === id); if (!h || !V || PL) return;
+    const a = V.a, x = h.x + h.w / 2, m = 0.24 * a;
     if (x - camTo > m) camTo = x - m; else if (x - camTo < -m) camTo = x + m;
     camTo = clamp(camTo, S.cam.min, S.cam.max);
     if (mark) emph = { light: h.light, until: t + 2.5 };
@@ -611,26 +699,26 @@ export function mount(root, rooms, opts = {}) {
   }
   // the pointer in dots. The canvas's place on the page is read once per scroll or resize, not per move.
   const cell = e => { if (rc.dirty) { const r = canvas.getBoundingClientRect(); rc.l = r.left; rc.t = r.top; rc.dirty = false; } ptr.x = (e.clientX - rc.l) / V.pc; ptr.y = (e.clientY - rc.t) / V.pc; };
-  const hotAt = (c, r) => { const a = V.cols / V.rows, wx = c / V.rows - a / 2 + (cam + look) * DEPTH0, wy = r / V.rows, pad = 0.035; return hot.find(h => wx > h.x - pad && wx < h.x + h.w + pad && wy > h.y - pad && wy < h.y + h.h + pad); };
-  const colOf = (g, c, r) => Math.round(c - 0.5 + ((cam + look) * g.depth + g.drift * t - g.x0 - V.cols / V.rows / 2) * V.rows);
+  const hotAt = (c, r) => { const wx = c / V.unit - V.a / 2 + (cam + look) * DEPTH0, wy = r / V.unit + camY + V.top, pad = 0.035; return hot.find(h => wx > h.x - pad && wx < h.x + h.w + pad && wy > h.y - pad && wy < h.y + h.h + pad); };
+  const colOf = (g, c) => Math.round(c - 0.5 + ((cam + look) * g.depth + g.drift * t - g.x0 - V.a / 2) * V.unit);
+  const rowOf = (g, r) => Math.floor(r) + Math.round((camY * g.dY + V.top - g.y0) * V.unit);
   function lightAt(c, r) {   // the nearest light under a tap, front layer first
     for (let k = grids.length - 1; k >= 0; k--) {
-      const g = grids[k], gc = colOf(g, c), gr = Math.floor(r);
+      const g = grids[k], gc = colOf(g, c), gr = rowOf(g, r);
       let best = -1, bd = 9;
       for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) {
         const i = gc + di, j = gr + dj; if (i < 0 || i >= g.cols || j < 0 || j >= g.rows) continue;
         const tg = g.tag[j * g.cols + i]; if (tg && !L[tg - 1].fixed && di * di + dj * dj < bd) { bd = di * di + dj * dj; best = tg - 1; }
       }
       if (best >= 0) return best;
-      const m = Math.floor(r) * g.cols + clamp(gc, 0, g.cols - 1); if (g.a[m] > 200 && g.depth >= DEPTH0) return -1;   // something solid is in the way
+      if (gr >= 0 && gr < g.rows && g.a[gr * g.cols + clamp(gc, 0, g.cols - 1)] > 200 && g.depth >= DEPTH0) return -1;   // something solid is in the way
     }
     return -1;
   }
   function colourAt(c, r) {   // what is under a tap, brightened: the colour of its burst
-    const j = clamp(Math.floor(r), 0, V.rows - 1);
     for (let k = grids.length - 1; k >= 0; k--) {
-      const g = grids[k]; let i = colOf(g, c); if (g.wrap) i = ((i % g.cols) + g.cols) % g.cols;
-      if (i < 0 || i >= g.cols || j >= g.rows) continue;
+      const g = grids[k], j = rowOf(g, r); let i = colOf(g, c); if (g.wrap) i = ((i % g.cols) + g.cols) % g.cols;
+      if (i < 0 || i >= g.cols || j < 0 || j >= g.rows) continue;
       const m = j * g.cols + i; if (g.a[m] > 100) return [Math.min(255, g.rgb[m * 3] * 1.5 + 50), Math.min(255, g.rgb[m * 3 + 1] * 1.5 + 44), Math.min(255, g.rgb[m * 3 + 2] * 1.5 + 40)];
     }
     return [90, 76, 110];
@@ -647,9 +735,9 @@ export function mount(root, rooms, opts = {}) {
       if (l.chain) L.forEach((x, k) => { if (x.chain === l.chain && k !== li) pending.push({ li: k, on: l.on, when: t + Math.abs(x.at - l.at) * 0.07, note: (note + Math.abs(x.at - l.at)) % 9 }); });
     } else {
       burst(c, r, colourAt(c, r)); pluck(note, 0.35);
-      const sky = grids[0], a = V.cols / V.rows;   // a tap on open sky leaves a star there
-      if (S.starry !== false && r / V.rows < 0.42 && !grids.slice(2).some(g => { if (g.wrap) return false; const gc = colOf(g, c); return gc >= 0 && gc < g.cols && g.a[Math.floor(r) * g.cols + gc] > 100; })) {
-        stars.push({ x: c / V.rows - a / 2 + (cam + look) * sky.depth, j: Math.floor(r), depth: sky.depth }); if (stars.length > 40) stars.shift();
+      const sky = grids[0];   // a tap on open sky leaves a star there
+      if (S.starry !== false && r / V.rows < 0.42 && !grids.slice(2).some(g => { if (g.wrap) return false; const gc = colOf(g, c), gr = rowOf(g, r); return gc >= 0 && gc < g.cols && gr >= 0 && gr < g.rows && g.a[gr * g.cols + gc] > 100; })) {
+        stars.push({ x: c / V.unit - V.a / 2 + (cam + look) * sky.depth, y: (Math.floor(r) + 0.5) / V.unit + camY * sky.dY + V.top, depth: sky.depth, dY: sky.dY }); if (stars.length > 40) stars.shift();
       }
     }
     kick();
@@ -658,7 +746,7 @@ export function mount(root, rooms, opts = {}) {
   screen.addEventListener('pointerdown', e => {
     if (!V || anim || onTool(e)) return;
     cell(e);
-    ptr.on = true; ptr.down = true; ptr.drag = false; ptr.sx = ptr.lx = e.clientX; ptr.sy = e.clientY; ptr.cam0 = camTo; ptr.t0 = ptr.lt = now(); ptr.vx = 0; ptr.mouse = e.pointerType === 'mouse';
+    ptr.on = true; ptr.down = true; ptr.drag = false; ptr.sx = ptr.lx = e.clientX; ptr.sy = e.clientY; ptr.cam0 = camTo; ptr.t0 = ptr.lt = now(); ptr.vx = ptr.vs = 0; ptr.so = sTo; ptr.mouse = e.pointerType === 'mouse';
     if (!asksTilt && coarse && e.pointerType !== 'mouse' && DOE) startTilt();
     busy(ptr.mouse ? 2.5 : 0.6); kick();   // a finger may be starting a page scroll: full rate only for as long as it stays ours
   }, { passive: true });
@@ -667,10 +755,18 @@ export function mount(root, rooms, opts = {}) {
     if (!V) return;
     cell(e); ptr.on = true; ptr.mouse = e.pointerType === 'mouse';
     if (ptr.down && !anim) {
-      const dx = e.clientX - ptr.sx;
-      if (!ptr.drag && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.clientY - ptr.sy)) { ptr.drag = true; try { screen.setPointerCapture(e.pointerId); } catch {} }
-      if (ptr.drag) {
-        const unit = V.pc * V.rows;   // css px per world unit
+      const dx = e.clientX - ptr.sx, dy = e.clientY - ptr.sy;
+      if (!ptr.drag && (PL ? Math.max(Math.abs(dx), Math.abs(dy)) > 8 : Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy))) {
+        ptr.drag = true; ptr.axis = Math.abs(dx) >= Math.abs(dy) ? 0 : 1; try { screen.setPointerCapture(e.pointerId); } catch {}
+        // a place scene: start from where the camera is if it can move this way from there, else from the place it is settling on
+        if (PL) { ptr.s0 = walk(sPos, ptr.axis, 1e-4) !== sPos || walk(sPos, ptr.axis, -1e-4) !== sPos ? sPos : sTo; ptr.ls = ptr.s0; }
+      }
+      if (ptr.drag && PL) {   // the world moves with the finger, along the road
+        const s = walk(ptr.s0, ptr.axis, -(ptr.axis ? dy : dx) / (V.pc * V.unit)), tn = now();
+        if (tn > ptr.lt) ptr.vs = lerp(ptr.vs, (s - ptr.ls) / (tn - ptr.lt), 0.5);
+        ptr.ls = s; ptr.lt = tn; sPos = sTo = s; along(s); placeCheck();
+      } else if (ptr.drag) {
+        const unit = V.pc * V.unit;   // css px per world unit
         camTo = cam = clamp(ptr.cam0 - dx / unit, S.cam.min, S.cam.max);
         const tn = now(); if (tn > ptr.lt) ptr.vx = lerp(ptr.vx, -(e.clientX - ptr.lx) / unit / (tn - ptr.lt), 0.5); ptr.lx = e.clientX; ptr.lt = tn;
       }
@@ -683,6 +779,14 @@ export function mount(root, rooms, opts = {}) {
     ptr.down = false;
     if (!ptr.drag && now() - ptr.t0 < 0.7 && e.type === 'pointerup' && !onTool(e)) tap(ptr.x, ptr.y);
     if (ptr.drag && now() - ptr.lt > 0.08) ptr.vx = 0;
+    if (ptr.drag && PL) {   // let go: on to the next place the way it was going (a flick, or a drag of a fair part of the way), else back
+      const v = now() - ptr.lt > 0.12 ? 0 : ptr.vs, d = sPos - ptr.so, dir = Math.abs(v) > 0.35 ? Math.sign(v) : Math.abs(d) > 0.16 ? Math.sign(d) : 0;
+      let to = -1, bd = 1e9;
+      if (dir > 0) { for (let q = 0; q < cum.length; q++) if (cum[q] > sPos + 1e-4) { to = q; break; } if (to < 0) to = cum.length - 1; }
+      else if (dir < 0) { for (let q = cum.length - 1; q >= 0; q--) if (cum[q] < sPos - 1e-4) { to = q; break; } if (to < 0) to = 0; }
+      else for (let q = 0; q < cum.length; q++) { const dd = Math.abs(cum[q] - sPos); if (dd < bd) { bd = dd; to = q; } }
+      sTo = cum[to]; ptr.vs = 0; placeCheck();
+    }
     ptr.drag = false; if (!ptr.mouse) ptr.on = false;
     if (e.type === 'pointercancel') busyUntil = Math.min(busyUntil, now() + 0.15); else busy(1);   // the browser took the touch (a page scroll): back to the slow tick
     kick();
@@ -702,10 +806,13 @@ export function mount(root, rooms, opts = {}) {
 
   setScene(opts.room && rooms[opts.room] ? opts.room : Object.keys(rooms)[0]);
   if (opts.step) step = opts.step;
+  if (opts.place && PL) { const k = S.places.findIndex(p => p.id === opts.place); if (k >= 0) { sPos = sTo = cum[k]; placeAt = k; root.dataset.place = opts.place; stName.textContent = S.places[k].name || S.name; } }
   { const r = screen.getBoundingClientRect(); lastW = r.width; lastH = r.height; }
   kick(); if (calm()) still();
-  const api = { enter, setRoom, setStep, look: lookAt, get room() { return room; }, get step() { return step; }, hotspots: () => hot.map(h => h.id), _be: () => be, _bare: v => { bare = !!v; labelSig = NaN; status.style.visibility = bare ? 'hidden' : ''; still(); },
-    _state: () => ({ cam, Z, white, lightsOn, lightsAll, cols: V && V.cols, rows: V && V.rows, running: !!(raf || timer), idle: idle(), backend: be && be.kind, gov, dpr: V && V.W / V.cssW, sound, stars: stars.length, ms: cost, frames }) };
+  const setLock = (id, text) => { const k = hot.findIndex(h => h.id === id); if (k < 0) return; const el = labelEls[k]; el.textContent = hot[k].label; if (text) { const i = mk('i'); i.textContent = text; el.append(' ', i); } el._w = 0; labelSig = NaN; kick(); if (calm()) still(); };
+  const api = { enter, setRoom, setStep, look: lookAt, go, move, stepBy, setLock, get room() { return room; }, get step() { return step; }, get place() { return PL ? S.places[placeAt].id : ''; },
+    places: () => (PL ? S.places.map(p => ({ id: p.id, x: p.x, y: p.y, name: p.name })) : []), hotspots: () => hot.map(h => h.id), _be: () => be, _bare: v => { bare = !!v; labelSig = NaN; status.style.visibility = bare ? 'hidden' : ''; still(); },
+    _state: () => ({ cam, camY, place: PL ? S.places[placeAt].id : '', unit: V && V.unit, Z, white, lightsOn, lightsAll, cols: V && V.cols, rows: V && V.rows, running: !!(raf || timer), idle: idle(), backend: be && be.kind, gov, dpr: V && V.W / V.cssW, sound, stars: stars.length, ms: cost, frames }) };
   root.portal = api;
   root.dispatchEvent(new CustomEvent('portal:ready', { bubbles: true }));
   return api;
