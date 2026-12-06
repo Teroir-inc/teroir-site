@@ -1,0 +1,243 @@
+{
+ "rate": 4.0,
+ "gl": false,
+ "pages": {
+  "free": {
+   "idle": {
+    "frames": 179,
+    "fps": 60,
+    "p50": 16.7,
+    "p95": 16.8,
+    "worst": 16.8,
+    "over33": 0,
+    "over50": 0,
+    "script": 0.036,
+    "layout": 0.0,
+    "style": 0.0,
+    "task": 0.085
+   },
+   "scroll": {
+    "frames": 17,
+    "fps": 60,
+    "p50": 16.7,
+    "p95": 16.7,
+    "worst": 16.7,
+    "over33": 0,
+    "over50": 0,
+    "script": 0.027,
+    "layout": 0.0,
+    "style": 0.0,
+    "task": 0.069,
+    "px": 0,
+    "reached": 0
+   },
+   "swipe": {
+    "frames": 828,
+    "fps": 60,
+    "p50": 16.7,
+    "p95": 16.7,
+    "worst": 16.8,
+    "over33": 0,
+    "over50": 0,
+    "script": 0.033,
+    "layout": 0.0,
+    "style": 0.0,
+    "task": 0.084,
+    "on": "gc-track"
+   },
+   "info": {
+    "state": {
+     "cam": 0,
+     "camY": 0,
+     "place": "",
+     "unit": 79,
+     "Z": 1,
+     "white": 0,
+     "lightsOn": 0,
+     "lightsAll": 0,
+     "cols": 68,
+     "rows": 134,
+     "running": true,
+     "idle": true,
+     "backend": "2d",
+     "gov": 0,
+     "dpr": 1.5,
+     "sound": false,
+     "stars": 0,
+     "ms": 2.536589661661932,
+     "frames": 229
+    },
+    "canvases": [
+     [
+      68,
+      134
+     ],
+     [
+      44,
+      33
+     ],
+     [
+      44,
+      33
+     ],
+     [
+      44,
+      33
+     ]
+    ],
+    "videos": []
+   },
+   "errors": []
+  },
+  "lab": {
+   "idle": {
+    "frames": 180,
+    "fps": 60,
+    "p50": 16.7,
+    "p95": 16.7,
+    "worst": 16.8,
+    "over33": 0,
+    "over50": 0,
+    "script": 0.033,
+    "layout": 0.0,
+    "style": 0.0,
+    "task": 0.067
+   },
+   "scroll": {
+    "frames": 17,
+    "fps": 60,
+    "p50": 16.6,
+    "p95": 16.8,
+    "worst": 16.8,
+    "over33": 0,
+    "over50": 0,
+    "script": 0.032,
+    "layout": 0.0,
+    "style": 0.0,
+    "task": 0.074,
+    "px": 0,
+    "reached": 0
+   },
+   "swipe": {
+    "frames": 640,
+    "fps": 60,
+    "p50": 16.7,
+    "p95": 16.8,
+    "worst": 16.8,
+    "over33": 0,
+    "over50": 0,
+    "script": 0.091,
+    "layout": 0.0,
+    "style": 0.0,
+    "task": 0.147,
+    "on": "portal-screen"
+   },
+   "info": {
+    "state": {
+     "cam": 0,
+     "camY": 0,
+     "place": "",
+     "unit": 79,
+     "Z": 1,
+     "white": 0,
+     "lightsOn": 0,
+     "lightsAll": 0,
+     "cols": 68,
+     "rows": 134,
+     "running": true,
+     "idle": true,
+     "backend": "2d",
+     "gov": 0,
+     "dpr": 1.5,
+     "sound": false,
+     "stars": 0,
+     "ms": 2.4212373393615927,
+     "frames": 458
+    },
+    "canvases": [
+     [
+      68,
+      134
+     ]
+    ],
+    "videos": []
+   },
+   "errors": []
+  },
+  "rooftop": {
+   "idle": {
+    "frames": 179,
+    "fps": 60,
+    "p50": 16.7,
+    "p95": 16.7,
+    "worst": 16.8,
+    "over33": 0,
+    "over50": 0,
+    "script": 0.035,
+    "layout": 0.0,
+    "style": 0.0,
+    "task": 0.076
+   },
+   "scroll": {
+    "frames": 18,
+    "fps": 60,
+    "p50": 16.7,
+    "p95": 16.8,
+    "worst": 16.8,
+    "over33": 0,
+    "over50": 0,
+    "script": 0.042,
+    "layout": 0.0,
+    "style": 0.0,
+    "task": 0.097,
+    "px": 0,
+    "reached": 0
+   },
+   "swipe": {
+    "frames": 640,
+    "fps": 60,
+    "p50": 16.7,
+    "p95": 16.8,
+    "worst": 16.8,
+    "over33": 0,
+    "over50": 0,
+    "script": 0.097,
+    "layout": 0.0,
+    "style": 0.0,
+    "task": 0.157,
+    "on": "portal-screen"
+   },
+   "info": {
+    "state": {
+     "cam": 0,
+     "camY": 0,
+     "place": "",
+     "unit": 79,
+     "Z": 1,
+     "white": 0,
+     "lightsOn": 0,
+     "lightsAll": 0,
+     "cols": 68,
+     "rows": 134,
+     "running": true,
+     "idle": true,
+     "backend": "2d",
+     "gov": 0,
+     "dpr": 1.5,
+     "sound": false,
+     "stars": 0,
+     "ms": 2.4413542454598574,
+     "frames": 455
+    },
+    "canvases": [
+     [
+      68,
+      134
+     ]
+    ],
+    "videos": []
+   },
+   "errors": []
+  }
+ }
+}
