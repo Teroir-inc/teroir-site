@@ -10,19 +10,24 @@ emails it in. This job puts it under every marketing email the site sends (the F
 
 What "apply" does, in order:
   1. reads the queued address and refuses anything that is not one plain postal line;
-  2. waits (no change made) unless production is quiet: the live build must be the head of main, so this never races
-     the deploy pipeline or puts an older build back;
+  2. waits (no change made) while the deploy pipeline is running (GitHub's own answer; if GitHub cannot be asked, the
+     live build must be the head of main). It redeploys the build that is LIVE, so it never puts an older one back, and
+     it checks again just before it deploys: if the pipeline started meanwhile, it leaves the deploy to the pipeline;
   3. sets FOOTER_POSTAL on the Pages project (production and preview) with the narrow org/teroir/cloudflare-site token,
      and checks no other variable or binding was lost;
   4. makes it live: Pages binds secrets when a deployment is made and will not re-run a direct upload, so it rebuilds the
      LIVE commit exactly as the pipeline does (build.py --tree, wrangler pages deploy --branch main) and smokes it;
-     a failed smoke rolls production back to the deployment before;
+     a failed smoke rolls production back to the deployment before, but only if this job's build is still the live
+     one and the pipeline is idle (it never rolls back over a newer build);
   5. proves the live site holds the new address WITHOUT showing it: /api/footer answers an HMAC over a fresh nonce
      and the address, keyed with CRON_SECRET; the job works out the same HMAC and compares. All three hosts must agree;
   6. records the apply time (footer_postal.json) and tells server-hardening if the vault copy is now stale.
 Nothing is changed before step 3. A problem before that is a WAIT (tried again next tick; one alert after an hour).
-A problem from step 3 on is a FAILURE: server-alert p4 at once, three tries in all, then it stops until the file changes.
-THE ADDRESS IS NEVER PRINTED, LOGGED OR PUT IN AN ALERT: every line that leaves this job goes through clean().
+A problem from step 3 on is a FAILURE: server-alert p4 at once, three tries in all, then it stops deploying (it still
+looks every run, and records the apply if a later pipeline deploy made the address live).
+THE ADDRESS IS NEVER PRINTED, LOGGED OR PUT IN AN ALERT. It goes to Cloudflare's API in one HTTPS body and nowhere
+else: no child process is given it (not in arguments, not in the environment), no reply body from Cloudflare is ever
+repeated (codes only), and every line that leaves this job still goes through clean().
 Installed copy: /root/.local/share/site-95/footer_postal.py (root crontab). Source: cloudflare/footer_postal.py."""
 import fcntl, hashlib, hmac, json, os, re, secrets, shutil, subprocess, sys, time, urllib.error, urllib.request
 
@@ -59,6 +64,18 @@ def problem(addr):
     return None
 
 
+def scrubber(addr):
+    """clean(text): the address taken out of text, whatever happened to it on the way: other spacing or case, escaped
+    punctuation, or cut off part-way (any three of its words in a row go)."""
+    words = re.findall(r'[A-Za-z0-9]+', addr or '')
+    if len(addr or '') < 8 or len(words) < 3: return str
+    gap = r'(?:[^A-Za-z0-9]|\\u[0-9a-fA-F]{4}|%[0-9a-fA-F]{2}|&[a-z#0-9]+;){0,8}'
+    runs = [gap.join(map(re.escape, words[i:i + 3])) for i in range(len(words) - 2)]
+    whole = re.compile(gap.join(map(re.escape, words)), re.I)
+    part = re.compile('(?:' + '|'.join(runs) + r')(?:' + gap + r'[A-Za-z0-9]+){0,' + str(len(words)) + '}', re.I)
+    return lambda text: part.sub('[address]', whole.sub('[address]', str(text)))
+
+
 def proof_of(secret, nonce, addr):
     """What /api/footer answers for this address (api/footer.js). test_footer.mjs and selftest pin the same vector."""
     return hmac.new(secret.encode(), f'{nonce}\n{addr}'.encode(), hashlib.sha256).hexdigest()
@@ -74,7 +91,8 @@ class World:
     def sleep(self, s): time.sleep(s)
     def say(self, line): print(f"{time.strftime('%FT%TZ', time.gmtime())} footer: {line}", flush=True)
     def alert(self, pri, title, msg):
-        subprocess.run(['/usr/local/bin/server-alert', '-p', str(pri), '-t', 'site,footer-postal', title, msg], capture_output=True)
+        try: subprocess.run(['/usr/local/bin/server-alert', '-p', str(pri), '-t', 'site,footer-postal', title, msg], capture_output=True, timeout=30)
+        except Exception: self.say('the alert could not be queued: ' + title)
     def run(self, cmd, cwd=None, env=None, timeout=900):
         r = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True, timeout=timeout)
         return r.returncode, (r.stdout + r.stderr)
@@ -97,10 +115,17 @@ class World:
     def queued(self, path):
         try: st = os.stat(path)
         except FileNotFoundError: return None, None
-        return st.st_mtime_ns, open(path, encoding='utf-8').read().strip()
+        try: return st.st_mtime_ns, open(path, encoding='utf-8').read().strip()
+        except (OSError, ValueError): return st.st_mtime_ns, None          # not readable text: tick refuses it
     def load(self, path):
-        try: return json.load(open(path))
+        """The state, or {} when there is none. An unreadable one is moved aside (ValueError tells tick to say so):
+        starting over is safe, because applying the same address twice changes nothing."""
+        try: st = json.load(open(path))
         except FileNotFoundError: return {}
+        except (OSError, ValueError): st = None
+        if not isinstance(st, dict):
+            os.replace(path, f'{path}.bad-{int(time.time())}'); raise ValueError('unreadable state')
+        return st
     def save(self, path, st):
         fd = os.open(path + '.tmp', os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, 'w') as f: json.dump(st, f, indent=1)
@@ -116,10 +141,16 @@ class World:
     def cf(self, method, path, body=None, token='org/teroir/cloudflare-site'):
         req = urllib.request.Request('https://api.cloudflare.com/client/v4/' + path, method=method, data=json.dumps(body).encode() if body is not None else None,
                                      headers={'Authorization': 'Bearer ' + self.vault(token, 'token'), 'Content-Type': 'application/json'})
+        what = f'{method} {path.split("/pages/")[-1].split("?")[0]}'
+        codes = lambda j: [e.get('code') for e in (j.get('errors') or []) if isinstance(e, dict) and isinstance(e.get('code'), int)]
+        # Cloudflare's words are never repeated (a reply could quote the value we sent): the status and its error numbers only
         try: r = json.load(urllib.request.urlopen(req, timeout=40))
-        except urllib.error.HTTPError as e: raise Fail(f'Cloudflare said {e.code} to {method} {path.split("/pages/")[-1]}: {e.read().decode(errors="replace")[:200]}')
-        except Exception as e: raise Fail(f'Cloudflare did not answer {method} {path.split("/pages/")[-1]}: {type(e).__name__}')
-        if not r.get('success'): raise Fail(f'Cloudflare refused {method} {path.split("/pages/")[-1]}: {json.dumps(r.get("errors"))[:200]}')
+        except urllib.error.HTTPError as e:
+            try: nums = codes(json.loads(e.read()))
+            except Exception: nums = []
+            raise Fail(f'Cloudflare said {e.code} to {what} (error numbers {nums})')
+        except Exception as e: raise Fail(f'Cloudflare did not answer {what}: {type(e).__name__}')
+        if not isinstance(r, dict) or not r.get('success'): raise Fail(f'Cloudflare refused {what} (error numbers {codes(r) if isinstance(r, dict) else []})')
         return r['result']
     def P(self): return f"accounts/{self.ids()['account']}/pages/projects/{PROJECT}"
 
@@ -139,18 +170,25 @@ class World:
         if c: raise Wait('git could not fetch main')
         c, out = self.run(['git', '-C', REPO, 'rev-parse', 'origin/main'])
         return out.strip()
+    def pipeline_busy(self):
+        """Is the deploy pipeline running or about to? True / False, or None when GitHub could not be asked."""
+        try:
+            c, out = self.run(['/usr/local/bin/teroir-gh', 'run', 'list', '--repo', 'Teroir-inc/' + PROJECT, '--workflow', 'deploy', '--limit', '3', '--json', 'status'], timeout=60)
+            return any(r['status'] != 'completed' for r in json.loads(out)) if c == 0 else None
+        except Exception: return None
 
     # -- the Pages project
     def shape(self, env):
+        """What must survive the change: every variable's name and kind, and every other setting of the environment."""
         c = self.cf('GET', self.P())['deployment_configs'][env]
-        return set(c.get('env_vars') or {}), {k: json.dumps(c.get(k), sort_keys=True) for k in ('d1_databases', 'kv_namespaces', 'compatibility_flags', 'compatibility_date')}
+        return ({k: (v or {}).get('type') for k, v in (c.get('env_vars') or {}).items()}, json.dumps({k: v for k, v in c.items() if k != 'env_vars'}, sort_keys=True))
     def set_secret(self, envs, addr):
         before = {e: self.shape(e) for e in envs}
         self.cf('PATCH', self.P(), {'deployment_configs': {e: {'env_vars': {'FOOTER_POSTAL': {'type': 'secret_text', 'value': addr}}} for e in envs}})
         for e in envs:
             names, rest = self.shape(e)
-            if not (names >= before[e][0] | {'FOOTER_POSTAL'} and rest == before[e][1]):
-                raise Fail(f'setting the address changed the Pages {e} settings (variables lost: {sorted(before[e][0] - names)}). Not redeployed.')
+            if not ({**before[e][0], 'FOOTER_POSTAL': 'secret_text'} == names and rest == before[e][1]):
+                raise Fail(f'setting the address changed the Pages {e} settings (variables lost or changed: {sorted(k for k in before[e][0] if names.get(k) != before[e][0][k])}; other settings {"same" if rest == before[e][1] else "CHANGED"}). Not redeployed.')
     def current_deploy(self):
         r = self.cf('GET', self.P() + f"/deployments?env={self.T['env']}&per_page=1")
         return r[0]['id'] if r else ''
@@ -187,17 +225,23 @@ class World:
 
 
 def apply(W, addr, ref=None, force=False):
-    """Steps 2-5. Returns the build it is live on. Raises Wait (try again next tick) or Fail. force: redeploy even when
-    the live site already holds this address (the rehearsal)."""
+    """Steps 2-5. Returns the build it is live on. Raises Wait (the live site is unchanged; try again next tick) or Fail.
+    force: redeploy even when the live site already holds this address (the rehearsal)."""
     T, prod = W.T, W.T['env'] == 'production'
     W.secret(); W.vault('org/teroir/cloudflare-site', 'token'); W.vault('org/teroir/cloudflare-deploy', 'token')
-    live = W.live_ref(T['base'])
+    head = None
+    def pipeline_took_over():
+        """Has the deploy pipeline started, or main moved, since this run began? (Then production is the pipeline's.)"""
+        busy = W.pipeline_busy()
+        return prod and (busy is True or W.main_head() != head)
     if prod:
-        if not live: raise Wait('production did not say which build it is')
-        if W.main_head() != live: raise Wait('main is ahead of production (a deploy is running or failed); not touching it')
-        ref = live
+        ref = W.live_ref(T['base'])
+        if not ref: raise Wait('production did not say which build it is')
+        busy, head = W.pipeline_busy(), W.main_head()
+        if busy is True: raise Wait('the deploy pipeline is running; not touching production')
+        if busy is None and head != ref: raise Wait('GitHub could not be asked and main is ahead of production (a deploy may be running); not touching it')
+        if W.holds(T['base'], addr) is None: raise Wait('production does not answer the proof question (/api/footer)')
     elif not ref: raise Wait('the rehearsal needs --ref')
-    if W.holds(T['base'], addr) is None and prod: raise Wait('production does not answer the proof question (/api/footer)')
 
     W.set_secret(T['set'], addr)                                   # step 3: from here on a problem is a failure
     if force or W.holds(T['base'], addr) is not True:              # step 4: only when the live site does not already hold it
@@ -205,11 +249,14 @@ def apply(W, addr, ref=None, force=False):
         try:
             try: W.checkout(ref); W.build()
             except Wait as e: raise Fail(str(e))                   # the secret is already set: a person should know
-            # main moved while building: the pipeline's own deploy carries the new address; the next run checks it
-            if prod and W.main_head() != live: raise Wait('main moved while building; the pipeline deploys the new address itself')
+            # the pipeline started while we built: its own deploy carries the new address; the next run checks it
+            if pipeline_took_over(): raise Wait('the deploy pipeline started while building; it deploys the new address itself')
             W.deploy(ref)
             ok, why = W.smoke(ref)
             if not ok:
+                # never roll back over a newer build: only when ours is still the live one and the pipeline is idle
+                if prod and (W.live_ref(T['base']) != ref or pipeline_took_over()):
+                    raise Wait('the deploy pipeline took over during the smoke; the next run checks its deploy')
                 if prod and before:
                     W.rollback(before)
                     raise Fail(f'the new deployment failed its smoke ({why}); production was rolled back to the one before, which holds the OLD address')
@@ -221,54 +268,53 @@ def apply(W, addr, ref=None, force=False):
             if got: break
             W.sleep(6)
         if not got: raise Fail(f'{host.split("//")[1]} does not hold the new address after the deploy ({"no answer" if got is None else "it holds another one"})')
-    if prod:
-        head = W.main_head()
-        for _ in range(60):                                        # main moved during the run: wait for the pipeline's own deploy
-            if W.live_ref(T['base']) == head: break
-            W.sleep(10)
-        else: raise Fail('main moved during the run and production is still not on it')
-        if head != ref and W.holds(T['base'], addr) is not True: raise Fail('the pipeline deployed a newer build and it does not hold the new address')
-        ref = head
-    return ref
+    return W.live_ref(T['base']) or ref
+
+
+def held_everywhere(W, addr):
+    return all(W.holds(h, addr) is True for h in (W.T['base'],) + tuple(W.T['also']))
 
 
 def tick(W, queue=QUEUE, state=STATE, ref=None):
     """One cron run. Returns a word for what happened (selftest reads it)."""
     mtime, addr = W.queued(queue)
     if mtime is None: return 'nothing queued'
+    env = W.T['env']
     try: st = W.load(state)
     except ValueError:
-        W.say('the state file is unreadable; stopping (fix or delete it)'); W.alert(4, 'footer address job stopped (site)', 'footer_postal.json is unreadable. Nothing was changed.')
-        return 'bad state'
+        st = {}; W.say('the state file was unreadable; moved aside, starting over (applying twice changes nothing)')
+        W.alert(3, 'footer address job: state file reset (site)', 'footer_postal.json was unreadable and was moved aside (.bad-<time>). The job starts over; applying the same address twice changes nothing.')
+    if st.get('target') != env: st = {}                            # a rehearsal's record never counts for production
     if st.get('applied_mtime') == mtime: return 'already applied'
-    if st.get('gave_up_mtime') == mtime: return 'gave up'
-    if st.get('for_mtime') != mtime: st.update(for_mtime=mtime, tries=0, waits=0)
-    clean = lambda s: re.sub(re.escape(addr), '[address]', str(s), flags=re.I) if addr and len(addr) >= 8 else str(s)
+    if st.get('for_mtime') != mtime: st = {'target': env, 'for_mtime': mtime, 'tries': 0, 'waits': 0}
+    clean = scrubber(addr)
+    def done(live):
+        recovered = st.get('tries') or st.get('waits', 0) >= WAIT_ALERT_AFTER
+        W.save(state, {'target': env, 'applied_mtime': mtime, 'applied_at': time.strftime('%FT%TZ', time.gmtime(W.now())), 'build': live})
+        W.say(f'applied: {1 + len(W.T["also"])} host(s) hold the new address, build {live[:7]}')
+        if recovered: W.alert(1, 'footer address applied (site)', 'The new footer address is live after earlier trouble.')
+        if env == 'production' and W.vault_copy_matches(addr) is False:
+            W.alert(3, 'vault copy of the footer address is stale (site)', 'The site now uses the new footer address, but org/teroir/site-runtime FOOTER_POSTAL still holds the old one. '
+                    'server-hardening: set it from /var/lib/teroir-postal/site_footer_postal.txt and destroy the old versions. Do not print it.')
+        return 'applied'
     try:
-        bad = problem(addr)
+        if st.get('gave_up_mtime') == mtime:                       # stopped deploying; a later pipeline deploy may have made it live
+            return done(W.live_ref(W.T['base'])) if not problem(addr) and held_everywhere(W, addr) else 'gave up'
+        bad = 'the queued file is not readable text' if addr is None else problem(addr)
         if bad:
             st['tries'] = TRIES - 1; raise Fail(bad + ' (it will not be applied; ops\' trigger must write it again)')
-        live = apply(W, addr, ref)
+        return done(apply(W, addr, ref))
     except Wait as e:
         st['waits'] = st.get('waits', 0) + 1; W.save(state, st); W.say(clean(f'waiting ({st["waits"]}): {e}'))
-        if st['waits'] == WAIT_ALERT_AFTER: W.alert(4, 'footer address not applied yet (site)', clean(f'A new footer address has been waiting for {WAIT_ALERT_AFTER} runs: {e}. Nothing was changed. It keeps trying every 15 min. Log: {DIR}/footer_postal.log'))
+        if st['waits'] == WAIT_ALERT_AFTER: W.alert(4, 'footer address not applied yet (site)', clean(f'A new footer address has been waiting for {WAIT_ALERT_AFTER} runs: {e}. The live site is unchanged. It keeps trying every 15 min. Log: {DIR}/footer_postal.log'))
         return 'wait'
     except Exception as e:
         why = str(e) if isinstance(e, Fail) else f'unexpected {type(e).__name__}'
         st['tries'] = st.get('tries', 0) + 1; last = st['tries'] >= TRIES
         if last: st['gave_up_mtime'] = mtime
         W.save(state, st); W.say(clean(f'FAILED (try {st["tries"]} of {TRIES}): {why}'))
-        W.alert(4, 'footer address apply FAILED (site)', clean(f'{why}. ' + ('It has stopped trying. Fix, then delete "gave_up_mtime" from footer_postal.json or have the address written again.' if last else 'It tries again in 15 min.') + f' Log: {DIR}/footer_postal.log'))
+        W.alert(4, 'footer address apply FAILED (site)', clean(f'{why}. ' + ('It has stopped trying to deploy. The next pipeline deploy carries the new address if the setting was saved; this job records it when it sees it. To retry now: delete "gave_up_mtime" from footer_postal.json.' if last else 'It tries again in 15 min.') + f' Log: {DIR}/footer_postal.log'))
         return 'gave up' if last else 'fail'
-    recovered = st.get('tries') or st.get('waits', 0) >= WAIT_ALERT_AFTER
-    st = {'applied_mtime': mtime, 'applied_at': time.strftime('%FT%TZ', time.gmtime(W.now())), 'build': live, 'target': W.T['env']}
-    W.save(state, st)
-    W.say(f'applied: {1 + len(W.T["also"])} host(s) hold the new address, build {live[:7]}')
-    if recovered: W.alert(1, 'footer address applied (site)', 'The new footer address is live after earlier trouble.')
-    if W.T['env'] == 'production' and W.vault_copy_matches(addr) is False:
-        W.alert(3, 'vault copy of the footer address is stale (site)', 'The site now uses the new footer address, but org/teroir/site-runtime FOOTER_POSTAL still holds the old one. '
-                'server-hardening: set it from /var/lib/teroir-postal/site_footer_postal.txt and destroy the old versions. Do not print it.')
-    return 'applied'
 
 
 # ---------------------------------------------------------------- selftest: a pretend world, no network
@@ -295,6 +341,7 @@ class Pretend(World):
         return self.live == addr
     def live_ref(self, base): return self.ref
     def main_head(self): self.did.append('fetch'); return self.head
+    def pipeline_busy(self): return self.odd.get('busy', False)
     def set_secret(self, envs, addr):
         self.did.append('set:' + ','.join(envs))
         if self.odd.get('patch_loses'): raise Fail('setting the address changed the Pages production settings (variables lost: [\'GUIDE_KEY\']). Not redeployed.')
@@ -309,7 +356,10 @@ class Pretend(World):
         if self.odd.get('main_moves'): self.head = 'b' * 40
         if self.odd.get('build_breaks'): raise Wait('the build failed: boom')
     def deploy(self, ref): self.did.append('deploy:' + self.T['branch']); self.live = self.cfg
-    def smoke(self, ref): self.did.append('smoke'); return (not self.odd.get('smoke_fails')), 'build aaaaaaa: FAIL' if self.odd.get('smoke_fails') else 'pass'
+    def smoke(self, ref):
+        self.did.append('smoke')
+        if self.odd.get('pipeline_lands'): self.ref = self.head = 'e' * 40; return False, 'build aaaaaaa: FAIL'   # a newer build went live under the smoke
+        return (not self.odd.get('smoke_fails')), 'build aaaaaaa: FAIL' if self.odd.get('smoke_fails') else 'pass'
     def vault_copy_matches(self, addr): return self.odd.get('vault_addr', 'old') == addr
 
 
@@ -348,7 +398,10 @@ def selftest():
     for odd, word in (({'sealed': 1}, 'vault'), ({'no_endpoint': 1}, 'proof question')):
         w = world(**odd); rs = [tick(w) for _ in range(6)]
         ok(rs == ['wait'] * 6 and not any(d.startswith(('set', 'deploy')) for d in w.did) and len(w.alerts) == 1 and w.alerts[0][0] == 4 and word in w.alerts[0][2], f'{word}: waits, changes nothing, one alert ({w.alerts})')
-    w = world(); w.head = 'c' * 40; ok(tick(w) == 'wait' and not any(d.startswith('set') for d in w.did) and 'main is ahead' in w.said[0], 'main ahead of production: wait, touch nothing')
+    w = world(busy=True); ok(tick(w) == 'wait' and not any(d.startswith('set') for d in w.did) and 'pipeline is running' in w.said[0], 'the pipeline is running: wait, touch nothing')
+    w = world(busy=None); w.head = 'c' * 40; ok(tick(w) == 'wait' and not any(d.startswith('set') for d in w.did) and 'main is ahead' in w.said[0], 'GitHub silent and main ahead of production: wait, touch nothing')
+    w = world(busy=None); ok(tick(w) == 'applied', 'GitHub silent but production is on the head of main: go on')
+    w = world(); w.head = 'c' * 40; ok(tick(w) == 'applied' and 'checkout:aaaa' in w.did and w.state['build'] == 'a' * 40, 'pipeline idle, main ahead (a failed run): the LIVE build is redeployed, never an older or a newer one')
     w = world(); w.ref = ''; ok(tick(w) == 'wait', 'production does not name its build: wait')
     # failures: alert at once, three tries, then stop until the file changes
     w = world(smoke_fails=1); rs = [tick(w) for _ in range(5)]
@@ -358,15 +411,31 @@ def selftest():
     w = world(smoke_fails=1); tick(w); w.odd.clear(); r = tick(w)
     ok(r == 'applied' and [a[0] for a in w.alerts] == [4, 1, 3], f'the next try can succeed, and success after trouble is noted ({[a[:2] for a in w.alerts]})')
     w = world(main_moves=1); r = tick(w)
-    ok(r == 'wait' and not any(d.startswith('deploy') for d in w.did) and 'drop' in w.did and not w.alerts and 'main moved' in w.said[0], 'main moved while building: no deploy (the pipeline does it), checked again next run')
+    ok(r == 'wait' and not any(d.startswith('deploy') for d in w.did) and 'drop' in w.did and not w.alerts and 'started while building' in w.said[0], 'main moved while building: no deploy (the pipeline does it), checked again next run')
     w.odd.clear(); w.ref = w.head; w.live = NEW; w.did.clear(); ok(tick(w) == 'applied' and not any(d.startswith('deploy') for d in w.did), 'and the next run finds the pipeline made it live')
+    w = world(pipeline_lands=1); r = tick(w)
+    ok(r == 'wait' and not any(d.startswith('rollback') for d in w.did) and not w.alerts and 'took over' in w.said[0], f'a newer build goes live during the smoke: NO rollback over it ({w.did})')
+    w = world(smoke_fails=1, busy_later=1); orig = w.pipeline_busy; calls = []; w.pipeline_busy = lambda: (calls.append(1), len(calls) > 1)[1]
+    ok(tick(w) == 'wait' and not any(d.startswith(('rollback', 'deploy')) for d in w.did), 'the pipeline starts after the first look: no deploy, no rollback')
+    # stopped deploying, then a pipeline deploy makes it live: recorded on the next look, with the notes
+    w = world(smoke_fails=1); [tick(w) for _ in range(3)]; n0 = len(w.alerts); w.did.clear(); w.live = NEW
+    ok(tick(w) == 'applied' and w.state.get('applied_mtime') == 111 and not any(d.startswith(('set', 'deploy')) for d in w.did) and [a[0] for a in w.alerts[n0:]] == [1, 3], 'gave up, then a pipeline deploy made it live: recorded, and said')
+    # a rehearsal's record never counts for production
+    w = world(); w.state = {'target': 'preview', 'applied_mtime': 111}; ok(tick(w) == 'applied' and w.state['target'] == 'production', 'a preview record does not stop the production apply')
+    # the scrub: whole, re-spaced, re-cased, escaped, cut off
+    cl = scrubber("500 Main St Ste 210, O'Neil & Sons, Anytown, UT 84000")
+    for dirty in ("500 Main St Ste 210, O'Neil & Sons, Anytown, UT 84000", '500  MAIN ST  STE 210,O\u0027Neil \\u0026 Sons,Anytown,UT 84000', '500+Main+St+Ste+210%2C+O%27Neil+%26+Sons', 'bad value 500 Main St Ste 210, O', 'Ste 210, O&#39;Neil &amp; Sons, Anytown', 'Sons, Anytown, UT 84000 is bad'):
+        out = cl('Cloudflare said: ' + dirty + ' end')
+        ok('[address]' in out and not re.search(r'main|ste 210|neil|sons|anytown|84000', out, re.I), f'the scrub removes {dirty[:28]!r} -> {out!r}')
+    ok(cl('the build failed: exit 1, build 1a1bccb on https://teroir-site.pages.dev: FAIL') == 'the build failed: exit 1, build 1a1bccb on https://teroir-site.pages.dev: FAIL', 'the scrub leaves ordinary lines alone')
     for odd, word in (({'patch_loses': 1}, 'variables lost'), ({'build_breaks': 1}, 'build failed'), ({'custom_stale': 1}, 'does not hold')):
         w = world(**odd); r = tick(w)
         ok(r == 'fail' and len(w.alerts) == 1 and word in w.alerts[0][2] and not leak(w), f'{word}: a failure with an alert ({w.alerts})')
         ok(not any(d.startswith('deploy') for d in w.did) or odd.get('custom_stale'), f'{word}: nothing is deployed')
     w = world(echo=1); tick(w); ok(not leak(w) and '[address]' in w.alerts[0][2], 'an error that repeats the address is scrubbed before it is logged or sent')
     w = world(queued='two\nlines 12345 of it'); ok(tick(w) == 'gave up' and not w.did and len(w.alerts) == 1 and 'more than one line' in w.alerts[0][2], 'a bad file is refused once, with an alert, and nothing is touched')
-    w = world(bad_state=1); ok(tick(w) == 'bad state' and not w.did and len(w.alerts) == 1, 'an unreadable state file stops the job loudly')
+    w = world(bad_state=1, vault_addr=NEW); ok(tick(w) == 'applied' and [a[0] for a in w.alerts] == [3] and 'moved aside' in w.alerts[0][2], 'an unreadable state file is moved aside, said once, and the job starts over')
+    w = world(); w.queue = (111, None); ok(tick(w) == 'gave up' and not w.did and 'not readable text' in w.alerts[0][2], 'a queue file that is not text is refused')
     # the rehearsal target touches only preview
     w = Pretend(TARGETS['preview']); w.queue = (1, NEW); r = tick(w, ref='d' * 40)
     ok(r == 'applied' and 'set:preview' in w.did and 'deploy:footer-test' in w.did and 'checkout:dddd' in w.did and not any('production' in d or d == 'deploy:main' or d.startswith('rollback') for d in w.did) and not w.alerts, f'the rehearsal touches only preview ({w.did})')
@@ -390,20 +459,20 @@ def main(argv):
             print(f'{host.split("//")[1]}: answers the proof question: {"yes" if code == 200 else f"no (http {code})"}' +
                   (f'; holds the queued address: {"yes" if W.holds(host, addr) else "no"}' if addr and code == 200 else ''))
         return 0
+    if cmd not in ('tick', 'rehearse'): print(__doc__); return 2
+    lock = open(LOCK, 'w')                                          # one run at a time, rehearsals included
+    try: fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError: return 0
     if cmd == 'rehearse':   # production, the address it ALREADY holds (read from the vault, never shown): set, redeploy, smoke, prove
         addr = W.vault('org/teroir/site-runtime', 'FOOTER_POSTAL')
         if T['env'] != 'production' or W.holds(T['base'], addr) is not True:
             print('rehearse: production does not hold the vault\'s address (or does not answer); nothing done'); return 1
         try: ref = apply(W, addr, force=True)
-        except (Wait, Fail) as e: print('rehearse:', type(e).__name__, re.sub(re.escape(addr), '[address]', str(e), flags=re.I)); return 1
+        except (Wait, Fail) as e: print('rehearse:', type(e).__name__, scrubber(addr)(e)); return 1
         print(f'rehearse: production redeployed with the same address and proved on {1 + len(T["also"])} hosts, build {ref[:7]}'); return 0
-    if cmd == 'tick':
-        lock = open(LOCK, 'w')
-        try: fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError: return 0
-        r = tick(W, arg('--queue', QUEUE), arg('--state', STATE), arg('--ref'))
-        return 0 if r in ('applied', 'already applied', 'nothing queued', 'wait') else 1
-    print(__doc__); return 2
+    r = tick(W, arg('--queue', QUEUE), arg('--state', STATE), arg('--ref'))
+    return 1 if r == 'fail' else 0
+
 
 
 if __name__ == '__main__':
