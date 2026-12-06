@@ -175,6 +175,19 @@ async def main():
         await tap(pg, 'get-paid'); await pg.wait_for_function("document.documentElement.classList.contains('sheet-open')", timeout=WAIT); await pg.wait_for_timeout(500)
         await pg.go_back(); await pg.wait_for_timeout(600); s = await pg.evaluate(SHEET)
         ok(not s['open'] and '/free' in pg.url, 'then "back" from another thing is the room, not the first sheet again')
+        # a reload with the sheet up (12-06): closing it is the room, and "back" from there leaves the shop: the room is not in the history twice
+        A11Y = "(() => { const m = document.getElementById('main'), a = document.activeElement; return { role: m.getAttribute('role'), modal: m.getAttribute('aria-modal'), label: m.getAttribute('aria-label') || '', focusIn: m.contains(a), under: document.getElementById('room').inert && document.getElementById('things').inert }; })()"
+        await pg.goto(BASE + '/blog', wait_until='load'); await pg.goto(BASE + '/free', wait_until='load'); await room(pg)
+        d0 = await pg.evaluate(A11Y)
+        await tap(pg, 'get-paid'); await pg.wait_for_function("document.documentElement.classList.contains('sheet-open')", timeout=WAIT); await pg.wait_for_timeout(600)
+        d1 = await pg.evaluate(A11Y)
+        ok(d1['role'] == 'dialog' and d1['modal'] == 'true' and len(d1['label']) > 2 and d1['focusIn'] and d1['under'], f"to a screen reader the open sheet is a dialog with a name, the focus is in it, and the room under it is out of reach ({d1})")
+        await pg.reload(wait_until='load'); await room(pg); await pg.wait_for_timeout(600); s = await pg.evaluate(SHEET); d2 = await pg.evaluate(A11Y)
+        ok(s['seen'] and s['hash'] == '#g=get-paid' and d2['role'] == 'dialog' and d2['focusIn'], f"a reload with the sheet up shows the same sheet, still a dialog with the focus in it ({s['hash']}, {d2})")
+        await pg.locator('.sheet-close').click(); await pg.wait_for_timeout(1000); s = await pg.evaluate(SHEET); d3 = await pg.evaluate(A11Y)
+        ok(not s['open'] and s['hash'] == '' and d3['role'] is None and not d3['under'] and d0['role'] is None, f"closed, it is the room again and the page's plain main part, not a dialog ({d3})")
+        await pg.go_back(wait_until='load'); await pg.wait_for_timeout(700)
+        ok(pg.url.endswith('/blog'), f'then one "back" leaves the shop for the page before it: no extra step ({pg.url})')
         # the keyboard and a screen reader: the list of things
         await pg.goto(BASE + '/free', wait_until='load'); await room(pg)
         n = await pg.locator('#things a[data-thing]').count()

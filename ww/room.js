@@ -31,15 +31,25 @@ if (root && sheet && list) {
   }
   let up = null, pushed = 0, from = null;   // pushed: how many steps of the address this page has made for the sheet
   const shade = document.querySelector('.sheet-shade'), closeBtn = document.querySelector('.sheet-close');
+  // while it is up the sheet is a dialog to a screen reader: it has a name, the focus is in it, and the room under it
+  // (the scene and the list of things) is out of reach until it closes. Down, it is the page's plain <main> again.
+  const NAMES = { guides: 'guide', news: 'new guides first', note: 'start here', buy: 'unlock', lesson: 'lesson', lessons: 'lessons', files: 'downloads' };
+  const nameOf = w => { const a = (w.id && list.querySelector(`a[data-thing="${CSS.escape(w.id)}"]`)) || list.querySelector(`a[data-open="${CSS.escape(w.show)}"]`); return ((a && w.show !== 'buy' && a.textContent.trim()) || NAMES[w.show] || w.show).slice(0, 80); };
+  const modal = on => {
+    if (on && !html.classList.contains('no-room')) { sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-label', nameOf(up)); }
+    else for (const k of ['role', 'aria-modal', 'aria-label']) sheet.removeAttribute(k);
+    root.inert = list.inert = !!on && !html.classList.contains('no-room');
+  };
   function show(w, how) {
     const same = up && up.show === w.show && up.id === w.id;
     up = w; sheet.dataset.show = w.show; sheet.inert = false; html.classList.add('sheet-open');
     if (!same) { sheet.scrollTop = 0; document.dispatchEvent(new CustomEvent('ww:open', { detail: { show: w.show, id: w.id || '', how: how || '' } })); }
-    if (how === 'tap' && closeBtn) closeBtn.focus({ preventScroll: true });
+    modal(true);
+    if (closeBtn && !html.classList.contains('no-room') && !sheet.contains(document.activeElement)) closeBtn.focus({ preventScroll: true });
   }
   function hide() {
     if (!up) return;
-    up = null; pushed = 0; html.classList.remove('sheet-open'); sheet.inert = true;
+    up = null; pushed = 0; html.classList.remove('sheet-open'); sheet.inert = true; modal(false);
     document.dispatchEvent(new CustomEvent('ww:shut'));
     if (document.activeElement && sheet.contains(document.activeElement)) { if (from && from.isConnected) from.focus({ preventScroll: true }); else document.activeElement.blur(); }   // never leave the focus inside a sheet that is put away
     from = null;
@@ -96,8 +106,10 @@ if (root && sheet && list) {
 
   // start: the sheet is down unless the address asks for something. A scene that cannot start leaves a plain page.
   sheet.inert = true;
-  addEventListener('DOMContentLoaded', () => { const w0 = want(); if (w0) show(w0, 'link'); });   // after the page's own script is listening (a module runs before it)
-  const live = () => { html.classList.add('room-on'); if (html.classList.contains('no-room')) { html.classList.remove('no-room'); if (!up) sheet.inert = true; } };   // a slow scene that starts after all: the room again, whole
+  // (a reload with the sheet up: the address still holds the step this page made for it, and the browser kept its note
+  // of how many; closing steps back over them, so the room is not left twice in the history)
+  addEventListener('DOMContentLoaded', () => { const w0 = want(); if (w0) { show(w0, 'link'); pushed = (history.state && history.state.sheet) || 0; } });   // after the page's own script is listening (a module runs before it)
+  const live = () => { html.classList.add('room-on'); if (html.classList.contains('no-room')) { html.classList.remove('no-room'); if (!up) sheet.inert = true; else modal(true); } };   // a slow scene that starts after all: the room again, whole
   if (root.portal) live(); else root.addEventListener('portal:ready', live, { once: true });
-  setTimeout(() => { if (!root.portal) { html.classList.add('no-room'); html.classList.remove('arriving', 'sheet-open'); sheet.inert = false; delete sheet.dataset.show; } }, 7000);
+  setTimeout(() => { if (!root.portal) { html.classList.add('no-room'); html.classList.remove('arriving', 'sheet-open'); modal(false); sheet.inert = false; delete sheet.dataset.show; } }, 7000);
 }
