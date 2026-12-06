@@ -16,7 +16,8 @@ const Q = require('./_queue');
 
 const DAYS = 14;                       // how long the confirm link works
 const PER_NET = 20;                    // confirm emails one network may ask for in a day (a phone carrier can put many people behind one address)
-const CSP = "default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
+const R = require('./_room');
+const CSP = R.CSP;                   // no script, nothing from outside (api/_room.js)
 const KIND = 'news';                   // the link's kind: never a guide id or a district, so it opens nothing (api/_library.js)
 const srcOf = v => G.clean(v, 60).replace(/[^\w.\-]/g, '');
 const apiBase = req => G.originOf(req).replace(/\/ww$/, '');   // a preview keeps its own host; /api is never under /ww
@@ -33,11 +34,8 @@ const confirmEmail = url => E.renderEmail({
   signoff: ['Wyatt', G.SIGNOFF],
 });
 
-const page = (title, body) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><meta name="color-scheme" content="light"><title>${esc(title)}</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Inter:wght@400;700&display=swap">
-<link rel="stylesheet" href="/ww/tokens.css"><link rel="stylesheet" href="/ww/realm.css"></head>
-<body><main class="stage"><article class="card">${body}</article></main></body></html>`;
+// a page of the guides room (ww/read.css): the words are ours, the frame is api/_room.js
+const page = (b, title, body) => R.room({ b, title, sign: 'guides', room: 'guides', back: '/free', here: 'guides', body: `<article>${body}</article>` });
 
 // what a confirm link proves: { email, src } or null
 function read(token) {
@@ -67,8 +65,8 @@ module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Robots-Tag', 'noindex');
   res.setHeader('Referrer-Policy', 'same-origin');
-  const html = (status, title, body) => { res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Content-Security-Policy', CSP); return res.status(status).send(page(title, body)); };
-  const back = `<p><a href="${esc(pageBase(req))}/free">Back to the guides</a></p>`;
+  const html = (status, title, body) => { res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Content-Security-Policy', CSP); return res.status(status).send(page(pageBase(req), title, body)); };
+  const back = R.door('guides', `${pageBase(req)}/free`);
 
   // ---- the confirm link
   if (req.query?.c !== undefined) {
@@ -76,7 +74,7 @@ module.exports = async (req, res) => {
     if (!who) return html(400, 'Link not valid', `<h1>That link is not valid or has expired.</h1><p>Type your email on the guides page again and I'll send a fresh one.</p>${back}`);
     if (req.method === 'GET' || req.method === 'HEAD') {
       return html(200, 'Confirm your email', `<h1>Confirm your email?</h1><p>You will hear first when a new guide is out. You can leave any time.</p>
-<form method="post" action="/api/waitlist?list=news&amp;c=${encodeURIComponent(G.clean(req.query.c, 700))}"><button class="btn wide" type="submit">Confirm my email</button></form>`);
+<form method="post" action="/api/waitlist?list=news&amp;c=${encodeURIComponent(G.clean(req.query.c, 700))}">${R.door('Confirm my email')}</form>`);
     }
     if (req.method !== 'POST') { res.setHeader('Allow', 'GET, POST'); return res.status(405).json({ ok: false, error: 'method' }); }
     try { await record(who, req); }

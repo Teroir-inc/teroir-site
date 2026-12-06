@@ -129,11 +129,17 @@ h1:focus{outline:none}
 .door:hover .sign,.door:focus-visible .sign{color:#fff}
 .door:active{transform:translateY(1px)}
 @media (min-width:760px){.door{--p:5px}}
+.door-s{--p:3px;height:calc(16*var(--p))}                 /* a longer label: smaller dots, the same height to tap */
+.door-s .sign{padding-top:calc(3*var(--p))}
+@media (min-width:760px){.door-s{--p:4px}}
 form{margin:0}
 .door-row{margin:24px 0 0}
-.plain{font:400 13px/1.5 var(--font-mono);color:var(--muted)}
+.plain{font:400 13px/1.5 var(--font-mono);color:var(--muted);margin:18px 0 0}
+/* a small thing to take with you (the PDF): a dotted box, big enough to tap */
+.meta:has(.get){display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.get{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:2px dotted var(--ink);border-radius:10px;color:var(--ink);text-decoration:none}
+.get:hover,.get:focus-visible{border-style:solid}
 .plain a{color:var(--ink)}
-.price{margin:0 0 4px;font:400 50px/1 var(--font-dots);color:var(--ink)}
 
 /* the foot: a few ways out, on the night */
 .foot{width:min(100%,var(--col));margin:0 auto;padding:10px 12px 28px}

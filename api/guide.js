@@ -4,13 +4,14 @@ const path = require('path');
 const G = require('./_guides');
 const S = require('./_share');
 const L = require('./_library');
-
-const page = (res, status, msg) => {
+const R = require('./_room');
+// a download link that does not work: a page of the guides room (ww/read.css; the frame is api/_room.js)
+const page = (req, res, status, msg) => {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('X-Robots-Tag', 'noindex');
-  return res.status(status).send(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Your guide</title>` +
-    `<body style="font:17px/1.5 system-ui,sans-serif;max-width:32rem;margin:15vh auto;padding:0 16px;color:#17130f;background:#F6F4EE">` +
-    `<p>${msg}</p><p><a href="/free">Back to the guides</a> · <a href="mailto:wyatt@teroir.com">wyatt@teroir.com</a></p></body>`);
+  res.setHeader('Content-Security-Policy', R.CSP);
+  return res.status(status).send(R.room({ b: L.base(req), title: 'Your guide', sign: 'guides', room: 'night', back: null, here: 'guides',   // the band is the page's heading: no words added
+    body: `<article><p>${msg}</p><p class="plain"><a href="mailto:wyatt@teroir.com">wyatt@teroir.com</a></p>${R.door('guides', `${L.base(req)}/free`)}</article>` }));
 };
 
 const file = id => path.join(__dirname, '..', 'guides', `${id}.pdf.enc`);
@@ -45,9 +46,9 @@ async function selfCheck(res) {
 module.exports = async (req, res) => {
   if (req.query?.check === '1' && !req.query?.t) return selfCheck(res); // a download link is never answered by the check
   let tok;
-  try { tok = G.verify(req.query?.t); } catch (e) { console.error('guide', e.message); return page(res, 500, 'Downloads are not available right now. Please email wyatt@teroir.com.'); }
-  if (!tok || !G.BY_ID[tok.d]) return page(res, 404, 'This download link is not valid. Check that you copied the whole link from your email.');
-  if (Date.now() > tok.x) return page(res, 410, 'This download link has expired. Reply to the email it came in and Wyatt will send you a fresh one.');
+  try { tok = G.verify(req.query?.t); } catch (e) { console.error('guide', e.message); return page(req, res, 500, 'Downloads are not available right now. Please email wyatt@teroir.com.'); }
+  if (!tok || !G.BY_ID[tok.d]) return page(req, res, 404, 'This download link is not valid. Check that you copied the whole link from your email.');
+  if (Date.now() > tok.x) return page(req, res, 410, 'This download link has expired. Reply to the email it came in and Wyatt will send you a fresh one.');
   await S.opened(tok.e); // a friend's guide opened: counts toward their inviter's share rewards (never throws)
   try {
     const pdf = await G.decrypt(fs.readFileSync(file(tok.d)));
@@ -59,7 +60,7 @@ module.exports = async (req, res) => {
     return res.status(200).send(pdf);
   } catch (e) {
     console.error('guide read failed', tok.d, e.message);
-    return page(res, 500, 'That guide could not be opened. Please email wyatt@teroir.com and Wyatt will send it directly.');
+    return page(req, res, 500, 'That guide could not be opened. Please email wyatt@teroir.com and Wyatt will send it directly.');
   }
 };
 module.exports.recheck = () => { passedAt = 0; }; // tests: forget the kept pass
