@@ -189,7 +189,7 @@ const worker = {
     // pulls in (cloudflare/versions.py): asked for with THIS build's version, a file never changes, so it is kept for good.
     // A script or stylesheet asked for any other way (no version, or an old page's) is checked again every time: Pages'
     // own four hours let a phone run a new page with old scripts (12-06). Pages and pictures keep what Pages gives them.
-    if (!p.startsWith('/api/') && request.method === 'GET' && (resp.status === 200 || resp.status === 304) && /\.(?:js|mjs|css|json|jpe?g|png|webp|gif|svg)$/i.test(p)) {
+    if (!p.startsWith('/api/') && (request.method === 'GET' || request.method === 'HEAD') && (resp.status === 200 || resp.status === 304) && /\.(?:js|mjs|css|json|jpe?g|png|webp|gif|svg)$/i.test(p)) {
       const mine = BUILD_V && url.searchParams.get('v') === BUILD_V, code = /\.(?:js|mjs|css|json)$/i.test(p);
       if (mine || code) { resp = new Response(resp.body, resp); resp.headers.set('Cache-Control', mine ? 'public, max-age=31536000, immutable' : 'public, max-age=0, must-revalidate'); }
     }

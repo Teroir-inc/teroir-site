@@ -206,13 +206,13 @@ async def main():
 
         # ---- 6b. review 12-06: the room's own script never arrives (a dropped request): after 7 s the page is a plain page, not a dead one
         ctx = await ww(await b.new_context(**phone)); pg = await ctx.new_page()
-        await pg.route('**/ww/room.js', lambda r: r.abort())
+        await pg.route('**/ww/room.js*', lambda r: r.abort())
         await pg.goto(BASE + '/free', wait_until='load'); await pg.wait_for_timeout(7600)
         vis = await pg.evaluate("(() => { const m = document.getElementById('main'), c = getComputedStyle(m); return [document.documentElement.classList.contains('no-room'), c.visibility, c.position]; })()")
         ok(vis[0] and vis[1] == 'visible' and vis[2] != 'fixed' and await pg.locator('.gc-slide[data-guide="repeat-task"] h2').is_visible(), f'the room script lost (the scene still draws): a plain page after 7 s, every card in reach ({vis})')
         await ctx.close()
         ctx = await ww(await b.new_context(**phone)); pg = await ctx.new_page()
-        await pg.route('**/ww/portal/boot.js', lambda r: r.abort()); await pg.route('**/ww/room.js', lambda r: r.abort())
+        await pg.route('**/ww/portal/boot.js*', lambda r: r.abort()); await pg.route('**/ww/room.js*', lambda r: r.abort())
         await pg.goto(BASE + '/free', wait_until='load'); await pg.wait_for_timeout(7600)
         vis = await pg.evaluate("(() => { const m = document.getElementById('main'), c = getComputedStyle(m); return [document.documentElement.classList.contains('no-room'), c.visibility, c.position]; })()")
         ok(vis[0] and vis[1] == 'visible' and vis[2] != 'fixed' and await pg.locator('.gc-slide[data-guide="repeat-task"] h2').is_visible(), f'no script of the room arrives at all: a plain page after 7 s, every card in reach ({vis})')
