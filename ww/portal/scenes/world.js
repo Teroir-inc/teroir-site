@@ -42,6 +42,7 @@ function dish(out, x, y, h, R, lit) {
   for (const [rr, n] of [[R * 0.55, 3], [R * 0.95, 5]]) for (let q = 0; q < n; q++) { const a = (q - (n - 1) / 2) * (0.95 / (n - 1)) * 1.6, ux = Math.cos(a) * k - Math.sin(a) * k, uy = -Math.cos(a) * k - Math.sin(a) * k; out.push({ t: 'disc', x: tx + rr * ux, y: ty + rr * uy, r: 0.006, c: [30, 84, 104], light: lit }); }
 }
 
+const SIGN_X = -0.365, SIGN_Y = 0.68;   // the exit sign: the left edge of its words, and their top
 export function world() {
   const lights = {}, r = rng(1207);
   const light = (id, c, on, o = {}) => { lights[id] = { c, on, ...o }; return id; };
@@ -71,10 +72,6 @@ export function world() {
   gr.push({ t: 'rect', x: 0.8, y: KERB + 0.012, w: 6, h: 0.3, c: [40, 30, 58], c2: [22, 18, 38] });             // the road
   for (let x = 0.9; x < 4; x += 0.16) gr.push({ t: 'rect', x, y: 0.935, w: 0.07, h: 0.012, c: [150, 130, 120] });
   gr.push({ t: 'noise', x: 0.8, y: GROUND, w: 6, h: 0.22, amt: 0.2, sx: 9, sy: 30, seed: 7 });
-  // a signpost in the sand, in sight from home: the way to teroir.com
-  gr.push({ t: 'line', x1: 0.3, y1: 0.93, x2: 0.3, y2: 0.69, c: [40, 30, 56], w: 2 });
-  gr.push({ t: 'rect', x: 0.245, y: 0.7, w: 0.12, h: 0.06, c: [22, 34, 56] });
-  gr.push({ t: 'poly', pts: [[0.255, 0.714], [0.33, 0.714], [0.33, 0.706], [0.355, 0.73], [0.33, 0.754], [0.33, 0.746], [0.255, 0.746]], c: [40, 110, 130], light: light('teroir', CYAN, true, { fixed: true, pulse: 0.14, bloom: 0.07 }) });
   // a street lamp
   gr.push({ t: 'line', x1: 1.06, y1: GROUND, x2: 1.06, y2: 0.42, c: [34, 26, 52], w: 2 }, { t: 'line', x1: 1.06, y1: 0.42, x2: 1.1, y2: 0.42, c: [34, 26, 52] });
   gr.push({ t: 'disc', x: 1.1, y: 0.435, r: 0.014, c: [90, 70, 80], light: light('lamp', WARM, true, { bloom: 0.1 }) });
@@ -155,8 +152,14 @@ export function world() {
 
   // ---- near: the beach palms, close to the eye
   const near = [];
-  beachPalm(near, -0.06, 1.0, 0.32, 0.12, -0.025, 8); beachPalm(near, -0.27, 0.95, 0.5, 0.16, 0.06, 3);
+  beachPalm(near, 0.13, 1.0, 0.32, 0.12, -0.025, 8); beachPalm(near, -0.27, 0.95, 0.5, 0.16, 0.06, 3);   // the small palm stands clear of the exit sign
   beachPalm(near, -1.25, 0.97, 0.44, 0.15, -0.05, 5); beachPalm(near, 1.7, 0.99, 0.4, 0.14, 0.05, 2);
+
+  // the way to teroir.com: a freeway exit sign at the roadside, on the LEFT of the beach and in front of the tall palm,
+  // its arrow up and to the left (owner 12-06: on the right it read as a second way to Free Street). Green panel, pale
+  // edge, the name in dot letters (the panel is measured in those dots, so it fits them on every screen); two posts.
+  for (const px of [SIGN_X + 0.03, SIGN_X + 0.25]) near.push({ t: 'rect', x: px, y: SIGN_Y + 0.05, w: 0.016, h: 1.1 - SIGN_Y, c: [84, 80, 104] });
+  near.push({ t: 'text', x: SIGN_X, y: SIGN_Y, align: 'l', s: 'TEROIR\n\u2196', c: [224, 244, 226], plate: { c: [18, 96, 62], edge: [214, 236, 216], pad: 2 }, light: light('teroir', [150, 255, 190], true, { fixed: true, pulse: 0.1, bloom: 0.05 }) });
 
   const spot = (id, place, label, lightId, flash, x, y, w, h, o = {}) => ({ id, place, label, light: lightId, flash, at: [x + w / 2, y - 0.045], x, y, w, h, ...o });
   return {
@@ -184,7 +187,7 @@ export function world() {
     hotspots: [
       spot('guides', 'free-street', 'guides', 'shop', DOOR, XS - 0.175, 0.585, 0.15, 0.215, { href: '/free?src=hub' }),
       spot('log', 'free-street', 'log', 'news', CREAM, XS - 0.3, 0.69, 0.095, 0.11, { href: '/blog' }),
-      spot('teroir', 'home', 'teroir.com', 'teroir', CYAN, 0.235, 0.685, 0.14, 0.09, { href: 'https://teroir.com/?src=wyattworldwide' }),
+      spot('teroir', 'home', 'teroir.com', 'teroir', [150, 255, 190], SIGN_X - 0.03, SIGN_Y - 0.03, 0.5, 0.3, { href: 'https://teroir.com/?src=wyattworldwide' }),
       spot('lab', 'lab', 'the lab', 'lab', [120, 255, 214], XS - 0.2, -0.66, 0.34, 0.27, { href: '/d/the-lab' }),
       spot('studio', 'studio', 'the studio', 'studio', PINK, XS - 0.1, -1.68, 0.18, 0.26, { href: '/d/the-studio' }),
       spot('rooftop', 'rooftop', 'rooftop', 'roofdoor', DOOR, XS - 0.2, -2.67, 0.15, 0.21, { href: '/d/rooftop-hq' }),
