@@ -108,6 +108,10 @@ body::before { content: none; }
 .card { position: relative; background: var(--glass); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost);
   border: var(--edge) solid var(--ink); border-radius: var(--radius-card); box-shadow: var(--shadow); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root { --glass: var(--glass-strong); } }
+/* phones and other touch screens (12-06, "laggy on the phone"): no live blur behind panels. A blurred backdrop is drawn
+   again on every scroll frame, under the top bar and under each panel. The paper is more solid instead, so the sketch
+   shows through less and the text contrast only goes up. */
+@media (pointer: coarse), (max-width: 759px) { :root { --frost: none; --glass: rgba(255, 245, 232, .9); --glass-strong: rgba(255, 245, 232, .95); } }
 .card::before, .card::after { content: none; }
 
 /* legacy hub pieces */
