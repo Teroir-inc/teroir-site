@@ -1341,5 +1341,246 @@
     "events": 128423
    }
   }
- }
+ },
+ "compare-4x": {
+  "rate": "4",
+  "rounds": 2,
+  "load": [
+   "4.96",
+   "12.50",
+   "12.86",
+   "8.21"
+  ],
+  "median": {
+   "hub.idle": {
+    "old": {
+     "fps": 59.65,
+     "worst": 25.05,
+     "task": 0.099
+    },
+    "new": {
+     "fps": 60.0,
+     "worst": 16.8,
+     "task": 0.152
+    }
+   },
+   "hub.scroll": {
+    "old": {
+     "fps": 59.55,
+     "worst": 33.4,
+     "task": 0.119
+    },
+    "new": {
+     "fps": 58.9,
+     "worst": 75.0,
+     "task": 0.367
+    }
+   },
+   "hub.swipe": {
+    "old": {
+     "fps": 59.2,
+     "worst": 41.7,
+     "task": 0.102
+    },
+    "new": {
+     "fps": 59.05,
+     "worst": 50.05,
+     "task": 0.474
+    }
+   },
+   "street.idle": {
+    "old": {
+     "fps": 34.4,
+     "worst": 91.75,
+     "task": 0.919
+    },
+    "new": {
+     "fps": 59.0,
+     "worst": 33.3,
+     "task": 0.387
+    }
+   },
+   "street.scroll": {
+    "old": {
+     "fps": 44.8,
+     "worst": 50.05,
+     "task": 0.956
+    },
+    "new": {
+     "fps": 60.0,
+     "worst": 16.75,
+     "task": 0.43
+    }
+   },
+   "street.swipe": {
+    "old": {
+     "fps": 34.8,
+     "worst": 183.35,
+     "task": 0.99
+    },
+    "new": {
+     "fps": 55.7,
+     "worst": 83.25,
+     "task": 0.734
+    }
+   },
+   "free.idle": {
+    "old": {
+     "fps": 50.75,
+     "worst": 100.05,
+     "task": 0.619
+    },
+    "new": {
+     "fps": 60.0,
+     "worst": 16.8,
+     "task": 0.116
+    }
+   },
+   "free.scroll": {
+    "old": {
+     "fps": 48.25,
+     "worst": 66.75,
+     "task": 0.649
+    },
+    "new": {
+     "fps": 58.15,
+     "worst": 66.75,
+     "task": 0.116
+    }
+   },
+   "free.swipe": {
+    "old": {
+     "fps": 35.3,
+     "worst": 150.05,
+     "task": 0.697
+    },
+    "new": {
+     "fps": 57.75,
+     "worst": 75.0,
+     "task": 0.223
+    }
+   }
+  }
+ },
+ "compare-6x": {
+  "rate": "6",
+  "rounds": 2,
+  "load": [
+   "6.97",
+   "7.01",
+   "6.56",
+   "13.98"
+  ],
+  "median": {
+   "hub.idle": {
+    "old": {
+     "fps": 59.85,
+     "worst": 25.05,
+     "task": 0.075
+    },
+    "new": {
+     "fps": 58.5,
+     "worst": 50.05,
+     "task": 0.279
+    }
+   },
+   "hub.scroll": {
+    "old": {
+     "fps": 59.15,
+     "worst": 41.7,
+     "task": 0.185
+    },
+    "new": {
+     "fps": 55.3,
+     "worst": 124.95,
+     "task": 0.561
+    }
+   },
+   "hub.swipe": {
+    "old": {
+     "fps": 58.3,
+     "worst": 83.3,
+     "task": 0.172
+    },
+    "new": {
+     "fps": 53.5,
+     "worst": 83.4,
+     "task": 0.648
+    }
+   },
+   "street.idle": {
+    "old": {
+     "fps": 29.15,
+     "worst": 91.65,
+     "task": 0.971
+    },
+    "new": {
+     "fps": 54.0,
+     "worst": 75.1,
+     "task": 0.701
+    }
+   },
+   "street.scroll": {
+    "old": {
+     "fps": 29.9,
+     "worst": 50.0,
+     "task": 0.981
+    },
+    "new": {
+     "fps": 48.5,
+     "worst": 41.65,
+     "task": 0.753
+    }
+   },
+   "street.swipe": {
+    "old": {
+     "fps": 26.3,
+     "worst": 133.35,
+     "task": 0.992
+    },
+    "new": {
+     "fps": 43.6,
+     "worst": 108.3,
+     "task": 0.862
+    }
+   },
+   "free.idle": {
+    "old": {
+     "fps": 24.3,
+     "worst": 199.95,
+     "task": 0.886
+    },
+    "new": {
+     "fps": 59.2,
+     "worst": 58.3,
+     "task": 0.203
+    }
+   },
+   "free.scroll": {
+    "old": {
+     "fps": 26.75,
+     "worst": 166.7,
+     "task": 0.887
+    },
+    "new": {
+     "fps": 59.75,
+     "worst": 25.0,
+     "task": 0.159
+    }
+   },
+   "free.swipe": {
+    "old": {
+     "fps": 12.7,
+     "worst": 599.95,
+     "task": 0.918
+    },
+    "new": {
+     "fps": 56.05,
+     "worst": 41.7,
+     "task": 0.286
+    }
+   }
+  }
+ },
+ "_note": "before-*/after-* : first runs on a quiet server (after-* predate review round 1). compare-* : old build against new, back to back (scripts/ww_perf/compare.py), on a busy server; medians of 2 rounds. Fallback (2D) renderer only: the server has no GPU."
 }
