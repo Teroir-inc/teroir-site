@@ -2,19 +2,26 @@
 The stand-in answers from the OLD build (no /packs, as on 12-04) for its first `lag` requests, then from the new one."""
 import http.server, os, subprocess, sys, threading, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from smoke import CHECKS, BUILD_HEADER
+from smoke import CHECKS, BUILD_HEADER, PAGES
+EXTRA = len(PAGES) + 3   # after the paths: each page once (its versions), then one script three ways (what may be kept)
 SMOKE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'smoke.py')
 OLD, NEW = 'a' * 40, 'b' * 40
 
-def site(lag, new_status=None, old_named=True, new_named=True, packs_late=0):
+def site(lag, new_status=None, old_named=True, new_named=True, packs_late=0, links='ok', keep='ok'):
     """-> (base url, counter). new_status overrides a path's status on the new build, e.g. {'/packs': 404}.
-    packs_late: the new build answers /packs with 404 that many times first (a new file that is not readable yet)."""
+    packs_late: the new build answers /packs with 404 that many times first (a new file that is not readable yet).
+    links: how the new build's pages name their script: 'ok' (this build's version), 'plain' (none), 'stale' (the old build's).
+    keep: what the new build lets a browser keep: 'ok', 'all' (even a plain script, for four hours), 'none' (nothing for good)."""
     seen = {'n': 0, 'packs': 0}
     want = dict(CHECKS); want.update(new_status or {})
     class H(http.server.BaseHTTPRequestHandler):
         def do_GET(self):
             seen['n'] += 1
             old = seen['n'] <= lag
+            if self.path.split('?')[0] == '/s.js':   # the script the pages name
+                v = self.path.partition('?v=')[2]; mine = v == (OLD if old else NEW)[:8]
+                cc = 'public, max-age=14400, must-revalidate' if keep == 'all' else 'public, max-age=31536000, immutable' if mine and keep == 'ok' else 'public, max-age=0, must-revalidate'
+                self.send_response(200); self.send_header(BUILD_HEADER, OLD if old else NEW); self.send_header('cache-control', cc); self.send_header('content-length', '0'); self.end_headers(); return
             if old: code = 404 if self.path == '/packs' else dict(CHECKS).get(self.path, 404)
             else:
                 code = want.get(self.path, 404)
@@ -23,7 +30,11 @@ def site(lag, new_status=None, old_named=True, new_named=True, packs_late=0):
                     if seen['packs'] <= packs_late: code = 404
             self.send_response(code)
             if (old_named if old else new_named): self.send_header(BUILD_HEADER, OLD if old else NEW)
-            self.send_header('content-length', '0'); self.end_headers()
+            body = b''
+            if code == 200 and self.path in PAGES:
+                v = '' if links == 'plain' and not old else '?v=' + (OLD if old or links == 'stale' else NEW)[:8]
+                body = f'<link rel="stylesheet" href="/s.css{v}"><script type="module" src="/s.js{v}"></script>'.encode()
+            self.send_header('content-length', str(len(body))); self.end_headers(); self.wfile.write(body)
         def log_message(self, *a): pass
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), H)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -52,7 +63,7 @@ code, out, _ = smoke(base, '--ref', NEW, *FAST)
 case('--ref waits for the new build', code, 0, out)
 assert 'ok   /packs 200' in out and 'FAIL' not in out and 'asked again 6 times' in out, out
 assert f'wait /: 200 from build {OLD[:7]}' in out, out
-assert seen['n'] == 6 + len(CHECKS), (seen, out)   # every path was answered once by the new build, none skipped
+assert seen['n'] == 6 + len(CHECKS) + EXTRA, (seen, out)   # every path was answered once by the new build, none skipped
 
 # 3. the previous deploy has no build header at all (the first deploy after this change): still waits, then passes
 base, _ = site(lag=4, old_named=False)
@@ -102,6 +113,24 @@ code, out, _ = smoke(base, '--ref')
 case('--ref without a value', code, 2, out)
 code, out, _ = smoke(base, '--ref', NEW, '--wait', 'abc')
 case('--wait is not a number', code, 2, out); assert 'Traceback' not in out, out
+
+# 9. the versions: a page that names its script with no version, or with the build before, is a miss; so is a build that
+#    lets a browser keep a plain script (the 12-06 fault), and one that keeps nothing for good
+base, _ = site(lag=0)
+code, out, _ = smoke(base, '--ref', NEW, *FAST)
+case('versions, healthy', code, 0, out); assert f"versions ['{NEW[:8]}']" in out and 'with no version: public, max-age=0' in out and 'immutable (want immutable)' in out, out
+base, _ = site(lag=0, links='plain')
+code, out, _ = smoke(base, '--ref', NEW, '--wait', '1', '--every', '0.05')
+case('versions, a page names a plain script', code, 1, out); assert "versions ['']" in out, out
+base, _ = site(lag=0, links='stale')
+code, out, _ = smoke(base, '--ref', NEW, '--wait', '1', '--every', '0.05')
+case('versions, a page names the build before', code, 1, out); assert f"versions ['{OLD[:8]}'] (the page is build {NEW[:8]})" in out, out
+base, _ = site(lag=0, keep='all')
+code, out, _ = smoke(base, '--ref', NEW, *FAST)
+case('versions, a plain script may be kept four hours', code, 1, out); assert 'with no version: public, max-age=14400' in out and out.count('FAIL') == 4, out
+base, _ = site(lag=0, keep='none')
+code, out, _ = smoke(base, '--ref', NEW, *FAST)
+case('versions, nothing is kept for good', code, 1, out); assert out.count('FAIL') == 2, out
 
 # 8. nothing answers: a miss
 code, out, _ = smoke('http://127.0.0.1:9', '--ref', NEW, '--wait', '1', '--every', '0.05')
