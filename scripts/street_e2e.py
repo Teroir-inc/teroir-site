@@ -19,6 +19,11 @@ SHOTS, LAB = opt('--shots'), opt('--lab-pass')
 GL = '--gl' in args   # walk it on the WebGL renderer (software GL in the headless browser); default is the plain canvas
 if GL: args.remove('--gl')
 WAIT = 40000 if GL else 8000   # software GL is slow: give page changes longer there
+if GL:   # ... and it shows only a few frames a second, so every fixed pause is six times longer there
+    from playwright.async_api import Page
+    _pause = Page.wait_for_timeout
+    async def _slow(self, ms): await _pause(self, ms * 6)
+    Page.wait_for_timeout = _slow
 BASE = args[0].rstrip('/')
 bad = []
 def ok(cond, what):
