@@ -27,7 +27,7 @@ export function hash(i, j, s) {
   h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
   return (h >>> 0) / 4294967296;
 }
-// a 5 x 7 dot face for the few words a scene writes (the `text` shape). One number per row, the left dot is bit 4.
+// a 5 by 7 dot face for the few words a scene writes (the `text` shape). One number per row, the left dot is bit 4.
 const FONT = { A: [14, 17, 17, 31, 17, 17, 17], B: [30, 17, 17, 30, 17, 17, 30], C: [14, 17, 16, 16, 16, 17, 14], D: [30, 17, 17, 17, 17, 17, 30], E: [31, 16, 16, 30, 16, 16, 31],
   F: [31, 16, 16, 30, 16, 16, 16], G: [14, 17, 16, 23, 17, 17, 15], H: [17, 17, 17, 31, 17, 17, 17], I: [14, 4, 4, 4, 4, 4, 14], J: [7, 2, 2, 2, 2, 18, 12], K: [17, 18, 20, 24, 20, 18, 17],
   L: [16, 16, 16, 16, 16, 16, 31], M: [17, 27, 21, 21, 17, 17, 17], N: [17, 25, 21, 19, 17, 17, 17], O: [14, 17, 17, 17, 17, 17, 14], P: [30, 17, 17, 30, 16, 16, 16], Q: [14, 17, 17, 17, 21, 18, 13],
@@ -158,7 +158,7 @@ export function raster(layer, unit, x0, x1, lightIndex, y0 = 0, y1 = 1, aspect =
           if (d < AMP + 1.5 / unit) { const m = j * cols + i; fx[m] = 5; ph[m] = Math.round(255 * clamp(d / 0.065, 0, 1)); g.anim = true; }
         }
       }
-    } else if (it.t === 'text') {   // words in dots (5 x 7, `k` dots per font dot). x: the middle (the left edge with align 'l'); y: the top. A new line: \n
+    } else if (it.t === 'text') {   // words in dots (5 by 7, `k` dots per font dot). x: the middle (the left edge with align 'l'); y: the top. A new line: \n
       // `fit`: as large as fits in that share of the screen's width (of at most `max` world units), in whole dots
       const rowsOf = it.s.split('\n'), k = it.fit ? Math.max(1, Math.floor(it.fit * Math.min(aspect, it.max || 1.5) * unit / (6 * Math.max(...rowsOf.map(x => x.length)) - 1))) : it.k || 1, adv = 6 * k, j0 = cj(it.y);
       for (let ln = 0; ln < rowsOf.length; ln++) {
@@ -332,12 +332,14 @@ export function mount(root, rooms, opts = {}) {
     // how many dots: from the screen's width; fewer where they are stacked on the CPU, or where frames came late
     let cols = colsFor(r.width);
     if (be.kind === '2d') cols = Math.min(Math.round(cols * 0.84), Math.max(48, Math.floor(Math.sqrt((coarse ? 9600 : 16000) * r.width / r.height))));   // and never more than about 9,600 of them on a phone: a tall screen gets larger dots
+    if (opts.span) cols = Math.max(cols, Math.ceil(34 * r.width / r.height));   // a short wide strip: enough rows to read the scene
     if (gov > 1) cols = Math.round(cols * 0.8);
     const dpr = Math.min(window.devicePixelRatio || 1, gov ? 1 : 1.5);
     V = grid(r.width, r.height, cols, S.status !== false);
     V.cssW = r.width; V.cssH = V.rows * V.pc; V.W = Math.round(r.width * dpr); V.H = Math.round(V.cssH * dpr); V.p = V.W / cols;
     // dots per world unit: the screen's height is one unit, unless the scene asks for a least width (then a tall screen shows more sky)
-    const { rows } = V, unit = S.minWidth ? Math.max(8, Math.min(rows, Math.floor(cols / S.minWidth))) : rows, a = cols / unit, hgt = rows / unit, top = 1 - hgt, reach = a / 2 + 0.16;
+    const { rows } = V, unit = opts.span ? Math.max(8, Math.round(rows / opts.span)) : S.minWidth ? Math.max(8, Math.min(rows, Math.floor(cols / S.minWidth))) : rows,   // span: a strip shows only this much of the world's height, from the ground up
+       a = cols / unit, hgt = rows / unit, top = 1 - hgt, reach = a / 2 + 0.16;
     V.unit = unit; V.a = a; V.hgt = hgt; V.top = top;   // top: the world y of the screen's first row when the camera is at height 0 (the bottom row is always y = 1)
     canvas.style.height = labels.style.height = `${V.cssH}px`;
     status.hidden = S.status === false || V.strip < 14; status.style.height = `${V.strip}px`; status.style.fontSize = `${clamp(2.5 * V.pc, 10, 13).toFixed(1)}px`;
@@ -788,7 +790,7 @@ export function mount(root, rooms, opts = {}) {
   const up = e => {
     if (!ptr.down) return;
     ptr.down = false;
-    if (!ptr.drag && now() - ptr.t0 < 0.7 && e.type === 'pointerup' && !onTool(e)) tap(ptr.x, ptr.y);
+    if (!ptr.drag && now() - ptr.t0 < 0.7 && e.type === 'pointerup' && Math.hypot(e.clientX - ptr.sx, e.clientY - ptr.sy) < 12 && !onTool(e)) tap(ptr.x, ptr.y);   // a tap stays put: a swipe the scene did not take is not one
     if (ptr.drag && now() - ptr.lt > 0.08) ptr.vx = 0;
     if (ptr.drag && PL) {   // let go: on to the next place the way it was going (a flick, or a drag of a fair part of the way), else back
       const v = now() - ptr.lt > 0.12 ? 0 : ptr.vs, d = sPos - ptr.so, dir = Math.abs(v) > 0.35 ? Math.sign(v) : Math.abs(d) > 0.16 ? Math.sign(d) : 0;

@@ -76,11 +76,14 @@ async def main():
             res['idle'] = await measure(pg, cdp, idle)
             h = await pg.evaluate('document.documentElement.scrollHeight - innerHeight')
             dist = int(min(max(h, 0), 2400))
-            async def scroll():
+            reached = []
+            async def scroll():   # real finger drags: the page goes down, then back (a synthesized scroll gesture did not move this page: 12-06)
                 if dist < 40: await pg.wait_for_timeout(300); return
-                await cdp.send('Input.synthesizeScrollGesture', {'x': 195, 'y': 600, 'yDistance': -dist, 'speed': 900, 'gestureSourceType': 'touch'})
-                await cdp.send('Input.synthesizeScrollGesture', {'x': 195, 'y': 300, 'yDistance': dist, 'speed': 900, 'gestureSourceType': 'touch'})
-            res['scroll'] = await measure(pg, cdp, scroll); res['scroll']['px'] = dist
+                n = max(1, min(6, round(dist / 380)))
+                for _ in range(n): await drag(cdp, 195, 660, 195, 260, 420, 21); await pg.wait_for_timeout(120)
+                reached.append(await pg.evaluate('scrollY'))
+                for _ in range(n): await drag(cdp, 195, 260, 195, 660, 420, 21); await pg.wait_for_timeout(120)
+            res['scroll'] = await measure(pg, cdp, scroll); res['scroll']['px'] = dist; res['scroll']['reached'] = reached[0] if reached else 0   # how far the page really went
             await pg.evaluate('scrollTo(0, 0)'); await pg.wait_for_timeout(400)
             box = await pg.evaluate("""() => { const el = document.querySelector('.gc-track, .world-screen, .portal-screen, .dusk-screen'); if (!el) return null; el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); return [r.left, r.top, r.width, r.height, el.className]; }""")
             if box:
@@ -90,6 +93,13 @@ async def main():
                         await drag(cdp, 330, y, 60, y); await pg.wait_for_timeout(350)
                         await drag(cdp, 60, y, 330, y); await pg.wait_for_timeout(350)
                 res['swipe'] = await measure(pg, cdp, swipe); res['swipe']['on'] = box[4]
+                if await pg.evaluate("!!(document.getElementById('world') && document.getElementById('world').portal)"):   # the world: out to the street, up the high rise, and back
+                    async def walk():
+                        await drag(cdp, 80, y, 330, y, 500, 25); await pg.wait_for_timeout(700)
+                        for _ in range(4): await drag(cdp, 195, y + 120, 195, y - 160, 450, 22); await pg.wait_for_timeout(650)
+                        for _ in range(4): await drag(cdp, 195, y - 160, 195, y + 120, 450, 22); await pg.wait_for_timeout(650)
+                        await drag(cdp, 330, y, 80, y, 500, 25); await pg.wait_for_timeout(700)
+                    res['walk'] = await measure(pg, cdp, walk); res['walk']['place'] = await pg.evaluate("document.getElementById('world').portal.place")
             st = await pg.evaluate("""() => { const p = document.querySelector('.portal, .world'); const s = p && (p.portal || p.world) && (p.portal || p.world)._state ? (p.portal || p.world)._state() : null;
               return { state: s, canvases: [...document.querySelectorAll('canvas')].filter(c => !c.hidden).map(c => [c.width, c.height]).slice(0, 4), videos: [...document.querySelectorAll('video')].map(v => ({ paused: v.paused, t: +v.currentTime.toFixed(2), hidden: v.hidden })) }; }""")
             res['info'] = st; res['errors'] = errs[:5]

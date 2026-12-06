@@ -35,7 +35,7 @@ export function world() {
 
   // ---- far: the gulf's far shore, and a town on it (the buildings stand behind the street, and fall away as you climb)
   const far = farShore(lights, light), town = [];
-  for (const [x, w, top] of [[0.56, 0.16, 0.2], [0.63, 0.1, -0.08], [0.75, 0.21, -0.62], [0.99, 0.17, -0.2], [1.19, 0.24, -0.95], [1.46, 0.19, -0.42], [1.68, 0.25, -1.3], [1.96, 0.2, -0.05], [2.2, 0.3, -0.7]]) {
+  for (const [x, w, top] of [[0.56, 0.16, 0.2], [0.63, 0.1, -0.08], [0.75, 0.21, -0.62], [0.99, 0.17, -0.2], [1.19, 0.24, -0.95], [1.46, 0.19, -0.42], [1.68, 0.25, -1.3], [1.96, 0.2, -0.05], [2.2, 0.3, -0.7], [2.55, 0.22, 0.1], [2.82, 0.18, -0.3], [3.05, 0.26, 0.05]]) {
     const c = [30 + 14 * r(), 22 + 8 * r(), 56 + 14 * r()];
     town.push({ t: 'rect', x, y: top, w, h: 1 - top, c: mul(c, 0.8), c2: c });
     town.push({ t: 'rect', x, y: top, w: 0.012, h: 1 - top, c: [120, 66, 84] });   // the side the low sun still reaches
@@ -71,7 +71,7 @@ export function world() {
     else tw.push({ t: 'rect', x: x + 0.04, y: GROUND - 0.12, w: w - 0.08, h: 0.09, c: GLASS, light: light(`w${wn++}`, WARM, r() < 0.5) });
     if (r() < 0.4) tw.push({ t: 'rect', x: x + w * 0.3, y: top - 0.05, w: 0.05, h: 0.04, c: [40, 28, 60] });
   };
-  { let x = 2.92, k = 0; while (x > TL + TW + 0.1) { const w = 0.2 + 0.12 * r(); x -= w; block(Math.max(x, TL + TW + 0.03), w, 0.24 + 0.4 * r(), WALLS[k++ % 6]); x -= 0.03; } }
+  { let x = 4.3, k = 0; while (x > TL + TW + 0.1) { const w = 0.2 + 0.12 * r(); x -= w; block(Math.max(x, TL + TW + 0.03), w, 0.24 + 0.4 * r(), WALLS[k++ % 6]); x -= 0.03; } }
   block(TL - 0.3, 0.27, 0.3, WALLS[2]);
 
   // the high rise, roof to pavement
@@ -161,9 +161,9 @@ export function world() {
       { id: 'clouds', depth: 0.1, depthY: 0.22, drift: 0.012, box: [-9, 0, 9, 0.6], clouds: { y0: 0.03, y1: HORIZON - 0.025, period: 4, seed: 11 }, items: [] },
       { id: 'birds', depth: 0.12, depthY: 0.22, drift: 0.2, wrap: 2.4, box: [-9, 0.04, 9, 0.3], items: birds() },
       { id: 'far', depth: 0.3, depthY: 0.22, box: [-9, 0.3, 9, 0.62], items: far },
-      { id: 'town', depth: 0.6, depthY: 0.6, box: [0.5, -1.5, 2.6, 1.02], items: town },
+      { id: 'town', depth: 0.6, depthY: 0.6, box: [0.5, -1.5, 3.4, 1.02], items: town },
       { id: 'ground', depth: 1, box: [-9, 0, 9, 1.02], items: gr },
-      { id: 'tower', depth: 1, box: [TL - 0.34, -3.2, 2.95, 0.94], items: tw },
+      { id: 'tower', depth: 1, box: [TL - 0.34, -3.2, 4.34, 0.94], items: tw },
       { id: 'near', depth: 1.6, depthY: 1.6, box: [-9, 0.2, 9, 1.05], items: near },
     ],
     hotspots: [

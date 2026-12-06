@@ -1,5 +1,5 @@
 // free-street.js: the scene data for Free Street's portal (12-06). An original dot-matrix street at dusk, same family as
-// the hub's "gulf at dusk" (ww/dusk/scene.js: the palette, the sun, the mast with the cyan signal).
+// the hub's world (ww/portal/scenes/world.js and gulf.js: the palette, the sun, the mast with the cyan signal).
 // DATA ONLY. Nothing here draws. A room is a list of layers (back to front), each a list of plain shapes in world units
 // (1 unit = the height of the dot area, y down, x = 0 at the open door), plus lights, hotspots and the lit trail.
 // ww/portal/portal.js turns it into dots on a 2D canvas today; the same lists can feed a WebGL or WebXR renderer later

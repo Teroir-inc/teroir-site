@@ -6,7 +6,7 @@
 // DECORATION ONLY. This file never decides what opens: the lock is the server (api/g.js). A locked guide's text is
 // not in the page at all, so there is nothing here to unscramble.
 // DRAWING (12-06, the phone was laggy): each screen is the shared renderer's plain backend (ww/dots/flat.js): a canvas
-// of 44 x 33 pixels, one per dot, scaled up by CSS under a mask of round holes. A frame writes 1,452 pixels; nothing is
+// of 44 by 33 pixels, one per dot, scaled up by CSS under a mask of round holes. A frame writes 1,452 pixels; nothing is
 // drawn at screen size on the main thread. Only cards on screen tick (ten times a second), nothing is allocated per
 // frame, and an open card repaints only its few twinkling dots.
 import { makeFlat } from './dots/flat.js';

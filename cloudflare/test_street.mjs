@@ -131,8 +131,7 @@ for (const [name, make] of Object.entries(rooms)) {
   ok(/putImageData/.test(flat) && /image-rendering|dots-mask/.test(flat), 'the plain backend is one pixel per dot under a mask of round holes');
   const hub = fs.readFileSync(path.join(ROOT, 'ww/index.html'), 'utf8');
   ok(!/<video/.test(hub) && /class="portal world" id="world" data-scene="world"/.test(hub) && /<canvas aria-hidden="true" hidden>/.test(hub), 'the hub is the live scene: no video is downloaded or decoded behind it (the world itself: test_world.mjs)');
-  for (const img of ['tall.jpg', 'wide.jpg']) { const p = path.join(ROOT, 'ww/dusk', img); ok(fs.existsSync(p) && fs.statSync(p).size > 20e3 && fs.statSync(p).size < 320e3, `the hub's still ${img} is there and light`); }
-  for (const gone of ['hero.js', 'scene.js', 'tall.mp4', 'tall.webm', 'wide.mp4', 'wide.webm']) ok(!fs.existsSync(path.join(ROOT, 'ww/dusk', gone)), `the old hero's ${gone} is gone`);
+  ok(!fs.existsSync(path.join(ROOT, 'ww/dusk')), 'the old hero (its videos, script, styles and stills) is gone: the hub draws the world');
   const cards = fs.readFileSync(path.join(ROOT, 'ww/cards.js'), 'utf8');
   ok(/makeFlat/.test(cards) && !/\.arc\(/.test(cards) && /IntersectionObserver/.test(cards) && /visibilitychange/.test(cards), 'the guide cards draw one pixel per dot, only on screen, and never in a hidden tab'); }
 { const S = rooms.street(); ok(JSON.stringify(S.hotspots.map(h => h.id)) === '["door","guide","lab"]', 'the street has the three places the path names, in order');
