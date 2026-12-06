@@ -76,6 +76,8 @@ def check_dist(dist, v):
             for m in TAG.finditer(s):
                 u = m.group(3)
                 if _local(u) and re.search(r'\.' + CODE + r'(?:[?#]|$)', u, re.I): ver(u, rel, 'a script or stylesheet')
+            for m in re.finditer(r'<(?:script|link)\b[^>]*?\s(?:src|href)\s*=\s*([^"\'\s>]+)', s, re.I):   # written without quotes: the stamper does not read those
+                if _local(m.group(1)) and re.search(r'\.' + CODE + r'(?:[?#]|$)', m.group(1), re.I): bad.append(f'{rel}: a script or stylesheet address has no quotes (it cannot be given a version): {m.group(1)}')
             for body in re.findall(r'<script\b[^>]*>(.*?)</script\s*>', s, re.I | re.S):
                 for m in QUOTED.finditer(body): ver(m.group(2) + m.group(3), rel, 'an address inside an inline script')
         elif rel.endswith('.css'):

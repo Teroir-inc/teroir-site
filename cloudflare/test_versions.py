@@ -42,6 +42,7 @@ for name, files, word in (
     ('a script that fetches a same-site data file by a plain address', {'a.js': "fetch('/ww/data.json')"}, 'no version'),
     ('a script whose import was written in a way the stamper does not know', {'a.js': "const u = '/ww/x.js'; import(u);"}, 'no version'),
     ('an inline script that imports', {'index.html': "<script type=\"module\">import '/ww/x.js';</script>"}, 'inline script'),
+    ('a page whose script address has no quotes', {'index.html': '<script src=/a.js></script>'}, 'no quotes'),
     ('a stylesheet picture with no version', {'a.css': '.a{background:url(/p.jpg)}'}, 'a picture')):
     d = tree(files); got = V.check_dist(d, v); ok(len(got) == 1 and word in got[0], f'the check refuses {name} ({got[:1]})'); shutil.rmtree(d)
 # the build that is about to ship
