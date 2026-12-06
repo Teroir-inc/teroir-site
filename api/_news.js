@@ -44,6 +44,22 @@ function read(token) {
   const m = /^news(?::([\w.\-]{0,60}))?$/.exec(v.d);
   return m ? { email: String(v.e).toLowerCase(), src: m[1] || '' } : null;
 }
+// The block an IPv6 address sits in: its first four groups, read from the address written out in full. "::" stands for
+// a run of zero groups, so 2001:db8::5:1 and 2001:db8:0:0:9:9:9:9 are one block (2001:db8:0:0); cutting the short form
+// at its first four pieces would call them two, and one sender could pass the cap by picking addresses. An IPv4 address
+// carried inside IPv6 (::ffff:203.0.113.7) is that IPv4 address. Anything that does not read as IPv6 is returned whole.
+function block6(ip) {
+  const a = String(ip || '').trim().toLowerCase().replace(/%.*$/, '');                 // no zone (fe80::1%eth0)
+  const v4 = /^(?:::ffff:|0{0,4}(?::0{1,4}){4}:ffff:)(\d{1,3}(?:\.\d{1,3}){3})$/.exec(a);
+  if (v4) return v4[1];
+  const halves = a.split('::');
+  if (halves.length > 2) return a;
+  const part = h => (h ? h.split(':') : []);
+  const head = part(halves[0]), tail = halves.length === 2 ? part(halves[1]) : [];
+  const groups = halves.length === 2 ? [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill('0'), ...tail] : head;
+  if (groups.length !== 8 || !groups.every(g => /^[0-9a-f]{1,4}$/.test(g))) return a;
+  return groups.slice(0, 4).map(g => g.replace(/^0+(?=.)/, '')).join(':');
+}
 const linkFor = (req, email, src) => `${apiBase(req)}/api/waitlist?list=news&c=${G.sign(src ? `${KIND}:${src}` : KIND, email, DAYS)}`;
 
 // the confirmed mark. -> 'new' | 'already' | 'test'
@@ -105,9 +121,9 @@ module.exports = async (req, res) => {
   if (!G.EMAIL_RE.test(email)) return reply(400, { ok: false, error: 'email' });
   // one network may ask for a few confirm emails a day (so the box cannot be used to mail many addresses). The count
   // holds no address. If the store is down the email still goes: the per-address rule below still holds.
-  // An IPv6 sender holds a whole block of addresses, so it is counted by the block (its first four groups).
+  // An IPv6 sender holds a whole block of addresses, so it is counted by the block (its first four groups, see block6).
   const ip = String(req.headers['x-forwarded-for'] || req.headers['x-real-ip'] || '').split(',')[0].trim();
-  const net = Q.netOf(ip.includes(':') ? { headers: { 'x-forwarded-for': ip.split(':').slice(0, 4).join(':') } } : req), day = new Date().toISOString().slice(0, 10);
+  const net = Q.netOf(ip.includes(':') ? { headers: { 'x-forwarded-for': block6(ip) } } : req), day = new Date().toISOString().slice(0, 10);
   if (net) {
     try { const k = `${Q.PV}nw:n:${net}:${day}`, [n] = await Q.pipe([['INCR', k], ['EXPIRE', k, 2 * 86400]]); if (Number(n) > PER_NET) return reply(429, { ok: false, error: 'busy' }); }
     catch (e) { console.error('news count failed', e.code || e.message); }
@@ -124,4 +140,4 @@ module.exports = async (req, res) => {
   }
   return reply(200, { ok: true }); // the same answer whether or not the address is already on the list
 };
-Object.assign(module.exports, { read, linkFor, confirmEmail, record, DAYS, PER_NET });
+Object.assign(module.exports, { read, linkFor, confirmEmail, record, DAYS, PER_NET, block6 });

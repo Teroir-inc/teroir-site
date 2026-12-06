@@ -316,6 +316,11 @@ mails = [];
     ok((await from('p99@example.org', '203.0.113.10')).code === 200 && mails.length === NEWS.PER_NET + 1, 'another network is not held back');
     for (let i = 1; i <= NEWS.PER_NET; i++) await from(`v${i}@example.org`, `2001:db8:1:2:${i.toString(16)}::1`);
     ok((await from('v99@example.org', '2001:db8:1:2:ffff::9')).code === 429 && (await from('v99@example.org', '2001:db8:1:3::9')).code === 200, 'an IPv6 sender is counted by its block, not by each address in it');
+    // the same block written the short way: 2001:db8::<n>:1 is 2001:db8:0:0:0:0:<n>:1, so every one of these is block 2001:db8:0:0
+    for (let i = 1; i <= NEWS.PER_NET; i++) await from(`s${i}@example.org`, `2001:db8::${i.toString(16)}:1`);
+    ok((await from('s99@example.org', '2001:db8::ff:9')).code === 429 && (await from('s98@example.org', '2001:0db8:0000:0000:1:2:3:4')).code === 429 && (await from('s97@example.org', '2001:db8:0:1::9')).code === 200,
+      'an IPv6 block is the same block however its addresses are written ("::" and leading zeros), and the next block is not held back');
+    { const b6 = NEWS.block6; ok(b6('2001:db8::5:1') === '2001:db8:0:0' && b6('2001:db8:1:2:ffff::9') === '2001:db8:1:2' && b6('::ffff:203.0.113.7') === '203.0.113.7' && b6('fe80::1%eth0') === 'fe80:0:0:0' && b6('1::2::3') === '1::2::3', 'block6: written out in full first; an IPv4 address inside IPv6 is that IPv4 address; a broken address is left whole'); }
     ok(rows.length > 0 && rows.every(r => !/@|example\.org|203\.0\.113/.test(r)), 'the count keeps no address and no IP');
     storeDown = true; const still = await from('p1@example.org', '203.0.113.9'); storeDown = false;
     ok(still.code === 200, 'with the store down the sign-up still goes (the per-address rule still holds)');
