@@ -25,8 +25,8 @@ jobs:
         with: { node-version: '22' }   # test_redis.mjs uses node:sqlite (Node 22+)
       - name: Build
         run: python3 cloudflare/build.py --tree
-      - name: Unit tests (store shim, email marking, video ranges, guide files, the guide pages' lock, notices, Free Street, the footer address proof and job, the smoke itself)
-        run: node --no-warnings cloudflare/test_redis.mjs && node cloudflare/test_email_off.mjs && node cloudflare/test_range.mjs && node cloudflare/test_guide_crypto.mjs && node --no-warnings cloudflare/test_library.mjs && node --no-warnings cloudflare/test_notices.mjs && node --no-warnings cloudflare/test_street.mjs && node --no-warnings cloudflare/test_footer.mjs && python3 -I cloudflare/footer_postal.py selftest && python3 -I cloudflare/test_smoke.py
+      - name: Unit tests (store shim, email marking, video ranges, guide files, the guide pages' lock, notices, Free Street, the reading pages, the footer address proof and job, the smoke itself)
+        run: node --no-warnings cloudflare/test_redis.mjs && node cloudflare/test_email_off.mjs && node cloudflare/test_range.mjs && node cloudflare/test_guide_crypto.mjs && node --no-warnings cloudflare/test_library.mjs && node --no-warnings cloudflare/test_notices.mjs && node --no-warnings cloudflare/test_street.mjs && node cloudflare/test_reading.mjs && node --no-warnings cloudflare/test_footer.mjs && python3 -I cloudflare/footer_postal.py selftest && python3 -I cloudflare/test_smoke.py
       - name: Guide counts on the pages match the real list (api/_catalog.js)
         run: python3 -I scripts/guide_counts.py --selftest && python3 -I scripts/guide_counts.py
       - name: Remember the current production deploy (for rollback)

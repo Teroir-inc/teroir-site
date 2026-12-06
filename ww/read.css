@@ -1,0 +1,160 @@
+/* read.css: the READING rooms of wyattworldwide.com (12-06): the log and its posts, the guide reader (/g/<id>), and the
+   small pages (not found, confirm, unsubscribe, a download link that no longer works). ONE file, no script, no
+   web-font request: a page is its HTML plus this.
+   The look is the dot-matrix world's (ww/portal, ww/dots): a night page of unlit dots, a lit band of sky across the top
+   with the room's name in dots, and a cream sheet to read on. The dots FRAME the reading; they are never under body
+   text. Body text is the phone's own font, ink on cream (14.6:1), about 65 characters wide.
+   Palette names and values are ww/tokens.css's and the world's (cloudflare/test_reading.mjs fails if they drift). */
+
+/* DOTFONT:start (made by scripts/ww_read/dotfont.py from the dot rows drawn in that file; never edit by hand) */
+@font-face{font-family:"WW Dots";font-display:block;src:url(data:font/woff2;base64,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) format("woff2")}
+/* DOTFONT:end */
+
+:root{
+  color-scheme:light;
+  /* from ww/tokens.css */
+  --ink:#2B1E3F; --cream:#FFF3E3; --muted:#5A4A75; --coral:#FF8A7A; --peach:#FFC8A2; --pink:#FF9EC7; --cyan:#00E5FF;
+  --line-dim:rgba(43,30,63,.22); --edge:3px; --text-label:.75rem; --track-label:.08em;
+  /* from the dot world (ww/portal/portal.css, ww/portal/scenes/kit.js) */
+  --dot-night:#0b0a12; --dot-off:#191624; --dot-lit:#e6dfd0; --dot-dim:#8f879c; --dot-amber:#f0a850; --dot-sun:#FFF6D6;
+  /* type: the phone's own fonts (nothing to download), and our dot letters for names and headings */
+  --font-body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --font-mono:ui-monospace,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;
+  --font-dots:"WW Dots",ui-monospace,Menlo,Consolas,monospace;
+  --font-display:var(--font-body);   /* guide.css's name for a big line: plain here */
+  --col:720px;                        /* the sheet, and the column the band's dots are counted from */
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;background:var(--dot-night)}
+body{margin:0;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;color:var(--ink);font:400 1.0625rem/1.6 var(--font-body);
+  background:var(--dot-night) radial-gradient(circle closest-side,var(--dot-off) 0 84%,transparent 93%) 0 0/8px 8px}
+[hidden]{display:none!important}
+.skip{position:absolute;left:-999px}
+.skip:focus{left:8px;top:8px;z-index:9;padding:10px 14px;border-radius:8px;background:var(--cream);color:var(--ink)}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+
+/* ---- the top: a band of lit dots (the sky outside this room) with the room's name in it, then one line of ways out.
+   --p is the dot pitch. The name is text in our dot font at 10 x --p, so its dots land in the band's own grid; the
+   round holes are one gradient laid over everything. Nothing here moves or is drawn by script. */
+.top{background:var(--dot-night)}
+.band{--p:8px;--o:calc(400*var(--p));display:block;position:relative;overflow:hidden;height:calc(12*var(--p));margin:0;text-decoration:none;
+  background:var(--sky,linear-gradient(180deg,#221848 0,#4E2E80 30%,#A43E80 55%,#E86250 75%,#FA963E 90%,#FFC460 100%))}
+.sign{display:block;position:relative;isolation:isolate;height:100%;width:min(100%,var(--col));margin:0 auto;padding:var(--p) 0 0 calc(2*var(--p));
+  font:400 calc(10*var(--p))/1 var(--font-dots);letter-spacing:0;white-space:nowrap;color:var(--dot-sun)}
+.sign::before,.sign::after{content:"";position:absolute;top:0;bottom:0;left:calc(-1*var(--o));right:calc(-1*var(--o));pointer-events:none}
+.sign::before{z-index:-1;background:var(--scene,none)}                                                       /* what is in the sky: drawn as blocks, cut into dots by the holes */
+.sign::after{background:radial-gradient(circle closest-side,transparent 0 84%,var(--dot-night) 93%) 0 0/var(--p) var(--p)}   /* the holes */
+a.band:hover .sign,a.band:focus-visible .sign{color:#fff}
+a.band:focus-visible{outline-offset:-3px}
+.band-s{--p:6px}                              /* a page you came to read: a shorter band */
+/* the rooms. Positions are counted in dots from the column's left edge (--o is where that edge is inside the wide layer). */
+.room-log .band .sign{
+  --scene:linear-gradient(90deg,transparent calc(var(--o) + (var(--sx) - 1)*var(--p)),rgba(255,246,214,.5) 0 calc(var(--o) + (var(--sx) + 2)*var(--p)),transparent 0) 0 100%/100% calc(2*var(--p)) no-repeat,
+    linear-gradient(180deg,#4C9C96,#2D6F8C) 0 100%/100% calc(3*var(--p)) no-repeat,
+    radial-gradient(circle at calc(var(--o) + (var(--sx) + .5)*var(--p)) calc(9*var(--p)),var(--dot-sun) 0 calc(3.2*var(--p)),rgba(255,186,92,.5) calc(3.3*var(--p)),transparent calc(9*var(--p)))}
+.room-guides .band{--sky:linear-gradient(180deg,#1C1642 0,#3A2470 35%,#7C3A8C 60%,#C4506C 78%,#2A2038 78%)}
+.room-guides .band .sign{
+  --scene:linear-gradient(#FFF2A8 0 0) calc(var(--o) + var(--sx)*var(--p)) calc(4*var(--p))/calc(3*var(--p)) calc(5*var(--p)) no-repeat,
+    linear-gradient(#FFCE6E 0 0) calc(var(--o) + (var(--sx) - 4)*var(--p)) calc(5*var(--p))/calc(2*var(--p)) calc(2*var(--p)) no-repeat,
+    linear-gradient(#3FE6FF 0 0) calc(var(--o) + (var(--sx) + 5)*var(--p)) calc(5*var(--p))/calc(2*var(--p)) calc(2*var(--p)) no-repeat,
+    radial-gradient(circle at calc(var(--o) + (var(--sx) + 1.5)*var(--p)) calc(8*var(--p)),rgba(255,206,110,.55) 0,transparent calc(8*var(--p))),
+    linear-gradient(#5A3050 0 0) calc(var(--o) + (var(--sx) - 6)*var(--p)) calc(3*var(--p))/calc(15*var(--p)) calc(6*var(--p)) no-repeat}
+.room-night .band{--sky:linear-gradient(180deg,#0E0C1E 0,#221848 45%,#4E2E80 75%,#1B3A52 75%,#12283C 100%)}
+.room-night .band .sign{
+  --scene:linear-gradient(#CFC6E6 0 0) calc(var(--o) + (var(--sx) - 9)*var(--p)) calc(2*var(--p))/var(--p) var(--p) no-repeat,
+    linear-gradient(#CFC6E6 0 0) calc(var(--o) + (var(--sx) - 3)*var(--p)) calc(5*var(--p))/var(--p) var(--p) no-repeat,
+    linear-gradient(#CFC6E6 0 0) calc(var(--o) + (var(--sx) + 6)*var(--p)) calc(3*var(--p))/var(--p) var(--p) no-repeat,
+    linear-gradient(#3FE6FF 0 0) calc(var(--o) + (var(--sx) + 2)*var(--p)) calc(1*var(--p))/var(--p) var(--p) no-repeat,
+    linear-gradient(#2A1E44 0 0) calc(var(--o) + (var(--sx) + 2)*var(--p)) calc(2*var(--p))/var(--p) calc(7*var(--p)) no-repeat}
+.band{--sx:36}.band-s{--sx:50}
+@media (min-width:760px){.band{--sx:76}.band-s{--sx:104}}
+
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;width:min(100%,var(--col));margin:0 auto;padding:0 8px 0 16px;
+  font:400 13px/1 var(--font-mono);color:var(--dot-dim)}
+.bar a{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;color:var(--dot-lit);text-decoration:none}
+.bar a:hover{text-decoration:underline;text-underline-offset:4px}
+.bar .mark{padding-left:0}
+.bar .mark b{font-weight:400;color:var(--dot-amber)}
+.bar a[aria-current]{color:var(--dot-amber)}
+.bar span{display:flex}
+
+/* ---- the sheet: cream paper, full width on a phone, a column with dots either side on a wide screen */
+.sheet{flex:1 0 auto;width:min(100%,var(--col));margin:0 auto;padding:28px 20px 44px;background:var(--cream)}
+@media (min-width:760px){.sheet{flex:0 0 auto;margin-bottom:40px;padding:48px 48px 56px;border-radius:0 0 18px 18px}}
+.sheet > :first-child{margin-top:0}
+.sheet > :last-child{margin-bottom:0}
+a{color:var(--ink);text-decoration-color:var(--coral);text-decoration-thickness:2px;text-underline-offset:4px}
+a:hover{text-decoration-color:var(--ink)}
+p{margin:0 0 1.1em}
+
+/* dot letters: page titles and the headings inside a post or guide */
+h1,.dots{margin:0 0 14px;font:400 clamp(34px,9.4vw,50px)/1 var(--font-dots);letter-spacing:0;color:var(--ink);overflow-wrap:break-word;text-wrap:balance}
+h1:focus{outline:none}
+.meta{margin:0 0 26px;font:400 13px/1.5 var(--font-mono);color:var(--muted)}
+.meta a{color:inherit;text-decoration:none}
+.meta a:hover{text-decoration:underline}
+/* a row of dots: the only divider */
+.rule,.post-body hr{height:6px;margin:28px 0;border:0;background:radial-gradient(circle closest-side,var(--ink) 0 60%,transparent 70%) 0 0/12px 6px repeat-x;opacity:.45}
+
+/* long reading: plain, high contrast, about 65 characters wide */
+.post-body{max-width:65ch;font-size:1.08rem;line-height:1.72}
+.post-body strong,.post-body b{font-weight:700}
+.post-body h2{margin:1.7em 0 .55em;font:400 clamp(25px,6.9vw,30px)/1 var(--font-dots);letter-spacing:0;color:var(--ink);text-wrap:balance}
+.post-body h3{margin:1.6em 0 .5em;font:700 1.1rem/1.35 var(--font-body)}
+.post-body ul,.post-body ol,.post-body blockquote,.post-body pre{margin:0 0 1.1em}
+.post-body ul,.post-body ol{padding-left:1.3em}
+.post-body li{margin:.4em 0}
+.post-body img{max-width:100%;height:auto;border-radius:10px}
+.post-body blockquote{padding:2px 0 2px 16px;border-left:4px dotted var(--ink)}
+.post-body blockquote > :last-child{margin-bottom:0}
+.post-body code{font-family:var(--font-mono);font-size:.88em;background:rgba(43,30,63,.08);border-radius:5px;padding:1px 5px}
+.post-body pre{overflow-x:auto;background:var(--dot-night);color:var(--dot-lit);border-radius:12px;padding:16px}
+.post-body pre code{background:none;padding:0;color:inherit}
+.post-body a{overflow-wrap:anywhere}
+
+/* the log: one line per note, a row of dots between */
+.post-list{list-style:none;margin:0;padding:0}
+.post-list li + li{background:radial-gradient(circle closest-side,rgba(43,30,63,.45) 0 60%,transparent 70%) 0 0/12px 6px repeat-x}
+.post-list a{display:block;padding:22px 0 16px;color:var(--ink);text-decoration:none}
+.post-list li:first-child a{padding-top:0}
+.post-list time{display:block;font:400 12px/1.5 var(--font-mono);color:var(--muted)}
+.post-list b{display:block;margin-top:2px;font:700 1.18rem/1.3 var(--font-body)}
+.post-list a:hover b{text-decoration:underline;text-decoration-color:var(--coral);text-decoration-thickness:3px;text-underline-offset:5px}
+
+/* a door: the way on, as a small lit sign (a link or a button) */
+.door{--p:4px;--o:calc(400*var(--p));display:block;position:relative;overflow:hidden;width:100%;max-width:65ch;height:calc(14*var(--p));margin:32px 0 0;padding:0;border:0;border-radius:10px;
+  cursor:pointer;text-decoration:none;text-align:left;background:var(--sky,linear-gradient(180deg,#1C1642 0,#3A2470 40%,#7C3A8C 70%,#C4506C 100%))}
+.door .sign{width:100%;padding-top:calc(2*var(--p))}
+.door:hover .sign,.door:focus-visible .sign{color:#fff}
+.door:active{transform:translateY(1px)}
+@media (min-width:760px){.door{--p:5px}}
+form{margin:0}
+.door-row{margin:24px 0 0}
+.plain{font:400 13px/1.5 var(--font-mono);color:var(--muted)}
+.plain a{color:var(--ink)}
+.price{margin:0 0 4px;font:400 50px/1 var(--font-dots);color:var(--ink)}
+
+/* the foot: a few ways out, on the night */
+.foot{width:min(100%,var(--col));margin:0 auto;padding:10px 12px 28px}
+.foot nav{display:flex;flex-wrap:wrap;justify-content:center;gap:0 4px;font:400 13px/1 var(--font-mono)}
+.foot a{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;color:var(--dot-dim);text-decoration:none}
+.foot a:hover,.foot a:focus-visible{color:var(--dot-lit)}
+
+/* moving between rooms: the sky stays, the room you leave swells past you and the next one comes up (where the browser
+   can; everywhere else a plain page load). Off under reduced motion. */
+@view-transition{navigation:auto}
+.top{view-transition-name:ww-top}
+@media (prefers-reduced-motion:no-preference){
+  ::view-transition-old(root){animation:ww-out .2s cubic-bezier(.4,0,1,1) both}
+  ::view-transition-new(root){animation:ww-in .28s cubic-bezier(.2,.7,.1,1) both}
+}
+@keyframes ww-out{to{opacity:0;transform:scale(1.05)}}
+@keyframes ww-in{from{opacity:0;transform:scale(.97)}}
+@media (prefers-reduced-motion:reduce){
+  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
+}
+@media print{
+  html,body{background:#fff}
+  .top,.foot,.door,.skip{display:none}
+  .sheet{width:100%;padding:0}
+}

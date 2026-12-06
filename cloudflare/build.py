@@ -81,6 +81,27 @@ for root, _, files in os.walk(DIST):
             assert new.replace('<!--email_off-->', '').replace('<!--/email_off-->', '') == src, f'email_off changed more than comments in {p}'
             st = os.stat(p); open(p, 'w', encoding='utf-8').write(new); os.utime(p, (st.st_atime, st.st_mtime)); marked += n
 
+# The reading pages (the log; ww/read.css) carry their one stylesheet INSIDE the page here, so a phone on a slow network
+# paints after one round trip, not two (measured: scripts/ww_read/perf.py). The pages in the repo keep the plain <link>;
+# /ww/read.css is still served for the pages the worker writes (the guide reader, confirm, unsubscribe).
+READ_LINK = '<link rel="stylesheet" href="/ww/read.css">'
+def read_inline(css):
+    """-> read.css as one line for a <style>: comments out, line breaks to spaces. Nothing else changes."""
+    out = re.sub(r'\s*\n\s*', ' ', re.sub(r'/\*.*?\*/', '', css, flags=re.S)).strip()
+    assert '<' not in out and '@font-face' in out and 'data:font/woff2;base64,' in out, 'read.css cannot be put inside a page as it is'
+    return out
+inlined = 0
+read_css_path = os.path.join(DIST, 'ww', 'read.css')
+if os.path.exists(read_css_path):
+    style = '<style>' + read_inline(open(read_css_path, encoding='utf-8').read()) + '</style>'
+    for root, _, files in os.walk(os.path.join(DIST, 'ww')):
+        for f in files:
+            if not f.endswith('.html'): continue
+            p = os.path.join(root, f); src = open(p, encoding='utf-8').read()
+            if READ_LINK not in src: continue
+            assert src.count(READ_LINK) == 1 and src.index(READ_LINK) < src.index('</head>'), f'{p}: the read.css link must be in the head, once'
+            st = os.stat(p); open(p, 'w', encoding='utf-8').write(src.replace(READ_LINK, style)); os.utime(p, (st.st_atime, st.st_mtime)); inlined += 1
+
 # a real 404 (without it Pages answers unknown paths with index.html and 200); same words as Vercel's default
 open(os.path.join(DIST, '404.html'), 'w').write('<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Not found</title><p>The page could not be found</p><p>NOT_FOUND</p>\n')
 # handlers: every api/*.js that is not a helper (_*.js)
@@ -119,4 +140,4 @@ subprocess.run(cmd, check=True)
 # the deploy smoke asks for this build by name (x-teroir-build): a bundle without it could never pass
 assert sha and sha in open(os.path.join(DIST, '_worker.js'), encoding='utf-8').read(), 'the worker bundle does not carry the build ref'
 open(os.path.join(BUILD, 'build-ref'), 'w').write(sha + '\n')
-print(f'built {"tree" if TREE else REF} {sha[:7]}: {copied} static files, {marked} email addresses marked for Cloudflare, handlers {names}, embedded {len(emb)} files, worker {os.path.getsize(DIST + "/_worker.js")} bytes')
+print(f'built {"tree" if TREE else REF} {sha[:7]}: {copied} static files, {marked} email addresses marked for Cloudflare, {inlined} reading pages carry their stylesheet, handlers {names}, embedded {len(emb)} files, worker {os.path.getsize(DIST + "/_worker.js")} bytes')
