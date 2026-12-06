@@ -8,7 +8,7 @@
 // The page (ww/room.js) decides what a tap on a thing does; nothing here does.
 import { WARM, DOOR, CYAN, CREAM, mul, rng } from './kit.js';
 
-// the books, in the catalog's order (cloudflare/test_shop.mjs holds this list equal to the cards in ww/free.html)
+// the books, in the catalog's order (cloudflare/test_street.mjs holds this list equal to the cards in ww/free.html)
 export const FREE = ['repeat-task', 'run-while-out', 'get-paid', 'ai-starter-kit', 'prompts-small-business', 'maintenance-intake'];
 export const PAID = ['prompting-101', 'voice-and-brand', 'learning-materials', 'personal-newsline', 'claude-artifacts', 'content-pipeline', 'computer-use', 'harness-engineering', 'agent-engineering', 'remote-dev-setup'];
 const COVERS = [[255, 138, 122], [201, 167, 235], [63, 200, 220], [255, 158, 199], [255, 200, 162], [142, 124, 195]];

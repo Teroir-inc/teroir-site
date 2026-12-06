@@ -38,7 +38,7 @@ if (root && sheet && list) {
     if (!up) return;
     up = null; pushed = false; html.classList.remove('sheet-open'); sheet.inert = true;
     document.dispatchEvent(new CustomEvent('ww:shut'));
-    if (from && from.isConnected && document.activeElement && sheet.contains(document.activeElement)) from.focus({ preventScroll: true });
+    if (document.activeElement && sheet.contains(document.activeElement)) { if (from && from.isConnected) from.focus({ preventScroll: true }); else document.activeElement.blur(); }   // never leave the focus inside a sheet that is put away
     from = null;
   }
   function open(a, how) {
@@ -48,7 +48,9 @@ if (root && sheet && list) {
     try { history.pushState({ sheet: 1 }, '', hashOf(w)); pushed = true; } catch { pushed = false; }
   }
   // the way out goes back through the address when this page made the step, so "back" never reopens a sheet you closed
-  const close = () => { if (!up) return; if (pushed) return history.back(); try { history.replaceState(null, '', location.pathname + location.search); } catch {} hide(); };
+  // (opened by a link, there is no step to take back: the address is cleared of what asked for the sheet, so a later "back" does not bring it up again)
+  const bare = () => { const q = new URLSearchParams(location.search); for (const k of [...ASKS, 'news']) q.delete(k); const t = q.toString(); return location.pathname + (t ? `?${t}` : ''); };
+  const close = () => { if (!up) return; if (pushed) return history.back(); try { history.replaceState(null, '', bare()); } catch {} hide(); };
   // a way out of the room: the scene has gone through it and the screen is its light. Hand that light to the next page.
   function leave(href, flash) {
     try {
@@ -74,7 +76,7 @@ if (root && sheet && list) {
   // start: the sheet is down unless the address asks for something. A scene that cannot start leaves a plain page.
   sheet.inert = true;
   addEventListener('DOMContentLoaded', () => { const w0 = want(); if (w0) show(w0, 'link'); });   // after the page's own script is listening (a module runs before it)
-  const live = () => { html.classList.add('room-on'); };
+  const live = () => { html.classList.add('room-on'); if (html.classList.contains('no-room')) { html.classList.remove('no-room'); if (!up) sheet.inert = true; } };   // a slow scene that starts after all: the room again, whole
   if (root.portal) live(); else root.addEventListener('portal:ready', live, { once: true });
   setTimeout(() => { if (!root.portal) { html.classList.add('no-room'); html.classList.remove('arriving', 'sheet-open'); sheet.inert = false; delete sheet.dataset.show; } }, 7000);
 }
