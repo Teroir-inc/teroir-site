@@ -5,6 +5,11 @@
 // and swings free, then the dots settle into the clear cover.
 // DECORATION ONLY. This file never decides what opens: the lock is the server (api/g.js). A locked guide's text is
 // not in the page at all, so there is nothing here to unscramble.
+// DRAWING (12-06, the phone was laggy): each screen is the shared renderer's plain backend (ww/dots/flat.js): a canvas
+// of 44 x 33 pixels, one per dot, scaled up by CSS under a mask of round holes. A frame writes 1,452 pixels; nothing is
+// drawn at screen size on the main thread. Only cards on screen tick (ten times a second), nothing is allocated per
+// frame, and an open card repaints only its few twinkling dots.
+import { makeFlat } from './dots/flat.js';
 const TAU = Math.PI * 2, BG = [11, 10, 18], COLS = 44, ROWS = 33, TILE_W = 4, TILE_H = 3, FPS = 10, RESOLVE = 1.4;
 const LIFT_AT = [0.1, 0.3], UNLOCK = 0.7;   // seconds: the shackle rises one row, then two; the open lock holds, then the dots settle
 
@@ -101,12 +106,20 @@ const quant = v => { const q = Math.round(v / 6) * 6; return q < 0 ? 0 : q > 255
 
 // One card's screen. state: 'locked' | 'unlocking' (the shackle lifts) | 'resolving' (the dots settle) | 'open'
 function makeCard(canvas, n, label, open) {
+  const flat = makeFlat(canvas);
+  if (!flat) return null;
   const { base, twinkle, seed } = makeCover(n, label);
   const N = COLS * ROWS, TX = COLS / TILE_W, TY = ROWS / TILE_H, T = TX * TY;
   const perm = Array.from({ length: T }, (_, k) => k);
   for (let k = T - 1; k > 0; k--) { const m = Math.floor(hash(k, 3, seed) * (k + 1)); [perm[k], perm[m]] = [perm[m], perm[k]]; }
-  const buf = new Uint8ClampedArray(N * 3);
-  let prev = null, p = 0, ox = 0, oy = 0, state = open ? 'open' : 'locked', t0 = 0, lift = 0;
+  // everything a frame needs, worked out once: when each dot settles, and each tile's source, direction, speed and pulse
+  const settle = new Float32Array(N), tdir = new Int8Array(T), tspd = new Float32Array(T), tph = new Float32Array(T), clear = new Uint8ClampedArray(N * 3);
+  for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) settle[j * COLS + i] = hash(i, j, seed + 20);
+  for (let k = 0; k < T; k++) { tdir[k] = hash(k, 1, seed) < 0.5 ? -1 : 1; tspd[k] = 0.6 + 1.4 * hash(k, 2, seed); tph[k] = TAU * hash(k, 4, seed); }
+  for (let o = 0; o < N * 3; o++) clear[o] = quant(base[o]);
+  const px = flat.size(COLS, ROWS);   // RGBA, one pixel per dot
+  const LW = LOCK[0].length, LH = LOCK.length, LI = Math.floor((COLS - LW) / 2), LJ = Math.floor((ROWS - LH) / 2);
+  let state = open ? 'open' : 'locked', t0 = 0, lift = 0, whole = true;
   const card = { canvas, visible: false, dirty: true };
 
   function frame(t) {
@@ -118,62 +131,37 @@ function makeCard(canvas, n, label, open) {
     const prog = state === 'open' ? 1 : state === 'resolving' ? clamp01((t - t0) / RESOLVE) : 0;
     if (state === 'resolving' && prog >= 1) state = 'open';
     const ease = prog * prog * (3 - 2 * prog);
-    for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) {
-      const n2 = j * COLS + i, o = n2 * 3;
-      let r, g, b;
-      if (hash(i, j, seed + 20) < ease) { r = base[o]; g = base[o + 1]; b = base[o + 2]; }   // this dot has settled
-      else {
+    if (state !== 'open' || whole) {
+      for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) {
+        const n2 = j * COLS + i, o = n2 * 3, q = n2 * 4;
+        if (settle[n2] < ease) { px[q] = clear[o]; px[q + 1] = clear[o + 1]; px[q + 2] = clear[o + 2]; continue; }   // this dot has settled
         // scrambled: this tile shows another tile of the cover, sliding sideways like a slow reel, dimmed toward dusk
-        const tx = Math.floor(i / TILE_W), ty = Math.floor(j / TILE_H), k = ty * TX + tx, src = perm[k];
-        const dir = hash(k, 1, seed) < 0.5 ? -1 : 1, slide = Math.floor(t * (0.6 + 1.4 * hash(k, 2, seed)) * dir);
+        const k = Math.floor(j / TILE_H) * TX + Math.floor(i / TILE_W), src = perm[k], slide = Math.floor(t * tspd[k] * tdir[k]);
         const si = (src % TX) * TILE_W + ((((i % TILE_W) + slide) % TILE_W) + TILE_W) % TILE_W, sj = Math.floor(src / TX) * TILE_H + (TILE_H - 1 - (j % TILE_H));
-        const so = (sj * COLS + si) * 3, pulse = 0.82 + 0.18 * Math.sin(t * 0.9 + TAU * hash(k, 4, seed));
-        r = lerp(base[so], 46, 0.3) * pulse; g = lerp(base[so + 1], 30, 0.3) * pulse; b = lerp(base[so + 2], 78, 0.3) * pulse;
+        const so = (sj * COLS + si) * 3, pulse = 0.82 + 0.18 * Math.sin(t * 0.9 + tph[k]);
+        px[q] = quant(lerp(base[so], 46, 0.3) * pulse); px[q + 1] = quant(lerp(base[so + 1], 30, 0.3) * pulse); px[q + 2] = quant(lerp(base[so + 2], 78, 0.3) * pulse);
       }
-      buf[o] = quant(r); buf[o + 1] = quant(g); buf[o + 2] = quant(b);
+      whole = state !== 'open';   // once clear, only the twinkling dots are repainted
     }
-    if (state === 'open') for (const [i, j, h, water] of twinkle) {
+    if (state === 'open') for (let w = 0; w < twinkle.length; w++) {
+      const tk = twinkle[w], h = tk[2], water = tk[3], o = (tk[1] * COLS + tk[0]) * 3, q = (tk[1] * COLS + tk[0]) * 4;
       const tw = 0.5 + 0.5 * Math.sin(TAU * (t * (0.12 + 0.2 * h) + h));
-      if (tw > (water ? 0.72 : 0.5)) { const o = (j * COLS + i) * 3, u = water ? 1 : (tw - 0.5) * 1.6; buf[o] = quant(lerp(buf[o], 255, u)); buf[o + 1] = quant(lerp(buf[o + 1], 244, u)); buf[o + 2] = quant(lerp(buf[o + 2], 226, u)); }
+      if (tw > (water ? 0.72 : 0.5)) { const u = water ? 1 : (tw - 0.5) * 1.6; px[q] = quant(lerp(clear[o], 255, u)); px[q + 1] = quant(lerp(clear[o + 1], 244, u)); px[q + 2] = quant(lerp(clear[o + 2], 226, u)); }
+      else { px[q] = clear[o]; px[q + 1] = clear[o + 1]; px[q + 2] = clear[o + 2]; }
     }
     if (prog < 0.6) {
       // the padlock, on a dark plate in the middle
-      const lw = LOCK[0].length, lh = LOCK.length, li = Math.floor((COLS - lw) / 2), lj = Math.floor((ROWS - lh) / 2);
-      for (let j = -2 - lift; j < lh + 2; j++) for (let i = -2; i < lw + 2; i++) {
-        const o = ((lj + j) * COLS + li + i) * 3, on = lockOn(i, j, lift);
-        if (hash(li + i, lj + j, seed + 20) < ease) continue;
-        buf[o] = on ? 255 : 26; buf[o + 1] = on ? 238 : 18; buf[o + 2] = on ? 204 : 44;
+      for (let j = -2 - lift; j < LH + 2; j++) for (let i = -2; i < LW + 2; i++) {
+        const n2 = (LJ + j) * COLS + LI + i, q = n2 * 4, on = lockOn(i, j, lift);
+        if (settle[n2] < ease) continue;
+        px[q] = on ? 255 : 26; px[q + 1] = on ? 238 : 18; px[q + 2] = on ? 204 : 44;
       }
     }
   }
-  function fit() {
-    const r = canvas.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 3);
-    const W = Math.round(r.width * dpr);
-    if (!W) return false;
-    p = Math.max(2, Math.floor(W / COLS));
-    canvas.width = W; canvas.height = Math.round(W * ROWS / COLS);
-    ox = Math.floor((canvas.width - COLS * p) / 2); oy = Math.floor((canvas.height - ROWS * p) / 2);
-    prev = null;
-    return true;
-  }
-  card.draw = t => {
-    if (!p && !fit()) return;
-    frame(t);
-    const ctx = canvas.getContext('2d'), rad = p * 0.44, half = p / 2;
-    if (!prev) { ctx.fillStyle = `rgb(${BG})`; ctx.fillRect(0, 0, canvas.width, canvas.height); }
-    for (let n2 = 0, o = 0; n2 < N; n2++, o += 3) {
-      if (prev && buf[o] === prev[o] && buf[o + 1] === prev[o + 1] && buf[o + 2] === prev[o + 2]) continue;
-      const x = ox + (n2 % COLS) * p, y = oy + Math.floor(n2 / COLS) * p;
-      if (prev) { ctx.fillStyle = `rgb(${BG})`; ctx.fillRect(x, y, p, p); }
-      ctx.fillStyle = `rgb(${buf[o]},${buf[o + 1]},${buf[o + 2]})`; ctx.beginPath(); ctx.arc(x + half, y + half, rad, 0, TAU); ctx.fill();
-    }
-    if (prev) prev.set(buf); else prev = new Uint8ClampedArray(buf);
-    card.dirty = false;
-  };
-  card.refit = () => { p = 0; card.dirty = true; };
+  card.draw = t => { frame(t); flat.present(); card.dirty = false; };
   // fresh: play the lock opening first. calm (reduced motion): no animation at all, the clear cover at once.
-  card.open = (t, calm, fresh) => { if (state !== 'locked') return; state = calm ? 'open' : fresh ? 'unlocking' : 'resolving'; t0 = t; card.dirty = true; };
-  card.lock = () => { state = 'locked'; lift = 0; card.dirty = true; };
+  card.open = (t, calm, fresh) => { if (state !== 'locked') return; state = calm ? 'open' : fresh ? 'unlocking' : 'resolving'; t0 = t; whole = true; card.dirty = true; };
+  card.lock = () => { state = 'locked'; lift = 0; whole = true; card.dirty = true; };
   card.busy = () => state === 'unlocking';
   return card;
 }
@@ -184,37 +172,39 @@ if (slides.length && document.createElement('canvas').getContext) {
   const now = () => performance.now() / 1000;
   const cards = slides.map((s, k) => {
     const canvas = s.querySelector('canvas');
-    if (!canvas) return null;
-    const card = makeCard(canvas, k, s.dataset.label || String(k + 1).padStart(2, '0'), s.hasAttribute('data-open'));
-    card.slide = s;
+    const card = canvas && makeCard(canvas, k, s.dataset.label || String(k + 1).padStart(2, '0'), s.hasAttribute('data-open'));
+    if (card) card.slide = s;
     return card;
   }).filter(Boolean);
-  let raf = 0, last = -1;
-  const tick = ms => {
-    raf = requestAnimationFrame(tick);
-    const f = Math.floor(ms / 1000 * FPS);
-    if (f === last) return;
-    last = f;
-    for (const c of cards) if (c.visible && c.slide.dataset.side !== 'back') c.draw(f / FPS);   // a turned card's screen faces away
+  const byCanvas = new Map(cards.map(c => [c.canvas, c])), bySlide = new Map(cards.map(c => [c.slide, c]));
+  let timer = 0, raf = 0, seen = 0;
+  // ten frames a second, and only while a card is on screen: a timer wakes one animation frame, no frame is asked for in between
+  const tick = () => {
+    raf = 0;
+    const t = Math.floor(now() * FPS) / FPS;
+    for (let k = 0; k < cards.length; k++) { const c = cards[k]; if (c.visible && c.slide.dataset.side !== 'back') c.draw(t); }   // a turned card's screen faces away
+    timer = setTimeout(wake, 1000 / FPS);
   };
+  const wake = () => { timer = 0; raf = requestAnimationFrame(tick); };
   // nothing moves under reduced motion, in a hidden tab, or for a card that is off screen: each is drawn once, still
   const run = () => {
-    cancelAnimationFrame(raf); raf = 0;
+    cancelAnimationFrame(raf); clearTimeout(timer); raf = timer = 0;
     if (calm.matches || document.hidden) { for (const c of cards) if (c.visible && c.dirty) c.draw(0); }
-    else raf = requestAnimationFrame(tick);
+    else if (seen > 0) raf = requestAnimationFrame(tick);
   };
   if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver(es => { for (const e of es) { const c = cards.find(x => x.canvas === e.target); if (c) { c.visible = e.isIntersecting; if (c.visible && c.dirty) c.draw(calm.matches ? 0 : now()); } } }, { rootMargin: '0px 120px' });
+    const io = new IntersectionObserver(es => {
+      for (const e of es) { const c = byCanvas.get(e.target); if (!c || c.visible === e.isIntersecting) continue; c.visible = e.isIntersecting; seen += c.visible ? 1 : -1; if (c.visible && c.dirty) c.draw(calm.matches ? 0 : now()); }
+      if (!raf && !timer || seen <= 0) run();
+    }, { rootMargin: '0px 120px' });
     cards.forEach(c => io.observe(c.canvas));
-  } else cards.forEach(c => { c.visible = true; });
+  } else { cards.forEach(c => { c.visible = true; }); seen = cards.length; }
   // ww/free.js sets data-open when a card is unlocked ("now": play the lock opening) and removes it if the server says no after all
-  new MutationObserver(ms => { for (const m of ms) { const c = cards.find(x => x.slide === m.target); if (!c) continue;
+  new MutationObserver(ms => { for (const m of ms) { const c = bySlide.get(m.target); if (!c) continue;
     if (c.slide.hasAttribute('data-open')) c.open(now(), calm.matches, c.slide.getAttribute('data-open') === 'now'); else c.lock();
     if (calm.matches && c.visible) c.draw(0); } })
     .observe(document.querySelector('.gc-track'), { attributes: true, attributeFilter: ['data-open'], subtree: true });
   calm.addEventListener('change', run);
   document.addEventListener('visibilitychange', run);
-  let rz = 0;
-  addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { cards.forEach(c => { c.refit(); if (c.visible) c.draw(calm.matches ? 0 : now()); }); }, 150); });
   run();
 }

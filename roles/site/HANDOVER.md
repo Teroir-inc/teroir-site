@@ -1,7 +1,7 @@
 # Handover: site (teroir-site)
 
 Edited in place; under 150 lines. Old notes go to roles/site/archive/ (never delete; 11-19 version archived there).
-roles/ and CLAUDE.md are in .vercelignore, so nothing here is published. Last updated 2026-12-06 (footer address job; Free Street's portal; Vercel project and Upstash store deleted).
+roles/ and CLAUDE.md are in .vercelignore, so nothing here is published. Last updated 2026-12-06 (the W world job, in progress; footer address job; Free Street's portal; Vercel project and Upstash store deleted).
 Session-level detail and runbooks: /root/.local/share/site-95/CHECKPOINT.md (server, not in git).
 
 ## Mission (11-29: goal 3 of the first-client brief)
@@ -77,6 +77,24 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   keyboard, no script, a paid district with --lab-pass; needs requests marked `x-ww-preview: 1`, which it sends).
   Changing the scene? Re-run street_still.py (the still must match) and both tests.
 - Not done: scenes for The Lab, The Studio and Rooftop HQ; the hub's Free Street card still shows the drawn door.
+
+## The W world job (12-06, IN PROGRESS; brief /root/orchestration/briefs/2026-12-06-ww-world.md; report to orchestrator-eb)
+Phases, in order: 1 performance; 2 the hub becomes one swipeable world (merge by 12-07 06:00Z); 3 whole-site audit
+(cohesive / efficient / immersive), list done / left. Report after each: live?, build ref, fps at 4x throttle.
+- PHASE 1 state: branch `ww-perf` (pushed). Built: ONE renderer, two backends. ww/dots/gl.js = WebGL2, one point per
+  dot, layers composed in the vertex shader (refuses a software GPU). ww/dots/flat.js = the fallback, one canvas pixel
+  per dot under a CSS mask of round holes. ww/portal/portal.js draws through either (`?dots=gl|2d` or `window.__dots`
+  forces one, for tests). Pixel ratio 1.5 max; a governor drops to 1, then to 20% fewer dots, if frames stay slow.
+  The hub hero is now scene data (ww/portal/scenes/gulf.js; shared pieces in scenes/kit.js); the videos are deleted.
+  Guide cards (ww/cards.js) use flat.js. Phones get no live blur (tokens.css). Stills regenerated.
+- Numbers (headless phone 390x844, CPU throttle; this server has NO GPU, so only the fallback path's fps is real;
+  the WebGL path is measured by main-thread cost only): roles/site/perf/2026-12-06-phase1.json. Fallback path 4x:
+  street swipe 56 -> 59.7 fps, guides swipe 53.6 -> 60, dropped frames street 4.2% -> 0, guides 18% -> 5.7%;
+  6x: street swipe 40.6 -> 59.9, guides swipe 43.8 -> 59.4. Tools: scripts/ww_perf/{perf,trace,shot}.py.
+- Headless WebGL needs swiftshader flags AND an env without DISPLAY: street_e2e.py `--gl` and street_still.py do it.
+- Left in phase 1: PR, independent review (archive copy), merge via teroir-gh, verify production, report, LOG line.
+- Local preview: `python3 cloudflare/build.py --tree`, then `wrangler pages dev cloudflare/.work/dist` (header `x-ww-preview: 1`).
+- Phase 2: guide_counts.py fails if a district line is missing from the hub's panels (change it with the cards).
 
 ## Footer address job (12-06; owner: home address never shown, a mailbox address replaces it; brief 2026-12-06-site-footer-postal)
 - ops' mailbox trigger queues the new address on the server; `cloudflare/footer_postal.py` (installed copy

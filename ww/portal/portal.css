@@ -5,8 +5,27 @@
 .portal-screen{position:relative;overflow:hidden;width:100vw;margin-left:calc(50% - 50vw);aspect-ratio:4/5;max-height:74svh;
   background:#0b0a12 var(--portal-tall) 50% 50%/cover no-repeat;border-bottom:var(--edge) solid var(--ink);
   touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-.portal-screen canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.portal-screen canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}   /* portal.js sets the height: the dots end where the status line starts */
+/* the plain-canvas renderer (ww/dots/flat.js): one pixel per dot, and a mask of round holes over it */
+.dots-mask{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+/* words on the scene: short labels at the places you can go (moved with transforms), and the status line under the dots */
+.portal-labels{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;pointer-events:none;contain:strict}
+.portal-label{position:absolute;left:0;top:0;padding:.42em .7em;border-radius:99px;white-space:nowrap;will-change:transform;
+  font:700 clamp(11px,3.1vw,15px)/1 ui-monospace,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;color:#d8cfe6;background:rgba(11,10,18,.86);opacity:.62}
+.portal-label.is-next{color:var(--c);box-shadow:inset 0 0 0 1.5px var(--c);opacity:1}
+.portal-label.is-next::after{content:" ›"}
+.portal-label.is-left::after{content:none}
+.portal-label.is-left::before{content:"‹ "}
+.portal-status{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:1.1em;margin:0;padding:0 1.2em;overflow:hidden;white-space:nowrap;pointer-events:none;contain:strict;
+  font:400 12px/1 ui-monospace,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;color:#8f879c;background:#0b0a12}
+.portal-status b{font-weight:400;color:#f0a850}
+.portal-status span{margin-right:-.5em}
+.portal-status i{font-style:normal;color:#e6dfd0;font-variant-numeric:tabular-nums}
+.portal-status em{font-style:normal;color:#e6dfd0}
+.portal-status em::before{content:"› ";color:var(--c)}
 .portal[data-scene=free-street]{--portal-tall:url(/ww/portal/free-street-tall.jpg);--portal-wide:url(/ww/portal/free-street-wide.jpg)}
+.portal.is-live .portal-screen{background-image:none}   /* the scene is drawn: the still is no longer needed under it */
+.portal[data-scene=gulf]{--portal-tall:url(/ww/dusk/tall.jpg);--portal-wide:url(/ww/dusk/wide.jpg)}
 /* inside a door the screen is a short band over what you came in to read */
 .portal[data-room=inside] .portal-screen{aspect-ratio:auto;height:clamp(150px,44vw,240px);background-image:none}
 @media (min-width:760px){
