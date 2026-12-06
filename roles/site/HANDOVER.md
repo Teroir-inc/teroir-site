@@ -1,7 +1,7 @@
 # Handover: site (teroir-site)
 
 Edited in place; under 150 lines. Old notes go to roles/site/archive/ (never delete; 11-19 version archived there).
-roles/ and CLAUDE.md are in .vercelignore, so nothing here is published. Last updated 2026-12-06 (the W world: phases 1 to 3; footer address job; Free Street's portal; Vercel project and Upstash store deleted).
+roles/ and CLAUDE.md are in .vercelignore, so nothing here is published. Last updated 2026-12-06 (the W world: phases 1 to 3 + polish #175; /privacy v1.5; footer address job; Free Street's portal; Vercel project and Upstash store deleted).
 Session-level detail and runbooks: /root/.local/share/site-95/CHECKPOINT.md (server, not in git).
 
 ## Mission (11-29: goal 3 of the first-client brief)
@@ -45,12 +45,11 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 - Scripts that call the site must send a named user agent (Cloudflare answers the default Python one with 403).
 - The Cloudflare token cannot read or change zone settings. Cloudflare's email rewriting is handled in build.py.
 - Vercel Web Analytics stopped counting at the cutover; its script tag was removed from every page and builder 12-05.
-  Visits: Cloudflare dashboard. /privacy v1.4 (12-06) names Cloudflare as host and store, says how visits are counted and
-  describes the ww_lib cookie. The dated "Vercel and Upstash" row left with v1.4, after both were deleted.
+  Visits: Cloudflare dashboard. /privacy v1.5 (12-06) lists EVERY cookie and stored key (ww_lib, yard_s; ww-passes, ww-opened, ww-walk, lead-ref): a new one goes on the page in the same PR.
 
 ## Live (as of 11-29)
 - teroir.com: home, /property-management and /coliving/* lead with the five SERVICE_V1 phrases (#110, #111);
-  /talk (Cal.com booking); /vision; /integrations; /privacy v1.4; /demo/repair with the re-recorded
+  /talk (Cal.com booking); /vision; /integrations; /privacy v1.5; /demo/repair with the re-recorded
   "ask about your houses" video (#112; sales calls + this page only, never on service pages).
 - wyattworldwide.com: /free guide claim (Stripe customer metadata), guide shop, districts, lessons, blog (daily
   publisher ~/.local/share/site-95/blog/publish.js), nurture emails (cron), share links.
@@ -95,6 +94,8 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 - THIS SERVER HAS NO GPU: every fps number is the fallback renderer; WebGL is checked for correctness only (swiftshader
   flags AND an env without DISPLAY). Nothing is measured on a real phone. Numbers: roles/site/perf/2026-12-06-*.json.
 - Local preview: `cloudflare/build.py --tree`, `wrangler pages dev cloudflare/.work/dist`, header `x-ww-preview: 1`.
+- An item marked `full: true` (the title) is left out of strips. LEFT: /d/free-street draws its own street (scenes/
+  free-street.js; ww/district.js needs rooms street/inside, doors door/guide/lab); one drawing needs a design first.
 
 ## Footer address job (12-06; owner: home address never shown, a mailbox address replaces it; brief 2026-12-06-site-footer-postal)
 - ops' mailbox trigger queues the new address on the server; `cloudflare/footer_postal.py` (installed copy
@@ -146,5 +147,4 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 - Never print or commit secrets. Never copy pmbos data (property registry) anywhere public.
 - Publish as Wyatt Horton via teroir-gh, the REQUIRED wrapper for every gh action on Teroir-inc repos (orchestrator, 12-04);
   main is PR-only; force pushes blocked (new branch name instead). Never read the GitHub token from the vault yourself.
-- Reviewers get `git archive` copies, never the live worktree.
-- Log DONE/FYI lines to /root/orchestration/LOG.md.
+- Reviewers get `git archive` copies, never the live worktree. Log DONE/FYI lines to /root/orchestration/LOG.md.
