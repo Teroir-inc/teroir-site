@@ -106,8 +106,10 @@ async def main():
         s5 = await pg.evaluate(STATE); ok(s5['room'] == 'street' and s5['step'] == 1 and '?l=' not in pg.url and await pg.evaluate('window.__same') == 1, f'back on the street, next step is the guide: {s5}')
         ok(await self_links(pg) == [], 'still no self-link')
         await shot(pg, '07-street-step2')
-        await pg.go_back(); await pg.wait_for_selector('.d-read:not([hidden])'); ok('?l=start-here' in pg.url, 'the back button returns to the start page')
-        await pg.go_forward(); await pg.wait_for_timeout(600); ok(await pg.evaluate("document.querySelector('.d-read').hidden"), 'and forward to the street')
+        # the way out stepped back in history: the browser's forward button reopens the page, its back button leaves it again
+        # (and back from the street never reopens the lesson you just left)
+        await pg.go_forward(); await pg.wait_for_selector('.d-read:not([hidden])'); ok('?l=start-here' in pg.url, 'the forward button reopens the start page')
+        await pg.go_back(); await pg.wait_for_timeout(600); ok(await pg.evaluate("document.querySelector('.d-read').hidden") and '?l=' not in pg.url and await pg.evaluate('window.__same') == 1, 'and back returns to the street, same page, no reload')
         # step 2: the first free guide, opened
         await pg.click('.step[data-step=guide]')
         await pg.wait_for_url('**/free?src=street#read=repeat-task', timeout=8000)

@@ -27,10 +27,27 @@ const cases = [
   ['<pre><code>paste https://example.com/x here</code></pre>', '<pre><code>paste https://example.com/x here</code></pre>', 'a prompt to copy is left as it is'],
   ['<p><a href="https://example.com/">https://example.com/</a></p>', '<p><a href="https://example.com/">https://example.com/</a></p>', 'a link is not linked twice'],
   ['<p>https://www.wyattworldwide.com/free#buy and <code>teroir.com</code></p>', '<p><a href="/free#buy">wyattworldwide.com/free</a> and <code>teroir.com</code></p>', 'inline code is left alone'],
+  ['<p>https://wyattworldwide.com//other.site/x</p>', '<p><a href="/other.site/x">wyattworldwide.com//other.site/x</a></p>', 'a path with two slashes stays on our site (review 12-06)'],
+  ['<p>https://www.wyattworldwide.com/\\other.site and wyattworldwide.com/..//other.site</p>', '<p><a href="/other.site">wyattworldwide.com//other.site</a> and <a href="/other.site">wyattworldwide.com//other.site</a></p>', 'nor does a backslash or a dot-dot path leave it'],
+  ['<p>teroir.com.other.site and wyattworldwide.community and teroir.com-x</p>', '<p>teroir.com.other.site and wyattworldwide.community and teroir.com-x</p>', 'a longer name that starts with ours is not ours'],
   ['<p>javascript:alert(1) https://user:pw@example.com/</p>', '<p>javascript:alert(1) https://user:pw@example.com/</p>', 'nothing odd becomes a link'],
 ];
 for (const [inp, want, what] of cases) { const got = linkify(inp); ok(got === want, `linkify, ${what}:\n   got  ${got}\n   want ${want}`); }
 ok(linkify(linkify(cases[1][0])) === cases[1][1], 'linkify twice changes nothing more');
+// whatever is written, a link is https to another site (new tab) or one plain path on ours: never "//", never another scheme
+{ const hosts = ['wyattworldwide.com', 'www.wyattworldwide.com', 'teroir.com', 'example.com'], tails = ['', '/', '//x.io', '/\\x.io', '/\\/x.io', '/..//x.io', '/./\\x.io', '/%2F/x.io', '/a/..//x.io', '/?//x.io', '/#//x.io', '///x.io', '/\t/x.io', ':443//x.io', '.x.io', '@x.io', '/javascript:alert(1)', '/&quot; onclick=&quot;x'];
+  let seen = 0;
+  for (const h of hosts) for (const t of tails) for (const pre of ['https://', '']) {
+    const out = linkify(`<p>${pre}${h}${t}</p>`);
+    for (const m of out.matchAll(/<a\b([^>]*)>/g)) { seen++;
+      const href = /^ href="([^"]*)"( rel="noopener" target="_blank")?$/.exec(m[1]);
+      ok(href && (href[2] ? /^https:\/\/[^/@\\]+\//.test(href[1]) : /^\/(?![\/\\])/.test(href[1])), `linkify of ${pre}${h}${t} makes a safe link (${m[0]})`);
+      ok(!href || !href[2] || !/^https:\/\/(?:www\.)?wyattworldwide\.com\//.test(href[1]) , `linkify of ${pre}${h}${t}: our own site is a plain path`);
+    }
+    ok((out.match(/</g) || []).length === (out.match(/>/g) || []).length && !/<[^>]*\son\w+=/.test(out), `linkify of ${pre}${h}${t} keeps the page whole`);
+  }
+  ok(seen > 60, `the odd-address sweep made links to check (${seen})`);
+}
 
 // ---- 2. the lesson and district answers
 const G = require('../api/_guides.js'), C = require('../api/_catalog.js'), D = require('../api/_districts.js'), LESSONS = require('../api/_lessons.json');

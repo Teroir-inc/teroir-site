@@ -4,7 +4,8 @@
 // https only. Our own names may be written bare (wyattworldwide.com/free). A link inside wyattworldwide.com becomes a
 // plain path and opens in place; any other link opens in a new tab.
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const ADDR = /https:\/\/[^\s<>"']+|(?:www\.)?(?:wyattworldwide|teroir)\.com(?:\/[^\s<>"']*)?/gi;
+// A bare name must end where the name ends: teroir.com.other.site and teroir.community are not ours, so they are left alone.
+const ADDR = /https:\/\/[^\s<>"']+|(?:www\.)?(?:wyattworldwide|teroir)\.com(?:\/[^\s<>"']*|(?![\w-]|\.\w))/gi;
 const WW = /^(?:www\.)?wyattworldwide\.com$/i;
 
 function linkText(text) {
@@ -19,7 +20,8 @@ function linkText(text) {
     if (u.protocol !== 'https:' || !u.hostname.includes('.') || u.username || u.password) return m;
     if (bare && !/^(?:www\.)?(?:wyattworldwide|teroir)\.com$/i.test(u.hostname)) return m;
     const inside = WW.test(u.hostname);
-    const href = inside ? (u.pathname + u.search + u.hash) : u.href;
+    // a path inside our site starts with ONE slash: "//other.site" (also written "/\\other.site" or "/..//other.site") would leave it
+    const href = inside ? (u.pathname.replace(/^\/+/, '/') + u.search + u.hash) : u.href;
     const label = u.hostname.replace(/^www\./i, '') + (u.pathname === '/' ? '' : u.pathname.replace(/\/$/, ''));
     return `<a href="${esc(href)}"${inside ? '' : ' rel="noopener" target="_blank"'}>${esc(label)}</a>${m.slice(raw.length)}`;
   });

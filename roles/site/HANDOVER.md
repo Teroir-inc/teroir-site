@@ -1,7 +1,7 @@
 # Handover: site (teroir-site)
 
 Edited in place; under 150 lines. Old notes go to roles/site/archive/ (never delete; 11-19 version archived there).
-roles/ and CLAUDE.md are in .vercelignore, so nothing here is published. Last updated 2026-12-06 (Vercel project and Upstash store deleted).
+roles/ and CLAUDE.md are in .vercelignore, so nothing here is published. Last updated 2026-12-06 (Free Street's portal; Vercel project and Upstash store deleted).
 Session-level detail and runbooks: /root/.local/share/site-95/CHECKPOINT.md (server, not in git).
 
 ## Mission (11-29: goal 3 of the first-client brief)
@@ -59,6 +59,24 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 - Monday funnel line: /root/orchestration/jobs/funnel_line.py (root cron Mon 14:00 UTC) ->
   /root/orchestration/scoreboard/funnel-<sunday>.md. Counts only, test rows excluded. Visits: Cloudflare dashboard.
 - Self-test bookings: ref starting "site-selftest" are skipped by ops' booking_poll (no store, no ping; ops #76).
+
+## Free Street's portal (12-06, owner: "the first room of a world"; brief 2026-12-06-free-street + addendum)
+- /d/free-street opens with a dot-matrix street you can move in. Files: ww/portal/portal.js (the renderer: parallax
+  layers, pointer glow, tap ring + burst, lights that switch, zoom through a hotspot, sound off until its button, tilt
+  after a tap), ww/portal/scenes/free-street.js (SCENE DATA ONLY: layers of plain shapes, lights, hotspots, the lit
+  trail; two rooms, street and inside), portal.css, boot.js, free-street-tall/wide.jpg (the still: first paint and no script).
+- A new district scene = one file in ww/portal/scenes/<id>.js exporting `rooms`, plus on its page
+  `<section class="portal" data-scene="<id>">` (copy Free Street's markup) and a still (`scripts/street_still.py`).
+  The renderer says `portal:hit` {id}; the page decides what a hotspot does (ww/district.js `act`).
+- The path: step 1 opens the start page in place (?l=start-here, no reload), step 2 = the first free guide
+  (/free?src=street#read=<first free id>, from api/district.js `next`), step 3 = the next open district. The step you
+  are on is marked, never a link. Done steps are remembered on the device (localStorage ww-walk).
+- Every district: a lesson opens in place; its row is marked, not linked; "next lesson" / "next district" at its end.
+  Addresses written out in lesson text come back as links (api/_linkify.js; https only; code blocks left alone).
+- Proof: cloudflare/test_street.mjs (deploy step), scripts/street_e2e.py (a real browser walk: phone, reduced motion,
+  keyboard, no script, a paid district with --lab-pass; needs requests marked `x-ww-preview: 1`, which it sends).
+  Changing the scene? Re-run street_still.py (the still must match) and both tests.
+- Not done: scenes for The Lab, The Studio and Rooftop HQ; the hub's Free Street card still shows the drawn door.
 
 ## In progress / holds
 - PRODUCTION IS ROLLED BACK (owner, 11-29): teroir.com + wyattworldwide.com serve the 11-28 deploy dpl_DJkT6X47 (d84fc2d,

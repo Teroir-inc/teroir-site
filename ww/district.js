@@ -39,7 +39,7 @@
   const art = $('.d-read'), titleEl = art.querySelector('h1, .d-title'), bodyEl = art.querySelector('.post-body');
   let nextEl = art.querySelector('.d-next');
   if (!nextEl) { nextEl = el('nav', 'd-next'); nextEl.setAttribute('aria-label', 'Next'); art.append(nextEl); }
-  let reads = [], next = { guide: null, district: null }, reading = '', seen = null;
+  let reads = [], next = { guide: null, district: null }, reading = '', seen = null, asked = 0;
 
   // ---- Free Street's path: the door (its start page, opened in place), then the first free guide, then the next district.
   // The next step is the bright one. What is done is remembered on this device only.
@@ -116,14 +116,15 @@
     if (!reads.some(l => l.slug === slug)) { if (!reads.length && portal) slug = first(); else return; }
     if (slug === reading) return;
     $('.d-error').hidden = true;
-    let x;
+    let x; const mine = ++asked;   // two quick taps: only the last one asked for is shown
     try { x = await fetch(`/api/lesson?d=${encodeURIComponent(id)}&s=${encodeURIComponent(slug)}&k=${K}`).then(r => r.json()); if (!x.ok) throw 0; }
-    catch { $('.d-error').hidden = false; const p = P(); if (p) p.setRoom('street', { step: at() }); return; }
+    catch { if (mine !== asked) return; $('.d-error').hidden = false; const p = P(); if (p) p.setRoom('street', { step: at() }); return; }
+    if (mine !== asked) return;
     reading = slug;
     titleEl.textContent = x.title;
     bodyEl.innerHTML = x.html;   // rendered and escaped at build time; no raw HTML from authors. The server turns written-out addresses into links.
     $('.d-open').hidden = false; art.hidden = false;
-    if (push) { try { history.pushState({ l: slug }, '', urlFor(slug)); } catch {} }
+    if (push) { try { history.pushState({ l: slug, n: ((history.state && history.state.n) || 0) + 1 }, '', urlFor(slug)); } catch {} }   // n: how many lessons deep, so the way out can step back that far
     paintRows(); paintNext(); paintSteps();
     const p = P(); if (p) p.setRoom('inside'); else if (portal) portal.dataset.room = 'inside';
     art.classList.remove('is-arriving'); void art.offsetWidth; art.classList.add('is-arriving');
@@ -134,10 +135,14 @@
     if (portal && 'IntersectionObserver' in window) { seen = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { mark('door'); seen.disconnect(); } }, { threshold: 0.6 }); seen.observe(nextEl); }
   }
   function closeLesson(push) {
+    asked++;
     if (!reading) return;
+    // the way out goes BACK through the lessons opened here, so the browser's own back button never reopens one you just left
+    const n = push && history.state && history.state.n;
+    if (n > 0) { try { history.go(-n); return; } catch {} }   // popstate brings us back here with push = false
     reading = ''; art.hidden = true; bodyEl.replaceChildren();
     if (seen) seen.disconnect();
-    if (push) { try { history.pushState({}, '', urlFor('')); } catch {} }
+    if (push) { try { history.replaceState({}, '', urlFor('')); } catch {} }   // opened by a link straight to the lesson: nothing to step back to
     paintRows(); paintSteps();
     const p = P(); if (p) p.setRoom('street', { step: at() }); else if (portal) portal.dataset.room = 'street';
     const to = portal ? steps[at()] : $('.d-reads a');
