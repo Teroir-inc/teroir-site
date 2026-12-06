@@ -1,4 +1,4 @@
-// world.js: the W world, one dot-matrix map (12-06). DATA ONLY (see free-street.js for the format): layers of plain
+// world.js: the W world, one dot-matrix map (12-06). DATA ONLY (see kit.js for the format): layers of plain
 // shapes, lights, hotspots, and `places`: the road the camera rides. No drawing code here, so the same data can feed
 // another renderer (WebXR) later.
 //   home (the beach at dusk, the title in dots)  ->  right: free street (a shop at the foot of a high rise)
@@ -183,7 +183,6 @@ export function world() {
     ],
     hotspots: [
       spot('guides', 'free-street', 'guides', 'shop', DOOR, XS - 0.175, 0.585, 0.15, 0.215, { href: '/free?src=hub' }),
-      spot('start', 'free-street', 'start', 'side', CREAM, XS + 0.15, 0.62, 0.1, 0.18, { href: '/d/free-street' }),
       spot('log', 'free-street', 'log', 'news', CREAM, XS - 0.3, 0.69, 0.095, 0.11, { href: '/blog' }),
       spot('teroir', 'home', 'teroir.com', 'teroir', CYAN, 0.235, 0.685, 0.14, 0.09, { href: 'https://teroir.com/?src=wyattworldwide' }),
       spot('lab', 'lab', 'the lab', 'lab', [120, 255, 214], XS - 0.2, -0.66, 0.34, 0.27, { href: '/d/the-lab' }),

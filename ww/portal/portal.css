@@ -1,6 +1,6 @@
 /* portal.css: a district's portal, a dot-matrix scene you can move in (ww/portal/portal.js), and the path under it.
    The still image shows first and stays when nothing can run (no script). With script the canvas draws over it.
-   Phone first: the screen is full width, the path is three big steps in a row. */
+   Phone first: the screen is full width. */
 .portal{position:relative;margin:-28px 0 22px}
 .portal-screen{position:relative;overflow:hidden;width:100vw;margin-left:calc(50% - 50vw);aspect-ratio:4/5;max-height:74svh;
   background:#0b0a12 var(--portal-tall) 50% 50%/cover no-repeat;border-bottom:var(--edge) solid var(--ink);
@@ -24,13 +24,10 @@
 .portal-status i{font-style:normal;color:#e6dfd0;font-variant-numeric:tabular-nums}
 .portal-status em{font-style:normal;color:#e6dfd0}
 .portal-status em::before{content:"› ";color:var(--c)}
-.portal[data-scene=free-street]{--portal-tall:url(/ww/portal/free-street-tall.jpg);--portal-wide:url(/ww/portal/free-street-wide.jpg)}
+html.arriving .portal .portal-screen,html.arriving .portal.is-live .portal-screen{background:#0b0a12 radial-gradient(circle,var(--arrive) 0 38%,transparent 44%) 0 0/var(--arrive-dot,5px) var(--arrive-dot,5px)}   /* entered through a door on the page before: its light, in dots, until the scene opens out of it */
 .portal.is-live .portal-screen{background-image:none}   /* the scene is drawn: the still is no longer needed under it */
-/* inside a door the screen is a short band over what you came in to read */
-.portal[data-room=inside] .portal-screen{aspect-ratio:auto;height:clamp(150px,44vw,240px);background-image:none}
 @media (min-width:760px){
   .portal-screen{aspect-ratio:12/5;max-height:66svh;background-image:var(--portal-wide)}
-  .portal[data-room=inside] .portal-screen{height:240px}
 }
 
 /* sound and tilt: small round buttons on the screen, both off until pressed */
@@ -44,25 +41,9 @@
 .portal-btn[aria-pressed=true] .off{display:none}
 .portal-btn:focus-visible{outline:3px solid #00E5FF;outline-offset:2px}
 
-/* the path: three steps. The next one is the bright one. */
-.steps{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 0;padding:0}
-.step{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:68px;padding:10px 4px;text-align:center;text-decoration:none;
-  font:700 .95rem/1.15 var(--font-body);color:var(--ink);background:none;border:2px dotted var(--ink);border-radius:10px;cursor:pointer}
-.step i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:2px solid currentColor;font:700 .8rem/1 var(--font-mono);font-style:normal}
-.step:hover,.step:focus-visible{border-style:solid}
-.step:active{transform:translateY(1px)}
-.step.is-done i{background:var(--ink);border-color:var(--ink);color:var(--cream);font-size:0}
-.step.is-done i::before{content:"✓";font-size:.8rem}
-.step.is-next{background:#0b0a12;border:2px solid #0b0a12;color:#FFF6D6}
-.step[aria-current]{border-style:solid;cursor:default}
-@media (prefers-reduced-motion:no-preference){
-  .step.is-next{animation:step-pulse 1.6s ease-in-out infinite}
-}
-@keyframes step-pulse{0%,100%{box-shadow:0 0 0 0 rgba(240,168,80,.7)}50%{box-shadow:0 0 0 8px rgba(240,168,80,0)}}
-
-/* the strip: a slice of the world on another page (the guides page stands on Free Street). It moves sideways only, so the
+/* the strip: a slice of the world on another page (a district page stands at its own door on the high rise). It moves sideways only, so the
    page still scrolls under a finger; dragging it to the beach goes home (ww/strip.js). */
-.portal.strip{position:relative;margin:0;--portal-tall:url(/ww/portal/strip-tall.jpg);--portal-wide:url(/ww/portal/strip-wide.jpg)}
+.portal.strip{position:relative;margin:0}
 .portal.strip .portal-screen{aspect-ratio:auto;height:clamp(150px,25svh,230px);max-height:none;background-position:50% 100%}
 .portal.strip .portal-labels,.portal.strip .portal-tools{display:none}
 .portal.strip[data-place=lab]{--portal-tall:url(/ww/portal/strip-lab-tall.jpg);--portal-wide:url(/ww/portal/strip-lab-wide.jpg)}

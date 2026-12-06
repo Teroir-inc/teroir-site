@@ -59,7 +59,8 @@ for (const h of W.hotspots) {
 }
 const door = id => W.hotspots.find(h => h.id === id) || {};
 ok(door('guides').place === 'free-street' && door('guides').href === '/free?src=hub', 'the shop on Free Street opens the free guides (counted as coming from the hub)');
-ok(door('lab').href === '/d/the-lab' && door('studio').href === '/d/the-studio' && door('rooftop').href === '/d/rooftop-hq' && door('start').href === '/d/free-street', 'the lab, the studio, the rooftop and Free Street open their own pages');
+ok(door('lab').href === '/d/the-lab' && door('studio').href === '/d/the-studio' && door('rooftop').href === '/d/rooftop-hq', 'the lab, the studio and the rooftop open their own pages');
+ok(W.hotspots.filter(h => h.place === 'free-street' && /^\/(free|d\/)/.test(h.href || '')).length === 1, 'Free Street has one door in: the shop (the district is the shop)');
 ok(door('socials').room === 'sky' && K.hotspots.some(h => h.room === 'world' && h.place === 'socials'), 'the dish opens the night sky, and the sky has a way back to the roof');
 ok(door('log').href === '/blog' && door('teroir').href === 'https://teroir.com/?src=wyattworldwide', 'the log and teroir.com have a home in the world');
 ok(['instagram', 'tiktok', 'youtube', 'x', 'video'].every(id => K.hotspots.some(h => h.id === id && /^https:\/\//.test(h.href))), 'the sky holds Instagram, TikTok, YouTube, X and the latest video');
@@ -84,7 +85,7 @@ ok(/'wheel', onWheel, \{ passive: false \}/.test(eng) && /instant \|\| calm\(\)/
 { const tok = read('ww/tokens.css'); ok(/touch-action:none/.test(css) && /@view-transition\{navigation:auto\}/.test(tok) && /prefers-reduced-motion:reduce\)\{::view-transition/.test(tok), 'the world owns its touches, and page changes fade unless motion is reduced'); }
 // ---- 4. the guides page continues the scene: a strip of the same world, on Free Street
 { const free = read('ww/free.html'), strip = read('ww/strip.js');
-  ok(/<section class="portal strip" id="street" data-scene="world" data-place="free-street" data-flat data-span="0\.\d+"/.test(free) && /<a class="strip-back" href="\/">/.test(free), 'the guides page opens with a strip of the world at Free Street, and a plain link to the beach');
+  ok(/<section class="portal room" id="room" data-scene="shop"/.test(free) && !/strip\.js|class="portal strip"/.test(free), 'the guides page is a room now (inside the shop), not a strip over a page: cloudflare/test_shop.mjs holds it');
   ok(/portal:place/.test(strip) && /=== 'home'/.test(strip) && /location\.href = '\/'/.test(strip), 'dragging the strip to the beach goes home');
   ok(/!opts\.flat/.test(eng) && /touch-action:pan-y/.test(read('ww/portal/portal.css')), 'a strip moves sideways only: the page still scrolls under a finger');
   ok(/Math\.hypot\(e\.clientX - ptr\.sx, e\.clientY - ptr\.sy\) < 12/.test(eng), 'a tap stays put: a swipe the scene did not take never opens a door'); }
@@ -119,7 +120,7 @@ ok(/'wheel', onWheel, \{ passive: false \}/.test(eng) && /instant \|\| calm\(\)/
   { const rd = read('ww/read.css'); for (const name of ['--dot-night', '--dot-off', '--dot-lit', '--dot-dim', '--dot-amber']) { const v = s => (new RegExp(name + ':\\s*([^;}]+)').exec(s) || [])[1]; ok(v(frame) && v(rd) && v(frame).toLowerCase() === v(rd).toLowerCase(), `the frame's ${name} is the reading rooms' (${v(frame)})`); } }
   { const face = read('ww/dotfont.css'), rd = read('ww/read.css'), f = (face.match(/@font-face\{[^}]+\}/) || [])[0]; ok(f && rd.includes(f), "ww/dotfont.css holds the same dot letters as the reading rooms' stylesheet"); }
 }
-for (const img of ['world-tall.jpg', 'world-wide.jpg', 'strip-tall.jpg', 'strip-wide.jpg', 'strip-lab-tall.jpg', 'strip-lab-wide.jpg', 'strip-studio-tall.jpg', 'strip-studio-wide.jpg', 'strip-rooftop-tall.jpg', 'strip-rooftop-wide.jpg']) { const p = path.join(ROOT, 'ww/portal', img); ok(fs.existsSync(p) && fs.statSync(p).size > 8e3 && fs.statSync(p).size < 320e3, `the still ${img} is there and light`); }
+for (const img of ['world-tall.jpg', 'world-wide.jpg', 'shop-tall.jpg', 'strip-lab-tall.jpg', 'strip-lab-wide.jpg', 'strip-studio-tall.jpg', 'strip-studio-wide.jpg', 'strip-rooftop-tall.jpg', 'strip-rooftop-wide.jpg']) { const p = path.join(ROOT, 'ww/portal', img); ok(fs.existsSync(p) && fs.statSync(p).size > 8e3 && fs.statSync(p).size < 320e3, `the still ${img} is there and light`); }
 
 console.log(bad ? `${bad} of ${n} world checks FAILED` : `world: ${n} checks pass`);
 process.exit(bad ? 1 : 0);
