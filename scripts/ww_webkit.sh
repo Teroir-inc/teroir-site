@@ -9,7 +9,8 @@
 # Logs, pictures and the trip's recording: /mnt/data/ww-webkit/<time>-<engine>/ (the last 6 runs are kept).
 # What it is: Playwright's WebKit build, headless, as an iPhone (390x844, real finger touches, mobile Safari's name).
 # What it is not: iOS Safari on a real phone (scripts/ww_engine.py says what that leaves untested).
-# About 25 minutes. One browser job at a time on this server (the lock), inside the heavy-job memory pool.
+# About 25 minutes. One browser job at a time on this server (the lock), inside the heavy-job memory pool (WebKit with
+# software WebGL holds 600 to 900 MB of it: do not start it beside another heavy job).
 set -u
 cd "$(dirname "$0")/.."
 BASE=https://www.wyattworldwide.com; ENGINE=webkit; ONLY=hub,shop,rooms,read,trip
@@ -30,7 +31,7 @@ export PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-/mnt/data/pw-browser
 if [ "$ENGINE" = webkit ] && ! ls "$PLAYWRIGHT_BROWSERS_PATH"/webkit-*/pw_run.sh >/dev/null 2>&1; then
   echo "ww_webkit: no WebKit build in $PLAYWRIGHT_BROWSERS_PATH. Install: PLAYWRIGHT_BROWSERS_PATH=$PLAYWRIGHT_BROWSERS_PATH $PY -m playwright install --no-shell webkit"; exit 2
 fi
-RUN=(); command -v flock >/dev/null && RUN+=(flock /run/lock/headless-browser.lock); command -v heavy-run >/dev/null && RUN+=(heavy-run -m 2G --)
+RUN=(); command -v flock >/dev/null && RUN+=(flock /run/lock/headless-browser.lock); command -v heavy-run >/dev/null && RUN+=(heavy-run -m 1000M --)   # the heavy-job pool is 1.2 GB for every session together: a walk that grows past 1 GB stops itself, not a neighbour
 fail=0; ran=0
 walk() {   # name, then the command
   local name=$1; shift

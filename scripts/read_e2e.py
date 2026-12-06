@@ -21,7 +21,7 @@ bad = []
 def ok(cond, what):
     print(('ok   ' if cond else 'FAIL ') + what, flush=True)
     if not cond: bad.append(what)
-LOOK = """(async () => { await document.fonts.ready; const h = document.querySelector('h1'), m = document.querySelector('main'), p = [...document.querySelectorAll('main p, main li')].sort((a, b) => b.textContent.length - a.textContent.length)[0], band = document.querySelector('.band'), cs = e => getComputedStyle(e);
+LOOK = r"""(async () => { await document.fonts.ready; const h = document.querySelector('h1'), m = document.querySelector('main'), p = [...document.querySelectorAll('main p, main li')].sort((a, b) => b.textContent.length - a.textContent.length)[0], band = document.querySelector('.band'), cs = e => getComputedStyle(e);
   const ways = [...document.querySelectorAll('header .bar a, header nav a')].filter(a => a.getClientRects().length).map(a => { const r = a.getBoundingClientRect(); return [a.textContent.trim(), Math.round(r.width), Math.round(r.height)]; });
   const over = [...document.querySelectorAll('main *')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > innerWidth + 1 && !e.closest('pre, .tpl, table, [style*=overflow]') && cs(e).position !== 'absolute'; }).slice(0, 3).map(e => e.tagName + '.' + e.className);
   return { night: cs(document.documentElement).backgroundColor, body: cs(document.body).backgroundColor, sheet: m ? cs(m).backgroundColor : '', dots: !!h && cs(h).fontFamily.includes('WW Dots') && document.fonts.check('30px "WW Dots"'), head: h ? h.textContent.trim().slice(0, 40) : '',

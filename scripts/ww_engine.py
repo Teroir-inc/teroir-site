@@ -1,7 +1,9 @@
 """Shared by the browser walks (world_e2e, shop_e2e, rooms_e2e, read_e2e, ww_journey): which engine runs the walk, how
 it is launched, the phone it pretends to be, and REAL finger gestures on both engines.
   --engine chromium   (default) the headless Chromium this server has always used; the phone is a plain Android phone
-  --engine webkit     Playwright's WebKit build as an iPhone: 390x844, touch, mobile Safari's user agent, 3 px per px
+  --engine webkit     Playwright's WebKit build as an iPhone: 390x844, touch, mobile Safari's user agent, 2 px per px
+                      (an iPhone has 3; the scenes cap theirs at 1.5 either way, and 3 costs this server's shared
+                      heavy-job memory: screenshots nine times the size took the page process past 800 MB)
 What WebKit here IS: the WebKit engine (the same layout, script, canvas, WebGL and page-history code Safari is built on),
 headless, on Linux. What it is NOT: iOS Safari on a real phone. No Safari toolbar that slides, no rubber band, no iOS
 gesture arbitration, no in-app browser, no Apple GPU (WebGL runs on the CPU here, so frame rates mean nothing).
@@ -29,8 +31,8 @@ if WEBKIT:   # before Playwright starts its driver: where the browser is, and th
     os.environ['NODE_OPTIONS'] = (os.environ.get('NODE_OPTIONS', '') + ' --require ' + _bridge).strip()
 
 def phone(scale=1, **more):
-    """context settings for the phone: an iPhone on WebKit (3 px per px, as the real one), the old plain phone on Chromium"""
-    d = dict(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, device_scale_factor=3 if WEBKIT else scale)
+    """context settings for the phone: an iPhone on WebKit (2 px per px; see the top of this file), the old plain phone on Chromium"""
+    d = dict(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, device_scale_factor=2 if WEBKIT else scale)
     if WEBKIT: d['user_agent'] = IPHONE_UA
     d.update(more); return d
 def backend(gl=False):
