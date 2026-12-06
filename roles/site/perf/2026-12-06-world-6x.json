@@ -1,0 +1,94 @@
+{
+ "rate": 6.0,
+ "gl": false,
+ "pages": {
+  "hub": {
+   "idle": {
+    "frames": 180,
+    "fps": 60,
+    "p50": 16.7,
+    "p95": 16.7,
+    "worst": 16.8,
+    "over33": 0,
+    "over50": 0,
+    "script": 0.078,
+    "layout": 0.0,
+    "style": 0.016,
+    "task": 0.22
+   },
+   "scroll": {
+    "frames": 18,
+    "fps": 60,
+    "p50": 16.7,
+    "p95": 16.7,
+    "worst": 16.7,
+    "over33": 0,
+    "over50": 0,
+    "script": 0.105,
+    "layout": 0.0,
+    "style": 0.015,
+    "task": 0.238,
+    "px": 0
+   },
+   "swipe": {
+    "frames": 635,
+    "fps": 55.7,
+    "p50": 16.7,
+    "p95": 16.8,
+    "worst": 366.6,
+    "over33": 0.8,
+    "over50": 0.6,
+    "script": 0.295,
+    "layout": 0.004,
+    "style": 0.027,
+    "task": 0.511,
+    "on": "portal-screen"
+   },
+   "walk": {
+    "frames": 1121,
+    "fps": 60,
+    "p50": 16.7,
+    "p95": 16.7,
+    "worst": 16.8,
+    "over33": 0,
+    "over50": 0,
+    "script": 0.334,
+    "layout": 0.001,
+    "style": 0.006,
+    "task": 0.468,
+    "place": "free-street"
+   },
+   "info": {
+    "state": {
+     "cam": 1.4931979304774858,
+     "camY": 0,
+     "place": "free-street",
+     "unit": 87,
+     "Z": 1,
+     "white": 0,
+     "lightsOn": 46,
+     "lightsAll": 91,
+     "cols": 70,
+     "rows": 129,
+     "running": true,
+     "idle": false,
+     "backend": "2d",
+     "gov": 0,
+     "dpr": 1.5,
+     "sound": false,
+     "stars": 0,
+     "ms": 3.8337027241901667,
+     "frames": 1519
+    },
+    "canvases": [
+     [
+      70,
+      129
+     ]
+    ],
+    "videos": []
+   },
+   "errors": []
+  }
+ }
+}

@@ -33,7 +33,7 @@ float hash(int i, int j, int s) {
   return float(h) / 4294967296.0;
 }
 int byte(float v) { return int(v * 255.0 + 0.5); }
-int wrapi(int a, int b) { return a - b * int(floor(float(a) / float(b))); }   // a mod b for any sign (% with a negative operand is undefined in GLSL ES 3.00)
+int wrapi(int a, int b) { return a - b * int(floor((float(a) + 0.5) / float(b))); }   // a mod b for any sign (% with a negative operand is undefined in GLSL ES 3.00)
 vec4 light(int id) { return texelFetch(uL, ivec2(id, 0), 0); }   // rgb, a = level / 1.5
 // one dot of one layer with its lights applied; meta comes back for the effects
 vec4 lit(ivec2 q, out vec4 meta) {

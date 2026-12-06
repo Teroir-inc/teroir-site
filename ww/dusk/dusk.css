@@ -1,6 +1,0 @@
-/* dusk.css: the hub hero is the dot-matrix "gulf at dusk" (scene data ww/portal/scenes/gulf.js, drawn by the shared
-   renderer through ww/portal/portal.js). The still (tall.jpg / wide.jpg, one frame of the same scene) shows first, and
-   stays where no script runs. */
-.hero.has-dusk{min-height:0;justify-content:flex-start}
-.hero.has-dusk::before{content:none}
-.hero.has-dusk .portal{margin-bottom:16px}

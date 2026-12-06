@@ -136,8 +136,8 @@ def lines(name, text, f):
     """-> text with each district's line (hub panel, district page) set from api/_districts.js."""
     for d in f['districts']:
         line = esc(d['line'])
-        if name == 'ww/index.html':
-            text = re.sub(r'(<li class="ring-item" id="p-%s".*?</h2><p>)(.*?)(</p>)' % re.escape(d['id']), lambda m: m.group(1) + line + m.group(3), text)
+        if name == 'ww/index.html':   # the hub is the world (12-06): no descriptions there, only each place's link and, where it is sold, its price at the door
+            if d.get('price'): text = re.sub(r'(<a href="/d/%s">[^<]*</a> <span class="lock">)(.*?)(</span>)' % re.escape(d['id']), lambda m: m.group(1) + f'${d["price"] // 100}' + m.group(3), text)
         elif name == f'ww/d/{d["id"]}.html':
             text = re.sub(r'(content="%s: )([^"]*)(")' % re.escape(esc(d['name'])), lambda m: m.group(1) + line + m.group(3), text)
             text = re.sub(r'(<span class="gate-body"><span class="label">[^<]*</span><b>)(.*?)(</b>)', lambda m: m.group(1) + line + m.group(3), text)
@@ -171,12 +171,14 @@ def run(write=False, repo=REPO):
         if name == 'ww/free.html' and slides(text, f) is None: bad.append(f'{name}: the carousel markers (the "guides" comment pair) are missing')
         elif name == 'ww/free.html' and slides(text, f) != text: bad.append(f'{name}: the carousel cards differ from api/_catalog.js (run --write)')
         if lines(name, text, f) != text: bad.append(f'{name}: a district line differs from api/_districts.js (run --write)')
-    # every district with its own page shows its line there and on the hub (so a missing page or panel is caught too)
+    # every district with its own page shows its line there; the hub (one world, few words) links to it and shows its price
     hub = open(os.path.join(repo, 'ww/index.html'), encoding='utf-8').read()
     for d in f['districts']:
         page = os.path.join(repo, 'ww/d', d['id'] + '.html')
         if d['status'] == 'open' and not os.path.exists(page): bad.append(f'ww/d/{d["id"]}.html is missing for an open district'); continue
-        if esc(d['line']) not in hub: bad.append(f'ww/index.html: no panel shows the {d["name"]} line: "{d["line"]}"')
+        if f'<a href="/d/{d["id"]}">' not in hub: bad.append(f'ww/index.html: the list of places has no link to {d["name"]} (/d/{d["id"]})')
+        if d['price'] and not re.search(r'<a href="/d/%s">[^<]*</a> <span class="lock">\$%d</span>' % (re.escape(d['id']), d['price'] // 100), hub):
+            bad.append(f'ww/index.html: {d["name"]} must show its price at the door (${d["price"] // 100})')
         if os.path.exists(page):
             text = open(page, encoding='utf-8').read()
             gate = 'class="gate-body"' in text      # a page with a portal (Free Street, 12-06) has no gate card: 3 descriptions only
@@ -200,7 +202,7 @@ def selftest():
     assert 'A &lt;b&gt;' not in out and 'pick this guide' not in out and '<option' not in out, out      # the blurb and the old form are not on a card
     assert slides(out, f) == out and slides('no markers', f) is None
     f = {'paid': 4, 'free': 6, 'lo': 49, 'hi': 97, 'upgrades': up,
-         'districts': [{'id': 'the-lab', 'name': 'The Lab', 'status': 'open', 'line': 'two lessons, plus one deep guide: A & B.'}]}
+         'districts': [{'id': 'the-lab', 'name': 'The Lab', 'status': 'open', 'price': 9700, 'line': 'two lessons, plus one deep guide: A & B.'}]}
     good = 'The pass is all four upgrades, plus all six free guides. $49 to $97 each.'
     assert not problems(good, f, 't'), problems(good, f, 't')
     for wrong in ('all ten upgrades', 'All Ten longer guides', 'all 10 upgrades', 'all five free guides', '$49 to $99 each',
@@ -212,8 +214,8 @@ def selftest():
     out = cards('free.html', page, f)
     assert out.count('<form') == 2 and 'data-guide="a-b"' in out and '<b>A &amp; B: one</b><span>Do &lt;it&gt;.</span>' in out and '$97' in out and 'old' not in out, out
     assert cards('free.html', out, f) == out and cards('free.html', 'no markers', f) is None
-    hub = '<li class="ring-item" id="p-the-lab" data-name="the lab"><article><h2>The Lab</h2><p>old line</p></article></li>'
-    assert '<p>two lessons, plus one deep guide: A &amp; B.</p>' in lines('ww/index.html', hub, f)
+    hub = '<li data-spot="lab" data-id="the-lab"><a href="/d/the-lab">the lab</a> <span class="lock">$1</span></li>'
+    assert '<span class="lock">$97</span>' in lines('ww/index.html', hub, f), lines('ww/index.html', hub, f)
     dp = '<meta name="description" content="The Lab: old"><span class="gate-body"><span class="label">The Lab · upgrade</span><b>old</b>'
     got = lines('ww/d/the-lab.html', dp, f)
     assert got.count('two lessons, plus one deep guide: A &amp; B.') == 2 and 'old' not in got, got

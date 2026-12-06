@@ -162,3 +162,8 @@ body::before { content: none; }
 .gate--soon b { color: var(--muted); }
 .gate-meter { height: 8px; border: 2px solid var(--ink); border-radius: 6px; background: var(--cream); margin-top: 6px; overflow: hidden; }
 .gate-meter i { display: block; height: 100%; background: var(--grad); width: var(--pct, 0%); }   /* --pct = real progress, set inline */
+
+/* going from one page of the world to the next is one movement: a short fade (the reading pages add their own, ww/read.css) */
+@view-transition{navigation:auto}
+.hud{view-transition-name:ww-top}
+@media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}

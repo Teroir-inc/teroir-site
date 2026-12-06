@@ -1,0 +1,51 @@
+/* world.css: the hub is one dot-matrix world (12-06). The scene fills the screen under the top bar; the words are few.
+   Scene data: ww/portal/scenes/world.js. Renderer: ww/portal/portal.js. This page's wiring: ww/world.js.
+   No script: the still image of the beach, then every place as a plain link (the list is always in the page). */
+.world-h{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.world-main{display:block}
+.portal.world{position:relative;margin:0}
+.portal[data-scene=world]{--portal-tall:url(/ww/portal/world-tall.jpg);--portal-wide:url(/ww/portal/world-wide.jpg)}
+.world-list{max-width:34rem;margin:18px auto 28px;padding:0 20px;font:500 1rem/1.5 var(--body, Inter, system-ui, sans-serif);color:var(--ink, #2a1f44)}
+.world-list ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.world-list a{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:6px 2px;display:inline-block}
+.world-list .lock{font:600 .82rem ui-monospace,"SF Mono",Menlo,Consolas,monospace;opacity:.75}
+.world-foot{display:flex;gap:18px;justify-content:center;align-items:center;min-height:34px;padding:0 14px calc(env(safe-area-inset-bottom, 0px));background:#0b0a12;
+  font:500 11px/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.04em}
+.world-foot a{color:#a99cc4;text-decoration:none;padding:10px 4px}
+.world-foot a:hover,.world-foot a:focus-visible{color:#fff3e3}
+
+/* with script: one screen, nothing to scroll. The world takes all of it between the top bar and the foot line. */
+html.js body.is-world{height:100svh;min-height:0;display:flex;flex-direction:column;overflow:hidden;background:#0b0a12}
+html.js .is-world .hud{flex:none}
+html.js .is-world .world-main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:0;margin:0;max-width:none}
+html.js .is-world .portal.world{flex:1 1 auto;min-height:0}
+html.js .is-world .world .portal-screen{aspect-ratio:auto;max-height:none;height:100%;border-bottom:0}
+.portal.world.is-live .portal-screen{touch-action:none;cursor:grab}
+html.js .is-world .world-foot{flex:none}
+/* the list of places: out of sight, but still read by a screen reader and reached by the Tab key. It opens as a panel when
+   it is asked for ("all places", the skip link) or when the keyboard is inside it. */
+html.js .is-world .world-list{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+html.js .is-world .world-list:target,html.js .is-world .world-list:focus-within{left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;width:min(92vw,30rem);height:auto;max-height:76svh;overflow:auto;margin:0;padding:18px 20px;
+  clip-path:none;white-space:normal;background:#fff3e3;border:var(--edge, 3px) solid var(--ink, #2a1f44);border-radius:18px;box-shadow:6px 6px 0 var(--ink, #2a1f44)}
+html:not(.js) .world-close{display:none}
+
+/* the ways on from here: a chevron at each edge that has a neighbour */
+.world-go button{position:absolute;z-index:3;width:44px;height:44px;border:0;border-radius:50%;background:rgba(11,10,18,.5);color:#fff3e3;font:700 22px/1 ui-monospace,Menlo,Consolas,monospace;
+  display:grid;place-items:center;padding:0 0 3px;cursor:pointer;-webkit-tap-highlight-color:transparent;opacity:.82}
+.world-go button[hidden]{display:none}
+.world-go button:hover,.world-go button:focus-visible{opacity:1;outline:2px solid #3fe6ff;outline-offset:2px}
+.world-go [data-go=left]{left:8px;top:68%;margin-top:-22px}
+.world-go [data-go=right]{right:8px;top:68%;margin-top:-22px}
+.world-go [data-go=up]{left:50%;top:8px;margin-left:-22px;transform:rotate(90deg)}
+.world-go [data-go=down]{left:50%;bottom:44px;margin-left:-22px;transform:rotate(90deg)}
+@media (prefers-reduced-motion:no-preference){
+  .world-go button.is-hint{animation:world-nudge 1.6s ease-in-out infinite}
+  @keyframes world-nudge{0%,100%{box-shadow:0 0 0 0 rgba(63,230,255,.0)}50%{box-shadow:0 0 0 7px rgba(63,230,255,.28)}}
+}
+/* the dot map: where you are */
+.world-map{position:absolute;z-index:3;right:12px;bottom:7px;width:30px;height:46px;pointer-events:none}
+.world-map i{position:absolute;width:5px;height:5px;border-radius:50%;background:#4a3f6e;transition:none}
+.world-map i.is-here{background:#3fe6ff;box-shadow:0 0 6px #3fe6ff}
+.portal.world .portal-status{padding-right:52px}
+/* inside the socials room there is one way: back */
+.portal.world[data-room=sky] .world-go,.portal.world[data-room=sky] .world-map{display:none}

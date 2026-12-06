@@ -12,7 +12,7 @@ def flag(n):
     if n in args: args.remove(n); return True
     return False
 GL = flag('--gl'); CALM = flag('--calm'); FULL = flag('--full'); W = int(opt('--w', '390')); H = int(opt('--h', '844')); DSF = float(opt('--dsf', '2')); WAIT = int(opt('--wait', '1500')); JS = opt('--js'); CLIP = opt('--clip'); JS2 = opt('--js2')
-BASE = 'http://127.0.0.1:8788'
+BASE = opt('--base', 'http://127.0.0.1:8788')
 async def main():
     async with async_playwright() as pw:
         flags = ['--no-sandbox']

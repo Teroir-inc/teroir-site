@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """A portal's still images (what shows before the script runs, and when it cannot): one frame of the real scene.
   <playwright python> scripts/street_still.py http://127.0.0.1:8788/ww/d/free-street ww/portal/free-street-
-  <playwright python> scripts/street_still.py http://127.0.0.1:8788/ww/ ww/dusk/            (the hub's beach)
+  <playwright python> scripts/street_still.py http://127.0.0.1:8788/ww/ ww/portal/world-     (the hub: the world at home)
+  <playwright python> scripts/street_still.py http://127.0.0.1:8788/ww/free ww/portal/strip-  (the guides page's strip of Free Street)
 -> <out>tall.jpg (810 wide, phones) and <out>wide.jpg (1440 wide). Needs Pillow for the JPEG step.
 Drawn with the WebGL renderer (software GL in the headless browser, forced with ?dots=gl), the one most visitors get."""
 import asyncio, io, os, sys
@@ -16,7 +17,7 @@ async def main(url, out):
             ctx = await b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=dsf, reduced_motion='reduce')
             pg = await ctx.new_page(); await pg.goto(url + ('&' if '?' in url else '?') + 'dots=gl', wait_until='load')
             await pg.wait_for_function("document.querySelector('.portal') && document.querySelector('.portal').portal && document.querySelector('.portal').portal._state().backend === 'gl'")
-            await pg.add_style_tag(content='.portal-tools{display:none}.hud{display:none}')
+            await pg.add_style_tag(content='.portal-tools{display:none}.hud{display:none}.world-go,.world-map,.strip-back{display:none}')
             await pg.evaluate("document.querySelector('.portal').portal._bare(true)"); await pg.wait_for_timeout(300)
             png = await pg.locator('.portal-screen canvas').screenshot()
             im = Image.open(io.BytesIO(png)).convert('RGB')
