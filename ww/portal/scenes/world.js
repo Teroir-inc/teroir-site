@@ -38,6 +38,8 @@ function dish(out, x, y, h, R, lit) {
   out.push({ t: 'poly', pts, c: [214, 206, 230] });
   out.push({ t: 'line', x1: cx, y1: cy, x2: tx, y2: ty, c: [150, 140, 176], w: 2 });
   out.push({ t: 'disc', x: tx, y: ty, r: Math.max(0.014, R * 0.16), c: [36, 72, 96], light: lit });
+  // what it sends: two short arcs of dots going out from the feed, lit with it (the sign for a signal)
+  for (const [rr, n] of [[R * 0.55, 3], [R * 0.95, 5]]) for (let q = 0; q < n; q++) { const a = (q - (n - 1) / 2) * (0.95 / (n - 1)) * 1.6, ux = Math.cos(a) * k - Math.sin(a) * k, uy = -Math.cos(a) * k - Math.sin(a) * k; out.push({ t: 'disc', x: tx + rr * ux, y: ty + rr * uy, r: 0.006, c: [30, 84, 104], light: lit }); }
 }
 
 export function world() {
@@ -61,7 +63,7 @@ export function world() {
 
   // ---- the ground: the beach, then a sea wall, the pavement and the road
   const gr = [];
-  gr.push({ t: 'text', x: 0, y: 0.07, s: 'WYATT\nWORLDWIDE', fit: 0.9, max: 1.5, c: [255, 236, 204], light: light('title', CREAM, true, { fixed: true, pulse: 0.05 }) });
+  gr.push({ t: 'text', x: 0, y: 0.07, s: 'WYATT\nWORLDWIDE', fit: 0.9, max: 1.5, full: true, c: [255, 236, 204], light: light('title', CREAM, true, { fixed: true, pulse: 0.05 }) });
   gr.push({ t: 'sand', pts: [[-4, 0.78], [-0.42, 0.8], [0, 0.855], [0.36, 0.935], [0.6, 0.9], [0.8, 0.79], [0.81, 0.79]] });
   gr.push({ t: 'rect', x: 0.76, y: 0.775, w: 0.05, h: 0.3, c: [70, 54, 86], c2: [40, 30, 58] });                 // the sea wall
   gr.push({ t: 'rect', x: 0.8, y: GROUND, w: 6, h: KERB - GROUND, c: [98, 74, 104], c2: [74, 56, 88] });       // pavement
@@ -127,7 +129,7 @@ export function world() {
   tw.push({ t: 'poly', pts: [[XS + 0.09, -2.63], [XS + 0.27, -2.63], [XS + 0.285, -2.585], [XS + 0.075, -2.585]], c: [150, 40, 60], stripe: { c: GOLD, n: 2 } });
   tw.push({ t: 'rect', x: XS + 0.14, y: -2.585, w: 0.08, h: 0.125, c: [70, 50, 30], light: light('vip', GOLD, true, { fixed: true, pulse: 0.1, bloom: 0.1 }) });
   for (const px of [XS + 0.1, XS + 0.26]) tw.push({ t: 'line', x1: px, y1: -2.585, x2: px, y2: -2.46, c: [30, 22, 50] });
-  dish(tw, XS - 0.1, -2.775, 0.16, 0.1, light('dish', CYAN, true, { fixed: true, blink: 5, bloom: 0.12 }));
+  dish(tw, XS - 0.1, -2.775, 0.15, 0.115, light('dish', CYAN, true, { fixed: true, blink: 5, bloom: 0.12 }));
 
   // the ground floor: the guide shop. An awning, lanterns, the open doorway, a neon word.
   tw.push({ t: 'rect', x: TL, y: 0.36, w: TW, h: GROUND - 0.36, c: [84, 52, 92], c2: [60, 40, 76] }, { t: 'rect', x: TL - 0.01, y: 0.35, w: TW + 0.02, h: 0.02, c: [128, 92, 134] });

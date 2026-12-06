@@ -163,7 +163,7 @@ export function street() {
     // where a tap goes somewhere. Rects are in the 'street' layer's units.
     hotspots: [
       { id: 'door', x: -0.05, y: GROUND - 0.18, w: 0.1, h: 0.18, label: 'start here', at: [0, GROUND - 0.25], light: 'door', flash: DOOR },
-      { id: 'guide', x: 0.25, y: 0.61, w: 0.22, h: 0.156, label: 'first guide', at: [0.36, 0.53], light: 'shop', flash: WARM },
+      { id: 'guide', x: 0.25, y: 0.61, w: 0.22, h: 0.156, label: 'first guide', at: [0.3, 0.47], light: 'shop', flash: WARM },
       { id: 'lab', x: 0.63, y: GROUND - 0.42, w: 0.3, h: 0.42, label: 'the lab', at: [0.779, GROUND - 0.5], light: 'gate', flash: CYAN },
     ],
     // the lit trail on the ground: trail[i] leads to hotspots[i]
