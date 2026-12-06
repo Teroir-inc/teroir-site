@@ -193,7 +193,7 @@ async def main():
             ok(await pg.evaluate("!document.querySelector('#district .d-locked').hidden && !!document.querySelector('#d-buy button[type=submit]')"), f'{page}: with no pass the room is locked and the way to buy is in its sheet (the gate is as it was)')
         # from the hub: the lab's window is a door IN to that room, in its light
         await pg.goto(BASE + '/#lab', wait_until='load'); await ready(pg); await at(pg, 'lab'); await pg.wait_for_timeout(500)
-        await pg.add_init_script("addEventListener('DOMContentLoaded', () => { window.__cls0 = document.documentElement.className; })")
+        await pg.add_init_script("window.__cls0 = ''; new MutationObserver(() => { const d = document.documentElement; if (d && d.classList.contains('arriving')) window.__cls0 = 'arriving'; }).observe(document, { attributes: true, subtree: true, childList: true, attributeFilter: ['class'] })")   # was the door's light ever on this page? (asked at any one moment, a fast page has already let it go)
         x, y = await spot(pg, 1.5 - 0.03, -0.52); await pg.touchscreen.tap(x, y)
         try: await pg.wait_for_url('**/d/the-lab', timeout=WAIT); went = True
         except Exception: went = False
@@ -264,6 +264,20 @@ async def main():
         ok(all(h in hrefs for h in need), f'no script: every place is a visible plain link ({len(hrefs)} links)')
         ok(await pg.eval_on_selector('#world .portal-screen', "el => getComputedStyle(el).backgroundImage.includes('world-')"), 'no script: the still picture of the world shows')
         ok(await pg.eval_on_selector('#places', "el => el.innerText.includes('$97') && el.innerText.includes('$499')"), 'no script: the prices are in the list'); await shot(pg, 'w-10-noscript')
+        await ctx.close()
+        # ---- 8. the mark at the top left is the way home: from every kind of page it lands on the W hub, never on another site.
+        # On a preview address (BASE ends in /ww) the pages are asked for the way a phone asks: no helper header, so the
+        # preview's own routing has to keep "/" inside the W pages (cloudflare/src/worker.js, 0b).
+        from urllib.parse import urlparse
+        home = (urlparse(BASE).path.rstrip('/') or '') + '/'
+        ctx = await b.new_context(**phone) if BASE.endswith('/ww') else await ww(await b.new_context(**phone)); pg = await ctx.new_page()
+        await pg.goto(BASE + '/blog', wait_until='load'); post = await pg.eval_on_selector('a[href^="/blog/"]', "a => a.getAttribute('href')")
+        for page in ('/', '/free', '/d/the-lab', '/blog', post):
+            await pg.goto(BASE + page, wait_until='load'); await pg.wait_for_timeout(1200)
+            await pg.click('a.mark')
+            try: await pg.wait_for_function(f"location.pathname === {home!r} && document.getElementById('world') && document.getElementById('world').portal && document.getElementById('world').portal._state().cols > 0", timeout=WAIT); there = True
+            except Exception: there = False
+            ok(there, f'the mark on {page} lands on the W hub ({pg.url})')
         await ctx.close(); await b.close()
     print(f"\n{len(bad)} miss(es)" if bad else '\nall good')
     sys.exit(1 if bad else 0)

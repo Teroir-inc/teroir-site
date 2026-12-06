@@ -8,7 +8,7 @@ seconds (default 120) have passed in total; only then is it a miss. From the fir
 half of --wait is left, so a late switch does not leave the other paths one try each. Each wait is printed with the
 status and the build that answered. (12-04: /packs, new in that build, was checked 2 s after the upload, got 404, and a good build was not
 released; a minute later the same address answered 200.)"""
-import sys, time, urllib.request, urllib.error
+import sys, time, urllib.request, urllib.error, urllib.parse
 CHECKS = [('/', 200), ('/plan', 200), ('/packs', 200), ('/learn', 200), ('/privacy', 200), ('/terms', 200), ('/robots.txt', 200),
           ('/nope-smoke-404', 404), ('/api/nope', 404), ('/api/waitlist', 405), ('/api/booking?since=2099-01-01', 401),
           ('/api/guide?check=1', 200),   # this runtime can open a guide (every file is there, one decrypts) and the guide pages' lock holds
@@ -19,20 +19,23 @@ CHECKS = [('/', 200), ('/plan', 200), ('/packs', 200), ('/learn', 200), ('/priva
           ('/ww/d/free-street', 200), ('/ww/portal/portal.js', 200), ('/ww/dots/gl.js', 200), ('/ww/dots/flat.js', 200), ('/ww/portal/scenes/kit.js', 200), ('/ww/portal/scenes/gulf.js', 200), ('/ww/portal/scenes/world.js', 200), ('/ww/world.js', 200), ('/ww/world.css', 200), ('/ww/portal/world-tall.jpg', 200), ('/ww/dotfont.css', 200), ('/ww/d/the-lab', 200), ('/ww/portal/scenes/shop.js', 200), ('/ww/portal/shop-tall.jpg', 200), ('/ww/room.js', 200), ('/ww/room.css', 200), ('/ww/portal/scenes/rooms.js', 200), ('/ww/portal/lab-tall.jpg', 200), ('/ww/portal/studio-tall.jpg', 200), ('/ww/portal/rooftop-tall.jpg', 200),   # the world's pages: renderer, scenes, stills; the guide shop is a room (Free Street's old address is a way in to it)
           ('/api/footer', 401),                              # the footer address proof: nothing without the secret
           ('/api/waitlist?list=news', 405), ('/api/waitlist?list=news&c=x', 400)]   # the "new guides" box: POST only; a bad confirm link is refused
+# only on a *.pages.dev address (a preview): asked for from a W page (Referer <host>/ww/), a W link written for the real domain
+# stays in the W pages; a page under /ww/ and an API call are served as they are. (path, status, Location)
+PREVIEW = [('/', 302, '/ww/'), ('/free', 302, '/ww/free'), ('/d/the-lab?l=x', 302, '/ww/d/the-lab?l=x'), ('/ww/free', 200, ''), ('/api/library', 200, '')]
 BUILD_HEADER = 'x-teroir-build'
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *a, **k): return None
 OPENER = urllib.request.build_opener(NoRedirect)
 
-def get(url):
-    """-> (status or 'error <kind>', the build that answered or '')"""
+def get(url, referer=''):
+    """-> (status or 'error <kind>', the build that answered or '', where it sends you or '')"""
     try:
-        r = OPENER.open(urllib.request.Request(url, headers={'User-Agent': 'teroir-site-smoke/1'}), timeout=30)
-        return r.status, r.headers.get(BUILD_HEADER) or ''
+        r = OPENER.open(urllib.request.Request(url, headers={'User-Agent': 'teroir-site-smoke/1', **({'Referer': referer} if referer else {})}), timeout=30)
+        return r.status, r.headers.get(BUILD_HEADER) or '', ''
     except urllib.error.HTTPError as e:
-        return e.code, e.headers.get(BUILD_HEADER) or ''
+        return e.code, e.headers.get(BUILD_HEADER) or '', e.headers.get('Location') or ''
     except Exception as e:
-        return f'error {type(e).__name__}', ''
+        return f'error {type(e).__name__}', '', ''
 
 def main(argv):
     opt = {'--ref': '', '--wait': '120', '--every': '3'}
@@ -52,18 +55,19 @@ def main(argv):
     deadline, switched = time.monotonic() + wait, False
     name = lambda b: 'build ' + b[:7] if b else 'a build with no name'
     bad = asked = 0
-    for path, want in CHECKS:
-        said = None
+    preview = urllib.parse.urlsplit(base).hostname.endswith('.pages.dev')
+    for path, want, *to in CHECKS + (PREVIEW if preview else []):
+        said, frm = None, base + '/ww/' if to else ''
         while True:
-            code, build = get(base + path)
+            code, build, loc = get(base + path, frm)
             if ref and build == ref and not switched: switched, deadline = True, max(deadline, time.monotonic() + wait / 2)
-            ok = code == want and (not ref or build == ref)
+            ok = code == want and (not ref or build == ref) and (not to or loc == to[0])
             if ok or not ref or time.monotonic() >= deadline: break
             why = f'{code} from {name(build)}'
             if why != said: print(f'wait {path}: {why} (want {want} from build {ref[:7]})'); said = why
             asked += 1; time.sleep(every)
         bad += not ok
-        print(('ok  ' if ok else 'FAIL'), path, code, '(want', want, ')', (f'from {name(build)}' + ('' if ok else f', want build {ref[:7]}, after {opt["--wait"]} s')) if ref else '')
+        print(('ok  ' if ok else 'FAIL'), path + (' from a W page' if to else ''), code, (f'-> {loc} ' if loc else '') + '(want', want, (f'-> {to[0]} ' if to and to[0] else '') + ')', (f'from {name(build)}' + ('' if ok else f', want build {ref[:7]}, after {opt["--wait"]} s')) if ref else '')
     if ref: print(f'build {ref[:7]} on {base}: {"pass" if not bad else "FAIL"}' + (f' (asked again {asked} times)' if asked else ''))
     return 1 if bad else 0
 

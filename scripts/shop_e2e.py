@@ -44,7 +44,7 @@ ACTIVE = "(() => { const t = document.getElementById('gc-track'), mid = t.getBou
 async def ww(ctx):
     await ctx.set_extra_http_headers({'x-ww-preview': '1'})
     if GL: await ctx.add_init_script("window.__dots = 'gl'")
-    await ctx.add_init_script("addEventListener('DOMContentLoaded', () => { window.__cls0 = document.documentElement.className; })")
+    await ctx.add_init_script("window.__cls0 = ''; new MutationObserver(() => { const d = document.documentElement; if (d && d.classList.contains('arriving')) window.__cls0 = 'arriving'; }).observe(document, { attributes: true, subtree: true, childList: true, attributeFilter: ['class'] })")   # was the door's light ever on this page? (asked at any one moment, a fast page has already let it go)
     return ctx
 async def tap(pg, id, touch=True):
     x, y = await pg.evaluate(SPOT, id)
