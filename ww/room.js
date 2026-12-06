@@ -34,7 +34,7 @@ if (root && sheet && list) {
   // while it is up the sheet is a dialog to a screen reader: it has a name, the focus is in it, and the room under it
   // (the scene and the list of things) is out of reach until it closes. Down, it is the page's plain <main> again.
   const NAMES = { guides: 'guide', news: 'new guides first', note: 'start here', buy: 'unlock', lesson: 'lesson', lessons: 'lessons', files: 'downloads' };
-  const nameOf = w => { const a = (w.id && list.querySelector(`a[data-thing="${CSS.escape(w.id)}"]`)) || list.querySelector(`a[data-open="${CSS.escape(w.show)}"]`); return ((a && w.show !== 'buy' && a.textContent.trim()) || NAMES[w.show] || w.show).slice(0, 80); };
+  const nameOf = w => { const a = (w.id && list.querySelector(`a[data-thing="${CSS.escape(w.id)}"]`)) || (w.show !== 'guides' && list.querySelector(`a[data-open="${CSS.escape(w.show)}"]`)); return ((a && w.show !== 'buy' && a.textContent.trim()) || NAMES[w.show] || w.show).slice(0, 80); };
   const modal = on => {
     if (on && !html.classList.contains('no-room')) { sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-label', nameOf(up)); }
     else for (const k of ['role', 'aria-modal', 'aria-label']) sheet.removeAttribute(k);
@@ -109,7 +109,7 @@ if (root && sheet && list) {
   // (a reload with the sheet up: the address still holds the step this page made for it, and the browser kept its note
   // of how many; closing steps back over them, so the room is not left twice in the history)
   addEventListener('DOMContentLoaded', () => { const w0 = want(); if (w0) { show(w0, 'link'); pushed = (history.state && history.state.sheet) || 0; } });   // after the page's own script is listening (a module runs before it)
-  const live = () => { html.classList.add('room-on'); if (html.classList.contains('no-room')) { html.classList.remove('no-room'); if (!up) sheet.inert = true; else modal(true); } };   // a slow scene that starts after all: the room again, whole
+  const live = () => { html.classList.add('room-on'); if (html.classList.contains('no-room')) { html.classList.remove('no-room'); if (!up) sheet.inert = true; else show(up, 'link'); } };   // a slow scene that starts after all: the room again, whole (and a sheet that was asked for comes up again: the fallback had put it down as a plain page)
   if (root.portal) live(); else root.addEventListener('portal:ready', live, { once: true });
   setTimeout(() => { if (!root.portal) { html.classList.add('no-room'); html.classList.remove('arriving', 'sheet-open'); modal(false); sheet.inert = false; delete sheet.dataset.show; } }, 7000);
 }

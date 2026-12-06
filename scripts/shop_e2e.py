@@ -188,6 +188,21 @@ async def main():
         ok(not s['open'] and s['hash'] == '' and d3['role'] is None and not d3['under'] and d0['role'] is None, f"closed, it is the room again and the page's plain main part, not a dialog ({d3})")
         await pg.go_back(wait_until='load'); await pg.wait_for_timeout(700)
         ok(pg.url.endswith('/blog'), f'then one "back" leaves the shop for the page before it: no extra step ({pg.url})')
+        # a slow scene: the address asks for a sheet, the scene arrives only after the 7 s fallback. The sheet must come up again
+        # with the room, never a room that cannot be touched under a sheet that is down (review 12-06).
+        ctx_slow = await b.new_context(**phone); await ctx_slow.set_extra_http_headers({'x-ww-preview': '1'}); pg_s = await ctx_slow.new_page()
+        async def late(route):
+            await asyncio.sleep(8.5); await route.continue_()
+        await pg_s.route('**/ww/portal/scenes/shop.js*', late)
+        await pg_s.goto(BASE + '/free#g=ai-starter-kit', wait_until='load'); await pg_s.wait_for_timeout(7600)
+        f1 = await pg_s.evaluate("({ plain: document.documentElement.classList.contains('no-room'), role: document.getElementById('main').getAttribute('role'), inert: document.getElementById('room').inert })")
+        try: await pg_s.wait_for_function("document.getElementById('room').portal && !document.documentElement.classList.contains('no-room')", timeout=WAIT); came = True
+        except Exception: came = False
+        await pg_s.wait_for_timeout(500)
+        f2 = await pg_s.evaluate("({ open: document.documentElement.classList.contains('sheet-open'), role: document.getElementById('main').getAttribute('role'), inert: document.getElementById('room').inert, shown: getComputedStyle(document.querySelector('.sheet-close')).visibility })")
+        ok(f1['plain'] and f1['role'] is None and not f1['inert'], f"a scene that is 8 s late: after 7 s the page is plain, the sheet is no dialog and nothing is inert ({f1})")
+        ok(came and f2['open'] and f2['role'] == 'dialog' and f2['inert'] and f2['shown'] == 'visible', f"then the scene arrives: the sheet that was asked for is up again as a dialog, with its close button; the room is not left untouchable under a sheet that is down ({f2})")
+        await ctx_slow.close()
         # the keyboard and a screen reader: the list of things
         await pg.goto(BASE + '/free', wait_until='load'); await room(pg)
         n = await pg.locator('#things a[data-thing]').count()
