@@ -5,6 +5,9 @@
    plain page under them. */
 .portal.room{position:relative;margin:0}
 .portal[data-scene=shop]{--portal-tall:url(/ww/portal/shop-tall.jpg);--portal-wide:url(/ww/portal/shop-tall.jpg)}
+.portal[data-scene=rooms][data-room=lab]{--portal-tall:url(/ww/portal/lab-tall.jpg);--portal-wide:url(/ww/portal/lab-tall.jpg)}
+.portal[data-scene=rooms][data-room=studio]{--portal-tall:url(/ww/portal/studio-tall.jpg);--portal-wide:url(/ww/portal/studio-tall.jpg)}
+.portal[data-scene=rooms][data-room=rooftop]{--portal-tall:url(/ww/portal/rooftop-tall.jpg);--portal-wide:url(/ww/portal/rooftop-tall.jpg)}
 .room-list{max-width:34rem;margin:18px auto 8px;padding:0 20px;font:500 1rem/1.5 var(--font-body);color:var(--cream,#fff3e3)}
 .room-list ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .room-list a{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:6px 2px;display:inline-block}
@@ -38,6 +41,12 @@ html.js:not(.no-room) .is-room .sheet > #top{position:absolute;width:1px;height:
 html.js:not(.no-room) .is-room .sheet[data-show=guides] > :is(#news,#start,.gc-biz),
 html.js:not(.no-room) .is-room .sheet[data-show=news] > :is(#guides,#share,#start,.gc-biz),
 html.js:not(.no-room) .is-room .sheet[data-show=note] > :is(#guides,#share,#news,.gc-biz){display:none}
+/* a place with lessons (ww/district.js): the sheet shows the part that was asked for (data-part names the parts it belongs to) */
+html.js:not(.no-room) .is-room .sheet[data-show] [data-part]{display:none}
+html.js:not(.no-room) .is-room .sheet[data-show=buy] [data-part~=buy]:not([hidden]),
+html.js:not(.no-room) .is-room .sheet[data-show=lesson] [data-part~=lesson]:not([hidden]),
+html.js:not(.no-room) .is-room .sheet[data-show=lessons] [data-part~=lessons]:not([hidden]),
+html.js:not(.no-room) .is-room .sheet[data-show=files] [data-part~=files]:not([hidden]){display:block}
 html.js:not(.no-room) .is-room .sheet .foot{margin-top:28px}
 html.js:not(.no-room) .is-room .sheet #guides > .note{display:none}   /* the price is on each card */
 #start .d-title{margin-top:0}

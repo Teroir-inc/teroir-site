@@ -674,7 +674,10 @@ export function mount(root, rooms, opts = {}) {
       if (u >= 0.5 && anim.done) { const id = anim.id, done = anim.done; anim.done = null; done(id); }
       if (u >= 1) { anim = null; Z = 1; }
     }
-    else { white = 1 - sstep(0, 1, u); Z = 1 + 0.5 * (1 - u) * (1 - u); if (u >= 1) { anim = null; Z = 1; white = 0; } }
+    else {
+      if (anim.via && V) { const h = hot.find(x => x.id === anim.via); anim.via = ''; if (h) { focus[0] = h.x + h.w / 2 - (cam + look) * DEPTH0; focus[1] = h.y + h.h * 0.55 - camY - V.top; } }   // you came up the ladder or down the hatch: the room opens out from where you came in
+      white = 1 - sstep(0, 1, u); Z = 1 + 0.5 * (1 - u) * (1 - u); if (u >= 1) { anim = null; Z = 1; white = 0; }
+    }
   }
   const hit = id => { const h = hot.find(x => x.id === id); root.dispatchEvent(new CustomEvent('portal:hit', { detail: { id, room, href: h && h.href, to: h && h.room, place: h && h.place, kind: h && h.kind, flash: h && h.flash }, bubbles: true })); };
   function enter(id) {
@@ -839,9 +842,10 @@ export function mount(root, rooms, opts = {}) {
   { const r = screen.getBoundingClientRect(); lastW = r.width; lastH = r.height; }
   // arrive: this page was entered through a door on the page before, whose light filled the screen. Start in that same
   // light and let it open into the room, so the way in is one move across the two pages.
-  if (Array.isArray(opts.arrive) && !calm()) { anim = { kind: 'out', t0: now() + 0.12, dur: 0.75 }; white = 1; Z = 1.5; flash = opts.arrive; }
+  if (Array.isArray(opts.arrive) && !calm()) { anim = { kind: 'out', t0: now() + 0.12, dur: 0.75, via: opts.arriveVia || '' }; white = 1; Z = 1.5; flash = opts.arrive; }
   kick(); if (calm()) still();
-  const setLock = (id, text) => { const k = hot.findIndex(h => h.id === id); if (k < 0) return; const el = labelEls[k]; el.textContent = hot[k].label; if (text) { const i = mk('i'); i.textContent = text; el.append(' ', i); } el._w = 0; labelSig = NaN; kick(); if (calm()) still(); };
+  const setLock = (id, text, label) => { const k = hot.findIndex(h => h.id === id); if (k < 0) return; if (label !== undefined) hot[k].label = label; const el = labelEls[k]; el.textContent = hot[k].label;   // (label: the page may also name a thing, or take its name away)
+    if (text) { const i = mk('i'); i.textContent = text; el.append(' ', i); } el._w = 0; labelSig = NaN; kick(); if (calm()) still(); };
   const setLight = (id, on) => { const l = lightOf(id); if (!l || l.on === !!on) return; l.on = !!on; l.kickT = t; busy(1.5); kick(); if (calm()) still(); };
   const api = { enter, setRoom, setStep, look: lookAt, go, move, stepBy, setLock, setLight, get room() { return room; }, get step() { return step; }, get place() { return PL ? S.places[placeAt].id : ''; },
     places: () => (PL ? S.places.map(p => ({ id: p.id, x: p.x, y: p.y, name: p.name })) : []), hotspots: () => hot.map(h => h.id), _be: () => be, _bare: v => { bare = !!v; labelSig = NaN; status.style.visibility = bare ? 'hidden' : ''; still(); },

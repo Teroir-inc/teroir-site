@@ -1,11 +1,13 @@
 // room.js: what a room page does about its scene (12-06). The renderer (ww/portal/portal.js) draws the room and says
 // which thing was tapped (`portal:hit`); the list of things in the page (#things) says what each one is: a link with
 // data-open brings the sheet up on that part of the page, any other link is a way out of the room (the door, the way
-// up) and is followed in the door's own light. The page's own script (ww/free.js) fills the sheet; it hears `ww:open`.
-// The address keeps step (#g=<guide>, #news, #start), so the back button closes the sheet and a link can open one.
+// up) and is followed in the door's own light. The page's own script (ww/free.js, ww/district.js) fills the sheet; it
+// hears `ww:open`, and may ask for another part with `ww:show`. A thing with no entry of its own goes to the entry of
+// its kind (data-kind), or to the one that takes the rest (data-rest: a locked room, where every thing is the way to buy).
+// The address keeps step (#g=<guide>, #news, #start, ?l=<lesson> ...), so "back" closes the sheet and a link can open one.
 const html = document.documentElement, root = document.querySelector('.portal.room'), sheet = document.getElementById('main'), list = document.getElementById('things');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const HASH = /^#(?:g=([a-z0-9-]{1,60})|read=([a-z0-9-]{1,60})|(news|start|buy))$/;
+const HASH = /^#(?:g=([a-z0-9-]{1,60})|read=([a-z0-9-]{1,60})|(news|start|buy|files|lessons))$/;
 const ASKS = ['paid', 'offer', 'guide', 'sent', 'claimed', 'link', 'me', 'r'];   // an address that brings news of its own (a payment, an offer): the sheet is up to show it
 
 if (root && sheet && list) {
@@ -17,16 +19,17 @@ if (root && sheet && list) {
     li.append(a); if (p) { const i = document.createElement('span'); i.className = 'lock'; i.textContent = ` ${p.textContent}`; li.append(i); }
     ul.insertBefore(li, first ? first.nextSibling : null);
   }
-  const thing = id => list.querySelector(`a[data-thing="${CSS.escape(id)}"]`);
-  const hashOf = w => (w.show === 'guides' ? (w.id ? `#g=${w.id}` : '#buy') : w.show === 'news' ? '#news' : '#start');
+  const thing = (id, kind) => list.querySelector(`a[data-thing="${CSS.escape(id)}"]`) || (kind ? list.querySelector(`a[data-kind="${CSS.escape(kind)}"]`) : null) || list.querySelector('a[data-rest]');
+  const BUY = sheet.dataset.buy || 'guides', LESSONS = !!document.getElementById('district');   // a place with lessons: ?l=<lesson> opens one
   function want() {
     const m = HASH.exec(location.hash);
-    if (m) return m[1] || m[2] ? { show: 'guides', id: m[1] || m[2] } : m[3] === 'news' ? { show: 'news' } : m[3] === 'start' ? { show: 'note' } : { show: 'guides', id: '' };
+    if (m) return m[1] || m[2] ? { show: 'guides', id: m[1] || m[2] } : m[3] === 'news' ? { show: 'news' } : m[3] === 'start' ? { show: 'note' } : { show: m[3] === 'buy' ? BUY : m[3], id: '' };
     const q = new URLSearchParams(location.search);
+    if (LESSONS && /^[a-z0-9-]{1,80}$/.test(q.get('l') || '')) return { show: 'lesson', id: q.get('l') };
     if (q.get('news')) return { show: 'news' };
     return ASKS.some(k => q.has(k)) ? { show: 'guides', id: q.get('guide') || '' } : null;
   }
-  let up = null, pushed = false, from = null;
+  let up = null, pushed = 0, from = null;   // pushed: how many steps of the address this page has made for the sheet
   const shade = document.querySelector('.sheet-shade'), closeBtn = document.querySelector('.sheet-close');
   function show(w, how) {
     const same = up && up.show === w.show && up.id === w.id;
@@ -36,31 +39,39 @@ if (root && sheet && list) {
   }
   function hide() {
     if (!up) return;
-    up = null; pushed = false; html.classList.remove('sheet-open'); sheet.inert = true;
+    up = null; pushed = 0; html.classList.remove('sheet-open'); sheet.inert = true;
     document.dispatchEvent(new CustomEvent('ww:shut'));
     if (document.activeElement && sheet.contains(document.activeElement)) { if (from && from.isConnected) from.focus({ preventScroll: true }); else document.activeElement.blur(); }   // never leave the focus inside a sheet that is put away
     from = null;
   }
   function open(a, how) {
-    const w = a.dataset.open === 'guides' ? { show: 'guides', id: a.dataset.thing } : { show: a.dataset.open };
-    from = how === 'key' ? a : null;
+    const w = { show: a.dataset.open, id: a.dataset.id !== undefined ? a.dataset.id : a.dataset.open === 'guides' ? a.dataset.thing : '' };
+    if (up && up.show === w.show && up.id === w.id) return;
+    from = how === 'key' && !up ? a : from;
     show(w, 'tap');
-    try { history.pushState({ sheet: 1 }, '', hashOf(w)); pushed = true; } catch { pushed = false; }
+    try { history.pushState({ sheet: pushed + 1 }, '', a.getAttribute('href')); pushed++; } catch {}
   }
   // the way out goes back through the address when this page made the step, so "back" never reopens a sheet you closed
   // (opened by a link, there is no step to take back: the address is cleared of what asked for the sheet, so a later "back" does not bring it up again)
-  const bare = () => { const q = new URLSearchParams(location.search); for (const k of [...ASKS, 'news']) q.delete(k); const t = q.toString(); return location.pathname + (t ? `?${t}` : ''); };
-  const close = () => { if (!up) return; if (pushed) return history.back(); try { history.replaceState(null, '', bare()); } catch {} hide(); };
+  const bare = () => { const q = new URLSearchParams(location.search); for (const k of [...ASKS, 'news', 'l']) q.delete(k); const t = q.toString(); return location.pathname + (t ? `?${t}` : ''); };
+  let closing = false;
+  const shut = () => { closing = false; if (want()) { try { history.replaceState(null, '', bare()); } catch {} } hide(); };   // closed means closed, also where the first address (a link) asked for a sheet
+  const close = () => {
+    if (!up) return;
+    if (!pushed) return shut();
+    closing = true; try { history.go(-pushed); } catch { return shut(); }
+    setTimeout(() => { if (closing) shut(); }, 700);   // a browser that would not step back: close it here
+  };
   // a way out of the room: the scene has gone through it and the screen is its light. Hand that light to the next page.
-  function leave(href, flash) {
+  function leave(href, flash, kind) {
     try {
       const st = root.portal && root.portal._state(), r = root.querySelector('.portal-screen').getBoundingClientRect();
-      if (Array.isArray(flash) && !calm.matches) sessionStorage.setItem('ww-arrive', JSON.stringify({ c: flash.map(Math.round), p: st && st.cols ? +(r.width / st.cols).toFixed(2) : 5, t: Date.now() }));
+      if (Array.isArray(flash) && !calm.matches) sessionStorage.setItem('ww-arrive', JSON.stringify({ c: flash.map(Math.round), p: st && st.cols ? +(r.width / st.cols).toFixed(2) : 5, t: Date.now(), v: kind === 'up' ? 'down' : kind === 'down' ? 'up' : '' }));   // v: where you come in to the next room (up a ladder: out of its hatch)
     } catch {}
     const u = new URL(href, location.href), B = location.pathname.startsWith('/ww/') && u.origin === location.origin && !u.pathname.startsWith('/ww/') ? '/ww' : '';   // a preview address serves these pages under /ww
     location.href = B ? B + u.pathname + u.search + u.hash : href;
   }
-  root.addEventListener('portal:hit', e => { const a = thing(e.detail.id); if (!a) return; if (a.dataset.open) open(a, 'tap'); else leave(a.href, e.detail.flash); });
+  root.addEventListener('portal:hit', e => { const a = thing(e.detail.id, e.detail.kind); if (!a) return; if (a.dataset.open) open(a, 'tap'); else leave(a.href, e.detail.flash, e.detail.kind); });
   list.addEventListener('click', e => {
     const a = e.target.closest && e.target.closest('a[data-thing]');
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
@@ -70,7 +81,9 @@ if (root && sheet && list) {
   if (shade) shade.addEventListener('click', close);
   if (closeBtn) closeBtn.addEventListener('click', close);
   addEventListener('keydown', e => { if (e.key === 'Escape' && up && !html.classList.contains('gr-on')) { e.preventDefault(); close(); } });
-  addEventListener('popstate', () => { const w = want(); pushed = !!(history.state && history.state.sheet); if (w) show(w, 'back'); else hide(); });
+  addEventListener('popstate', () => { if (closing) return shut(); const w = want(), n = (history.state && history.state.sheet) || 0; if (w) { show(w, 'back'); pushed = n; } else hide(); });
+  // the page's own script asks for another part of the sheet (a locked room: the way to buy, whatever was asked for)
+  document.addEventListener('ww:show', e => { const d = e.detail || {}; if (!d.show) return; show({ show: d.show, id: d.id || '' }, 'link'); if (typeof d.href === 'string') { try { history.replaceState(history.state, '', d.href); } catch {} } });
   addEventListener('pageshow', e => { if (e.persisted) { const w = want(); if (w) show(w, 'back'); else hide(); } });
 
   // start: the sheet is down unless the address asks for something. A scene that cannot start leaves a plain page.

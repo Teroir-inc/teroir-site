@@ -45,9 +45,10 @@ for (const [page, [codeMax, picMax]] of Object.entries(PAGES)) {
   const code = gz(path.join(ROOT, page)) + css.reduce((s, u) => s + gz(file(u)), 0) + [...js].reduce((s, u) => s + gz(file(u)), 0);
   ok(code <= codeMax, `${page}: HTML + CSS + JS is ${(code / 1e3).toFixed(1)} kB compressed (budget ${codeMax / 1e3})`);
   // the first picture: the still a phone shows before the canvas draws (named by a stylesheet for this page's scene)
+  const roomOf = (html.match(/class="portal room"[^>]*data-room="([a-z-]+)"/) || [])[1];   // a page that names one room of a scene file has that room's still
   const sheet = css.map(u => fs.readFileSync(file(u), 'utf8')).join('\n'), place = (html.match(/class="portal strip"[^>]*data-place="([a-z-]+)"/) || [])[1];
   const pick = /class="portal strip"/.test(html) ? (sheet.match(new RegExp(`\\.portal\\.strip\\[data-place=${place}\\]\\{--portal-tall:url\\(([^)]+)\\)`)) || sheet.match(/\.portal\.strip\{[^}]*--portal-tall:url\(([^)]+)\)/) || [])[1]
-    : (sheet.match(new RegExp(`\\.portal\\[data-scene=${scene}\\]\\{--portal-tall:url\\(([^)]+)\\)`)) || [])[1];
+    : (sheet.match(new RegExp(`\\.portal\\[data-scene=${scene}\\]${roomOf ? `\\[data-room=${roomOf}\\]` : ''}\\{--portal-tall:url\\(([^)]+)\\)`)) || [])[1];
   ok(pick && fs.existsSync(file(pick)), `${page}: its first picture exists (${pick})`);
   const pic = pick && fs.existsSync(file(pick)) ? fs.statSync(file(pick)).size : 0;
   ok(pic > 0 && pic <= picMax, `${page}: its first picture is ${(pic / 1e3).toFixed(0)} kB (budget ${picMax / 1e3})`);
