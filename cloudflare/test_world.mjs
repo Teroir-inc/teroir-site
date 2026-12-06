@@ -85,7 +85,7 @@ ok(/'wheel', onWheel, \{ passive: false \}/.test(eng) && /instant \|\| calm\(\)/
 { const tok = read('ww/tokens.css'); ok(/touch-action:none/.test(css) && /@view-transition\{navigation:auto\}/.test(tok) && /prefers-reduced-motion:reduce\)\{::view-transition/.test(tok), 'the world owns its touches, and page changes fade unless motion is reduced'); }
 // ---- 4. the guides page continues the scene: a strip of the same world, on Free Street
 { const free = read('ww/free.html'), strip = read('ww/strip.js');
-  ok(/<section class="portal room" id="room" data-scene="shop"/.test(free) && !/strip\.js|class="portal strip"/.test(free), 'the guides page is a room now (inside the shop), not a strip over a page: cloudflare/test_shop.mjs holds it');
+  ok(/<section class="portal room" id="room" data-scene="shop"/.test(free) && !/strip\.js|class="portal strip"/.test(free), 'the guides page is a room now (inside the shop), not a strip over a page: cloudflare/test_street.mjs holds it');
   ok(/portal:place/.test(strip) && /=== 'home'/.test(strip) && /location\.href = '\/'/.test(strip), 'dragging the strip to the beach goes home');
   ok(/!opts\.flat/.test(eng) && /touch-action:pan-y/.test(read('ww/portal/portal.css')), 'a strip moves sideways only: the page still scrolls under a finger');
   ok(/Math\.hypot\(e\.clientX - ptr\.sx, e\.clientY - ptr\.sy\) < 12/.test(eng), 'a tap stays put: a swipe the scene did not take never opens a door'); }

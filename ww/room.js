@@ -73,7 +73,7 @@ if (root && sheet && list) {
 
   // start: the sheet is down unless the address asks for something. A scene that cannot start leaves a plain page.
   sheet.inert = true;
-  const w0 = want(); if (w0) show(w0, 'link');
+  addEventListener('DOMContentLoaded', () => { const w0 = want(); if (w0) show(w0, 'link'); });   // after the page's own script is listening (a module runs before it)
   const live = () => { html.classList.add('room-on'); };
   if (root.portal) live(); else root.addEventListener('portal:ready', live, { once: true });
   setTimeout(() => { if (!root.portal) { html.classList.add('no-room'); html.classList.remove('arriving', 'sheet-open'); sheet.inert = false; delete sheet.dataset.show; } }, 7000);

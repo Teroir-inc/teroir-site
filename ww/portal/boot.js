@@ -2,6 +2,7 @@
 // the scene file is ww/portal/scenes/<name>.js. A page whose scene is missing keeps its still image and its links.
 import { mount } from './portal.js';
 
+try { sessionStorage.removeItem('ww-arrive'); } catch {}   // a door's light is for the very next page only: a page that does not open in it (no start script) must not leave it for a later one
 const root = document.querySelector('.portal[data-scene]');
 if (root && /^[a-z0-9-]+$/.test(root.dataset.scene)) {
   import(`./scenes/${root.dataset.scene}.js`).then(m => {

@@ -1,5 +1,6 @@
-// Free Street (12-06): its portal's scene data, the links in lesson text, and the "no button leads to the page you are
-// on" rule, checked without a browser. (The browser walk is scripts/street_e2e.py, run by hand against a preview.)
+// Free Street (12-06): the links in lesson text, the "no button leads to the page you are on" rule, and the guide shop:
+// Free Street is a room now (inside the shop, ww/portal/scenes/shop.js on the guides page), with what it offers as
+// things in the room. Checked without a browser. (The browser walk is scripts/shop_e2e.py, run against a preview.)
 //   node cloudflare/test_street.mjs
 import { createRequire } from 'node:module';
 import crypto from 'node:crypto';
@@ -81,27 +82,25 @@ for (const f of pages) {
   ok(self.length === 0, `${f}: no link in the page leads to the page itself (${self})`);
   const text = main.replace(/<(script|style)[\s\S]*?<\/\1>/g, '').replace(/<a\b[\s\S]*?<\/a>/g, '').replace(/<[^>]+>/g, ' ');
   ok(!/https?:\/\/|www\.|\b(?:wyattworldwide|teroir)\.com/.test(text), `${f}: no web address is written out as plain text`);
-  ok(/class="d-back"/.test(main) && /<button[^>]*class="d-back"/.test(main), `${f}: the way back from a lesson is a button, not a link to this page`);
+  if (id !== 'free-street') ok(/class="d-back"/.test(main) && /<button[^>]*class="d-back"/.test(main), `${f}: the way back from a lesson is a button, not a link to this page`);
 }
+// Free Street's old address is a way in to the shop: it opens the room, and a link to a lesson opens "start here" there
 const fsPage = fs.readFileSync(path.join(ROOT, 'ww/d/free-street.html'), 'utf8');
-const step = name => (new RegExp(`data-step="${name}" href="([^"]*)"`).exec(fsPage) || [])[1];
-ok(step('door') === `?l=${LESSONS['free-street'][0].slug}`, 'step 1 opens the start page (one level deeper, in place)');
-ok(step('guide') === `/free?src=street#read=${C.FREE[0].id}`, `step 2 opens the first free guide's card (${C.FREE[0].id})`);
-ok(step('lab') === `/d/${D.OPEN[D.OPEN.indexOf('free-street') + 1]}`, 'step 3 is the next open district');
-const noscript = /<noscript>([\s\S]*?)<\/noscript>/.exec(fsPage)[1];
-ok(noscript.includes(`href="/g/${C.FREE[0].id}"`) && noscript.includes('href="/d/the-lab"') && !noscript.includes('?l='), 'no script: links that work without it (the guide page the server builds, the next district)');
-ok(/<canvas aria-hidden="true" hidden>/.test(fsPage) && /class="portal-screen" role="img" aria-label="[^"]{20,}"/.test(fsPage), 'the scene has a text description; the canvas waits for the script');
-ok(/portal-snd" aria-pressed="false"[^>]*hidden/.test(fsPage) && !/autoplay/i.test(fsPage), 'sound starts off, and nothing autoplays');
-for (const img of ['free-street-tall.jpg', 'free-street-wide.jpg']) { const p = path.join(ROOT, 'ww/portal', img); ok(fs.existsSync(p) && fs.statSync(p).size > 20e3 && fs.statSync(p).size < 320e3, `${img} is there and light`); }
+ok(/location\.replace\(\(location\.pathname\.indexOf\('\/ww\/'\)===0\?'\/ww':''\)\+'\/free'\+\(\/\[\?&\]l=\/\.test\(location\.search\)\?'#start':''\)\)/.test(fsPage), "Free Street's old address goes into the shop (and a lesson link opens the note there); a preview address keeps its /ww");
+ok(/<noscript><meta http-equiv="refresh" content="0;url=\/free"><\/noscript>/.test(fsPage) && /<a class="btn" href="\/free">/.test(fsPage) && /<link rel="canonical" href="https:\/\/www\.wyattworldwide\.com\/free">/.test(fsPage), 'no script: the same way in, as a refresh and a plain link; search engines are told the shop is the page');
+const shopPage = fs.readFileSync(path.join(ROOT, 'ww/free.html'), 'utf8'), roomJs = fs.readFileSync(path.join(ROOT, 'ww/room.js'), 'utf8'), roomCss = fs.readFileSync(path.join(ROOT, 'ww/room.css'), 'utf8'), freeJs = fs.readFileSync(path.join(ROOT, 'ww/free.js'), 'utf8');
+ok(/<canvas aria-hidden="true" hidden>/.test(shopPage) && /class="portal-screen" role="img" aria-label="[^"]{20,}"/.test(shopPage), 'the room has a text description; the canvas waits for the script');
+ok(!/autoplay/i.test(shopPage) && !/class="steps"|data-step=/.test(shopPage) && !fs.existsSync(path.join(ROOT, 'ww/portal/scenes/free-street.js')), 'nothing autoplays; the 1-2-3 step tiles and the old street scene are gone (the room leads)');
+{ const p = path.join(ROOT, 'ww/portal/shop-tall.jpg'); ok(fs.existsSync(p) && fs.statSync(p).size > 15e3 && fs.statSync(p).size < 60e3, 'shop-tall.jpg (the still before the script draws) is there and light'); }
 const css = fs.readFileSync(path.join(ROOT, 'ww/portal/portal.css'), 'utf8');
-ok(/prefers-reduced-motion:no-preference\)\{[^}]*animation/.test(css) && !/^[^@]*\banimation:/m.test(css.replace(/@media \(prefers-reduced-motion:no-preference\)\{[\s\S]*?\n\}/g, '').replace(/@keyframes[^\n]*/g, '')), 'the path only pulses when motion is welcome');
+ok(!/^[^@]*\banimation:/m.test(css.replace(/@media \(prefers-reduced-motion:no-preference\)\{[\s\S]*?\n\}/g, '').replace(/@keyframes[^\n]*/g, '')), 'nothing in the scene\'s stylesheet moves unless motion is welcome');
 
 // ---- 4. the scene data, and the renderer's first step (data -> dots), in Node
-const { rooms: streetRooms } = await import('../ww/portal/scenes/free-street.js');
+const { rooms: streetRooms, FREE: SHOP_FREE, PAID: SHOP_PAID } = await import('../ww/portal/scenes/shop.js');
 const { rooms: gulfRooms } = await import('../ww/portal/scenes/gulf.js');   // the hub's beach: scenery only, nothing to tap
 const rooms = { ...streetRooms, ...gulfRooms }, SCENERY = new Set(Object.keys(gulfRooms));
 const { raster, layout } = await import('../ww/portal/portal.js');
-const SHAPES = new Set(['rect', 'arch', 'disc', 'ring', 'poly', 'line', 'sky', 'glow', 'stars', 'water', 'noise', 'sand']);
+const SHAPES = new Set(['rect', 'arch', 'disc', 'ring', 'poly', 'line', 'text', 'sky', 'glow', 'stars', 'water', 'noise', 'sand']);
 for (const [name, make] of Object.entries(rooms)) {
   const S = make(), ids = Object.keys(S.lights), index = Object.fromEntries(ids.map((id, i) => [id, i]));
   ok(JSON.stringify(make()) === JSON.stringify(S), `${name}: the scene is the same every time (seeded, no clock, no dice)`);
@@ -111,12 +110,12 @@ for (const [name, make] of Object.entries(rooms)) {
   ok(items.every(it => SHAPES.has(it.t)), `${name}: only shapes the renderer knows (${[...new Set(items.map(it => it.t).filter(t => !SHAPES.has(t)))]})`);
   ok(items.every(it => !it.light || it.light in S.lights), `${name}: every shape's light exists`);
   ok(items.every(it => !it.ghost || it.light), `${name}: a ghost shape belongs to a light`);
-  ok((SCENERY.has(name) ? S.hotspots.length === 0 : S.hotspots.length >= 1) && S.hotspots.every(h => h.label && h.label.length <= 12 && h.light in S.lights && h.flash && h.at && h.w > 0 && h.h > 0), `${name}: every hotspot has a short label and a light`);
+  ok((SCENERY.has(name) ? S.hotspots.length === 0 : S.hotspots.length >= 1) && S.hotspots.every(h => (h.label === undefined ? h.pick === true : h.label.length <= 12) && h.light in S.lights && h.flash && h.at && h.w > 0 && h.h > 0), `${name}: every hotspot has a light, and a short label unless it is a thing you pick up`);
   ok(S.trail.length === 0 || S.trail.length === S.hotspots.length, `${name}: one lit trail per hotspot`);
   ok(S.hotspots.every(h => h.x + h.w / 2 > S.cam.min - 0.5 && h.x + h.w / 2 < S.cam.max + 0.5), `${name}: every hotspot can be reached by the camera`);
-  for (const [W, H, cols] of [[780, 975, 90], [1920, 800, 192]]) {   // a phone and a wide screen
-    const V = layout(W, H, cols), a = V.cols / V.rows, reach = a / 2 + 0.16;
-    const grids = S.layers.map(l => raster(l, V.rows, (S.cam.min - 0.08) * l.depth - reach, (S.cam.max + 0.08) * l.depth + reach, index));
+  for (const [W, H, cols] of S.minWidth ? [[780, 1500, 72], [720, 1150, 64]] : [[780, 975, 90], [1920, 800, 192]]) {   // a phone and a wide screen; a room (it has a least width) is a tall room on every screen: a tall phone and a short one
+    const V = layout(W, H, cols), unit = S.minWidth ? Math.min(V.rows, Math.floor(V.cols / S.minWidth)) : V.rows, a = V.cols / unit, reach = a / 2 + 0.16;
+    const grids = S.layers.map(l => raster(l, unit, (S.cam.min - 0.08) * l.depth - reach, (S.cam.max + 0.08) * l.depth + reach, index, 1 - V.rows / unit, 1, a));
     ok(grids.every(g => g.rgb.length === g.cols * g.rows * 3), `${name} ${W}: every layer becomes a grid of dots`);
     const back = grids[0]; let holes = 0; for (let m = 0; m < back.a.length; m++) if (!back.a[m]) holes++;
     ok(holes === 0, `${name} ${W}: the back layer has no holes (${holes})`);
@@ -134,12 +133,43 @@ for (const [name, make] of Object.entries(rooms)) {
   ok(!fs.existsSync(path.join(ROOT, 'ww/dusk')), 'the old hero (its videos, script, styles and stills) is gone: the hub draws the world');
   const cards = fs.readFileSync(path.join(ROOT, 'ww/cards.js'), 'utf8');
   ok(/makeFlat/.test(cards) && !/\.arc\(/.test(cards) && /IntersectionObserver/.test(cards) && /visibilitychange/.test(cards), 'the guide cards draw one pixel per dot, only on screen, and never in a hidden tab'); }
-{ const S = rooms.street(); ok(JSON.stringify(S.hotspots.map(h => h.id)) === '["door","guide","lab"]', 'the street has the three places the path names, in order');
-  ok([...fsPage.matchAll(/data-step="(\w+)"/g)].map(m => m[1]).join() === S.hotspots.map(h => h.id).join(), 'the page\'s steps are the scene\'s hotspots, in the same order'); }
+// ---- 5. the shop is the district: what it offers is in the room as things, and the page says what each thing does
+{ const S = rooms.shop(), ids = S.hotspots.map(h => h.id), by = Object.fromEntries(S.hotspots.map(h => [h.id, h]));
+  const slidesOn = [...shopPage.matchAll(/class="gc-slide"[^>]*data-guide="([a-z0-9-]+)"([^>]*)>/g)].map(m => ({ id: m[1], free: /data-free/.test(m[2]), pass: /data-pass/.test(m[2]) }));
+  ok(slidesOn.length === C.FREE.length + C.UPGRADES.length + 1 && slidesOn.filter(x => x.free).map(x => x.id).join() === C.FREE.map(g => g.id).join(), 'the page holds a card for every guide in the catalog, the free ones first');
+  ok(SHOP_FREE.join() === C.FREE.map(g => g.id).join() && SHOP_PAID.join() === C.UPGRADES.map(g => g.id).join(), 'the books on the shelves are the catalog: the free guides, then the upgrades, in its order');
+  ok(slidesOn.every(x => by[x.id] && by[x.id].kind === 'guide' && by[x.id].pick) && slidesOn.find(x => x.pass).id === 'bundle', 'every card on the page is a thing in the room (a book, or the gold ticket for the pass)');
+  ok(ids.length === new Set(ids).size && ids.filter(id => !slidesOn.some(x => x.id === id)).sort().join() === 'news,note,out,up', 'besides the guides the room has the bell, the note, the door out and the ladder up, and nothing else');
+  for (const id of SHOP_FREE) ok(S.lights[by[id].light].on === true, `the free guide ${id} is lit on its shelf`);
+  ok(SHOP_PAID.every(id => S.lights[by[id].light].on === false), 'an upgrade is dark until it is yours');
+  ok(S.minWidth === 0.86 && S.hotspots.every(h => h.x + h.w / 2 > -0.43 && h.x + h.w / 2 < 0.43 && h.y + h.h / 2 > -0.3 && h.y + h.h / 2 < 1), 'everything you can tap is on a phone screen (the room is 0.86 wide; a short phone shows it from -0.3 down)');
+  ok(S.hotspots.every(h => h.w / S.minWidth * 360 >= 36 && h.h / S.minWidth * 360 >= 36), `every thing is big enough for a finger on a 360 px phone (smallest ${Math.round(Math.min(...S.hotspots.map(h => Math.min(h.w, h.h))) / S.minWidth * 360)} px)`);
+  { let over = 0; for (const a of S.hotspots) for (const b of S.hotspots) if (a !== b && a.x < b.x + b.w - 1e-9 && b.x < a.x + a.w - 1e-9 && a.y < b.y + b.h - 1e-9 && b.y < a.y + a.h - 1e-9) over++; ok(over === 0, `no two things share a spot (${over / 2} overlaps)`); }
+  ok(by.out.label && by.up.label && by.note.label && !by.out.pick && !by.up.pick, 'the door out and the ladder up are ways (the scene goes through them); they and the note are the only words in the room besides the sign');
+  ok(S.cam.min === S.cam.max && S.steps === false && S.trail.length === 0, 'the room does not walk and has no step tiles: it is one setting');
+  // the page: its list of things says what each one does
+  const thing = id => (new RegExp(`<a data-thing="${id}"( data-open="([a-z]+)")? href="([^"]*)"`).exec(shopPage) || []);
+  ok(thing('note')[2] === 'note' && thing('news')[2] === 'news' && thing('up')[3] === `/d/${D.OPEN[D.OPEN.indexOf('free-street') + 1]}` && !thing('up')[2] && thing('out')[3] === '/#free-street' && !thing('out')[2], 'the note and the bell bring the sheet up; the ladder goes up to the next open district; the door goes back to Free Street in the world');
+  ok(/class="portal room" id="room" data-scene="shop"/.test(shopPage) && /<nav class="room-list" id="things"/.test(shopPage) && /<main id="main" class="stage wide sheet">/.test(shopPage) && /<button type="button" class="sheet-close" aria-label="Close">/.test(shopPage), 'the page is the room, a list of its things, and a sheet with a way to close it');
+  ok(/\.gc-slide\[data-guide\]/.test(roomJs) && /a\.dataset\.open = 'guides'/.test(roomJs) && /a\.href = `#g=\$\{s\.dataset\.guide\}`/.test(roomJs), 'the list gets every guide card as a thing (a keyboard and a screen reader reach them all)');
+  ok(/history\.pushState\(\{ sheet: 1 \}/.test(roomJs) && /addEventListener\('popstate'/.test(roomJs) && /if \(pushed\) return history\.back\(\)/.test(roomJs) && /e\.key === 'Escape'/.test(roomJs) && /sheet\.inert = true/.test(roomJs), 'a sheet is a step in the address: back closes it, so do the close button, Escape and the shade; closed, it is out of reach');
+  ok(/sessionStorage\.setItem\('ww-arrive'/.test(roomJs) && /!calm\.matches\) sessionStorage/.test(roomJs) && /classList\.add\('no-room'\)/.test(roomJs), "a way out hands the door's light to the next page (not when motion is reduced); a scene that cannot start leaves a plain page");
+  ok(/html\.js:not\(\.no-room\) body\.is-room\{height:100svh/.test(roomCss) && /\.sheet\{position:fixed/.test(roomCss) && /visibility:hidden/.test(roomCss) && !/^[^@]*\btransition:/m.test(roomCss.replace(/@media \(prefers-reduced-motion:no-preference\)\{[\s\S]*?\n\}/g, '')), 'with script the room fills the screen and the sheet waits out of sight; it only slides when motion is welcome');
+  ok(freeJs.includes(`/api/lesson?d=free-street&s=${LESSONS['free-street'][0].slug}&k=`) && /addEventListener\('ww:open'/.test(freeJs) && /id="start"[^>]*hidden/.test(shopPage), 'the note opens the district\'s start page in the sheet, asked from the server when it is first opened');
+  // the door's light is carried from page to page
+  const hub = fs.readFileSync(path.join(ROOT, 'ww/index.html'), 'utf8'), ARR = /<script>\(function\(d\)\{d\.classList\.add\('js'\);try\{var a=JSON\.parse\(sessionStorage\.getItem\('ww-arrive'\)[\s\S]{0,80}?removeItem\('ww-arrive'\)[\s\S]{0,200}?prefers-reduced-motion: reduce[\s\S]{0,400}?<\/script>/;
+  ok(ARR.test(hub) && ARR.test(shopPage) && hub.match(ARR)[0] === shopPage.match(ARR)[0], 'the hub and the room start the same way: a page entered through a door opens in that door\'s light (once, and not when motion is reduced)');
+  const world = fs.readFileSync(path.join(ROOT, 'ww/world.js'), 'utf8'), boot = fs.readFileSync(path.join(ROOT, 'ww/portal/boot.js'), 'utf8'), pcss = fs.readFileSync(path.join(ROOT, 'ww/portal/portal.css'), 'utf8');
+  ok(/sessionStorage\.setItem\('ww-arrive'/.test(world) && /arrive: window\.__arrive \|\| null/.test(boot) && /^try \{ sessionStorage\.removeItem\('ww-arrive'\); \} catch \{\}/m.test(boot) && /html\.arriving \.portal \.portal-screen[^{]*\{background:#0b0a12 radial-gradient\(circle,var\(--arrive\)/.test(pcss), "a door on the hub hands its light on; the next page shows that light in dots until its scene opens out of it");
+}
 const eng = fs.readFileSync(path.join(ROOT, 'ww/portal/portal.js'), 'utf8');
 ok(/prefers-reduced-motion: reduce/.test(eng) && /IntersectionObserver/.test(eng) && /visibilitychange/.test(eng) && /Math\.min\(window\.devicePixelRatio \|\| 1, gov \? 1 : 1\.5\)/.test(eng) && /passive: true/.test(eng), 'the renderer honours reduced motion, stops off screen and in a hidden tab, caps the pixel ratio at 1.5, and listens passively');
 ok(!/new (?:window\.)?(?:AudioContext|webkitAudioContext)/.test(eng.replace(/sndBtn\.addEventListener\('click'[\s\S]*?\n    \}\);/, '')), 'sound is only ever started by the speaker button');
 ok(!/requestPermission\(\)/.test(eng.replace(/tiltBtn\.addEventListener\('click'[\s\S]*?\n    \}\);/, '')), 'the motion question is only ever asked by the tilt button');
+{ const code = eng.split('\n').map(l => l.replace(/\s\/\/ .*$/, '')).join('\n');   // the lines as code, without their trailing comments
+  ok(/if \(h\.pick\) \{ busy\(2\); anim = \{ kind: 'pick'/.test(code) && /anim\.kind === 'pick'/.test(code) && /Z = 1 \+ 0\.22 \* Math\.sin\(Math\.PI \* u\)/.test(code), 'a thing in a room is picked up with a short lean, no light, and the scene comes back by itself');
+  ok(/if \(Array\.isArray\(opts\.arrive\) && !calm\(\)\) \{ anim = \{ kind: 'out'/.test(code) && /white = 1; Z = 1\.5; flash = opts\.arrive/.test(code), 'a scene entered through a door starts in that light and opens out of it');
+  ok(/let show = !!h\.label && !hide/.test(code) && /setLight/.test(code), 'a thing with no label gets no chip; the page may switch a light'); }
 
-console.log(bad ? `${bad} of ${n} street checks FAILED` : `street: ${n} checks pass`);
+console.log(bad ? `${bad} of ${n} street checks FAILED` : `street: ${n} checks pass (lesson links, the district answers, the shop as a room)`);
 process.exit(bad ? 1 : 0);
