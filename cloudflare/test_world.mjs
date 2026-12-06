@@ -62,9 +62,17 @@ ok(door('guides').place === 'free-street' && door('guides').href === '/free?src=
 ok(door('lab').href === '/d/the-lab' && door('studio').href === '/d/the-studio' && door('rooftop').href === '/d/rooftop-hq' && door('start').href === '/d/free-street', 'the lab, the studio, the rooftop and Free Street open their own pages');
 ok(door('socials').room === 'sky' && K.hotspots.some(h => h.room === 'world' && h.place === 'socials'), 'the dish opens the night sky, and the sky has a way back to the roof');
 ok(door('log').href === '/blog' && door('teroir').href === 'https://teroir.com/?src=wyattworldwide', 'the log and teroir.com have a home in the world');
+{ // the way to teroir.com is a freeway exit sign on the LEFT of the beach (owner 12-06): nothing on the right reads as a second way to Free Street
+  const t = door('teroir'), near = W.layers.find(l => l.id === 'near'), sign = near.items.find(it => it.t === 'text' && /^TEROIR\n/.test(it.s));
+  ok(t.place === 'home' && t.x >= -0.4 && t.x + t.w <= 0.12 && t.w / 0.8 * 360 >= 44 && t.h / 0.8 * 360 >= 44, `the teroir.com sign is on the left half of the home screen, and finger-sized (${t.x} to ${(t.x + t.w).toFixed(2)})`);
+  ok(sign && sign.s === 'TEROIR\n\u2196' && sign.align === 'l' && sign.plate && sign.plate.c[1] > sign.plate.c[0] * 2 && sign.plate.c[1] > sign.plate.c[2] && Math.min(...sign.plate.edge) > 200, 'it is drawn as an exit sign: a green panel with a pale edge, the name in dot letters, the arrow up and to the left');
+  ok(sign.x >= t.x && sign.x < t.x + 0.1 && sign.y >= t.y && sign.y < t.y + t.h, 'the place you tap is the sign itself');
+  ok(!W.hotspots.some(h => h.place === 'home' && h.id !== 'teroir' && h.x + h.w / 2 < 0.15), 'nothing else to tap stands on the left of the beach');
+  const eng0 = fs.readFileSync(path.join(ROOT, 'ww/portal/portal.js'), 'utf8');
+  ok(/'\\u2196': \[0, 30, 24, 20, 18, 1, 0\]/.test(eng0) && /if \(it\.plate\) \{/.test(eng0), 'the renderer knows the exit arrow, and sizes a sign\'s panel in the dots of its words'); }
 ok(['instagram', 'tiktok', 'youtube', 'x', 'video'].every(id => K.hotspots.some(h => h.id === id && /^https:\/\//.test(h.href))), 'the sky holds Instagram, TikTok, YouTube, X and the latest video');
 const words = [...W.layers, ...K.layers].flatMap(l => l.items).filter(it => it.t === 'text').map(it => it.s);
-ok(JSON.stringify(words) === '["WYATT\\nWORLDWIDE","FREE"]', `the only words drawn in dots are the title and the shop's sign (${JSON.stringify(words)})`);
+ok(JSON.stringify(words) === '["WYATT\\nWORLDWIDE","FREE","TEROIR\\n\u2196"]', `the only words drawn in dots are the title, the shop's sign and the exit sign to teroir.com (${JSON.stringify(words)})`);
 
 // ---- 3. the page: one world, no cards, and every place as a plain link for no-script, screen readers and crawlers
 ok(!/ring-item|class="pnl|<video/.test(hub), 'no hub cards are left, and no video');
