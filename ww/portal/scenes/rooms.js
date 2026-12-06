@@ -136,9 +136,11 @@ export function studio() {
   hatch(R, 'the lab', LAB); ladder(R, 'rooftop', DOOR);
   // near you: a soft box on a stand, washing the backdrop
   const box = R.light('soft', [255, 226, 220], true, { fixed: true, bloom: 0.22, level: 0.9 });
-  R.near.push({ t: 'line', x1: -0.47, y1: 1.1, x2: -0.44, y2: -0.2, c: [26, 18, 36], w: 2 });
-  R.near.push({ t: 'poly', pts: [[-0.52, -0.42], [-0.36, -0.36], [-0.37, -0.14], [-0.53, -0.1]], c: [150, 130, 140], light: box });
-  R.things.push({ t: 'poly', ghost: true, light: box, a: 0.13, pts: [[-0.36, -0.36], [-0.37, -0.14], [0.2, 0.7], [0.2, -0.3]] });
+  R.near.push({ t: 'line', x1: -0.44, y1: 1.1, x2: -0.4, y2: -0.2, c: [26, 18, 36], w: 2 });
+  R.near.push({ t: 'poly', pts: [[-0.5, -0.44], [-0.3, -0.37], [-0.31, -0.1], [-0.51, -0.05]], c: [26, 18, 36] });                      // its dark hood
+  R.near.push({ t: 'poly', pts: [[-0.48, -0.41], [-0.32, -0.355], [-0.33, -0.125], [-0.49, -0.085]], c: [150, 130, 140], light: box });   // the lit face
+  for (const u of [1 / 3, 2 / 3]) R.near.push({ t: 'line', x1: -0.48 + 0.16 * u, y1: -0.41 + 0.055 * u, x2: -0.49 + 0.16 * u, y2: -0.085 - 0.04 * u, c: [26, 18, 36] });   // the panel's seams
+  R.things.push({ t: 'poly', ghost: true, light: box, a: 0.13, pts: [[-0.32, -0.355], [-0.33, -0.125], [0.2, 0.7], [0.2, -0.3]] });
   return room(R, 'studio', 'the.studio');
 }
 

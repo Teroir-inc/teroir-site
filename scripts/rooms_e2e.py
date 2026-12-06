@@ -19,7 +19,7 @@ def opt(name):
     return ''
 SHOTS, PASS = opt('--shots'), opt('--pass')
 BASE = args[0].rstrip('/'); WAIT = 9000
-bad = []
+bad = []; PLAIN = 1
 def ok(cond, what):
     print(('ok   ' if cond else 'FAIL ') + what)
     if not cond: bad.append(what)
@@ -55,6 +55,9 @@ async def frames(pg, n, gap, name):
 async def wall(pg):
     """how bright the lab's wall of screens is (mean of 0..255)"""
     im = Image.open(io.BytesIO(await pg.screenshot())).convert('L'); px = im.crop((20, 245, 215, 445)).tobytes(); return sum(px) / len(px)
+async def shelves(pg):
+    """how bright the guide shop's two shelves of upgrades are (mean of 0..255)"""
+    im = Image.open(io.BytesIO(await pg.screenshot())).convert('L'); px = im.crop((60, 390, 330, 560)).tobytes(); return sum(px) / len(px)   # the two shelves of upgrades
 async def shot(pg, name):
     if SHOTS: await pg.screenshot(path=os.path.join(SHOTS, name + '.png'))
 
@@ -64,7 +67,8 @@ async def main():
         # ---- 1. no pass: UP from the shop, room by room, to the night sky; and back down
         ctx = await ww(await b.new_context(**phone)); pg = await ctx.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)) if 'ViewTransition' not in str(e) else None)
-        await pg.goto(BASE + '/free', wait_until='load'); await room(pg)
+        await pg.goto(BASE + '/free', wait_until='load'); await room(pg); await pg.wait_for_timeout(2500)
+        global PLAIN; PLAIN = await shelves(pg); await shot(pg, 'shop-plain')
         PRICE = {'lab': '$97', 'studio': '$97', 'rooftop': '$499'}
         for name, path, label_up in (('lab', '/d/the-lab', 'the studio'), ('studio', '/d/the-studio', 'rooftop'), ('rooftop', '/d/rooftop-hq', 'the sky')):
             await tap(pg, 'up'); got, white, dark = await frames(pg, 13, 90, 'up-' + name)
@@ -154,6 +158,18 @@ async def main():
             await tap(pg, 'g2'); await up_sheet(pg); s = await pg.evaluate(SHEET); links = await pg.eval_on_selector_all('.d-files a', 'els => els.map(a => a.href)')
             ok(s['show'] == 'files' and len(links) == 3 and all('/api/guide?t=' in u for u in links) and await pg.evaluate(VIS, '.d-files'), f'a flask is the downloads: three signed links ({len(links)})')
             await pg.go_back(); await pg.wait_for_timeout(600); ok(not (await pg.evaluate(SHEET))['open'], '"back" closes the downloads')
+            await tap(pg, 'lock'); await up_sheet(pg); s = await pg.evaluate(SHEET)
+            ok(s['show'] == 'lessons' and not await pg.evaluate(VIS, '#d-buy'), 'in an open room the terminal sells nothing: a tap on it shows the lessons')
+            await pg.locator('.d-reads a').nth(15).click(); await pg.wait_for_function(f"document.querySelector('.d-title').textContent.trim().toLowerCase() === {names[15][2].strip().lower()!r}", timeout=WAIT); await pg.wait_for_timeout(300)
+            nx = ' '.join((await pg.inner_text('.d-next a')).split()); await pg.locator('.d-next a').click()
+            try: await pg.wait_for_url('**/d/the-studio', timeout=WAIT); went = True
+            except Exception: went = False
+            ok(went and 'next district' in nx and 'arriving' in (await pg.evaluate('window.__cls0') or '') and await pg.evaluate("window.__arriveVia") == 'down', f'after the last lesson, "{nx}" puts the sheet away and climbs the ladder: the studio, out from its hatch')
+            await room(pg); ok(not (await pg.evaluate(SHEET))['open'], 'and the studio is a room, with no sheet up')
+            await pg.go_back(wait_until='load'); await room(pg); ok('/d/the-lab' in pg.url and 'l=' not in pg.url and not (await pg.evaluate(SHEET))['open'], f'"back" from there is the lab, with no lesson reopened ({pg.url.split("/")[-1]})')
+            # the shop's shelves: a guide this device holds is lit like the free ones
+            await pg.goto(BASE + '/free', wait_until='load'); await room(pg); await pg.wait_for_timeout(2500); mine = await shelves(pg); await shot(pg, 'shop-owned')
+            ok(mine > PLAIN * 1.4, f"in the guide shop, the upgrades this device holds are lit on the shelves ({mine / PLAIN:.2f} times the brightness of a visitor's shelves)")
             # a link straight to a lesson
             await pg.goto(BASE + '/blog', wait_until='load'); await pg.goto(BASE + f'/d/the-lab?l={names[1][1]}', wait_until='load'); await room(pg); await up_sheet(pg)
             await pg.wait_for_function(f"document.querySelector('.d-title').textContent.trim().toLowerCase() === {names[1][2].strip().lower()!r}", timeout=WAIT)
@@ -192,6 +208,10 @@ async def main():
         vis = await pg.evaluate("(() => { const r = document.getElementById('things').getBoundingClientRect(); return r.width > 200 && r.height > 60; })()")
         await pg.keyboard.press('Enter'); await pg.wait_for_timeout(700)
         ok(vis and (await pg.evaluate(SHEET))['show'] == 'buy', 'by keyboard, on a desktop: the list opens as a panel and Enter brings up the way to buy')
+        inside = []
+        for key in ('Shift+Tab', 'Shift+Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Tab'):
+            await pg.keyboard.press(key); inside.append(await pg.evaluate("document.getElementById('main').contains(document.activeElement) && document.activeElement !== document.body"))
+        ok(all(inside), f'by keyboard: Tab and Shift+Tab go round inside the open sheet, never to the list under it ({inside})')
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(600)
         await pg.locator('#things a[data-thing="up"]').focus(); await pg.keyboard.press('Enter')
         try: await pg.wait_for_url('**/d/rooftop-hq', timeout=WAIT); went = True

@@ -66,7 +66,15 @@
   function paintNext() {
     const out = [], after = reads[reads.findIndex(l => l.slug === reading) + 1];
     if (after) { const b = linkTo('btn', `next: ${after.title} `, after.slug); b.append(arrow()); out.push(b); }
-    else if (next.district) { const d = el('a', 'btn'); d.href = `/d/${next.district.id}`; d.append(`next district: ${next.district.name} `, arrow()); out.push(d); }
+    else if (next.district) {
+      const d = el('a', 'btn'), up = list.querySelector('a[data-thing="up"]'); d.href = `/d/${next.district.id}`; d.append(`next district: ${next.district.name} `, arrow()); out.push(d);
+      // the next district is up the ladder: put the sheet away and climb it (a plain link for a new tab, or when the ladder leads elsewhere)
+      if (up && up.getAttribute('href') === d.getAttribute('href')) d.addEventListener('click', e => {
+        const x = document.querySelector('.sheet-close');
+        if (!x || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+        e.preventDefault(); document.addEventListener('ww:shut', () => up.click(), { once: true }); x.click();
+      });
+    }
     else { const g = el('a', 'btn'); g.href = '/free?src=district'; g.append('the guides ', arrow()); out.push(g); }
     nextEl.replaceChildren(...out);
   }
@@ -126,6 +134,7 @@
     reads.forEach((l, k) => entry({ thing: `l${k + 1}`, open: 'lesson', id: l.slug }, `?l=${encodeURIComponent(l.slug)}`, l.title));
     if (reads.length > 1) entry({ thing: 'list', kind: 'list', open: 'lessons' }, '#lessons', 'lessons');
     if ((j.guides || []).length) entry({ thing: 'g1', kind: 'files', open: 'files' }, '#files', 'downloads');
+    { const rest = list.querySelector('a[data-open="lessons"]') || list.querySelector('a[data-open="lesson"]') || list.querySelector('a[data-open="files"]'); if (rest) rest.setAttribute('data-rest', ''); }   // the terminal has nothing to sell now: a tap on it shows what the room holds
     scene(p => {
       p.setLock('lock', '', ''); p.setLight('lock', false);
       reads.forEach((l, k) => p.setLight(`l${k + 1}`, true));

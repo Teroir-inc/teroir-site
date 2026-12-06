@@ -74,7 +74,7 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 - Part (b): /d/the-lab, /d/the-studio, /d/rooftop-hq are rooms too (scenes/rooms.js: l1.. = lessons, g1.. = deep guides,
   lock = the terminal with the price, up/down = ladder, dish, hatch). ww/district.js asks the server, then names and
   lights the things; locked = dark, every thing opens the buy form. UP: shop, lab, studio, rooftop, /#sky. The strip
-  is retired. The lock is server-side and was not touched (api/, cloudflare/src/). Left: polish (c).
+  is retired. The lock is server-side and was not touched. Previews: on a pages.dev host a step from a W page stays under /ww/ (worker.js 0b).
 - Proof: cloudflare/test_street.mjs (deploy step; sections 5 and 6), scripts/shop_e2e.py and rooms_e2e.py (browser walks;
   rooms `--pass <token>`; on a Pages preview give `<address>/ww`). New scene? `scripts/street_still.py ... room`.
 - Lesson text: written-out addresses come back as links (api/_linkify.js). The start page read: localStorage ww-walk.
