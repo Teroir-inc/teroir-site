@@ -250,11 +250,13 @@ export function mount(root, rooms, opts = {}) {
   let cam = 0, camTo = 0, camY = 0, look = 0, lookTo = 0, tilt = 0;
   // a scene with `places` is a road of them (a line from place to place, each stretch level or upright): the camera rides
   // it. s = how far along. A drag moves it along the stretch that runs the finger's way; letting go settles on a place.
-  let PL = false, P = [], cum = [], sPos = 0, sTo = 0, placeAt = -1, wheelOn = false, wheelAcc = 0, wheelT = 0, wheelLast = 0;
+  // offX, offY: how far the camera still is from its road (a drag took it over while it was coming round a corner); it glides in.
+  let PL = false, P = [], cum = [], sPos = 0, sTo = 0, placeAt = -1, wheelOn = false, wheelAcc = 0, wheelT = 0, wheelLast = 0, offX = 0, offY = 0;
+  const AT = [0, 0];
   let Z = 1, white = 0, flash = [255, 255, 255], anim = null;
   const focus = [0, 0.5], pos = [0, 0];
   let raf = 0, timer = 0, onScreen = true, lastT = 0, t = 0, busyUntil = 0, lastDraw = 0, cost = 0, frames = 0, gov = 0, slow = 0, wasActive = false;
-  const ptr = { x: -99, y: -99, on: false, down: false, drag: false, mouse: false, sx: 0, sy: 0, cam0: 0, t0: 0, vx: 0, lx: 0, lt: 0, axis: 0, s0: 0, so: 0, ls: 0, vs: 0, sg: 1 };
+  const ptr = { x: -99, y: -99, on: false, down: false, drag: false, mouse: false, sx: 0, sy: 0, cam0: 0, t0: 0, vx: 0, lx: 0, lt: 0, axis: 0, s0: 0, ls: 0, vs: 0, id: -1, tool: false, way: 0, ext: 0, endT: -9 };
   const rc = { l: 0, t: 0, dirty: true };          // where the canvas is on the page, read once per scroll or resize
   const ripples = [], bursts = [], pending = [], stars = [];
   let lightsOn = 0, lightsAll = 0, emph = null, bare = false;
@@ -384,7 +386,8 @@ export function mount(root, rooms, opts = {}) {
     cum = [0]; for (let q = 1; q < P.length; q++) cum.push(cum[q - 1] + Math.hypot(P[q][0] - P[q - 1][0], P[q][1] - P[q - 1][1]));
     if (PL && !S.cam) S.cam = { min: Math.min(...P.map(p => p[0])), max: Math.max(...P.map(p => p[0])), start: P[0][0] };
     sPos = sTo = 0; camY = 0; placeAt = PL ? 0 : -1; if (PL) root.dataset.place = S.places[0].id; else delete root.dataset.place;
-    if (PL && !opts.flat && !wheelOn) { wheelOn = true; screen.addEventListener('wheel', onWheel, { passive: false }); }   // only a scene with places takes the wheel (it must stop the page scrolling under it)
+    if (PL && !opts.flat && !wheelOn) { wheelOn = true; screen.addEventListener('wheel', onWheel, { passive: false });
+      root.addEventListener('touchmove', e => { if (PL && !opts.flat && ptr.down && e.cancelable) e.preventDefault(); }, { passive: false }); }   // nor may the page rubber-band or pull to refresh under a finger that has the world (WebKit)   // only a scene with places takes the wheel (it must stop the page scrolling under it)
     if (PL || S.steps === false) step = -1;
     L = Object.entries(S.lights).map(([id, l]) => ({ id, ...l, max: l.level === undefined ? 1 : l.level, v: l.on ? (l.level === undefined ? 1 : l.level) : 0, e: 0, kickT: -9 }));
     hot = S.hotspots; ripples.length = bursts.length = pending.length = stars.length = 0;
@@ -419,11 +422,12 @@ export function mount(root, rooms, opts = {}) {
     pos[0] = (vx + V.a / 2) * V.unit; pos[1] = vy * V.unit;
   }
   // the camera's place on its road, `s` along it
-  function along(s) {
+  function xy(s) {   // -> AT: the point of the road `s` along it
     let k = 0; while (k < P.length - 2 && s > cum[k + 1]) k++;
     const len = cum[k + 1] - cum[k], u = len > 0 ? clamp((s - cum[k]) / len, 0, 1) : 0;
-    cam = camTo = lerp(P[k][0], P[k + 1][0], u); camY = lerp(P[k][1], P[k + 1][1], u) + (opts.lift || 0);   // lift: a strip may look a little higher than the place's own view
+    AT[0] = lerp(P[k][0], P[k + 1][0], u); AT[1] = lerp(P[k][1], P[k + 1][1], u);
   }
+  function along(s) { xy(s); cam = camTo = AT[0] + offX; camY = AT[1] + offY + (opts.lift || 0); }   // lift: a strip may look a little higher than the place's own view
   // from s, move m world units along an axis (0 = across, 1 = up and down), staying on the road. At a corner the stretch
   // that runs along this axis the right way is taken; a stretch that runs the other way does not move.
   function walk(s, ax, m) {
@@ -450,7 +454,7 @@ export function mount(root, rooms, opts = {}) {
   }
   function go(id, instant) {
     const k = PL ? S.places.findIndex(p => p.id === id) : -1; if (k < 0) return false;
-    sTo = cum[k]; if (instant || calm() || !V) { sPos = sTo; if (V) along(sPos); }
+    sTo = cum[k]; if (instant || calm() || !V) { sPos = sTo; offX = offY = 0; if (V) along(sPos); }
     placeCheck(); busy(2); kick(); if (calm()) still();
     return true;
   }
@@ -625,7 +629,7 @@ export function mount(root, rooms, opts = {}) {
   }
   // is anything moving that a person started? (if not, the slow tick is enough.) A finger that rests without dragging
   // moves nothing, and a touch whose end never reaches the page must not hold the scene at full rate.
-  const idle = () => now() > busyUntil && !anim && !ptr.drag && Math.abs(camTo - cam) < 0.0004 && sTo === sPos && Math.abs(ptr.vx) < 0.002 && Math.abs(lookTo - look) < 0.0004 && !bursts.length && !ripples.length && !pending.length;
+  const idle = () => now() > busyUntil && !anim && !ptr.drag && Math.abs(camTo - cam) < 0.0004 && sTo === sPos && !offX && !offY && Math.abs(ptr.vx) < 0.002 && Math.abs(lookTo - look) < 0.0004 && !bursts.length && !ripples.length && !pending.length;
   function tick(ms) {
     raf = 0;
     const tn = ms / 1000, gap = lastT ? tn - lastT : 0.016, dt = Math.min(0.1, gap), active = !idle();
@@ -636,7 +640,8 @@ export function mount(root, rooms, opts = {}) {
     if (active && wasActive) { slow = Math.max(0, slow + (gap > 0.04 ? 1 : -0.5)); if (slow > 40 && gov < 2) { gov++; slow = 0; V = null; if (!fit()) return; } }
     wasActive = active;
     if (anim) stepAnim();
-    if (PL) { if (!ptr.drag && sPos !== sTo) { sPos += (sTo - sPos) * Math.min(1, dt * 6.5); if (Math.abs(sTo - sPos) < 0.0008) sPos = sTo; along(sPos); } }
+    if (PL) { const off = offX || offY; if (off) { const k = Math.exp(-6.5 * dt); offX *= k; offY *= k; if (Math.abs(offX) + Math.abs(offY) < 0.0008) offX = offY = 0; }
+      if (!ptr.drag && sPos !== sTo) { sPos += (sTo - sPos) * Math.min(1, dt * 6.5); if (Math.abs(sTo - sPos) < 0.0008) sPos = sTo; along(sPos); } else if (off) along(sPos); }
     else if (!ptr.drag) { cam += (camTo - cam) * Math.min(1, dt * 4.5); if (Math.abs(ptr.vx) > 0.002) { camTo = clamp(camTo + ptr.vx * dt, S.cam.min, S.cam.max); ptr.vx *= Math.pow(0.02, dt); } }
     lookTo = (ptr.on && !ptr.drag && ptr.mouse ? (ptr.x / V.cols - 0.5) * 0.09 : 0) + tilt * 0.13;
     look += (lookTo - look) * Math.min(1, dt * 6);
@@ -765,33 +770,47 @@ export function mount(root, rooms, opts = {}) {
     kick();
   }
   const onTool = e => e.target && e.target.closest && e.target.closest('button, a');   // the round buttons on the screen are not the scene
-  screen.addEventListener('pointerdown', e => {
-    if (!V || anim || onTool(e)) return;
+  const roads = () => PL && !opts.flat;   // a world of places: the screen is one drag surface, across and up and down
+  const can = (q, a) => walk(q, a, 1e-4) !== q || walk(q, a, -1e-4) !== q;   // does the road run along this axis from there
+  const pdown = (e, tool) => {
+    if (!V || anim) return;
+    if (ptr.down) { if (e.pointerId !== ptr.id && ptr.drag && now() - ptr.lt < 0.6) return; up({ type: 'pointercancel', pointerId: ptr.id }); }   // a second finger does not take a drag over; a drag whose end never came is closed first
     cell(e);
-    ptr.on = true; ptr.down = true; ptr.drag = false; ptr.sx = ptr.lx = e.clientX; ptr.sy = e.clientY; ptr.cam0 = camTo; ptr.t0 = ptr.lt = now(); ptr.vx = ptr.vs = 0; ptr.so = sTo; ptr.mouse = e.pointerType === 'mouse';
+    ptr.id = e.pointerId; ptr.tool = !!tool; ptr.on = true; ptr.down = true; ptr.drag = false; ptr.sx = ptr.lx = e.clientX; ptr.sy = e.clientY; ptr.cam0 = camTo; ptr.t0 = ptr.lt = now(); ptr.vx = ptr.vs = 0; ptr.mouse = e.pointerType === 'mouse';
     if (!asksTilt && coarse && e.pointerType !== 'mouse' && DOE) startTilt();
     busy(ptr.mouse ? 2.5 : 0.6); kick();   // a finger may be starting a page scroll: full rate only for as long as it stays ours
-  }, { passive: true });
+  };
+  screen.addEventListener('pointerdown', e => { if (!onTool(e)) pdown(e, false); }, { passive: true });
   let cursor = '';
-  screen.addEventListener('pointermove', e => {
-    if (!V) return;
+  const pmove = e => {
+    if (!V || (ptr.down && e.pointerId !== ptr.id)) return;
     cell(e); ptr.on = true; ptr.mouse = e.pointerType === 'mouse';
     if (ptr.down && !anim) {
-      const dx = e.clientX - ptr.sx, dy = e.clientY - ptr.sy;
-      if (!ptr.drag && (PL && !opts.flat ? Math.max(Math.abs(dx), Math.abs(dy)) > 8 : Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy))) {
-        ptr.drag = true; ptr.axis = Math.abs(dx) >= Math.abs(dy) ? 0 : 1; try { screen.setPointerCapture(e.pointerId); } catch {}
-        // a place scene: start from where the camera is if it can move this way from there, else from the place it is settling on
-        if (PL) { ptr.s0 = walk(sPos, ptr.axis, 1e-4) !== sPos || walk(sPos, ptr.axis, -1e-4) !== sPos ? sPos : sTo; ptr.ls = ptr.s0;
-          // which way a swipe goes. A finger pushes the camera the way it moves (swipe right: go right; swipe up: climb), a mouse
-          // drags the world like a map. Where the road runs one way only from here, either swipe takes it: no dead swipes.
-          ptr.sg = ptr.mouse ? -1 : 1;
-          let at = ptr.s0; for (let q = 0; q < cum.length; q++) if (Math.abs(cum[q] - ptr.s0) < 0.03) at = cum[q];   // judged from the place itself when the camera is all but on it
-          const way = ptr.sg * Math.sign(ptr.axis ? dy : dx) * 1e-4;
-          if (walk(at, ptr.axis, way) === at && walk(at, ptr.axis, -way) !== at) ptr.sg = -ptr.sg; }
+      let dx = e.clientX - ptr.sx, dy = e.clientY - ptr.sy;
+      if (!ptr.drag) {
+        const ax = Math.abs(dx), ay = Math.abs(dy); let a = -1;
+        if (!roads()) { if (ax > 8 && ax > ay) a = 0; }
+        else {   // the way the finger mostly goes, if the road runs that way from here; else the other way, once the finger has gone that way too
+          const first = ax >= ay ? 0 : 1, runs = k => can(sPos, k) || can(sTo, k);
+          if (Math.max(ax, ay) > 8 && runs(first)) a = first; else if (Math.min(ax, ay) > 8 && runs(1 - first)) a = 1 - first;
+        }
+        if (a >= 0) {
+          ptr.drag = true; ptr.axis = a; ptr.way = 0; ptr.sx = ptr.lx = e.clientX; ptr.sy = e.clientY; dx = dy = 0;   // from here on the world is under the finger, one to one
+          try { screen.setPointerCapture(e.pointerId); } catch {}
+          if (PL) {   // start from where the camera is if the road runs this way from there, else from the place it is settling on:
+            const s0 = can(sPos, a) || !can(sTo, a) ? sPos : sTo;   // then it glides the rest of the way round the corner (offX, offY) while the drag has it
+            if (s0 !== sPos && !calm()) { xy(sPos); const x = AT[0], y = AT[1]; xy(s0); offX += x - AT[0]; offY += y - AT[1]; }
+            ptr.s0 = ptr.ls = ptr.ext = s0;
+          }
+        }
       }
-      if (ptr.drag && PL) {   // the world moves with the finger, along the road
-        const s = walk(ptr.s0, ptr.axis, ptr.sg * (ptr.axis ? dy : dx) / (V.pc * V.unit)), tn = now();
+      if (ptr.drag && PL) {
+        // The world goes with the finger, along the road, for a finger and a mouse alike: pull it down and the camera climbs,
+        // pull it left and the camera goes right. The same at every place; where the road ends, it stays.
+        const u = V.pc * V.unit, s = walk(ptr.s0, ptr.axis, -(ptr.axis ? dy : dx) / u), tn = now();
         if (tn > ptr.lt) ptr.vs = lerp(ptr.vs, (s - ptr.ls) / (tn - ptr.lt), 0.5);
+        // which way it is going: it has to come back a good 40 px before that counts as turned round
+        if (!ptr.way) { ptr.way = Math.sign(s - ptr.s0); ptr.ext = s; } else if ((s - ptr.ext) * ptr.way >= 0) ptr.ext = s; else if (Math.abs(s - ptr.ext) * u > 40) { ptr.way = -ptr.way; ptr.ext = s; }
         ptr.ls = s; ptr.lt = tn; sPos = sTo = s; along(s); placeCheck();
       } else if (ptr.drag) {
         const unit = V.pc * V.unit;   // css px per world unit
@@ -801,25 +820,39 @@ export function mount(root, rooms, opts = {}) {
     }
     if (ptr.mouse) { const cur = ptr.drag ? 'grabbing' : hotAt(ptr.x, ptr.y) ? 'pointer' : ''; if (cur !== cursor) screen.style.cursor = cursor = cur; }
     busy(ptr.mouse || ptr.drag ? 2.5 : 0.6); kick();
-  }, { passive: true });
+  };
+  screen.addEventListener('pointermove', pmove, { passive: true });
   const up = e => {
-    if (!ptr.down) return;
+    if (!ptr.down || (e.pointerId !== undefined && e.pointerId !== ptr.id)) return;
     ptr.down = false;
-    if (!ptr.drag && now() - ptr.t0 < 0.7 && e.type === 'pointerup' && Math.hypot(e.clientX - ptr.sx, e.clientY - ptr.sy) < 12 && !onTool(e)) tap(ptr.x, ptr.y);   // a tap stays put: a swipe the scene did not take is not one
+    if (!ptr.drag && !ptr.tool && now() - ptr.t0 < 0.7 && e.type === 'pointerup' && Math.hypot(e.clientX - ptr.sx, e.clientY - ptr.sy) < 12 && !onTool(e)) tap(ptr.x, ptr.y);   // a tap stays put: a swipe the scene did not take is not one
     if (ptr.drag && now() - ptr.lt > 0.08) ptr.vx = 0;
-    if (ptr.drag && PL) {   // let go: on to the next place the way it was going (a flick, or a drag of a fair part of the way), else back
-      const v = now() - ptr.lt > 0.12 ? 0 : ptr.vs, d = sPos - ptr.so, dir = Math.abs(v) > 0.35 ? Math.sign(v) : Math.abs(d) > 0.16 ? Math.sign(d) : 0;
-      let to = -1, bd = 1e9;
-      if (dir > 0) { for (let q = 0; q < cum.length; q++) if (cum[q] > sPos + 1e-4) { to = q; break; } if (to < 0) to = cum.length - 1; }
-      else if (dir < 0) { for (let q = cum.length - 1; q >= 0; q--) if (cum[q] < sPos - 1e-4) { to = q; break; } if (to < 0) to = 0; }
-      else for (let q = 0; q < cum.length; q++) { const dd = Math.abs(cum[q] - sPos); if (dd < bd) { bd = dd; to = q; } }
+    if (ptr.drag && PL) {
+      // Let go: settle on a place. One rule, the same up, down, left and right. A flick carries on the way it was thrown, to
+      // the next place at least and further if thrown hard. A slow let-go takes the nearest place, but never back against
+      // the way it was going once it is a thumb's width (56 px) past the place behind: then it goes on to the next.
+      const u = V.pc * V.unit, n = cum.length - 1, v = now() - ptr.lt > 0.12 ? 0 : ptr.vs, fast = Math.abs(v) * u > 160, dir = fast ? Math.sign(v) : ptr.way;
+      const aim = sPos + (fast ? v * 0.2 : 0);
+      let to = 0, bd = 1e9; for (let q = 0; q <= n; q++) { const dd = Math.abs(cum[q] - aim); if (dd < bd) { bd = dd; to = q; } }
+      if (dir && (cum[to] - sPos) * dir <= 1e-4) {   // the nearest place lies behind
+        let b = dir > 0 ? 0 : n; for (let q = 0; q <= n; q++) if ((cum[q] - sPos) * dir <= 1e-4 && (cum[q] - cum[b]) * dir > 0) b = q;   // the place just passed
+        to = fast || Math.abs(sPos - cum[b]) * u > 56 ? clamp(b + dir, 0, n) : b;
+      }
       sTo = cum[to]; ptr.vs = 0; placeCheck();
     }
+    if (ptr.drag) ptr.endT = now();
     ptr.drag = false; if (!ptr.mouse) ptr.on = false;
     if (e.type === 'pointercancel') busyUntil = Math.min(busyUntil, now() + 0.15); else busy(1);   // the browser took the touch (a page scroll): back to the slow tick
     kick();
   };
   screen.addEventListener('pointerup', up, { passive: true }); screen.addEventListener('pointercancel', up, { passive: true });
+  // The page's own buttons over a world of places (the chevrons) lie under the thumb: a drag may start on one. A tap on one
+  // stays the button's; the click a browser may send after a drag that began there is not one.
+  const outside = e => roads() && !screen.contains(e.target);
+  root.addEventListener('pointerdown', e => { if (outside(e) && onTool(e)) pdown(e, true); }, { passive: true });
+  root.addEventListener('pointermove', e => { if (ptr.down && ptr.tool && outside(e)) pmove(e); }, { passive: true });
+  for (const ev of ['pointerup', 'pointercancel']) root.addEventListener(ev, e => { if (ptr.down && ptr.tool && outside(e)) up(e); }, { passive: true });
+  root.addEventListener('click', e => { if (now() - ptr.endT < 0.4 && outside(e)) { e.preventDefault(); e.stopPropagation(); } }, true);
   // a finger let go outside the page, or a window that lost the pointer: the drag is over all the same (else it held the full frame rate until the next touch)
   // the screen's own capture only: taking it from the canvas under the finger also says "lost", there
   screen.addEventListener('lostpointercapture', e => { if (e.target === screen) up(e); }, { passive: true });
