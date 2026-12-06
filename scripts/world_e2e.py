@@ -157,7 +157,7 @@ async def main():
           const p = document.getElementById('world'), s = p.portal._state(), r = p.querySelector('canvas').getBoundingClientRect(), d = r.width / s.cols, X = wx => r.left + (wx - s.cam + s.cols / s.unit / 2) * s.unit * d, Y = wy => r.top + (wy - s.camY - (1 - s.rows / s.unit)) * s.unit * d;
           const el = [...p.querySelectorAll('.portal-label')].find(e => e.textContent.trim() === 'teroir.com'), lr = el.getBoundingClientRect(), chev = p.querySelector('.world-go [data-go=left]');
           return { l: X(h.x), r: X(h.x + h.w), t: Y(h.y), b: Y(h.y + h.h), vw: innerWidth, bottom: r.bottom, label: [lr.left, lr.right, el.style.visibility], chevLeft: !!chev && !chev.hidden }; })()""")
-        ok(sign['r'] <= sign['vw'] * 0.62 and sign['l'] < sign['vw'] * 0.1 and sign['label'][2] == 'visible' and sign['label'][1] < sign['vw'] * 0.6, f"the teroir.com sign stands on the left of the beach ({sign['l']:.0f} to {sign['r']:.0f} of {sign['vw']} px)")
+        ok(sign['r'] <= sign['vw'] * 0.66 and (max(sign['l'], 0) + sign['r']) / 2 < sign['vw'] * 0.4 and sign['l'] < sign['vw'] * 0.1 and sign['label'][2] == 'visible' and sign['label'][1] < sign['vw'] * 0.6, f"the teroir.com sign stands on the left of the beach ({sign['l']:.0f} to {sign['r']:.0f} of {sign['vw']} px)")
         ok(min(sign['r'], sign['vw']) - max(sign['l'], 0) >= 44 and min(sign['b'], sign['bottom']) - sign['t'] >= 44 and not sign['chevLeft'], 'it is big enough for a finger, and no chevron sits on it')
         await pg.touchscreen.tap((max(sign['l'], 0) + sign['r']) / 2, (sign['t'] + min(sign['b'], sign['bottom'])) / 2)
         try: await pg.wait_for_url('**teroir.com/**', timeout=WAIT); went = True

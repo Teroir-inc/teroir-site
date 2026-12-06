@@ -188,7 +188,7 @@ export function world() {
       spot('guides', 'free-street', 'guides', 'shop', DOOR, XS - 0.175, 0.585, 0.15, 0.215, { href: '/free?src=hub' }),
       spot('start', 'free-street', 'start', 'side', CREAM, XS + 0.15, 0.62, 0.1, 0.18, { href: '/d/free-street' }),
       spot('log', 'free-street', 'log', 'news', CREAM, XS - 0.3, 0.69, 0.095, 0.11, { href: '/blog' }),
-      spot('teroir', 'home', 'teroir.com', 'teroir', [150, 255, 190], SIGN_X - 0.03, SIGN_Y - 0.03, 0.46, 0.3, { href: 'https://teroir.com/?src=wyattworldwide' }),
+      spot('teroir', 'home', 'teroir.com', 'teroir', [150, 255, 190], SIGN_X - 0.03, SIGN_Y - 0.03, 0.5, 0.3, { href: 'https://teroir.com/?src=wyattworldwide' }),
       spot('lab', 'lab', 'the lab', 'lab', [120, 255, 214], XS - 0.2, -0.66, 0.34, 0.27, { href: '/d/the-lab' }),
       spot('studio', 'studio', 'the studio', 'studio', PINK, XS - 0.1, -1.68, 0.18, 0.26, { href: '/d/the-studio' }),
       spot('rooftop', 'rooftop', 'rooftop', 'roofdoor', DOOR, XS - 0.2, -2.67, 0.15, 0.21, { href: '/d/rooftop-hq' }),
