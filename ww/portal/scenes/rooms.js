@@ -43,7 +43,7 @@ function ladder(R, label, c) {
     const y = FLOOR - 0.075 - r * 0.09;
     R.things.push(y < 0.05 ? { t: 'rect', x: LX, y, w: 0.105, h: 0.011, c: mul(c, 0.55), light: up } : { t: 'rect', x: LX, y, w: 0.105, h: 0.011, c: [96, 94, 116] });
   }
-  R.hotspots.push({ id: 'up', kind: 'up', label: `↑ ${label}`, x: LX - 0.04, y: -0.3, w: 0.19, h: 0.75, at: [LX + 0.052, -0.2], light: up, flash: c });
+  R.hotspots.push({ id: 'up', kind: 'up', label: `↑ ${label}`, x: LX - 0.04, y: -0.3, w: 0.19, h: 0.75, at: [LX + 0.005, -0.2], light: up, flash: c });   // (its name sits a little in from the edge: a long name must not be pushed off its ladder)
 }
 // the hatch in the floor, bottom left: the place below shines up through it, and the top of its ladder stands out of it
 function hatch(R, label, c) {
