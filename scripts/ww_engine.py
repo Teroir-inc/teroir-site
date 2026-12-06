@@ -1,0 +1,86 @@
+"""Shared by the browser walks (world_e2e, shop_e2e, rooms_e2e, read_e2e, ww_journey): which engine runs the walk, how
+it is launched, the phone it pretends to be, and REAL finger gestures on both engines.
+  --engine chromium   (default) the headless Chromium this server has always used; the phone is a plain Android phone
+  --engine webkit     Playwright's WebKit build as an iPhone: 390x844, touch, mobile Safari's user agent, 3 px per px
+What WebKit here IS: the WebKit engine (the same layout, script, canvas, WebGL and page-history code Safari is built on),
+headless, on Linux. What it is NOT: iOS Safari on a real phone. No Safari toolbar that slides, no rubber band, no iOS
+gesture arbitration, no in-app browser, no Apple GPU (WebGL runs on the CPU here, so frame rates mean nothing).
+Fingers: on Chromium a touch goes through the DevTools protocol; on WebKit through the engine's own touch command, which
+Playwright does not use (scripts/ww_touch.cjs adds it to Playwright's driver). Both give TRUSTED touch and pointer events
+with every move in between, so a drag is a drag, not a tap or a script calling the page's handlers.
+The WebKit build lives on the data disk: PLAYWRIGHT_BROWSERS_PATH=/mnt/data/pw-browsers (set here unless already set)."""
+import asyncio, os, sys
+
+def _opt(name, default=''):
+    a = sys.argv
+    if name in a:
+        i = a.index(name); v = a[i + 1]; del a[i:i + 2]; return v
+    return default
+ENGINE = (_opt('--engine') or os.environ.get('WW_ENGINE') or 'chromium').lower()
+if ENGINE not in ('chromium', 'webkit'): sys.exit(f'--engine is chromium or webkit, not {ENGINE!r}')
+WEBKIT = ENGINE == 'webkit'
+CHROME = os.environ.get('CHROME', '/root/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell')
+IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
+if WEBKIT:   # before Playwright starts its driver: where the browser is, and the finger bridge
+    os.environ.setdefault('PLAYWRIGHT_BROWSERS_PATH', '/mnt/data/pw-browsers')
+    os.environ.setdefault('PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS', '1')   # the check also wants the windowed (GTK) build's libraries; only the headless build is used
+    _bridge = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ww_touch.cjs')
+    if ' ' in _bridge: sys.exit('ww_engine: the path to scripts/ww_touch.cjs has a space in it; NODE_OPTIONS cannot carry it')
+    os.environ['NODE_OPTIONS'] = (os.environ.get('NODE_OPTIONS', '') + ' --require ' + _bridge).strip()
+
+def phone(scale=1, **more):
+    """context settings for the phone: an iPhone on WebKit (3 px per px, as the real one), the old plain phone on Chromium"""
+    d = dict(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, device_scale_factor=3 if WEBKIT else scale)
+    if WEBKIT: d['user_agent'] = IPHONE_UA
+    d.update(more); return d
+def backend(gl=False):
+    """which renderer the page should pick: WebKit never names its graphics card, so the page takes WebGL there (as it
+    does on an iPhone); Chromium on this server names a software one and the page falls back to the plain canvas."""
+    return 'gl' if (WEBKIT or gl) else '2d'
+def css(**more):
+    """screenshot settings: one picture px per page px on every engine, so a crop means the same place"""
+    return dict(scale='css', **more)
+
+async def launch(pw, gl=False):
+    env = {k: v for k, v in os.environ.items() if k not in ('DISPLAY', 'WAYLAND_DISPLAY')}
+    if WEBKIT:
+        b = await pw.webkit.launch(env=env)
+        await _prove_fingers(b)
+        return b
+    flags = ['--no-sandbox', '--disable-dev-shm-usage'] + (['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] if gl else [])
+    return await pw.chromium.launch(executable_path=CHROME, args=flags, env=env)
+
+_KIND = {'start': 1, 'move': 2, 'end': 3, 'cancel': 4}
+_CDP = {'start': 'touchStart', 'move': 'touchMove', 'end': 'touchEnd', 'cancel': 'touchCancel'}
+_sessions = {}
+async def finger(pg, kind, x, y):
+    """one step of one finger: 'start', 'move', 'end' or 'cancel' at page x, y"""
+    if WEBKIT: await pg.touchscreen.tap(-(_KIND[kind] * 10000 + max(0, min(9999, round(x)))), round(y)); return
+    c = _sessions.get(pg)
+    if c is None: c = _sessions[pg] = await pg.context.new_cdp_session(pg)
+    pts = [] if kind in ('end', 'cancel') else [{'x': x, 'y': y, 'id': 1, 'radiusX': 4, 'radiusY': 4, 'force': 1}]
+    await c.send('Input.dispatchTouchEvent', {'type': _CDP[kind], 'touchPoints': pts})
+async def drag(pg, path, ms=16, lift=True):
+    """a finger down at path[0], through every point after it (ms between moves), then up (unless lift=False: it stays down)"""
+    await finger(pg, 'start', *path[0])
+    for x, y in path[1:]:
+        await asyncio.sleep(ms / 1000); await finger(pg, 'move', x, y)
+    if lift: await finger(pg, 'end', *path[-1])
+async def swipe(pg, dx, dy, x0=195, y0=470, steps=8, ms=16):
+    """a finger swipe by (dx, dy) px in `steps` moves"""
+    await drag(pg, [(x0, y0)] + [(x0 + dx * k / steps, y0 + dy * k / steps) for k in range(1, steps + 1)], ms)
+async def flick(pg, dx, dy, x0=195, y0=470):
+    """a short, fast swipe: three moves, 8 ms apart"""
+    await swipe(pg, dx, dy, x0, y0, steps=3, ms=8)
+
+async def _prove_fingers(b):
+    """test the instrument before trusting it: a drag on a blank page must arrive as trusted touch pointer events"""
+    ctx = await b.new_context(**phone()); pg = await ctx.new_page()
+    await pg.set_content("""<meta name=viewport content="width=device-width,initial-scale=1"><body style="margin:0"><div id=a style="width:100vw;height:100vh;touch-action:none"></div><script>
+      window.log = []; for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) document.getElementById('a').addEventListener(t, e => log.push([t, e.isTrusted, e.pointerType, Math.round(e.clientX), Math.round(e.clientY)]));</script>""")
+    await swipe(pg, 120, 0, 100, 300, steps=4); await pg.wait_for_timeout(150)
+    await finger(pg, 'start', 50, 50); await finger(pg, 'cancel', 50, 50); await pg.wait_for_timeout(150)
+    log = await pg.evaluate('log'); await ctx.close()
+    want = [['pointerdown', True, 'touch', 100, 300]] + [['pointermove', True, 'touch', 100 + 30 * k, 300] for k in range(1, 5)] + [['pointerup', True, 'touch', 220, 300], ['pointerdown', True, 'touch', 50, 50], ['pointercancel', True, 'touch', 50, 50]]
+    if log != want:
+        sys.exit(f'ww_engine: the finger bridge (scripts/ww_touch.cjs) did not give a real drag on WebKit.\n  wanted {want}\n  got    {log}\nPlaywright may have changed (written for 1.64); nothing was tested.')

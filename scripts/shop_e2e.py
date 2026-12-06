@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Inside the guide shop (Free Street as a room), end to end, in a real (headless) browser against a running copy of the site.
-  <playwright python> scripts/shop_e2e.py http://127.0.0.1:8793 [--shots DIR] [--gl]
+  <playwright python> scripts/shop_e2e.py http://127.0.0.1:8793 [--shots DIR] [--gl] [--engine webkit]
+(--engine webkit: the same walk in Playwright's WebKit as an iPhone; see scripts/ww_engine.py.)
 On a Pages preview address the world's pages live under /ww: give https://<branch>.teroir-site.pages.dev/ww
 Every request to the address carries `x-ww-preview: 1` (the worker's own switch for wyattworldwide.com).
 Walks the owner's path as a phone: the hub's door on Free Street goes IN (the zoom, the door's light, the same light on
@@ -9,10 +10,10 @@ page as a sheet and closes back into the room (back button, close button, Escape
 door goes out. Then: old addresses and deep links, the keyboard, reduced motion, no script, a desktop. Exit 1 on any miss.
 (The rooms above the shop, and their lessons with a pass: scripts/rooms_e2e.py.)"""
 import asyncio, io, os, sys
+import ww_engine as E   # first: it sets up the engine before Playwright starts
 from playwright.async_api import async_playwright
 from PIL import Image
 
-EXE = os.environ.get('CHROME', '/root/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell')
 args = sys.argv[1:]
 SHOTS = ''
 if '--shots' in args: i = args.index('--shots'); SHOTS = args[i + 1]; del args[i:i + 2]
@@ -29,7 +30,7 @@ bad = []
 def ok(cond, what):
     print(('ok   ' if cond else 'FAIL ') + what)
     if not cond: bad.append(what)
-phone = dict(viewport={'width': 390, 'height': 844}, device_scale_factor=1, has_touch=True, is_mobile=True)
+phone = E.phone(1)
 ROOM = "document.querySelector('.portal.room') && document.querySelector('.portal.room').portal && document.querySelector('.portal.room').portal._state().cols"
 SETTLED = "(() => { const p = document.querySelector('.portal.room, .portal.world'); if (!p || !p.portal) return false; const s = p.portal._state(); return s.cols && Math.abs(s.Z - 1) < 0.001 && s.white < 0.01; })()"
 HTML = "document.documentElement.className"
@@ -47,6 +48,8 @@ async def ww(ctx):
     await ctx.add_init_script("window.__cls0 = ''; new MutationObserver(() => { const d = document.documentElement; if (d && d.classList.contains('arriving')) window.__cls0 = 'arriving'; }).observe(document, { attributes: true, subtree: true, childList: true, attributeFilter: ['class'] })")   # was the door's light ever on this page? (asked at any one moment, a fast page has already let it go)
     return ctx
 async def tap(pg, id, touch=True):
+    try: await pg.wait_for_function(SETTLED, timeout=WAIT)   # a thing is where the scene's sums say only once the room stands still (a slow renderer is still zooming back out)
+    except Exception: pass
     x, y = await pg.evaluate(SPOT, id)
     if touch: await pg.touchscreen.tap(x, y)
     else: await pg.mouse.click(x, y)
@@ -57,7 +60,7 @@ async def frames(pg, n, gap, name):
     hi, lo, got = 0, 255, 0
     for i in range(n):
         try:
-            png = await pg.screenshot()
+            png = await pg.screenshot(**E.css())
             im = Image.open(io.BytesIO(png)).convert('L'); scene = im.crop((0, 60, im.width, im.height - 60)); px = scene.tobytes(); mean = sum(px) / len(px)
             white = sum(1 for v in px if v > 250) / len(px)
             hi = max(hi, white); lo = min(lo, mean); got += 1
@@ -68,7 +71,7 @@ async def frames(pg, n, gap, name):
 
 async def main():
     async with async_playwright() as pw:
-        b = await pw.chromium.launch(executable_path=EXE, args=['--no-sandbox', '--disable-dev-shm-usage'] + (['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] if GL else []), env={k: v for k, v in os.environ.items() if k not in ('DISPLAY', 'WAYLAND_DISPLAY')})
+        b = await E.launch(pw, GL)
         # ---- 1. the owner's path, as a phone: hub -> the door on Free Street -> IN
         ctx = await ww(await b.new_context(**phone)); pg = await ctx.new_page(); errs = []; asked = []
         pg.on('pageerror', lambda e: errs.append(str(e)) if 'ViewTransition' not in str(e) else None)
@@ -88,7 +91,7 @@ async def main():
         await room(pg)
         ok('arriving' not in await pg.evaluate(HTML) and 'room-on' in await pg.evaluate(HTML), 'then the light opens into the room')
         st = await pg.evaluate("(() => { const p = document.querySelector('.portal.room'), s = p.portal._state(), r = p.querySelector('canvas').getBoundingClientRect(); return { room: p.portal.room, w: r.width, h: r.height, top: r.top, vh: innerHeight, vw: innerWidth, doc: document.documentElement.scrollHeight }; })()")
-        ok((await pg.evaluate("document.querySelector('.portal.room').portal._state().backend")) == ('gl' if GL else '2d'), f"drawn by the {'WebGL' if GL else 'plain canvas'} renderer")
+        ok((await pg.evaluate("document.querySelector('.portal.room').portal._state().backend")) == E.backend(GL), f"drawn by the {'WebGL' if E.backend(GL) == 'gl' else 'plain canvas'} renderer")
         ok(st['room'] == 'shop' and st['w'] >= st['vw'] - 1 and st['h'] >= st['vh'] * 0.82 and st['doc'] <= st['vh'] + 1, f"you are INSIDE: the room fills the phone's screen and nothing scrolls ({st['w']:.0f}x{st['h']:.0f} of {st['vw']}x{st['vh']})")
         s = await pg.evaluate(SHEET)
         ok(not s['open'] and not s['seen'] and s['inert'], 'the cream sheet is not what you land on: it is down and out of reach')

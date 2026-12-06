@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """The W world (the hub), end to end, in a real (headless) browser against a running copy of the site.
-  <playwright python> scripts/world_e2e.py http://127.0.0.1:8789 [--shots DIR] [--gl]
+  <playwright python> scripts/world_e2e.py http://127.0.0.1:8789 [--shots DIR] [--gl] [--engine webkit]
+(--engine webkit: the same walk in Playwright's WebKit as an iPhone, with real finger drags; see scripts/ww_engine.py.)
 Every request to the address carries `x-ww-preview: 1` (the worker's own switch for wyattworldwide.com).
 Walks the brief as a phone: the beach with the title, swipe right to Free Street, swipe up the high rise (lab, studio,
 rooftop, socials), the dot map, deep links, a tap on the shop opens the guides, a tap on the dish opens the sky and its
@@ -8,9 +9,9 @@ channels, locked doors show their price (and stop when this device holds a pass)
 mouse drag, the list of places by keyboard. Then reduced motion (instant cuts) and no script (a plain list of links).
 Exit 1 on any miss."""
 import asyncio, base64, json, os, sys, time
+import ww_engine as E   # first: it sets up the engine before Playwright starts
 from playwright.async_api import async_playwright
 
-EXE = os.environ.get('CHROME', '/root/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell')
 args = sys.argv[1:]
 def opt(name):
     if name in args:
@@ -46,14 +47,7 @@ async def spot(pg, wx, wy):
     """page x, y of a point of the world (the street's own layer)"""
     return await pg.evaluate("""([wx, wy]) => { const p = document.getElementById('world'), s = p.portal._state(), r = p.querySelector('canvas').getBoundingClientRect(), d = r.width / s.cols;
       return [r.left + (wx - s.cam + s.cols / s.unit / 2) * s.unit * d, r.top + (wy - s.camY - (1 - s.rows / s.unit)) * s.unit * d]; }""", [wx, wy])
-async def swipe(pg, dx, dy, x0=195, y0=470):
-    """a finger swipe by (dx, dy) px"""
-    c = await pg.context.new_cdp_session(pg)
-    pt = lambda x, y: [{'x': x, 'y': y, 'id': 1, 'radiusX': 4, 'radiusY': 4, 'force': 1}]
-    await c.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': pt(x0, y0)})
-    for k in range(1, 9):
-        await c.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': pt(x0 + dx * k / 8, y0 + dy * k / 8)}); await asyncio.sleep(0.016)
-    await c.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); await c.detach()
+swipe = E.swipe   # a finger swipe by (dx, dy) px: real touches, every move in between
 async def labels(pg):
     return await pg.evaluate("[...document.querySelectorAll('#world .portal-label')].filter(l => { const r = l.getBoundingClientRect(), c = document.querySelector('#world canvas').getBoundingClientRect(); return getComputedStyle(l).opacity > 0.3 && !l.hidden && r.left > c.left - 4 && r.right < c.right + 4 && r.top > c.top - 4 && r.bottom < c.bottom + 4; }).map(l => l.textContent.trim())")
 def token(district):
@@ -62,9 +56,7 @@ def token(district):
 
 async def main():
     async with async_playwright() as pw:
-        flags = ['--no-sandbox']
-        if GL: flags += ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage']
-        b = await pw.chromium.launch(executable_path=EXE, args=flags, env={k: v for k, v in os.environ.items() if k not in ('DISPLAY', 'WAYLAND_DISPLAY')})
+        b = await E.launch(pw, GL)
         out = []   # addresses on other sites the page tried to open (answered here, never fetched)
         async def ww(ctx):
             if GL: await ctx.add_init_script("window.__dots = 'gl'")
@@ -73,7 +65,7 @@ async def main():
             await ctx.route(lambda u: u.startswith(BASE), add)
             await ctx.route(lambda u: any(h in u for h in ('instagram.com', 'tiktok.com', 'youtube.com', '//x.com', 'teroir.com')), away)
             return ctx
-        phone = dict(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True, user_agent='Mozilla/5.0 (Linux; Android 14) teroir-world-e2e/1 Mobile')
+        phone = E.phone(2) if E.WEBKIT else E.phone(2, user_agent='Mozilla/5.0 (Linux; Android 14) teroir-world-e2e/1 Mobile')
 
         # ---- 1. a phone: the beach, the swipes, the climb
         ctx = await ww(await b.new_context(**phone)); pg = await ctx.new_page(); errs = []
@@ -81,7 +73,7 @@ async def main():
         await pg.goto(BASE + '/', wait_until='load'); await ready(pg); await pg.wait_for_timeout(600)
         s = await pg.evaluate(STATE)
         ok(s['place'] == 'home' and s['room'] == 'world' and s['hash'] == '', f"home is the beach ({s['place']}, {s['backend']})")
-        ok(s['backend'] == ('gl' if GL else '2d'), f"drawn by the {'WebGL' if GL else 'plain canvas'} renderer ({s['backend']})")
+        ok(s['backend'] == E.backend(GL), f"drawn by the {'WebGL' if E.backend(GL) == 'gl' else 'plain canvas'} renderer ({s['backend']})")
         ok(s['dpr'] <= 1.5 + 1e-6, f"pixel ratio capped at 1.5 ({s['dpr']})")
         ok(await pg.evaluate("document.documentElement.scrollHeight <= innerHeight + 1 && document.querySelector('.ring-item, .pnl') === null"), 'one screen: nothing to scroll, no cards')
         ok('gulf.dusk' in await pg.inner_text('#world .portal-status'), 'the status line names the place')
