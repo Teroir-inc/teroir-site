@@ -5,6 +5,7 @@ const G = require('./_guides');
 const D = require('./_districts');
 const L = require('./_lessons.json');
 const LIB = require('./_library');
+const C = require('./_catalog');
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -25,5 +26,9 @@ module.exports = async (req, res) => {
   const email = pass ? pass.e : ''; // no pass: nobody to sign download links for (a free district holds no guides)
   const guides = !email ? [] : (d.guides === 'all' ? G.GUIDES.map(g => g.id) : d.guides).map(id => G.BY_ID[id]).filter(Boolean).map(g => ({ id: g.id, title: g.title, url: G.linkFor(g.id, email, 30) }));
   const reads = (L[d.id] || []).map(({ slug, title, description }) => ({ slug, title, description }));
-  return res.status(200).json({ ok: true, open: true, district: pub, email, guides, lessons: d.lessons, reads });
+  // where the page sends a visitor next, so no button has to lead back to the page it is on: a free district's first
+  // step out is the first free guide; every district names the open district after it (the last one names none)
+  const after = D.BY_DISTRICT[D.OPEN[D.OPEN.indexOf(d.id) + 1]], first = free ? C.FREE[0] : null;
+  const next = { guide: first ? { id: first.id, name: first.name } : null, district: after ? { id: after.id, name: after.name } : null };
+  return res.status(200).json({ ok: true, open: true, district: pub, email, guides, lessons: d.lessons, reads, next });
 };
