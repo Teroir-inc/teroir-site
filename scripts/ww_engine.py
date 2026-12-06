@@ -16,7 +16,9 @@ import asyncio, os, sys
 def _opt(name, default=''):
     a = sys.argv
     if name in a:
-        i = a.index(name); v = a[i + 1]; del a[i:i + 2]; return v
+        i = a.index(name)
+        if i + 1 >= len(a): sys.exit(f'{name} needs a value')
+        v = a[i + 1]; del a[i:i + 2]; return v
     return default
 ENGINE = (_opt('--engine') or os.environ.get('WW_ENGINE') or 'chromium').lower()
 if ENGINE not in ('chromium', 'webkit'): sys.exit(f'--engine is chromium or webkit, not {ENGINE!r}')
