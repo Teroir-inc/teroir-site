@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Inside the guide shop (Free Street as a room), end to end, in a real (headless) browser against a running copy of the site.
-  <playwright python> scripts/shop_e2e.py http://127.0.0.1:8793 [--shots DIR] [--gl] [--lab-pass TOKEN]
+  <playwright python> scripts/shop_e2e.py http://127.0.0.1:8793 [--shots DIR] [--gl]
 On a Pages preview address the world's pages live under /ww: give https://<branch>.teroir-site.pages.dev/ww
 Every request to the address carries `x-ww-preview: 1` (the worker's own switch for wyattworldwide.com).
 Walks the owner's path as a phone: the hub's door on Free Street goes IN (the zoom, the door's light, the same light on
 the next page, then the room: never a white or blank frame), the room fills the screen, each thing opens its part of the
 page as a sheet and closes back into the room (back button, close button, Escape, the shade), the ladder goes up, the
-door goes out. Then: old addresses and deep links, the keyboard, reduced motion, no script, a desktop, and (with
---lab-pass, a pass signed with the server's own key) a paid district's lessons opened in place. Exit 1 on any miss."""
+door goes out. Then: old addresses and deep links, the keyboard, reduced motion, no script, a desktop. Exit 1 on any miss.
+(The rooms above the shop, and their lessons with a pass: scripts/rooms_e2e.py.)"""
 import asyncio, io, os, sys
 from playwright.async_api import async_playwright
 from PIL import Image
@@ -16,8 +16,6 @@ EXE = os.environ.get('CHROME', '/root/.cache/ms-playwright/chromium_headless_she
 args = sys.argv[1:]
 SHOTS = ''
 if '--shots' in args: i = args.index('--shots'); SHOTS = args[i + 1]; del args[i:i + 2]
-LAB = ''
-if '--lab-pass' in args: i = args.index('--lab-pass'); LAB = args[i + 1]; del args[i:i + 2]
 GL = '--gl' in args
 if GL: args.remove('--gl')
 BASE = args[0].rstrip('/'); WAIT = 45000 if GL else 9000
@@ -67,14 +65,6 @@ async def frames(pg, n, gap, name):
         except Exception: pass
         await pg.wait_for_timeout(gap)
     return got, hi, lo
-
-async def self_links(pg):
-    """links on the page that lead to the address the visitor is on"""
-    return await pg.evaluate("""() => { const here = location.pathname + location.search; return [...document.querySelectorAll('main a[href]')].filter(a => { const u = new URL(a.href, location.href); return u.origin === location.origin && u.pathname + u.search === here && !u.hash; }).map(a => a.outerHTML.slice(0, 120)); }""")
-async def bare_urls(pg, sel):
-    """written-out addresses in the lesson that are not links"""
-    return await pg.evaluate("""sel => { const out = [], root = document.querySelector(sel), w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-      for (let n; (n = w.nextNode());) { if (n.parentElement.closest('a, pre, code')) continue; const m = n.textContent.match(/https?:\\/\\/\\S+|(?:wyattworldwide|teroir)\\.com\\S*/g); if (m) out.push(...m); } return out; }""", sel)
 
 async def main():
     async with async_playwright() as pw:
@@ -237,28 +227,6 @@ async def main():
         ok(s['seen'] and s['hash'] == '#g=get-paid' and await pg.locator('.gc-slide[data-guide="get-paid"] h2').is_visible(), 'a click on a book opens its card')
         if SHOTS: await pg.screenshot(path=os.path.join(SHOTS, 'desk.png'))
         await ctx.close()
-        # ---- 8. a paid district's lessons (needs a pass): in place, no row that links to itself, a next step at the end
-        if LAB:
-            ctx = await ww(await b.new_context(**phone)); pg = await ctx.new_page()
-            await pg.goto(BASE + '/d/the-lab?k=' + LAB, wait_until='load'); await pg.wait_for_selector('.d-reads a', timeout=WAIT)
-            await pg.evaluate('window.__same = 1'); n = await pg.eval_on_selector_all('.d-reads a', 'els => els.length')
-            await pg.click('.d-reads a'); await pg.wait_for_selector('.d-read:not([hidden])'); await pg.wait_for_timeout(300)
-            ok(await pg.evaluate('window.__same') == 1 and '?l=' in pg.url, 'The Lab: a lesson opens in place')
-            slug1 = pg.url.split('?l=')[1].split('&')[0]
-            ok(await self_links(pg) == [] and await pg.eval_on_selector_all('.d-reads a', 'els => els.length') == n - 1 and await pg.eval_on_selector_all('.d-reads [aria-current]', 'els => els.length') == 1, 'The Lab: the open lesson is marked, not linked')
-            ok(await bare_urls(pg, '.d-read .post-body') == [], 'The Lab: no address left as plain text')
-            t1 = await pg.inner_text('.d-read .d-title'); nx = await pg.inner_text('.d-next a'); await pg.click('.d-next a'); await pg.wait_for_timeout(700)
-            t2 = await pg.inner_text('.d-read .d-title'); ok(t1 != t2 and t2.lower() in nx.lower(), f'The Lab: the next button opens the next lesson ("{t1}" -> "{t2}")')
-            if SHOTS: await pg.screenshot(path=os.path.join(SHOTS, 'lab-lesson.png'))
-            await pg.click('.d-back'); await pg.wait_for_timeout(300)
-            ok(await pg.evaluate("document.querySelector('.d-read').hidden") and '?l=' not in pg.url and await pg.eval_on_selector_all('.d-reads a', 'els => els.length') == n, 'The Lab: back shows every lesson again')
-            await pg.go_back(); await pg.wait_for_timeout(500)
-            ok('/d/the-lab' not in pg.url or await pg.evaluate("document.querySelector('.d-read').hidden"), 'The Lab: the browser back button does not reopen a lesson you left')
-            # arriving by a link straight to a lesson (no list behind you): the way out still shows the list on the first press
-            await pg.goto(BASE + '/d/the-lab?l=' + slug1 + '&k=' + LAB, wait_until='load'); await pg.wait_for_selector('.d-read:not([hidden])', timeout=WAIT)
-            await pg.click('.d-next a'); await pg.wait_for_timeout(700); await pg.click('.d-back'); await pg.wait_for_timeout(400)
-            ok(await pg.evaluate("document.querySelector('.d-read').hidden") and '?l=' not in pg.url and await pg.eval_on_selector_all('.d-reads a', 'els => els.length') == n, 'The Lab: from a direct lesson link, back shows the list on the first press')
-            await ctx.close()
         await b.close()
     print('all good' if not bad else f'{len(bad)} FAILED')
     sys.exit(1 if bad else 0)

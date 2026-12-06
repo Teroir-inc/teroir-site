@@ -71,10 +71,12 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 - The door's light is carried between pages: the leaving page writes sessionStorage `ww-arrive` {c, p, t}; the next
   page's first inline script paints dots in that colour (`html.arriving`); boot.js hands it to the renderer, which opens
   out of it. Reduced motion: a cut. boot.js always clears the key, so the light is for the very next page only.
-- NOT DONE (part b): the lab, the studio and the rooftop are still a strip over a page (ww/strip.js, ww/district.js);
-  the up moves between them; then polish (c). The lock is server-side and was not touched (api/, cloudflare/src/).
-- Proof: cloudflare/test_street.mjs (deploy step; the shop's section 5), scripts/shop_e2e.py (browser walk; `--gl`;
-  on a Pages preview give `<address>/ww`). Changing the scene? `scripts/street_still.py ... room` (the still must match).
+- Part (b): /d/the-lab, /d/the-studio, /d/rooftop-hq are rooms too (scenes/rooms.js: l1.. = lessons, g1.. = deep guides,
+  lock = the terminal with the price, up/down = ladder, dish, hatch). ww/district.js asks the server, then names and
+  lights the things; locked = dark, every thing opens the buy form. UP: shop, lab, studio, rooftop, /#sky. The strip
+  is retired. The lock is server-side and was not touched (api/, cloudflare/src/). Left: polish (c).
+- Proof: cloudflare/test_street.mjs (deploy step; sections 5 and 6), scripts/shop_e2e.py and rooms_e2e.py (browser walks;
+  rooms `--pass <token>`; on a Pages preview give `<address>/ww`). New scene? `scripts/street_still.py ... room`.
 - Lesson text: written-out addresses come back as links (api/_linkify.js). The start page read: localStorage ww-walk.
 
 ## The W world (12-06; brief /root/orchestration/briefs/2026-12-06-ww-world.md; reports to the orchestrator)
@@ -85,9 +87,8 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   home, free-street, lab, studio, rooftop, socials; doors = hotspots with `href` or `room`). Page ww/index.html (scene +
   a plain list of every place, always in the page), ww/world.js (address #lab etc., chevrons, dot map, keys, doors,
   door prices), ww/world.css. A finger swipe goes the way it points (up = climb); a mouse drags the world like a map.
-- /d/the-lab, /d/the-studio, /d/rooftop-hq open with a strip of the same world at their own place (ww/strip.js,
-  `data-place data-flat data-span data-lift`). ONE FRAME (phase 3): ww/realm.css = night page, dark bar, cream sheet, dot
-  letters (ww/dotfont.css, written by scripts/ww_read/dotfont.py), no web fonts: the look of ww/read.css.
+- ONE FRAME (phase 3): ww/realm.css = night page, dark bar, cream sheet, dot letters (ww/dotfont.css, written by
+  scripts/ww_read/dotfont.py), no web fonts: the look of ww/read.css. (The engine's strip mode is unused now.)
   Weight budget: cloudflare/test_budget.mjs (deploy; `--print` for the table). Raise a budget only with a reason.
 - Prices at the doors come from the list in ww/index.html; scripts/guide_counts.py keeps them equal to api/_districts.js.
 - Proof: cloudflare/test_world.mjs + test_street.mjs (deploy), scripts/world_e2e.py and shop_e2e.py (browser walks,
@@ -95,7 +96,6 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 - THIS SERVER HAS NO GPU: every fps number is the fallback renderer; WebGL is checked for correctness only (swiftshader
   flags AND an env without DISPLAY). Nothing is measured on a real phone OR ON WEBKIT (not installed). Numbers: roles/site/perf/2026-12-06-*.json.
 - Local preview: `cloudflare/build.py --tree`, `wrangler pages dev cloudflare/.work/dist`, header `x-ww-preview: 1`.
-- An item marked `full: true` (the title) is left out of strips.
 
 ## Footer address job (12-06; owner: home address never shown, a mailbox address replaces it; brief 2026-12-06-site-footer-postal)
 - ops' mailbox trigger queues the new address on the server; `cloudflare/footer_postal.py` (installed copy

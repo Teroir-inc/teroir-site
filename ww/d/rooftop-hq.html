@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Rooftop HQ — wyatt worldwide</title>
 <meta name="description" content="Rooftop HQ: all ten longer guides, all six free guides, and every open district.">
-<meta name="theme-color" content="#FFF3E3">
+<meta name="theme-color" content="#0b0a12">
 <meta name="color-scheme" content="light">
 <link rel="canonical" href="https://www.wyattworldwide.com/d/rooftop-hq">
 <meta property="og:type" content="website">
@@ -25,21 +25,30 @@
 <link rel="stylesheet" href="/ww/dotfont.css">
 <link rel="stylesheet" href="/ww/realm.css">
 <link rel="stylesheet" href="/ww/portal/portal.css">
+<link rel="stylesheet" href="/ww/room.css">
+<script>(function(d){d.classList.add('js');try{var a=JSON.parse(sessionStorage.getItem('ww-arrive')||'null');sessionStorage.removeItem('ww-arrive');if(a&&Date.now()-a.t<9000&&a.c&&a.c.length===3&&!matchMedia('(prefers-reduced-motion: reduce)').matches){d.classList.add('arriving');d.style.setProperty('--arrive','rgb('+a.c.map(Number).join(',')+')');d.style.setProperty('--arrive-dot',(Number(a.p)||5)+'px');window.__arrive=a.c.map(Number);window.__arriveVia=/^[a-z]{1,8}$/.test(a.v)?a.v:''}}catch(e){}setTimeout(function(){var p=document.querySelector('.portal');if(!p||!p.portal||(p.classList.contains('room')&&!d.classList.contains('room-on'))){d.classList.add('no-room');d.classList.remove('arriving','sheet-open')}},7000)})(document.documentElement)</script>
 <script type="module" src="/ww/portal/boot.js"></script>
-<script type="module" src="/ww/strip.js"></script>
+<script type="module" src="/ww/room.js"></script>
 </head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
+<body class="is-room">
+<a class="skip" href="#things">Skip to the list of things in this room</a>
 <header class="hud"><a class="mark" href="/">wyatt<b>.</b>worldwide</a><nav aria-label="Pages"><a href="/">hub</a><a href="/free">guides</a><a href="/blog">log</a></nav></header>
-<section class="portal strip" id="street" data-scene="world" data-place="rooftop" data-flat data-span="0.69" data-lift="-0.42" data-down="district" aria-label="the rooftop">
-  <div class="portal-screen" role="img" aria-label="Dot-matrix scene: the rooftop, on the high rise over Free Street."><canvas aria-hidden="true" hidden></canvas></div>
-  <a class="strip-back" href="/#rooftop"><span aria-hidden="true">‹</span> world</a>
+<section class="portal room" id="room" data-scene="rooms" data-room="rooftop" aria-label="rooftop">
+  <div class="portal-screen" role="img" aria-label="Dot-matrix scene: the rooftop at night. A map table, a trunk, a terminal, a hatch down to the studio, and the dish that points up to the night sky."><canvas aria-hidden="true" hidden></canvas></div>
 </section>
-<main id="main" class="stage">
-  <h1>rooftop hq</h1>
-  <div class="card gate gate--locked boot" style="--i:0" data-district="hq" data-id="rooftop-hq"><span class="door" aria-hidden="true"></span><span class="gate-body"><span class="label">Rooftop HQ · all-access pass</span><b>all ten longer guides, all six free guides, and every open district.</b><span class="gate-status">checking your pass…</span></span></div>
+<nav class="room-list" id="things" aria-label="In this room">
+  <ul>
+    <li><a data-thing="lock" data-kind="buy" data-rest data-open="buy" href="#buy">rooftop</a> <span class="lock">$499</span></li>
+    <li><a data-thing="up" href="/#sky">the sky</a></li>
+    <li><a data-thing="down" href="/d/the-studio">the studio</a></li>
+  </ul>
+</nav>
+<button type="button" class="sheet-shade" tabindex="-1" aria-hidden="true"></button>
+<main id="main" class="stage sheet" data-buy="buy">
+  <div class="sheet-top"><button type="button" class="sheet-close" aria-label="Close"><span aria-hidden="true">×</span></button></div>
+  <h1 data-part="buy lessons files">rooftop hq</h1>
   <section id="district" data-id="rooftop-hq">
-    <div class="card d-locked boot" style="--i:1" hidden>
+    <div class="card d-locked" data-part="buy" hidden>
       <p>Rooftop HQ opens with the all-access pass: $499, once. Pay by card; your pass arrives by email, no login needed.</p>
       <form id="d-buy" action="/api/checkout" method="post">
         <input type="hidden" name="item" value="district-rooftop-hq">
@@ -50,19 +59,19 @@
       <p class="note">Already have a pass? Open the link in your email on this device.</p>
     </div>
     <div class="d-open" hidden>
-      <div class="readout"><b>pass active</b><span class="d-who"></span></div>
-      <article class="card post d-read" hidden><p class="label"><button type="button" class="d-back">← all lessons</button></p><h2 class="d-title"></h2><div class="post-body"></div><nav class="d-next" aria-label="Next"></nav></article>
-      <div class="d-lessons-wrap" hidden><p class="label">lessons</p><div class="d-lessons"></div><nav class="rows d-reads" aria-label="Lessons"></nav></div>
-      <div class="d-files-wrap" hidden><p class="label">downloads</p><div class="card"><ul class="done-links d-files"></ul><p class="note">Download links are signed for your email and work for 30 days; your pass link brings fresh ones.</p></div></div>
+      <div class="readout" data-part="lessons files"><b>pass active</b><span class="d-who"></span></div>
+      <article class="card post d-read" data-part="lesson" hidden><p class="label"><button type="button" class="d-back">← all lessons</button></p><h2 class="d-title"></h2><div class="post-body"></div><nav class="d-next" aria-label="Next"></nav></article>
+      <div class="d-lessons-wrap" data-part="lessons" hidden><p class="label">lessons</p><div class="d-lessons"></div><nav class="rows d-reads" aria-label="Lessons"></nav></div>
+      <div class="d-files-wrap" data-part="files" hidden><p class="label">downloads</p><div class="card"><ul class="done-links d-files"></ul><p class="note">Download links are signed for your email and work for 30 days; your pass link brings fresh ones.</p></div></div>
       
     </div>
     <p class="card d-error" hidden>Couldn't check your pass just now. Please reload, or reply to your pass email.</p>
   </section>
-</main>
-<script src="/ww/district.js" defer></script>
 <footer class="foot">
   <nav aria-label="Elsewhere"><a href="https://www.instagram.com/_wyattworldwide_/" rel="me noopener" target="_blank">Instagram</a><a href="https://www.tiktok.com/@wyatt.hortton" rel="me noopener" target="_blank">TikTok</a><a href="https://www.youtube.com/channel/UCNuHk2QIYh6yZo_xX4RPTYA" rel="me noopener" target="_blank">YouTube</a><a href="https://x.com/WyattHorton" rel="me noopener" target="_blank">X</a><a href="https://teroir.com/privacy">Privacy</a></nav>
   <p>AI for your business → <a href="https://teroir.com/?src=wyattworldwide">teroir.com</a></p>
 </footer>
+</main>
+<script src="/ww/district.js" defer></script>
 </body>
 </html>

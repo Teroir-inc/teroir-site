@@ -5,7 +5,7 @@
 //   up the side of the high rise: the lab (a lit window), the studio (a door on a balcony), the rooftop, and above it
 //   the dish under the night sky (socials: its own room, `sky`).
 // World units: 1 = the height of the ground-level view (y = 0 its top, y = 1 its bottom). Up is negative y.
-import { SKY, WARM, DOOR, CYAN, PINK, CREAM, DARK, mul, rng } from './kit.js';
+import { SKY, WARM, DOOR, CYAN, PINK, CREAM, DARK, mul, rng, dish } from './kit.js';
 import { HORIZON, SUN, farShore, birds, beachPalm } from './gulf.js';
 
 export const XS = 1.5;                       // where the street (and the high rise over it) stands
@@ -24,23 +24,6 @@ export const PLACES = [
   { id: 'socials', x: XS, y: -3.55, name: 'signal.sky' },
 ];
 
-// a satellite dish seen from the side, turned up to the sky: a mast on a small foot, the bowl (a deep half oval, pale so
-// it does not read as a moon), one arm out of its middle and the lit feed at the end of it. (x, y): the foot of the mast;
-// h: the mast's height; R: half the bowl's width.
-function dish(out, x, y, h, R, lit) {
-  const D = R * 0.66, k = Math.SQRT1_2, bx = x, by = y - h;                    // (bx, by): the back of the bowl, on top of the mast
-  const cx = bx + D * k, cy = by - D * k;                                       // the middle of the rim
-  const tx = cx + R * 0.8 * k, ty = cy - R * 0.8 * k;                           // the feed, out in front
-  out.push({ t: 'poly', pts: [[x - R * 0.4, y], [x + R * 0.4, y], [x, y - R * 0.5]], c: [44, 36, 70] });
-  out.push({ t: 'line', x1: x, y1: y, x2: bx, y2: by, c: [44, 36, 70], w: 2 });
-  const pts = [];
-  for (let q = 0; q <= 10; q++) { const a = Math.PI * q / 10, u = R * Math.cos(a), v = -D * Math.sin(a); pts.push([cx + u * k + v * k, cy + u * k - v * k]); }
-  out.push({ t: 'poly', pts, c: [214, 206, 230] });
-  out.push({ t: 'line', x1: cx, y1: cy, x2: tx, y2: ty, c: [150, 140, 176], w: 2 });
-  out.push({ t: 'disc', x: tx, y: ty, r: Math.max(0.014, R * 0.16), c: [36, 72, 96], light: lit });
-  // what it sends: two short arcs of dots going out from the feed, lit with it (the sign for a signal)
-  for (const [rr, n] of [[R * 0.55, 3], [R * 0.95, 5]]) for (let q = 0; q < n; q++) { const a = (q - (n - 1) / 2) * (0.95 / (n - 1)) * 1.6, ux = Math.cos(a) * k - Math.sin(a) * k, uy = -Math.cos(a) * k - Math.sin(a) * k; out.push({ t: 'disc', x: tx + rr * ux, y: ty + rr * uy, r: 0.006, c: [30, 84, 104], light: lit }); }
-}
 
 const SIGN_X = -0.365, SIGN_Y = 0.68;   // the exit sign: the left edge of its words, and their top
 export function world() {

@@ -15,6 +15,9 @@ function start(api) {
   const fromHash = () => { const h = location.hash.slice(1); return ids.includes(h) ? h : ''; };
   addEventListener('hashchange', () => { const h = fromHash(); if (h && h !== api.place && api.room === 'world') api.go(h); else if (!location.hash && api.room === 'world') api.go('home'); });
 
+  // #sky: straight up from the rooftop's own page (its dish) into the night sky; the way back is the roof
+  if (location.hash === '#sky') { api.go('socials', true); api.setRoom('sky'); }
+
   // ---- the ways on: a chevron at each edge that has a neighbour that way
   const goBox = root.querySelector('.world-go'), btn = {};
   const DIRS = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };

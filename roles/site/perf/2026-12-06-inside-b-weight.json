@@ -1,0 +1,50 @@
+{
+ "/d/the-lab": {
+  "requests": 17,
+  "ours_kB": 108.2,
+  "other_kB": 0.0,
+  "other_hosts": [],
+  "heaviest": [
+   [
+    41.0,
+    "http://127.0.0.1:8793/ww/portal/lab-tall.jpg"
+   ],
+   [
+    23.5,
+    "http://127.0.0.1:8793/ww/portal/portal.js"
+   ],
+   [
+    7.0,
+    "http://127.0.0.1:8793/ww/dots/gl.js"
+   ],
+   [
+    5.7,
+    "http://127.0.0.1:8793/ww/portal/scenes/rooms.js"
+   ]
+  ]
+ },
+ "/d/rooftop-hq": {
+  "requests": 17,
+  "ours_kB": 99.0,
+  "other_kB": 0.0,
+  "other_hosts": [],
+  "heaviest": [
+   [
+    31.8,
+    "http://127.0.0.1:8793/ww/portal/rooftop-tall.jpg"
+   ],
+   [
+    23.5,
+    "http://127.0.0.1:8793/ww/portal/portal.js"
+   ],
+   [
+    7.0,
+    "http://127.0.0.1:8793/ww/dots/gl.js"
+   ],
+   [
+    5.7,
+    "http://127.0.0.1:8793/ww/portal/scenes/rooms.js"
+   ]
+  ]
+ }
+}

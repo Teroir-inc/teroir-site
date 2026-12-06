@@ -41,13 +41,3 @@ html.arriving .portal .portal-screen,html.arriving .portal.is-live .portal-scree
 .portal-btn[aria-pressed=true] .off{display:none}
 .portal-btn:focus-visible{outline:3px solid #00E5FF;outline-offset:2px}
 
-/* the strip: a slice of the world on another page (a district page stands at its own door on the high rise). It moves sideways only, so the
-   page still scrolls under a finger; dragging it to the beach goes home (ww/strip.js). */
-.portal.strip{position:relative;margin:0}
-.portal.strip .portal-screen{aspect-ratio:auto;height:clamp(150px,25svh,230px);max-height:none;background-position:50% 100%}
-.portal.strip .portal-labels,.portal.strip .portal-tools{display:none}
-.portal.strip[data-place=lab]{--portal-tall:url(/ww/portal/strip-lab-tall.jpg);--portal-wide:url(/ww/portal/strip-lab-wide.jpg)}
-.portal.strip[data-place=studio]{--portal-tall:url(/ww/portal/strip-studio-tall.jpg);--portal-wide:url(/ww/portal/strip-studio-wide.jpg)}
-.portal.strip[data-place=rooftop]{--portal-tall:url(/ww/portal/strip-rooftop-tall.jpg);--portal-wide:url(/ww/portal/strip-rooftop-wide.jpg)}
-.strip-back{position:absolute;left:10px;top:10px;z-index:2;padding:.5em .85em;border-radius:99px;background:rgba(11,10,18,.62);color:#fff3e3;font:600 12px/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.04em;text-decoration:none}
-.strip-back:hover,.strip-back:focus-visible{background:#0b0a12;outline:2px solid #3fe6ff;outline-offset:2px}

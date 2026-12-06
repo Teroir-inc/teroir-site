@@ -96,25 +96,21 @@ ok(!/fetch\(|\/api\//.test(glue) && !/<p>[^<]{160,}<\/p>/.test(list), 'the page 
 ok(/ArrowRight/.test(glue) && /ArrowUp/.test(glue) && /data-go="left"/.test(hub) && /data-go="up"/.test(hub) && /world-map/.test(hub) && /world-map/.test(glue), 'arrow keys, chevrons and the dot map are wired');
 ok(/'wheel', onWheel, \{ passive: false \}/.test(eng) && /instant \|\| calm\(\)/.test(eng), 'the wheel walks one place at a time; reduced motion cuts straight to a place');
 { const tok = read('ww/tokens.css'); ok(/touch-action:none/.test(css) && /@view-transition\{navigation:auto\}/.test(tok) && /prefers-reduced-motion:reduce\)\{::view-transition/.test(tok), 'the world owns its touches, and page changes fade unless motion is reduced'); }
-// ---- 4. the guides page continues the scene: a strip of the same world, on Free Street
-{ const free = read('ww/free.html'), strip = read('ww/strip.js');
+// ---- 4. the guides page is a room (inside the shop); no page shows a strip of the world any more (12-06: every place is a setting you are inside)
+{ const free = read('ww/free.html');
   ok(/<section class="portal room" id="room" data-scene="shop"/.test(free) && !/strip\.js|class="portal strip"/.test(free), 'the guides page is a room now (inside the shop), not a strip over a page: cloudflare/test_street.mjs holds it');
-  ok(/portal:place/.test(strip) && /=== 'home'/.test(strip) && /location\.href = '\/'/.test(strip), 'dragging the strip to the beach goes home');
-  ok(/!opts\.flat/.test(eng) && /touch-action:pan-y/.test(read('ww/portal/portal.css')), 'a strip moves sideways only: the page still scrolls under a finger');
+  ok(!fs.existsSync(path.join(ROOT, 'ww/strip.js')) && !/\.portal\.strip|strip-back/.test(read('ww/portal/portal.css')) && !fs.readdirSync(path.join(ROOT, 'ww/portal')).some(f => /^strip-/.test(f)), 'the strip is retired: its script, its styles and its stills are gone');
   ok(/Math\.hypot\(e\.clientX - ptr\.sx, e\.clientY - ptr\.sy\) < 12/.test(eng), 'a tap stays put: a swipe the scene did not take never opens a door'); }
-// ---- 5. one look (phase 3): each district page opens with a strip of the world at its own place, and every page of the
-// world wears the same frame: night page, dark bar, cream sheet, dot letters, the phone's own fonts
-{ const strip = read('ww/strip.js'), pcss = read('ww/portal/portal.css'), frame = read('ww/realm.css');
-  for (const [file, place, hash] of [['ww/d/the-lab.html', 'lab', 'lab'], ['ww/d/the-studio.html', 'studio', 'studio'], ['ww/d/rooftop-hq.html', 'rooftop', 'rooftop']]) {
-    const html = read(file), spot = W.hotspots.find(h => h.id === place), P = PLACES.find(q => q.id === place);
-    const m = html.match(/<section class="portal strip" id="street" data-scene="world" data-place="([a-z-]+)" data-flat data-span="(0\.\d+)" data-lift="(-?0\.\d+)" data-down="district"/);
-    ok(m && m[1] === place && html.includes(`<a class="strip-back" href="/#${hash}">`), `${file} opens with a strip of the world at ${place}, and a plain link back to the world there`);
-    ok(spot && spot.href === '/' + file.replace(/^ww\//, '').replace(/\.html$/, ''), `${file}: the door at ${place} in the scene is this page's own door`);
-    if (m && spot && P) { const span = Number(m[2]), cy = P.y + Number(m[3]); ok(spot.y >= cy + 1 - span && spot.y + spot.h <= cy + 1, `${file}: its door is inside the strip's view (a strip shows the bottom of the place's view: ${(cy + 1 - span).toFixed(2)} to ${(cy + 1).toFixed(2)})`); }
-    ok(pcss.includes(`.portal.strip[data-place=${place}]{--portal-tall:url(/ww/portal/strip-${place}-tall.jpg);--portal-wide:url(/ww/portal/strip-${place}-wide.jpg)}`), `${file}: its strip has its own still for before the script draws`);
-    ok(/<h1>[a-z ]+<\/h1>/.test(html) && /<h2 class="d-title"><\/h2>/.test(html), `${file}: one page title in dot letters; a lesson's title is a second-level heading`);
+// ---- 5. one look (phase 3), and every place a room (12-06): each district page is a room of its own (the scenes: ww/portal/
+// scenes/rooms.js; cloudflare/test_street.mjs holds what is in them), and every page of the world wears the same frame
+{ const frame = read('ww/realm.css'), rcss = read('ww/room.css');
+  for (const [file, place, room] of [['ww/d/the-lab.html', 'lab', 'lab'], ['ww/d/the-studio.html', 'studio', 'studio'], ['ww/d/rooftop-hq.html', 'rooftop', 'rooftop']]) {
+    const html = read(file), spot = W.hotspots.find(h => h.id === place);
+    ok(new RegExp(`<body class="is-room">[\\s\\S]*<section class="portal room" id="room" data-scene="rooms" data-room="${room}"`).test(html) && !/class="portal strip"|strip\.js|strip-back/.test(html), `${file} is a room (${room}), not a strip over a page`);
+    ok(spot && spot.href === '/' + file.replace(/^ww\//, '').replace(/\.html$/, ''), `${file}: the door at ${place} in the world is this page's own door`);
+    ok(rcss.includes(`.portal[data-scene=rooms][data-room=${room}]{--portal-tall:url(/ww/portal/${room}-tall.jpg);--portal-wide:url(/ww/portal/${room}-tall.jpg)}`), `${file}: the room has its own still for before the script draws`);
+    ok(/<h1 data-part="buy lessons files">[a-z ]+<\/h1>/.test(html) && /<h2 class="d-title"><\/h2>/.test(html), `${file}: one page title in dot letters; a lesson's title is a second-level heading`);
   }
-  ok(/d\.to \? `\/#\$\{d\.id\}`/.test(strip) && /!== location\.pathname/.test(strip) && /scrollIntoView/.test(strip), "a strip's doors: this page's own door brings the page up, any other goes where it goes");
   for (const file of ['ww/index.html', 'ww/free.html', 'ww/d/free-street.html', 'ww/d/the-lab.html', 'ww/d/the-studio.html', 'ww/d/rooftop-hq.html']) {
     const html = read(file), head = html.slice(0, html.indexOf('</head>'));
     ok(!/fonts\.googleapis|fonts\.gstatic|realm\.js|ring\.css|ww\/scene\//.test(html), `${file}: no web fonts and none of the old sketch backdrops`);
@@ -133,7 +129,7 @@ ok(/'wheel', onWheel, \{ passive: false \}/.test(eng) && /instant \|\| calm\(\)/
   { const rd = read('ww/read.css'); for (const name of ['--dot-night', '--dot-off', '--dot-lit', '--dot-dim', '--dot-amber']) { const v = s => (new RegExp(name + ':\\s*([^;}]+)').exec(s) || [])[1]; ok(v(frame) && v(rd) && v(frame).toLowerCase() === v(rd).toLowerCase(), `the frame's ${name} is the reading rooms' (${v(frame)})`); } }
   { const face = read('ww/dotfont.css'), rd = read('ww/read.css'), f = (face.match(/@font-face\{[^}]+\}/) || [])[0]; ok(f && rd.includes(f), "ww/dotfont.css holds the same dot letters as the reading rooms' stylesheet"); }
 }
-for (const img of ['world-tall.jpg', 'world-wide.jpg', 'shop-tall.jpg', 'strip-lab-tall.jpg', 'strip-lab-wide.jpg', 'strip-studio-tall.jpg', 'strip-studio-wide.jpg', 'strip-rooftop-tall.jpg', 'strip-rooftop-wide.jpg']) { const p = path.join(ROOT, 'ww/portal', img); ok(fs.existsSync(p) && fs.statSync(p).size > 8e3 && fs.statSync(p).size < 320e3, `the still ${img} is there and light`); }
+for (const img of ['world-tall.jpg', 'world-wide.jpg', 'shop-tall.jpg', 'lab-tall.jpg', 'studio-tall.jpg', 'rooftop-tall.jpg']) { const p = path.join(ROOT, 'ww/portal', img); ok(fs.existsSync(p) && fs.statSync(p).size > 8e3 && fs.statSync(p).size < 320e3, `the still ${img} is there and light`); }
 
 console.log(bad ? `${bad} of ${n} world checks FAILED` : `world: ${n} checks pass`);
 process.exit(bad ? 1 : 0);
