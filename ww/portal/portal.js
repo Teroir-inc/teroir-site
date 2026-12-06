@@ -351,7 +351,8 @@ export function mount(root, rooms, opts = {}) {
       const off = (S.cam.start * l.depth - xa - a / 2) * unit; xa -= (Math.ceil(off) - off) / unit;
       let ya = top + Math.floor(yLo * dY * unit) / unit, yb = yHi * dY + 1;                        // rows stay whole dots away from the screen's first row
       if (B) { if (B[0] > xa) xa += Math.floor((B[0] - xa) * unit) / unit; xb = Math.min(xb, B[2]); if (B[1] > ya) ya += Math.floor((B[1] - ya) * unit) / unit; yb = Math.min(yb, B[3]); }
-      const g = raster(l, unit, xa, Math.max(xb, xa + 2 / unit), index, ya, Math.max(yb, ya + 1 / unit), a); g.dY = dY; return g;
+      const lay = opts.span && l.items.some(it => it.full) ? { ...l, items: l.items.filter(it => !it.full) } : l;   // `full`: a shape made for the whole view (the title) is left out of a strip, which would crop it
+      const g = raster(lay, unit, xa, Math.max(xb, xa + 2 / unit), index, ya, Math.max(yb, ya + 1 / unit), a); g.dY = dY; return g;
     });
     if (be.kind === 'gl') {
       be.view(cols, rows, V.W, V.H, V.p, unit);
