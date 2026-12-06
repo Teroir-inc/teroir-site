@@ -81,6 +81,14 @@ if (root && sheet && list) {
   if (shade) shade.addEventListener('click', close);
   if (closeBtn) closeBtn.addEventListener('click', close);
   addEventListener('keydown', e => { if (e.key === 'Escape' && up && !html.classList.contains('gr-on')) { e.preventDefault(); close(); } });
+  // an open sheet keeps the keyboard: Tab goes round inside it, not on to the list that lies under it
+  addEventListener('keydown', e => {
+    if (e.key !== 'Tab' || !up || html.classList.contains('gr-on') || html.classList.contains('no-room')) return;
+    const f = [...sheet.querySelectorAll('a[href], button:not([disabled]), input:not([type=hidden]):not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])')].filter(x => x.getClientRects().length);
+    if (!f.length) return;
+    const at = document.activeElement, inside = sheet.contains(at);
+    if (e.shiftKey ? !inside || at === f[0] : !inside || at === f[f.length - 1]) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+  });
   addEventListener('popstate', () => { if (closing) return shut(); const w = want(), n = (history.state && history.state.sheet) || 0; if (w) { show(w, 'back'); pushed = n; } else hide(); });
   // the page's own script asks for another part of the sheet (a locked room: the way to buy, whatever was asked for)
   document.addEventListener('ww:show', e => { const d = e.detail || {}; if (!d.show) return; show({ show: d.show, id: d.id || '' }, 'link'); if (typeof d.href === 'string') { try { history.replaceState(history.state, '', d.href); } catch {} } });

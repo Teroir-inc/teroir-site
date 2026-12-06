@@ -285,6 +285,8 @@
         : await fetch('/api/library');
       const j = await r.json();
       if (!j.ok) return;
+      { const room = document.getElementById('room'), lit = p => { for (const id of j.open || []) p.setLight(`b-${id}`, true); };   // in the room, a book that is yours is lit like the free ones
+        if (room && room.portal) lit(room.portal); else if (room) room.addEventListener('portal:ready', () => lit(room.portal), { once: true }); }
       for (const id of j.open || []) {
         const s = slideOf(id);
         if (!s || isFree(s) || stateOf(s) !== 'locked') continue;
