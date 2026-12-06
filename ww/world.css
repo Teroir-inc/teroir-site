@@ -5,7 +5,7 @@
 .world-main{display:block}
 .portal.world{position:relative;margin:0}
 .portal[data-scene=world]{--portal-tall:url(/ww/portal/world-tall.jpg);--portal-wide:url(/ww/portal/world-wide.jpg)}
-.world-list{max-width:34rem;margin:18px auto 28px;padding:0 20px;font:500 1rem/1.5 var(--body, Inter, system-ui, sans-serif);color:var(--ink, #2a1f44)}
+.world-list{max-width:34rem;margin:18px auto 28px;padding:0 20px;font:500 1rem/1.5 var(--font-body);color:var(--ink, #2a1f44)}
 .world-list ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
 .world-list a{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:6px 2px;display:inline-block}
 .world-list .lock{font:600 .82rem ui-monospace,"SF Mono",Menlo,Consolas,monospace;opacity:.75}
@@ -36,8 +36,9 @@ html:not(.js) .world-close{display:none}
 .world-go button:hover,.world-go button:focus-visible{opacity:1;outline:2px solid #3fe6ff;outline-offset:2px}
 .world-go [data-go=left]{left:8px;top:68%;margin-top:-22px}
 .world-go [data-go=right]{right:8px;top:68%;margin-top:-22px}
-.world-go [data-go=up]{left:50%;top:8px;margin-left:-22px;transform:rotate(90deg)}
-.world-go [data-go=down]{left:50%;bottom:44px;margin-left:-22px;transform:rotate(90deg)}
+.world-go [data-go=up]{right:8px;top:68%;margin-top:-74px;transform:rotate(90deg)}   /* up and down stack at the right edge, under the thumb and off the doors */
+.world-go [data-go=down]{right:8px;top:68%;margin-top:-22px;transform:rotate(90deg)}
+.portal.world .portal-label{color:#efe9dc;opacity:.94}
 @media (prefers-reduced-motion:no-preference){
   .world-go button.is-hint{animation:world-nudge 1.6s ease-in-out infinite}
   @keyframes world-nudge{0%,100%{box-shadow:0 0 0 0 rgba(63,230,255,.0)}50%{box-shadow:0 0 0 7px rgba(63,230,255,.28)}}

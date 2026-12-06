@@ -10,9 +10,9 @@
    The full-strength sunset lives in the drawn art (home hero, gates), never under body text.
    RULES: no W emblem, no numbered frames, no glow on text. Motion is optional and off under reduced motion.
 
-   SKETCH WORLDSCAPE (Wyatt 11-20): the page is paper with a pencil + blueprint sketch of the beach world behind the
-   sections (ww/scene/*.svg, placed by realm.js). Panels are frosted paper (cream at 74% + blur) with the ink edge, so
-   the sketch reads through. AA is measured on the darkest blurred patch of every scene (scripts note in the PR). */
+   DOT WORLD (12-06): the pages are rooms of one dot-matrix world. The frame (night page of unlit dots, dark bar, cream
+   sheet) is ww/realm.css; the reading rooms carry the same frame in ww/read.css. The sketch worldscape of 11-20 and its
+   frosted panels are retired; the panel and button shapes below are restyled by realm.css. */
 
 :root {
   color-scheme: light;

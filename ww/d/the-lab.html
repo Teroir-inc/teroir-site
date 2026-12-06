@@ -21,19 +21,22 @@
 <meta name="twitter:image" content="https://www.wyattworldwide.com/ww/og.jpg">
 <link rel="icon" href="/ww/favicon.svg" type="image/svg+xml">
 <link rel="alternate" type="application/rss+xml" title="wyatt worldwide blog" href="https://www.wyattworldwide.com/blog/rss.xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="/ww/tokens.css">
+<link rel="stylesheet" href="/ww/dotfont.css">
 <link rel="stylesheet" href="/ww/realm.css">
-<link rel="stylesheet" href="/ww/ring.css">
-<script src="/ww/realm.js" defer></script>
+<link rel="stylesheet" href="/ww/portal/portal.css">
+<script type="module" src="/ww/portal/boot.js"></script>
+<script type="module" src="/ww/strip.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="hud"><a class="mark" href="/">wyatt<b>.</b>worldwide</a><nav aria-label="Pages"><a href="/">hub</a><a href="/free">guides</a><a href="/blog">log</a></nav></header>
+<section class="portal strip" id="street" data-scene="world" data-place="lab" data-flat data-span="0.69" data-lift="-0.12" data-down="district" aria-label="the lab">
+  <div class="portal-screen" role="img" aria-label="Dot-matrix scene: the lab, on the high rise over Free Street."><canvas aria-hidden="true" hidden></canvas></div>
+  <a class="strip-back" href="/#lab"><span aria-hidden="true">‹</span> world</a>
+</section>
 <main id="main" class="stage">
-  <p class="label">district</p>
+  <h1>the lab</h1>
   <div class="card gate gate--locked boot" style="--i:0" data-district="lab" data-id="the-lab"><span class="door" aria-hidden="true"></span><span class="gate-body"><span class="label">The Lab · upgrade</span><b>sixteen AI lessons, plus three deep guides: Prompting 101, Make Claude build it, and Build the harness.</b><span class="gate-status">checking your pass…</span></span></div>
   <section id="district" data-id="the-lab">
     <div class="card d-locked boot" style="--i:1" hidden>
@@ -48,7 +51,7 @@
     </div>
     <div class="d-open" hidden>
       <div class="readout"><b>pass active</b><span class="d-who"></span></div>
-      <article class="card post d-read" hidden><p class="label"><button type="button" class="d-back">← all lessons</button></p><h1></h1><div class="post-body"></div><nav class="d-next" aria-label="Next"></nav></article>
+      <article class="card post d-read" hidden><p class="label"><button type="button" class="d-back">← all lessons</button></p><h2 class="d-title"></h2><div class="post-body"></div><nav class="d-next" aria-label="Next"></nav></article>
       <div class="d-lessons-wrap" hidden><p class="label">lessons</p><div class="d-lessons"></div><nav class="rows d-reads" aria-label="Lessons"></nav></div>
       <div class="d-files-wrap" hidden><p class="label">downloads</p><div class="card"><ul class="done-links d-files"></ul><p class="note">Download links are signed for your email and work for 30 days; your pass link brings fresh ones.</p></div></div>
       
