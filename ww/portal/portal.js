@@ -387,7 +387,7 @@ export function mount(root, rooms, opts = {}) {
     if (PL && !S.cam) S.cam = { min: Math.min(...P.map(p => p[0])), max: Math.max(...P.map(p => p[0])), start: P[0][0] };
     sPos = sTo = 0; camY = 0; placeAt = PL ? 0 : -1; if (PL) root.dataset.place = S.places[0].id; else delete root.dataset.place;
     if (PL && !opts.flat && !wheelOn) { wheelOn = true; screen.addEventListener('wheel', onWheel, { passive: false });
-      root.addEventListener('touchmove', e => { if (PL && !opts.flat && ptr.down && e.cancelable) e.preventDefault(); }, { passive: false }); }   // nor may the page rubber-band or pull to refresh under a finger that has the world (WebKit)   // only a scene with places takes the wheel (it must stop the page scrolling under it)
+      root.addEventListener('touchmove', e => { if (PL && !opts.flat && ptr.down && (ptr.drag || !ptr.tool) && e.cancelable) e.preventDefault(); }, { passive: false }); }   // nor may the page rubber-band or pull to refresh under a finger that has the world (WebKit); a finger resting on a button is left alone, its tap is the button's   // only a scene with places takes the wheel (it must stop the page scrolling under it)
     if (PL || S.steps === false) step = -1;
     L = Object.entries(S.lights).map(([id, l]) => ({ id, ...l, max: l.level === undefined ? 1 : l.level, v: l.on ? (l.level === undefined ? 1 : l.level) : 0, e: 0, kickT: -9 }));
     hot = S.hotspots; ripples.length = bursts.length = pending.length = stars.length = 0;
