@@ -71,6 +71,23 @@ function checkPage(name, html, { budget = 14000 } = {}) {
 const B = require('../scripts/blog_build.js');
 const bad = B.stale(ROOT);
 ok(bad.length === 0, `every built log page matches its post and the template (not: ${bad.join(', ')}); run node scripts/blog_build.js`);
+{ // a post that does not parse changes nothing on disk (the pages are made before any is removed); a page with no post goes
+  const os = require('node:os'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ww-log-')), bd = path.join(tmp, B.BD);
+  try {
+    fs.cpSync(path.join(ROOT, B.BD), bd, { recursive: true });
+    const all = () => fs.readdirSync(bd).filter(f => /\.(html|xml)$/.test(f)).sort().map(f => `${f}:${fs.readFileSync(path.join(bd, f), 'utf8').length}`).join();
+    const before = all();
+    fs.writeFileSync(path.join(bd, 'posts', '2099-01-01-broken.md'), 'no front matter here\n');
+    let threw = false; try { B.build(tmp); } catch { threw = true; }
+    ok(threw && all() === before, 'a broken post stops the build and every page is still there');
+    fs.unlinkSync(path.join(bd, 'posts', '2099-01-01-broken.md'));
+    fs.writeFileSync(path.join(bd, 'gone-post.html'), 'x');
+    B.build(tmp);
+    ok(!fs.existsSync(path.join(bd, 'gone-post.html')) && all() === before && B.stale(tmp).length === 0, 'a good build removes a page with no post and leaves the rest as built');
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+}
+// on a post the band is a big way back to tap; it is the same link as the bar's "log", so it is out of the keyboard's and a screen reader's way
+ok(/<a class="band band-s" href="\/blog" aria-hidden="true" tabindex="-1">/.test(read(`${B.BD}/${B.pages(ROOT).posts[0].slug}.html`)), 'a post: the band link is not a second "log" for keyboard or screen reader');
 const { files, posts } = B.pages(ROOT);
 ok(posts.length >= 13, 'the log has its posts');
 for (const [name, html] of Object.entries(files)) if (name.endsWith('.html')) checkPage(`blog/${name}`, html);
@@ -91,4 +108,6 @@ for (const p of posts) {
   ok(caught(() => checkPage('x', good.replace('<span class="sign">log</span>', '<span class="sign">lög</span>'))), 'control: a letter the dot font lacks is caught');
   n = before + 4;
 }
+ok(/\.bar a\{[^}]*min-width:44px;min-height:44px/.test(css) && /\.foot a\{[^}]*min-width:44px;min-height:44px/.test(css), 'every way out is at least 44 px to tap, both ways');
+ok(/\.sheet :focus-visible[^{]*\{outline-color:var\(--ink\)\}/.test(css), 'on the cream sheet the focus ring is ink (cyan is lost on cream)');
 console.log(`reading pages: ${n} checks passed`);

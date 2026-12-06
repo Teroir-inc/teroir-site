@@ -3,7 +3,7 @@
    web-font request: a page is its HTML plus this.
    The look is the dot-matrix world's (ww/portal, ww/dots): a night page of unlit dots, a lit band of sky across the top
    with the room's name in dots, and a cream sheet to read on. The dots FRAME the reading; they are never under body
-   text. Body text is the phone's own font, ink on cream (14.6:1), about 65 characters wide.
+   text. Body text is the phone's own font, ink on cream (14.1:1), about 65 characters wide.
    Palette names and values are ww/tokens.css's and the world's (cloudflare/test_reading.mjs fails if they drift). */
 
 /* DOTFONT:start (made by scripts/ww_read/dotfont.py from the dot rows drawn in that file; never edit by hand) */
@@ -32,6 +32,7 @@ body{margin:0;min-height:100vh;min-height:100svh;display:flex;flex-direction:col
 .skip{position:absolute;left:-999px}
 .skip:focus{left:8px;top:8px;z-index:9;padding:10px 14px;border-radius:8px;background:var(--cream);color:var(--ink)}
 :focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.sheet :focus-visible,.skip:focus-visible{outline-color:var(--ink)}   /* cyan is lost on cream (1.4:1); ink is 14.1:1 */
 
 /* ---- the top: a band of lit dots (the sky outside this room) with the room's name in it, then one line of ways out.
    --p is the dot pitch. The name is text in our dot font at 10 x --p, so its dots land in the band's own grid; the
@@ -71,7 +72,7 @@ a.band:focus-visible{outline-offset:-3px}
 
 .bar{display:flex;align-items:center;justify-content:space-between;gap:8px;width:min(100%,var(--col));margin:0 auto;padding:0 8px 0 16px;
   font:400 13px/1 var(--font-mono);color:var(--dot-dim)}
-.bar a{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;color:var(--dot-lit);text-decoration:none}
+.bar a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 8px;color:var(--dot-lit);text-decoration:none}
 .bar a:hover{text-decoration:underline;text-underline-offset:4px}
 .bar .mark{padding-left:0}
 .bar .mark b{font-weight:400;color:var(--dot-amber)}
@@ -137,7 +138,7 @@ form{margin:0}
 /* the foot: a few ways out, on the night */
 .foot{width:min(100%,var(--col));margin:0 auto;padding:10px 12px 28px}
 .foot nav{display:flex;flex-wrap:wrap;justify-content:center;gap:0 4px;font:400 13px/1 var(--font-mono)}
-.foot a{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;color:var(--dot-dim);text-decoration:none}
+.foot a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 8px;color:var(--dot-dim);text-decoration:none}
 .foot a:hover,.foot a:focus-visible{color:var(--dot-lit)}
 
 /* moving between rooms: the sky stays, the room you leave swells past you and the next one comes up (where the browser
