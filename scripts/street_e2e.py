@@ -92,7 +92,11 @@ async def main():
         # the door: a tap pulls you in and the start page opens in place
         await pg.evaluate("window.__same = 1; document.getElementById('portal').portal.look('door')"); await pg.wait_for_timeout(900)
         x, y = await spot(pg, 0, 0.71); await pg.touchscreen.tap(x, y)
-        await pg.wait_for_timeout(450); z = await pg.evaluate(STATE); ok(z['Z'] > 1.05, f"the door pulls you in (zoom {z['Z']:.2f})"); await shot(pg, '04-zoom')
+        if GL:   # software GL draws a few frames a second: wait for the zoom instead of trusting a clock
+            try: await pg.wait_for_function("document.getElementById('portal').portal._state().Z > 1.05", polling=30, timeout=WAIT)
+            except Exception: pass
+        else: await pg.wait_for_timeout(450)
+        z = await pg.evaluate(STATE); ok(z['Z'] > 1.05, f"the door pulls you in (zoom {z['Z']:.2f})"); await shot(pg, '04-zoom')
         await pg.wait_for_selector('.d-read:not([hidden])', timeout=WAIT); await pg.wait_for_timeout(900)
         ok(await pg.evaluate('window.__same') == 1 and '?l=start-here' in pg.url, f'the start page opened in place, no reload ({pg.url})')
         ok((await pg.evaluate(STATE))['room'] == 'inside', 'the portal is now the room inside')
