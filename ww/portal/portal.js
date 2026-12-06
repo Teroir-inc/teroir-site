@@ -329,7 +329,7 @@ export function mount(root, rooms, opts = {}) {
     if (!be) return false;
     // how many dots: from the screen's width; fewer where they are stacked on the CPU, or where frames came late
     let cols = colsFor(r.width);
-    if (be.kind === '2d') cols = Math.round(cols * 0.84);
+    if (be.kind === '2d') cols = Math.min(Math.round(cols * 0.84), Math.max(48, Math.floor(Math.sqrt(7600 * r.width / r.height))));   // and never more than about 7,600 of them: a tall screen gets larger dots
     if (gov > 1) cols = Math.round(cols * 0.8);
     const dpr = Math.min(window.devicePixelRatio || 1, gov ? 1 : 1.5);
     V = grid(r.width, r.height, cols, S.status !== false);
@@ -374,7 +374,7 @@ export function mount(root, rooms, opts = {}) {
     cum = [0]; for (let q = 1; q < P.length; q++) cum.push(cum[q - 1] + Math.hypot(P[q][0] - P[q - 1][0], P[q][1] - P[q - 1][1]));
     if (PL && !S.cam) S.cam = { min: Math.min(...P.map(p => p[0])), max: Math.max(...P.map(p => p[0])), start: P[0][0] };
     sPos = sTo = 0; camY = 0; placeAt = PL ? 0 : -1; if (PL) root.dataset.place = S.places[0].id; else delete root.dataset.place;
-    if (PL && !wheelOn) { wheelOn = true; screen.addEventListener('wheel', onWheel, { passive: false }); }   // only a scene with places takes the wheel (it must stop the page scrolling under it)
+    if (PL && !opts.flat && !wheelOn) { wheelOn = true; screen.addEventListener('wheel', onWheel, { passive: false }); }   // only a scene with places takes the wheel (it must stop the page scrolling under it)
     if (PL || S.steps === false) step = -1;
     L = Object.entries(S.lights).map(([id, l]) => ({ id, ...l, max: l.level === undefined ? 1 : l.level, v: l.on ? (l.level === undefined ? 1 : l.level) : 0, e: 0, kickT: -9 }));
     hot = S.hotspots; ripples.length = bursts.length = pending.length = stars.length = 0;
@@ -658,7 +658,7 @@ export function mount(root, rooms, opts = {}) {
     } else if (anim.kind === 'hold') { white = 1; if (u >= 1) anim = { kind: 'out', t0: now(), dur: 0.5 }; }   // the page went nowhere: come back
     else { white = 1 - sstep(0, 1, u); Z = 1 + 0.5 * (1 - u) * (1 - u); if (u >= 1) { anim = null; Z = 1; white = 0; } }
   }
-  const hit = id => { const h = hot.find(x => x.id === id); root.dispatchEvent(new CustomEvent('portal:hit', { detail: { id, room, href: h && h.href }, bubbles: true })); };
+  const hit = id => { const h = hot.find(x => x.id === id); root.dispatchEvent(new CustomEvent('portal:hit', { detail: { id, room, href: h && h.href, to: h && h.room, place: h && h.place }, bubbles: true })); };
   function enter(id) {
     const h = hot.find(x => x.id === id);
     if (!h || !V || calm() || !onScreen || document.hidden) { hit(id); return; }
@@ -756,7 +756,7 @@ export function mount(root, rooms, opts = {}) {
     cell(e); ptr.on = true; ptr.mouse = e.pointerType === 'mouse';
     if (ptr.down && !anim) {
       const dx = e.clientX - ptr.sx, dy = e.clientY - ptr.sy;
-      if (!ptr.drag && (PL ? Math.max(Math.abs(dx), Math.abs(dy)) > 8 : Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy))) {
+      if (!ptr.drag && (PL && !opts.flat ? Math.max(Math.abs(dx), Math.abs(dy)) > 8 : Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy))) {
         ptr.drag = true; ptr.axis = Math.abs(dx) >= Math.abs(dy) ? 0 : 1; try { screen.setPointerCapture(e.pointerId); } catch {}
         // a place scene: start from where the camera is if it can move this way from there, else from the place it is settling on
         if (PL) { ptr.s0 = walk(sPos, ptr.axis, 1e-4) !== sPos || walk(sPos, ptr.axis, -1e-4) !== sPos ? sPos : sTo; ptr.ls = ptr.s0; }

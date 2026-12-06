@@ -5,6 +5,6 @@ import { mount } from './portal.js';
 const root = document.querySelector('.portal[data-scene]');
 if (root && /^[a-z0-9-]+$/.test(root.dataset.scene)) {
   import(`./scenes/${root.dataset.scene}.js`).then(m => {
-    mount(root, m.rooms, { room: root.dataset.room, step: Number(root.dataset.step) || 0 });
+    mount(root, m.rooms, { room: root.dataset.room, step: Number(root.dataset.step) || 0, place: root.dataset.place || (/^#[a-z-]+$/.test(location.hash) ? location.hash.slice(1) : ''), flat: root.hasAttribute('data-flat') });
   }).catch(() => {});
 }

@@ -12,6 +12,7 @@
 .portal-labels{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;pointer-events:none;contain:strict}
 .portal-label{position:absolute;left:0;top:0;padding:.42em .7em;border-radius:99px;white-space:nowrap;will-change:transform;
   font:700 clamp(11px,3.1vw,15px)/1 ui-monospace,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;color:#d8cfe6;background:rgba(11,10,18,.86);opacity:.62}
+.portal-label i{font-style:normal;opacity:.78;margin-left:.15em}   /* what a locked door asks: its price */
 .portal-label.is-next{color:var(--c);box-shadow:inset 0 0 0 1.5px var(--c);opacity:1}
 .portal-label.is-next::after{content:" ›"}
 .portal-label.is-left::after{content:none}
