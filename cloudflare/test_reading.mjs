@@ -180,11 +180,15 @@ for (const x of G.GUIDES) {
   ok(yes.code === 200 && /on the list/.test(yes.body), 'confirm: the yes page'); checkPage('confirm yes', yes.body, NONE); sealed('confirm yes', yes);
 }
 { // a download link that does not work
-  const bad = await quiet(() => ask(guide, { t: 'x.y' })); ok(bad.code === 404 && /not valid/.test(bad.body), 'a bad download link gets the page, not a PDF'); checkPage('download link', bad.body, NONE); sealed('download link', bad);
+  const bad = await quiet(() => ask(guide, { t: 'x.y' })); ok(bad.code === 404 && /not valid/.test(bad.body) && /<h1 class="band band-s"><span class="sign">guides<\/span><\/h1>/.test(bad.body), 'a bad download link gets the page, not a PDF; its heading is the band (no words added)'); checkPage('download link', bad.body, NONE); sealed('download link', bad);
 }
 { // control: a style the policy does not know is not allowed by it
   const o = await ask(unsub, { t: 'x' }), allowed = /style-src ([^;]*);/.exec(policy(o))[1].split(' ');
   ok(!allowed.includes(sha(WANT.read + ' ')) && allowed.includes(sha(WANT.read)), 'control: one more byte in a style and the policy no longer allows it');
+}
+{ // control: a label too long for a phone is refused when the page is made, not shipped wrapped
+  let threw = false; try { R.door('a label that is much too long for it'); } catch { threw = true; }
+  ok(threw && /class="door door-s"/.test(R.door('Confirm my email')) && /class="door"/.test(R.door('guides', '/free')), 'control: a door refuses a label over 18 letters; 14 to 18 get the small dots');
 }
 // a door never wraps: its label fits a 390 px phone (sheet 350 px wide) at its dot pitch. Widths are the font's own.
 {

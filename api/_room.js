@@ -70,6 +70,7 @@ ${body}
 // a door: the one way on, as a small lit sign. A link (href) or a form's button (no href). A long label gets smaller
 // dots, so it fits a phone (the sign never wraps).
 const door = (label, href) => {
+  if (String(label).length > 18) throw new Error(`door label too long for a phone: ${label}`);   // 18 letters of small dots is about the sheet's width at 390 px
   const cls = String(label).length > 13 ? 'door door-s' : 'door';
   const sign = `<span class="sign">${esc(label)} <span aria-hidden="true">›</span></span>`;
   return href ? `<a class="${cls}" href="${esc(href)}">${sign}</a>` : `<button class="${cls}" type="submit">${sign}</button>`;

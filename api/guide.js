@@ -4,15 +4,14 @@ const path = require('path');
 const G = require('./_guides');
 const S = require('./_share');
 const L = require('./_library');
-
 const R = require('./_room');
 // a download link that does not work: a page of the guides room (ww/read.css; the frame is api/_room.js)
 const page = (req, res, status, msg) => {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('X-Robots-Tag', 'noindex');
   res.setHeader('Content-Security-Policy', R.CSP);
-  return res.status(status).send(R.room({ b: L.base(req), title: 'Your guide', sign: 'guides', room: 'night', back: '/free', here: 'guides',
-    body: `<article><h1>Your guide</h1><p>${msg}</p><p class="plain"><a href="mailto:wyatt@teroir.com">wyatt@teroir.com</a></p>${R.door('guides', `${L.base(req)}/free`)}</article>` }));
+  return res.status(status).send(R.room({ b: L.base(req), title: 'Your guide', sign: 'guides', room: 'night', back: null, here: 'guides',   // the band is the page's heading: no words added
+    body: `<article><p>${msg}</p><p class="plain"><a href="mailto:wyatt@teroir.com">wyatt@teroir.com</a></p>${R.door('guides', `${L.base(req)}/free`)}</article>` }));
 };
 
 const file = id => path.join(__dirname, '..', 'guides', `${id}.pdf.enc`);
