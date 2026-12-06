@@ -102,6 +102,14 @@ if os.path.exists(read_css_path):
             assert src.count(READ_LINK) == 1 and src.index(READ_LINK) < src.index('</head>'), f'{p}: the read.css link must be in the head, once'
             st = os.stat(p); open(p, 'w', encoding='utf-8').write(src.replace(READ_LINK, style)); os.utime(p, (st.st_atime, st.st_mtime)); inlined += 1
 
+# every same-site script, stylesheet and scene file carries the build in its address (cloudflare/versions.py says why)
+sys.path.insert(0, HERE)
+import versions
+VERSION = sha[:8]
+stamped = versions.stamp_dist(DIST, VERSION)
+left = versions.check_dist(DIST, VERSION)
+assert stamped and not left, 'addresses without the build version:\n  ' + '\n  '.join(left[:20])
+
 # a real 404 (without it Pages answers unknown paths with index.html and 200); same words as Vercel's default
 open(os.path.join(DIST, '404.html'), 'w').write('<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Not found</title><p>The page could not be found</p><p>NOT_FOUND</p>\n')
 # handlers: every api/*.js that is not a helper (_*.js)
@@ -143,4 +151,4 @@ subprocess.run(cmd, check=True)
 # the deploy smoke asks for this build by name (x-teroir-build): a bundle without it could never pass
 assert sha and sha in open(os.path.join(DIST, '_worker.js'), encoding='utf-8').read(), 'the worker bundle does not carry the build ref'
 open(os.path.join(BUILD, 'build-ref'), 'w').write(sha + '\n')
-print(f'built {"tree" if TREE else REF} {sha[:7]}: {copied} static files, {marked} email addresses marked for Cloudflare, {inlined} reading pages carry their stylesheet, handlers {names}, embedded {len(emb)} files, worker {os.path.getsize(DIST + "/_worker.js")} bytes')
+print(f'built {"tree" if TREE else REF} {sha[:7]}: {copied} static files, {marked} email addresses marked for Cloudflare, {inlined} reading pages carry their stylesheet, {stamped} addresses carry the build ({VERSION}), handlers {names}, embedded {len(emb)} files, worker {os.path.getsize(DIST + "/_worker.js")} bytes')

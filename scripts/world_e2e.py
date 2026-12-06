@@ -278,6 +278,18 @@ async def main():
             try: await pg.wait_for_function(f"location.pathname === {home!r} && document.getElementById('world') && document.getElementById('world').portal && document.getElementById('world').portal._state().cols > 0", timeout=WAIT); there = True
             except Exception: there = False
             ok(there, f'the mark on {page} lands on the W hub ({pg.url})')
+        await ctx.close()
+        # ---- 9. versions: every script and stylesheet a page pulls in, also the ones its scripts import themselves, is asked
+        # for with the build that served the page (?v=<first 8>; cloudflare/versions.py). A phone that still holds files
+        # from a deploy before never runs them under a new page: the addresses are new.
+        ctx = await ww(await b.new_context(**phone)); pg = await ctx.new_page(); got = []; builds = {}
+        pg.on('request', lambda r: got.append(r.url))
+        pg.on('response', lambda r: builds.__setitem__(r.url, r.headers.get('x-teroir-build', '')) if r.request.resource_type == 'document' else None)
+        for page in ('/', '/free', '/d/the-lab'):
+            got.clear(); await pg.goto(BASE + page, wait_until='load'); await pg.wait_for_function("document.querySelector('.portal') && document.querySelector('.portal').portal && document.querySelector('.portal').portal._state().cols > 0", timeout=WAIT); await pg.wait_for_timeout(600)
+            v = (builds.get(pg.url) or '')[:8]; code = [u for u in got if u.startswith(BASE.split('/ww')[0]) and u.split('?')[0].rsplit('.', 1)[-1] in ('js', 'mjs', 'css')]
+            plain = [u for u in code if f'?v={v}' not in u]
+            ok(len(v) == 8 and len(code) >= 8 and not plain, f'{page}: all {len(code)} scripts and stylesheets it loads carry the page\'s build ({v}); without: {[u.split("/")[-1] for u in plain][:4]}')
         await ctx.close(); await b.close()
     print(f"\n{len(bad)} miss(es)" if bad else '\nall good')
     sys.exit(1 if bad else 0)

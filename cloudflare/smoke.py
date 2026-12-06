@@ -22,6 +22,9 @@ CHECKS = [('/', 200), ('/plan', 200), ('/packs', 200), ('/learn', 200), ('/priva
 # only on a *.pages.dev address (a preview): asked for from a W page (Referer <host>/ww/), a W link written for the real domain
 # stays in the W pages; a page under /ww/ and an API call are served as they are. (path, status, Location)
 PREVIEW = [('/', 302, '/ww/'), ('/free', 302, '/ww/free'), ('/d/the-lab?l=x', 302, '/ww/d/the-lab?l=x'), ('/ww/free', 200, ''), ('/api/library', 200, '')]
+# every page names its scripts and stylesheets with the build that served the page (cloudflare/versions.py): the pages
+# asked, and what a browser may keep (src/worker.js 4c). A page that is not on this host (404) is passed over.
+PAGES = ['/', '/learn', '/ww/', '/ww/free', '/ww/d/the-lab']
 BUILD_HEADER = 'x-teroir-build'
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *a, **k): return None
@@ -36,6 +39,43 @@ def get(url, referer=''):
         return e.code, e.headers.get(BUILD_HEADER) or '', e.headers.get('Location') or ''
     except Exception as e:
         return f'error {type(e).__name__}', '', ''
+
+def page(url):
+    """-> (status, build, Cache-Control, the body as text)"""
+    try:
+        r = OPENER.open(urllib.request.Request(url, headers={'User-Agent': 'teroir-site-smoke/1'}), timeout=30)
+        return r.status, r.headers.get(BUILD_HEADER) or '', r.headers.get('Cache-Control') or '', r.read().decode('utf-8', 'replace')
+    except urllib.error.HTTPError as e:
+        return e.code, e.headers.get(BUILD_HEADER) or '', e.headers.get('Cache-Control') or '', ''
+    except Exception as e:
+        return f'error {type(e).__name__}', '', '', ''
+
+def versions(base, ref, deadline, every):
+    """-> how many misses. Each page's same-site scripts and stylesheets carry the first 8 of the build that served it;
+    with that version a file may be kept for good, and without it (or with another's) a script is asked for again."""
+    import os, re
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import versions as V
+    bad = seen = 0; one = None
+    for path in PAGES:
+        while True:
+            code, build, cc, body = page(base + path)
+            refs = [m.group(3) for m in V.TAG.finditer(body) if V._local(m.group(3)) and re.search(r'\.(?:js|mjs|css|json)(?:[?#]|$)', m.group(3))]
+            vs = {(V.VER.search(u) or [None, ''])[1] for u in refs}
+            ok = code == 200 and bool(refs) and vs == {build[:8]} and (not ref or build == ref)
+            if ok or code == 404 or not ref or time.monotonic() >= deadline: break
+            time.sleep(every)
+        if code == 404: continue
+        seen += 1; bad += not ok
+        print(('ok  ' if ok else 'FAIL'), path, f'{len(refs)} scripts and stylesheets, versions {sorted(vs)} (the page is build {build[:8] or "?"})')
+        if ok and one is None: one = (urllib.parse.urljoin(base + path, next(u for u in refs if u.split('?')[0].endswith('.js'))), build[:8])
+    if seen < 3: print(f'FAIL only {seen} of the pages {PAGES} are on this host'); bad += 1
+    if one:
+        u, v = one; plain = u.split('?')[0]
+        for what, url, want in (('with this build\'s version', u, 'immutable'), ('with no version', plain, 'max-age=0'), ('with another build\'s version', plain + '?v=00000000', 'max-age=0')):
+            code, build, cc, _ = page(url); ok = code == 200 and want in cc and ('immutable' in cc) == (want == 'immutable')
+            bad += not ok; print(('ok  ' if ok else 'FAIL'), plain[len(base):], what + ':', cc or code, f'(want {want})')
+    return bad
 
 def main(argv):
     opt = {'--ref': '', '--wait': '120', '--every': '3'}
@@ -68,6 +108,7 @@ def main(argv):
             asked += 1; time.sleep(every)
         bad += not ok
         print(('ok  ' if ok else 'FAIL'), path + (' from a W page' if to else ''), code, (f'-> {loc} ' if loc else '') + '(want', want, (f'-> {to[0]} ' if to and to[0] else '') + ')', (f'from {name(build)}' + ('' if ok else f', want build {ref[:7]}, after {opt["--wait"]} s')) if ref else '')
+    bad += versions(base, ref, deadline, every)
     if ref: print(f'build {ref[:7]} on {base}: {"pass" if not bad else "FAIL"}' + (f' (asked again {asked} times)' if asked else ''))
     return 1 if bad else 0
 
