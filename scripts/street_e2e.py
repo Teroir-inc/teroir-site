@@ -177,6 +177,7 @@ async def main():
             await pg.evaluate('window.__same = 1'); n = await pg.eval_on_selector_all('.d-reads a', 'els => els.length')
             await pg.click('.d-reads a'); await pg.wait_for_selector('.d-read:not([hidden])'); await pg.wait_for_timeout(300)
             ok(await pg.evaluate('window.__same') == 1 and '?l=' in pg.url, 'The Lab: a lesson opens in place')
+            slug1 = pg.url.split('?l=')[1].split('&')[0]
             ok(await self_links(pg) == [] and await pg.eval_on_selector_all('.d-reads a', 'els => els.length') == n - 1 and await pg.eval_on_selector_all('.d-reads [aria-current]', 'els => els.length') == 1, 'The Lab: the open lesson is marked, not linked')
             ok(await bare_urls(pg, '.d-read .post-body') == [], 'The Lab: no address left as plain text')
             t1 = await pg.inner_text('.d-read h1'); nx = await pg.inner_text('.d-next a'); await pg.click('.d-next a'); await pg.wait_for_timeout(700)
@@ -184,6 +185,12 @@ async def main():
             await shot(pg, '14-lab-lesson')
             await pg.click('.d-back'); await pg.wait_for_timeout(300)
             ok(await pg.evaluate("document.querySelector('.d-read').hidden") and '?l=' not in pg.url and await pg.eval_on_selector_all('.d-reads a', 'els => els.length') == n, 'The Lab: back shows every lesson again')
+            await pg.go_back(); await pg.wait_for_timeout(500)
+            ok('/d/the-lab' not in pg.url or await pg.evaluate("document.querySelector('.d-read').hidden"), 'The Lab: the browser back button does not reopen a lesson you left')
+            # arriving by a link straight to a lesson (no list behind you): the way out still shows the list on the first press
+            await pg.goto(BASE + '/d/the-lab?l=' + slug1 + '&k=' + LAB, wait_until='load'); await pg.wait_for_selector('.d-read:not([hidden])', timeout=8000)
+            await pg.click('.d-next a'); await pg.wait_for_timeout(700); await pg.click('.d-back'); await pg.wait_for_timeout(400)
+            ok(await pg.evaluate("document.querySelector('.d-read').hidden") and '?l=' not in pg.url and await pg.eval_on_selector_all('.d-reads a', 'els => els.length') == n, 'The Lab: from a direct lesson link, back shows the list on the first press')
             await ctx.close()
         await b.close()
     print(f'\n{len(bad)} miss(es)' if bad else '\nall good')

@@ -124,7 +124,9 @@
     titleEl.textContent = x.title;
     bodyEl.innerHTML = x.html;   // rendered and escaped at build time; no raw HTML from authors. The server turns written-out addresses into links.
     $('.d-open').hidden = false; art.hidden = false;
-    if (push) { try { history.pushState({ l: slug, n: ((history.state && history.state.n) || 0) + 1 }, '', urlFor(slug)); } catch {} }   // n: how many lessons deep, so the way out can step back that far
+    const st = history.state || {};
+    if (push) { try { history.pushState({ l: slug, n: (st.n || 0) + 1, direct: !!st.direct }, '', urlFor(slug)); } catch {} }
+    else if (!st.l) { try { history.replaceState({ l: slug, n: 0, direct: true }, '', location.href); } catch {} }   // arrived by a link straight to a lesson: the list is not behind us   // n: how many lessons deep, so the way out can step back that far
     paintRows(); paintNext(); paintSteps();
     const p = P(); if (p) p.setRoom('inside'); else if (portal) portal.dataset.room = 'inside';
     art.classList.remove('is-arriving'); void art.offsetWidth; art.classList.add('is-arriving');
@@ -134,12 +136,16 @@
     if (seen) seen.disconnect();
     if (portal && 'IntersectionObserver' in window) { seen = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { mark('door'); seen.disconnect(); } }, { threshold: 0.6 }); seen.observe(nextEl); }
   }
-  function closeLesson(push) {
+  function closeLesson(push, here) {
     asked++;
     if (!reading) return;
     // the way out goes BACK through the lessons opened here, so the browser's own back button never reopens one you just left
-    const n = push && history.state && history.state.n;
-    if (n > 0) { try { history.go(-n); return; } catch {} }   // popstate brings us back here with push = false
+    const st = history.state || {}, n = push && !here && !st.direct && st.n;
+    if (n > 0) { try {
+      const was = reading; history.go(-n);   // popstate brings us back here with push = false
+      setTimeout(() => { if (reading === was) closeLesson(true, true); }, 700);   // a browser that would not step back: close it here instead
+      return;
+    } catch {} }
     reading = ''; art.hidden = true; bodyEl.replaceChildren();
     if (seen) seen.disconnect();
     if (push) { try { history.replaceState({}, '', urlFor('')); } catch {} }   // opened by a link straight to the lesson: nothing to step back to
