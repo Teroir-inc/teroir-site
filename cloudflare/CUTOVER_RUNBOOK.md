@@ -87,3 +87,6 @@ rotated 18:35Z and the nurture tick answered http=200; export secret deleted, ro
   and PRs no longer build or comment there. `cutover.py rollback` is no longer a path back: the Vercel copy is frozen at
   e1a2177 and Cloudflare rolls a bad deploy back by itself. The project stays dormant; deleting it, removing its Upstash
   integration and disconnecting the Vercel GitHub app are owner steps in Vercel settings, no rush.
+- 12-06: the Vercel project, its Upstash store and the Upstash integration are DELETED (owner asked). A last export of the
+  store matched D1 key for key; an encrypted copy is kept on the server (roles/site/HANDOVER.md, "Hosting"). There is no
+  Vercel copy of the site any more, so `cutover.py rollback` and the Vercel steps above are history only.
