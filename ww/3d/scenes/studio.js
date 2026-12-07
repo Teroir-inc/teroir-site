@@ -67,14 +67,14 @@ export function build(ctx) {
   // the chandelier: tiers of glowing glass rings on gold, hanging over the middle of the hall
   {
     const ch = new THREE.Group(); ch.position.set(0, H - 3.2, -13); root.add(ch);
-    const glowMat = std({ color: 0xfff0d0, emissive: 0xffd590, emissiveIntensity: 2.4, roughness: 0.2 });
+    const glowMat = std({ color: 0xfff0d0, emissive: 0xffd590, emissiveIntensity: 1.15, roughness: 0.2 });
     [[1.6, 0.0], [1.15, -0.55], [0.7, -1.05], [0.3, -1.45]].forEach(([rad, y]) => {
       const t = mesh(new THREE.TorusGeometry(rad, 0.06, 8, 48), gold, { cast: false }); t.rotation.x = Math.PI / 2; t.position.y = y; ch.add(t);
       const band = mesh(new THREE.CylinderGeometry(rad, rad * 0.92, 0.32, 40, 1, true), glowMat, { cast: false }); band.position.y = y - 0.18; ch.add(band);
     });
     const rod = mesh(new THREE.CylinderGeometry(0.03, 0.03, 3, 6), gold, { cast: false }); rod.position.y = 1.6; ch.add(rod);
     const drop = mesh(new THREE.ConeGeometry(0.22, 0.6, 16), glowMat, { cast: false }); drop.rotation.x = Math.PI; drop.position.y = -1.9; ch.add(drop);
-    const lamp = new THREE.PointLight(0xffc880, 60, 26, 1.5); lamp.position.set(0, -1.2, 0); ch.add(lamp);
+    const lamp = new THREE.PointLight(0xffc880, 40, 26, 1.5); lamp.position.set(0, -1.2, 0); ch.add(lamp);
   }
 
   // ---------------------------------------------------------------- the walls: fluted gold pilasters and fan uplights
@@ -153,7 +153,7 @@ export function build(ctx) {
     const piv = new THREE.Group(); piv.position.copy(booth); piv.lookAt(aim); piv.add(beam); beam.rotation.x = Math.PI / 2; root.add(piv);
     const proj = new THREE.SpotLight(0xdfe8ff, 260, 50, 0.16, 0.25, 1.2); proj.position.copy(booth).add(new THREE.Vector3(0, 0, -0.4)); proj.target.position.copy(aim);
     kit.shadowCaster(ctx, proj); root.add(proj, proj.target);
-    const dust = motes(ctx, Math.round(900 * q), [-2.4, 4.6, -24, 2.4, 8.2, -1], { color: 0xd8e4ff, size: 0.022, drift: [0.03, -0.02, -0.05], seed: 14, twinkle: 2 });
+    const dust = motes(ctx, Math.round(700 * q), [-2.4, 4.6, -24, 2.4, 8.2, -1], { color: 0x8890a0, size: 0.016, drift: [0.03, -0.02, -0.05], seed: 14, twinkle: 2 });
     root.add(dust.points); tickers.push((dt, t) => dust.update(t));
     // flicker: a projector's light breathes a little with the film
     tickers.push((dt, t) => { const k = 1 + 0.06 * Math.sin(t * 47) * Math.sin(t * 13); proj.intensity = 260 * k; beam.material.uniforms.uStrength.value = 0.07 * k; });
@@ -206,7 +206,7 @@ export function build(ctx) {
 
   // lock: the ticket booth at the head of the aisle, a little to your right
   {
-    const g = new THREE.Group(); g.position.set(1.55, 0, -5.4); g.rotation.y = -0.55; root.add(g);
+    const g = new THREE.Group(); g.position.set(1.7, 0, -5.0); g.rotation.y = -0.5; root.add(g);
     const base = mesh(new THREE.CylinderGeometry(0.7, 0.75, 1.1, 32, 1, false, -Math.PI / 2, Math.PI), std({ color: 0x5a0e1c, roughness: 0.5 })); base.position.y = 0.55; g.add(base);
     const back = mesh(new THREE.BoxGeometry(1.4, 2.5, 0.12), std({ color: 0x2a0a14, roughness: 0.6 })); back.position.set(0, 1.25, -0.02); g.add(back);
     const band = mesh(new THREE.TorusGeometry(0.72, 0.03, 6, 32, Math.PI), gold); band.rotation.x = Math.PI / 2; band.rotation.z = Math.PI; band.position.y = 1.1; g.add(band);
@@ -227,7 +227,7 @@ export function build(ctx) {
     lights['lock-key'] = switchable(ctx, 'lock-key', { objs: [key], on: true });
     const wp = g.localToWorld(new THREE.Vector3(0, 3.2, 0));
     thing('lock', 'buy', hitBox(ctx, g, 1.7, 3.0, 1.6, 0, 1.5, 0.2), { label: '', at: [wp.x, wp.y, wp.z], flash: GOLDC });
-    spots.lock = { pos: [0.6, 1.65, -2.6], look: [1.55, 1.5, -5.4] };
+    spots.lock = { pos: [0.5, 1.65, -2.7], look: [1.7, 1.5, -5.0] };
   }
   // l1: the cine camera on its tripod in the aisle, facing the stage
   {
@@ -310,7 +310,7 @@ export function build(ctx) {
   }
 
   // where you stand: in from the doors, past the balcony's edge, the aisle running ahead to the stage
-  spots.start = { pos: [0, 1.65, -5.6], look: [0, 3.6, -26], yaw: [-80, 80], pitch: [-30, 45], fov: 72 };
+  spots.start = { pos: [0, 1.65, -2.4], look: [0, 3.4, -26], yaw: [-80, 80], pitch: [-30, 45], fov: 72 };
   spots.aisle = { pos: [0, 1.65, -17.5], look: [0, 4.2, -30], yaw: [-70, 70], pitch: [-25, 50] };
   spots.stage = { pos: [2.4, 1.65, -22.8], look: [-1, 3.4, -29], yaw: [-80, 80], pitch: [-25, 45] };
   for (const k of ['l1', 'g1', 'lock', 'up', 'down']) Object.assign(spots[k], { yaw: [-40, 40], pitch: [-30, 30], ...spots[k] });
