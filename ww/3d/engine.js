@@ -49,10 +49,10 @@ const DEG = Math.PI / 180;
 // on a portrait screen a scene (camera.portrait) or a spot (portrait) may set { vfov, eye, pitch } instead, so a tall
 // frame isn't a third floor. Landscape is unchanged.
 // PITCH: the dot pitch in CSS px, one setting for every scene, by device class (a slow device, a phone, a desktop). Only
-// the governor coarsens it, in steps, when the frame rate drops. A preview may try another pitch with ?dots=<px> (2 to 8).
+// the governor coarsens it, in steps, when the frame rate drops. Any 3D view may try another pitch with ?pitch=<px> (2 to 8; ?dots= is the 2D portal's).
 export const PITCH = { slow: 4.2, phone: 3.4, desktop: 4 };
 export function dotPitch(device, query = '') {
-  const q = +new URLSearchParams(query).get('dots');
+  const q = +new URLSearchParams(query).get('pitch');
   return q >= 2 && q <= 8 ? q : PITCH[device] ?? PITCH.desktop;
 }
 

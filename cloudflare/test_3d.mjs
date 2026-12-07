@@ -24,7 +24,7 @@ const load = name => { const f = path.join(ROOT, 'ww/3d/models', `${name}.glb`);
   ok(framing(S1, 'a', 390 / 844).fov === 66 && framing(S1, 'a', 390 / 844).eye === 1.7 && framing(S1, 'a', 390 / 844).pitch === 6, 'framing: scene portrait override at 390x844');
   ok(framing(S1, 'b', 390 / 844).fov === 70 && framing(S1, 'b', 390 / 844).eye === 1.7, 'framing: a spot overrides the scene');
   const { dotPitch, PITCH } = await import(pathToFileURL(path.join(ROOT, 'ww/3d/engine.js')).href);
-  ok(dotPitch('phone') === PITCH.phone && dotPitch('desktop', '?dots=2.5') === 2.5 && dotPitch('phone', '?dots=40') === PITCH.phone && dotPitch('x') === PITCH.desktop, 'dots: one pitch per device class; ?dots= within 2 to 8 overrides it');
+  ok(dotPitch('phone') === PITCH.phone && dotPitch('desktop', '?pitch=2.5') === 2.5 && dotPitch('phone', '?pitch=40') === PITCH.phone && dotPitch('x') === PITCH.desktop, 'dots: one pitch per device class; ?pitch= within 2 to 8 overrides it');
   const L = framing(S1, 'a', 16 / 9); ok(hfov(L.fov, 16 / 9) >= 50 - 1e-6 && L.eye === null && L.pitch === 0, 'framing: landscape unchanged');
 }
 const withModels = async (mod, ctx) => {   // a scene's listed models, read from disk as the engine fetches them
