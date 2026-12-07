@@ -86,16 +86,21 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 - The hub IS the world: ww/portal/scenes/world.js (DATA ONLY: rooms `world` and `sky`; `places` = the camera's road:
   home, free-street, lab, studio, rooftop, socials; doors = hotspots with `href` or `room`). Page ww/index.html (scene +
   a plain list of every place, always in the page), ww/world.js (address #lab etc., chevrons, dot map, keys, doors,
-  door prices), ww/world.css. A finger swipe goes the way it points (up = climb); a mouse drags the world like a map.
+  door prices), ww/world.css. DRAG (owner 12-06, this PR): the world goes with the finger, touch and mouse alike (pull
+  down = climb, pull up = come down, pull left = go right); one settle rule every way; walk: world_e2e.py section 10.
 - ONE FRAME (phase 3): ww/realm.css = night page, dark bar, cream sheet, dot letters (ww/dotfont.css, written by
   scripts/ww_read/dotfont.py), no web fonts: the look of ww/read.css. (The engine's strip mode is unused now.)
   Weight budget: cloudflare/test_budget.mjs (deploy; `--print` for the table). Raise a budget only with a reason.
 - Prices at the doors come from the list in ww/index.html; scripts/guide_counts.py keeps them equal to api/_districts.js.
 - Proof: cloudflare/test_world.mjs + test_street.mjs (deploy), scripts/world_e2e.py and shop_e2e.py (browser walks,
   `--gl` for WebGL), scripts/ww_perf/{perf,compare,shot}.py (frame rates at a CPU throttle). Stills: street_still.py.
-- THIS SERVER HAS NO GPU: every fps number is the fallback renderer; WebGL is checked for correctness only (swiftshader
-  flags AND an env without DISPLAY). Nothing is measured on a real phone OR ON WEBKIT (not installed). Numbers: roles/site/perf/2026-12-06-*.json.
+- THIS SERVER HAS NO GPU: every fps number is the fallback renderer; WebGL is checked for correctness only. Nothing is
+  measured on a real phone. WebKit as an iPhone: scripts/ww_webkit.sh, or `--engine webkit` on a walk (ww_engine.py).
 - Local preview: `cloudflare/build.py --tree`, `wrangler pages dev cloudflare/.work/dist`, header `x-ww-preview: 1`.
+- VERSIONS (12-06, #184): the build stamps ?v=<build> on every same-site script, stylesheet, import and stylesheet
+  picture (cloudflare/versions.py; the build fails on a plain one); worker 4c: versioned = immutable, plain = max-age=0.
+  Both Cloudflare zones must keep Browser Cache TTL = "Respect Existing Headers" (0; orchestrator set it 12-06): a
+  plain script answering max-age=14400 on a real domain means someone changed it back.
 
 ## Footer address job (12-06; owner: home address never shown, a mailbox address replaces it; brief 2026-12-06-site-footer-postal)
 - ops' mailbox trigger queues the new address on the server; `cloudflare/footer_postal.py` (installed copy
@@ -118,12 +123,7 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 
 ## In progress / holds
 - THE LOOP (teroir.com/world), PR #104, branch loop-world, worktree /root/scratch-site/loop/wt. HELD for merge.
-  Wyatt's notes (11-29): "scrolling through the monitor of the PC is not immersive enough and the internal matrix zone
-  puts the camera way too close to the action". Fixing now:
-  - monitor dive fills the frame; network leg high and wide; story: tenant leak -> house -> door (rules) -> owner's
-    person approves -> plumber's agent -> signed receipt; cleaner/insurer dimmed as "coming".
-  - Optional first-node tag: ?node=<partner tag> (strict ^[A-Z]{2,4}\.BOS$; only in the link; approved 11-29).
-  - Then: independent review, recordings to the orchestrator, merge after Wyatt's OK; then a /vision link to /world.
+  Wyatt's notes (11-29) and the fix list are in the PR. Then: independent review, recordings, merge after Wyatt's OK.
 - HOMEPAGE restructure (next after the Loop): three parts: (1) the service, Wyatt as your person, outcomes first;
   (2) proof: case study 11 -> 29; (3) vision: network, links to /vision and /world. Reviewed PR + screenshots.
 - Demo video re-cut (lead-dev): when new files arrive, swap demo/repair-media/talk-*.mp4 (phone: 720x1280 H.264 High@3.1).
