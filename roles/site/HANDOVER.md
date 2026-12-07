@@ -79,10 +79,15 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   cloudflare/test_3d.mjs (chained from test_world). Scenes ww/3d/scenes/<id>.js; shop = FREE / BACKROOM / THE DEN (mine);
   rooftop, studio, lab = site-3d-rooms / site-qa-e7 (branch 3d-rooms-b, rooms-kit.js). Props = raea solids ww/3d/models/src/*.ts ->
   `node scripts/raea_models.mjs NAME` -> ww/3d/models/NAME.glb (<= 200 kB), listed in the scene's `models`.
-- raea loop: workspace ~/Documents/raea/teroir, project ww-shop (brief.ts, NOTES.md, judge.md). `review2.sh N` renders
-  each room's hero + corner in colour and clay (raea, via <Three program> on the live module) and the browser dot frames
-  (local server scratch w3/serve.py :8743); judge = a fresh agent on judge.md (raea's prompt + the owner's bar). No paid
-  judge (clef-omni) without an OK. Run `node models.gen.mjs` in the project after any model change.
+- raea loop: workspace ~/Documents/raea/teroir, project ww-shop (brief.ts, NOTES.md, judge.md). `review4.sh N` renders
+  each room's hero + corner in colour and clay (raea, via <Three program> on the live module; 3 GB cap, 2.5 GB is
+  OOM-killed silently; skips tiles already there) and the browser dot frames (local server scratch w3/serve.py :8743);
+  output in review/ -> /mnt/data/ww-3d/site-0b. Judge = a fresh agent on judge.md (raea's prompt + the owner's bar),
+  verdict saved as review/rN/verdict.json. No paid judge (clef-omni) without an OK. `node models.gen.mjs` after any model change.
+- Shop loop STOPPED at r4 (3 revision rounds, §12): means 4.43 -> 5.07 -> 5.29, bar 'worse' each round. Not shippable.
+  Next loop's first fixes: start spot back to r3's (pos z -0.3; r4's z -1.0 crops FREE), pendant shade out of the frame,
+  den sconce blooms, then the grade (small fixed palette, no clipping) and one bright subject per frame.
+- Engine: camera.portrait / spot.portrait { vfov, eye, pitch } for tall phones (site-qa-e7 uses vfov 66, eye 1.7).
 - Rooms rooftop/studio/lab (12-07, stopped by the stall rule after 7 judge rounds): branch 3d-rooms-b, merged with
   origin/3d-engine 8e19b35, test_3d 694 pass, nothing merged to main. Round 7 medians (3 fresh judges, the bar re-scored
   as control): bar 6.4, rooftop 4.2, studio 5.2, lab 3.9, so all three stay behind ?3d=1 and 2D stays live. Judge replies
