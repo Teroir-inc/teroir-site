@@ -10,7 +10,8 @@ Writes OUTDIR/journey-<engine>.webm (the screen, as the engine painted it), one 
 up to 16 frames from the tap to the settled room, the darkest and the whitest always among them) and journey-<engine>.json (per hop: how long, the whitest frame,
 the darkest, the blankest). Prints one line per hop and exits 1 if a hop never arrived or showed a white or blank frame.
 A "flash" here = a frame of the scene area that is more than half white, almost one flat colour, or as good as black
-(darker than 14 of 255 on average: the darkest real picture, the night sky, is about 23). It is the picture the ENGINE painted on this server: an iPhone's own page swap can still differ."""
+(darker than 14 of 255 on average: the darkest real picture, the night sky, is about 23). A frame flat over the whole screen, top bar
+too, in the night colour is the browser before the new page's first paint (a busy server): counted as `unpainted`, failed past 6. It is the picture the ENGINE painted on this server: an iPhone's own page swap can still differ."""
 import asyncio, io, json, os, subprocess, sys, time
 import ww_engine as E   # first: it sets up the engine before Playwright starts
 from playwright.async_api import async_playwright
@@ -98,15 +99,20 @@ async def main():
     lead = max(0.0, total - dur)   # the recording starts a moment after the page is made
     for h in hops:
         i0 = max(0, int((h['from'] - lead) / 0.04) - 2); i1 = min(len(files) - 1, int((h['to'] - lead) / 0.04) + 6)
-        seq = files[i0:i1 + 1]; white = 0; dark = 255; flats = 0; thumbs = []; iw = idk = 0
+        seq = files[i0:i1 + 1]; white = 0; dark = 255; flats = 0; blank = 0; thumbs = []; iw = idk = 0
         for f in seq:
             im = Image.open(os.path.join(raw, f)).convert('RGB'); scene = im.crop((0, 60, im.width, im.height - 60)).convert('L'); px = scene.tobytes()
             w = sum(1 for v in px if v > 250) / len(px); st = ImageStat.Stat(scene); mean, dev = st.mean[0], st.stddev[0]
+            if dev < 3 and ImageStat.Stat(im.convert('L')).stddev[0] < 3 and abs(mean - 10) < 4:
+                # flat over the WHOLE screen, top bar too, in the page's own night colour (#0b0a12): the browser showing the new
+                # page's background before its first paint (Chromium stops holding the old page after a while under load; seen
+                # only with the server busy, 12-07: 62 quiet opens had none). Not a frame the site drew: counted, not judged.
+                blank += 1; thumbs.append(im.resize((130, 281))); continue
             if w > white: white = w; iw = len(thumbs)
             if mean < dark: dark = mean; idk = len(thumbs)
             if dev < 3: flats += 1
             thumbs.append(im.resize((130, 281)))
-        h.update(frames=len(seq), whitest=round(white, 3), darkest=round(dark, 1), flat_frames=flats, seconds=round(h['to'] - h['from'], 2))
+        h.update(frames=len(seq), whitest=round(white, 3), darkest=round(dark, 1), flat_frames=flats, unpainted_frames=blank, seconds=round(h['to'] - h['from'], 2))
         if thumbs:
             step = max(1, -(-len(thumbs) // 14)); keep = sorted(set(list(range(0, len(thumbs), step))[:14]) | {idk, iw}); pick = [thumbs[k] for k in keep]
             strip = Image.new('RGB', (134 * len(pick) + 4, 289), (30, 30, 30))
@@ -114,8 +120,9 @@ async def main():
             strip.save(os.path.join(OUT, f"hop-{h['name']}-{TAG}.png"))
         flash = white > 0.5 or flats > 0 or dark < 14
         if flash: bad.append(f"{h['name']}: a flash ({white:.0%} white at most, {flats} flat frame(s), darkest {dark:.0f} of 255)")
+        if blank > 6: flash = True; bad.append(f"{h['name']}: {blank} frames ({blank * 0.04:.2f} s) of a page not painted yet: a slow first paint (a busy server does this: rerun alone before trusting it)")
         if len(seq) < 3: flash = True; bad.append(f"{h['name']}: only {len(seq)} frame(s) of it in the recording: not judged")
-        print(f"{'FAIL' if flash or not h['arrived'] else 'ok  '} {h['name']:24s} {h['seconds']:5.2f} s  {len(seq):3d} frames  whitest {white:4.0%}  darkest {dark:5.1f}  flat {flats}  -> {h['url']}")
+        print(f"{'FAIL' if flash or not h['arrived'] else 'ok  '} {h['name']:24s} {h['seconds']:5.2f} s  {len(seq):3d} frames  whitest {white:4.0%}  darkest {dark:5.1f}  flat {flats}{f'  unpainted {blank}' if blank else ''}  -> {h['url']}")
     for f in os.listdir(raw): os.remove(os.path.join(raw, f))
     os.rmdir(raw)
     if errs: bad.append(f'script errors: {errs[:2]}')

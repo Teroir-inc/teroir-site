@@ -35,6 +35,13 @@ def _parent_holds(path):
         while pid > 1:
             if (pid, want) in holders: return True
             pid = int(next(l.split()[1] for l in open(f'/proc/{pid}/status') if l.startswith('PPid:')))
+        if any(k == want for _, k in holders):   # held, by a pid not among our parents: maybe a parent's file locked by a helper
+            import fcntl                          # (`exec 9>lock; flock 9; walk`: /proc/locks names the gone `flock`). Then the
+            for n in os.listdir('/proc/self/fd'): # file we were handed holds it, and locking it again succeeds; a stranger's fails
+                try:
+                    st = os.fstat(int(n))
+                    if (os.major(st.st_dev), os.minor(st.st_dev), st.st_ino) == want: fcntl.flock(int(n), fcntl.LOCK_EX | fcntl.LOCK_NB); return True
+                except OSError: pass
     except (OSError, ValueError, StopIteration): pass
     return False
 def _guard():
@@ -48,7 +55,8 @@ def _guard():
         else:
             os.environ['WW_POOL_TRIED'] = '1'; sys.stdout.flush(); sys.stderr.flush()
             os.execvp('env', ['env', '-u', 'DISPLAY', '-u', 'WAYLAND_DISPLAY', 'heavy-run', '-m', os.environ.get('WW_WALK_MEM', '1500M'), '--', sys.executable, *sys.orig_argv[1:]])   # the same interpreter flags and arguments
-    if not os.path.isdir(os.path.dirname(LOCK)) or _parent_holds(LOCK): return
+    if not os.path.isdir(os.path.dirname(LOCK)): print(f'ww_engine: no {os.path.dirname(LOCK)} on this machine: the walk runs without the browser lock', file=sys.stderr, flush=True); return
+    if _parent_holds(LOCK): return
     import fcntl, time
     fd = os.open(LOCK, os.O_RDWR | os.O_CREAT, 0o666); t0 = time.time(); said = False
     while True:

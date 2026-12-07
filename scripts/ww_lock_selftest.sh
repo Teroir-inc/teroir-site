@@ -32,6 +32,9 @@ ok '[[ $out == *START* && $out != *"waits its turn"* ]]' "under  flock <lock> <r
 # 4. the same with flock -o (the lock is not handed down as an open file): still at once
 out=$(timeout 30 flock -o "$L" "$PY" "$T/walk.py" 2>&1); code=$?
 ok '[[ $out == *START* && $out != *"waits its turn"* ]]' "under  flock -o <lock> <walk>  it runs at once"
+# 4b. a shell that locked the file through a helper (exec 9>lock; flock 9; walk): /proc/locks names the gone helper; still at once
+out=$(timeout 30 bash -c 'exec 9>>"$0"; flock 9; "$1" "$2"' "$L" "$PY" "$T/walk.py" 2>&1)
+ok '[[ $out == *START* && $out != *"waits its turn"* ]]' "under  exec 9>lock; flock 9; <walk>  it runs at once"
 # 5. two walks started at once: the second waits until the first has ended
 HOLD=4 timeout 60 "$PY" "$T/walk.py" > "$T/a" 2>&1 & waitfor START "$T/a"
 HOLD=0 timeout 60 "$PY" "$T/walk.py" > "$T/b" 2>&1; wait
@@ -42,6 +45,10 @@ exec 9<>"$L"
 HOLD=4 timeout 60 "$PY" "$T/walk.py" > "$T/c" 2>&1 & waitfor START "$T/c"
 flock -n 9 && got=yes || got=no; wait; exec 9>&-
 ok '[[ $got == no ]] && grep -q START "$T/c"' "a lock file open but not locked elsewhere: the walk holds it and the other holder cannot lock it while the walk runs"
+# 6b. a stranger holds the lock while the walk was handed an unlocked file on it: the walk must still wait
+flock "$L" sleep 3 & sleep 0.5
+out=$(timeout 30 bash -c 'exec 9>>"$0"; "$1" "$2"' "$L" "$PY" "$T/walk.py" 2>&1); wait
+ok '[[ $out == *"waits its turn"* && $out == *START* ]]' "a stranger holds it and the walk carries an unlocked file on it: the walk waits its turn"
 # 7. a walk read from stdin cannot start itself again: it says so and fails, never a silent pass
 out=$(timeout 30 "$PY" - < "$T/walk.py" 2>&1); code=$?
 ok '[[ $code != 0 && $out == *"read from stdin"* ]]' "a walk read from stdin fails loudly (exit $code)"
