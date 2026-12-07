@@ -25,6 +25,14 @@ const load = name => { const f = path.join(ROOT, 'ww/3d/models', `${name}.glb`);
   ok(framing(S1, 'b', 390 / 844).fov === 70 && framing(S1, 'b', 390 / 844).eye === 1.7, 'framing: a spot overrides the scene');
   const { dotPitch, PITCH } = await import(pathToFileURL(path.join(ROOT, 'ww/3d/engine.js')).href);
   ok(dotPitch('phone') === PITCH.phone && dotPitch('desktop', '?pitch=2.5') === 2.5 && dotPitch('phone', '?pitch=40') === PITCH.phone && dotPitch('x') === PITCH.desktop, 'dots: one pitch per device class; ?pitch= within 2 to 8 overrides it');
+  const { gradeKnots, GRADE } = await import(pathToFileURL(path.join(ROOT, 'ww/3d/engine.js')).href);
+  const mono = a => a.every((v, i) => i === 0 || v >= a[i - 1]), dark = Array.from({ length: 1000 }, (_, i) => 0.3 * i / 1000), bar = Array.from({ length: 1000 }, (_, i) => { const p = i / 1000, k = [0, ...GRADE.at, 1], o = [0, ...GRADE.to, 1]; let j = 0; while (p > k[j + 1]) j++; return o[j] + (o[j + 1] - o[j]) * (p - k[j]) / (k[j + 1] - k[j]); });
+  { const [ki, ko] = gradeKnots(dark); ok(ki.length === 7 && mono(ki) && mono(ko) && ko[0] === 0 && ko[6] === 1, 'grade: 7 rising knots, black stays black, white stays white');
+    ok(ko.slice(1, 6).every((v, i) => v <= Math.max(ki[i + 1], 0.004) * GRADE.gain + 1e-9) && ko[3] > ki[3], 'grade: the mid-tones of a dark frame are lifted toward the bar, each dot by at most the gain'); }
+  { const [ki, ko] = gradeKnots(bar); ok(ki.slice(1, 6).every((v, i) => Math.abs(v - ko[i + 1]) < 0.02), "grade: a frame already graded like the bar is left alone"); }
+  ok(GRADE.vignette.edge > 0 && GRADE.vignette.edge < 0.8 && GRADE.vignette.bottom > 0 && GRADE.vignette.bottom < 0.8, 'grade: the vignette darkens, never blacks out');
+  { const [ki, ko] = gradeKnots(dark); ok(ko[1] <= ki[1] + 1e-9 && ko[2] <= ki[2] + 1e-9, 'grade: the darkest share (p05, p25) is never lifted'); }
+  { const [ki, ko] = gradeKnots(new Array(500).fill(0)); ok(mono(ki) && ki[6] === 1 && ko.every(v => v >= 0 && v <= 1), 'grade: an all-black frame gives valid knots'); }
   const L = framing(S1, 'a', 16 / 9); ok(hfov(L.fov, 16 / 9) >= 50 - 1e-6 && L.eye === null && L.pitch === 0, 'framing: landscape unchanged');
 }
 const withModels = async (mod, ctx) => {   // a scene's listed models, read from disk as the engine fetches them
@@ -38,6 +46,12 @@ for (const f of files) {
   const id = f.replace(/\.js$/, ''), mod = await import(pathToFileURL(path.join(dir, f)).href);
   ok(mod.meta && mod.meta.id === id && typeof mod.meta.name === 'string' && typeof mod.build === 'function', `${id}: exports meta { id: '${id}', name } and build(ctx)`);
   let S; try { S = await mod.build(await withModels(mod, ctxFor(2, false))); } catch (e) { ok(false, `${id}: build() throws (${e.message})`); continue; }
+  // a scene's inventory: the named objects its build must contain, attached and visible (a line of code hidden behind a
+  // trailing // comment once dropped a room's curtains without a sound, and the room was judged without them)
+  if (mod.inventory !== undefined) {
+    ok(Array.isArray(mod.inventory) && mod.inventory.length > 0, `${id}: inventory is a non-empty list of names`);
+    for (const nm of mod.inventory || []) { const o = S.root.getObjectByName(nm); let vis = !!o; for (let p = o; p; p = p.parent) if (!p.visible) vis = false; ok(!!o && vis, `${id}: inventory '${nm}' is in the built scene and visible`); }
+  }
   ok(S.root && S.root.isObject3D, `${id}: build returns a root Object3D`);
   const spots = S.spots || {}, ids = Object.keys(spots);
   ok(ids.length >= 1 && spots[S.start], `${id}: a start spot that exists (${S.start})`);

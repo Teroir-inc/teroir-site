@@ -56,6 +56,11 @@ the entrance.
   degrees (up is positive), and the spot's pitch limits still clamp it. Any spot may carry its own `portrait` to override
   the scene's, key by key. Landscape is unchanged. The contract test checks the engine's `framing()` at 390x844.
 - `environment`: what metal and glass reflect, an equirect texture (`kit.envMap(ctx, {...})` paints one from the place's own light). Without one, gold and chrome render black.
+- `grade`: optional `{ shadow: [r, g, b], high: [r, g, b] }`, the split tone's colours for this scene's darks and lights
+  (0-255). The grade itself is the engine's, shared by every scene: `GRADE` in engine.js, measured from the homepage's
+  dusk hero. Each frame's dot brightnesses are mapped toward the hero's (median .39, almost no pure black) and its darks
+  cooled, its lights warmed. Light a scene for its shapes and its subject; the grade sets the overall level. `?grade=0`
+  turns it off for a comparison.
 - The dot pitch is not a scene's to set: it is one engine setting, `PITCH` in engine.js (CSS px by device class: slow,
   phone, desktop), shared by every scene. A still (`still=1`) forces full detail but keeps the device's pitch. To try
   another pitch, add `?pitch=<px>` (2 to 8; `?dots=` is the 2D portal's backend switch).

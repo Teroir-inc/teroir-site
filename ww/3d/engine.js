@@ -17,6 +17,7 @@ const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(positi
 const DOTS = `
 precision highp float;
 uniform sampler2D tScene; uniform sampler2D tBloom; uniform vec2 uGrid; uniform float uPitch; uniform float uGlow; uniform vec3 uBg; uniform float uExpo;
+uniform float uIn[7]; uniform float uOut[7]; uniform float uMatch; uniform vec3 uShadow; uniform vec3 uHigh; uniform float uSplit; uniform float uProbe; uniform vec2 uVig;
 varying vec2 vUv;
 vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0.0, 1.0); }
 vec3 srgb(vec3 c){ return mix(c*12.92, 1.055*pow(c, vec3(1.0/2.4))-0.055, step(0.0031308, c)); }
@@ -25,6 +26,14 @@ void main(){
   vec3 hdr = texture2D(tScene, (cell + 0.5) / uGrid).rgb * uExpo;
   vec3 bloom = texture2D(tBloom, vUv).rgb * uExpo;
   vec3 col = srgb(aces(hdr));
+  if (uProbe > 0.5) { gl_FragColor = vec4(col, 1.0); return; }     // the probe: one texel a dot, before the grade
+  float l0 = dot(col, vec3(0.2126, 0.7152, 0.0722)), l1 = l0;       // the grade: this frame's brightness percentiles mapped
+  for (int i = 0; i < 6; i++) { if (l0 >= uIn[i] && l0 <= uIn[i + 1]) l1 = mix(uOut[i], uOut[i + 1], (l0 - uIn[i]) / max(1e-4, uIn[i + 1] - uIn[i])); }
+  col = min(col * mix(1.0, l1 / max(l0, 1e-3), uMatch), vec3(1.0));  // toward the bar's (hue kept), then its split tone:
+  vec3 tint = mix(uShadow, uHigh, smoothstep(0.12, 0.7, l1));       // cool darks, warm lights
+  col = min(mix(col, col * tint / max(1e-3, dot(tint, vec3(0.2126, 0.7152, 0.0722))), uSplit), vec3(1.0));
+  vec2 q = (cell + 0.5) / uGrid;                                    // the vignette: the edges and the bottom darker
+  col *= clamp(1.0 - uVig.x * smoothstep(0.6, 1.45, length((q - 0.5) * 2.0)) - uVig.y * smoothstep(0.3, 0.0, q.y), 0.0, 1.0);
   float lum = dot(col, vec3(0.299, 0.587, 0.114));
   float r = mix(0.34, 0.47, clamp(lum * 1.3, 0.0, 1.0));            // a brighter dot is a little bigger
   float m = 1.0 - smoothstep(r - 0.07, r + 0.02, length(f));
@@ -48,6 +57,29 @@ const DEG = Math.PI / 180;
 // framing(S, id, aspect, fov): the camera's vertical fov, eye height and pitch offset at a spot. At least 50 degrees across;
 // on a portrait screen a scene (camera.portrait) or a spot (portrait) may set { vfov, eye, pitch } instead, so a tall
 // frame isn't a third floor. Landscape is unchanged.
+// GRADE (12-08): the bar is now the owner's reference picture (briefs/img/ww-3d-dot-reference.jpg). `to` is its dot
+// brightness (p05 .11, p25 .31, p50 .55, p75 .77, p95 .97, the brightest pixel of each dot; mean 140/255, 8% below .15).
+// `match` is 0 until the lighting pass: lifting a dark room toward a daylit one flattens it (two blind A/Bs); the lights
+// must carry the brightness, and the gate (scripts/ww3d_gate.py) measures it. The split tone and the vignette stay.
+// Before 12-08 it was one grade for every scene, taken from the homepage's dusk hero (the bar) by measuring its dots: their brightness
+// percentiles (p05 .12, p25 .31, p50 .39, p75 .49, p95 .74; 2% near-black) and its split of cool slate-violet darks under
+// warm orange-cream lights. Each frame's own percentiles (a probe of the dot grid, every few frames) are mapped toward the
+// bar's by `match` (half way: matched in full, flat surfaces lit up into flat fields, the judges said), a dot's gain capped at `gain`; `split` tints darks toward `shadow` and lights toward `high`. A scene
+// may nudge the tint only (grade: { shadow, high }); ?grade=0 turns it off, for an A/B. `vignette`: the edges (toward
+// the corners) and the bottom fifth darkened after the grade, in every scene (every judge asked for it); ?vignette=0 for an A/B. `keepDark`: the first knots
+// (p05, p25) are never lifted, only lowered: two blind A/Bs (shop, rooftop, 12-07) found the lift turned dark masses and
+// gaps into one flat mid-tone.
+export const GRADE = { at: [0.05, 0.25, 0.5, 0.75, 0.95], to: [0.11, 0.31, 0.55, 0.77, 0.97], match: 0, gain: 3, keepDark: 2, vignette: { edge: 0.45, bottom: 0.35 }, shadow: [96, 104, 150], high: [255, 196, 150], split: 0.3 };
+export function gradeKnots(lums, g = GRADE) {   // [in, out]: 7 knots each, from this frame's sorted brightnesses
+  const n = lums.length, q = p => lums[Math.min(n - 1, Math.floor(p * n))];
+  const kin = [0], kout = [0];
+  g.at.forEach((p, i) => { const v = Math.max(q(p), kin[kin.length - 1] + 0.01), x = Math.min(v, 0.99 - (g.at.length - i) * 0.01); kin.push(x);
+    kout.push(i < (g.keepDark || 0) ? Math.min(x, g.to[i]) : Math.min(g.to[i], Math.max(x, 0.004) * g.gain)); });   // the darkest share (p05, p25) is never lifted: silhouettes stay darker than what's behind them
+  kin.push(1); kout.push(1);
+  for (let i = 1; i < 7; i++) kout[i] = Math.max(kout[i], kout[i - 1]);   // never darker for a brighter dot
+  return [kin, kout];
+}
+
 // PITCH: the dot pitch in CSS px, one setting for every scene, by device class (a slow device, a phone, a desktop). Only
 // the governor coarsens it, in steps, when the frame rate drops. Any 3D view may try another pitch with ?pitch=<px> (2 to 8; ?dots= is the 2D portal's).
 export const PITCH = { slow: 4.2, phone: 3.4, desktop: 4 };
@@ -101,10 +133,28 @@ export async function mount(root, id, opts = {}) {
   fsScene.add(FS); FS.frustumCulled = false;
   const rtOpts = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false };
   const rtScene = new THREE.WebGLRenderTarget(4, 4, { ...rtOpts, depthBuffer: true, samples: 0 }), rtA = new THREE.WebGLRenderTarget(4, 4, rtOpts), rtB = new THREE.WebGLRenderTarget(4, 4, rtOpts);
-  const dotsMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: DOTS, uniforms: { tScene: { value: rtScene.texture }, tBloom: { value: rtA.texture }, uGrid: { value: new THREE.Vector2() }, uPitch: { value: 4 }, uGlow: { value: 0.9 }, uBg: { value: new THREE.Vector3(...BG) }, uExpo: { value: 1 } }, depthTest: false, depthWrite: false });
+  const dotsMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: DOTS, uniforms: { tScene: { value: rtScene.texture }, tBloom: { value: rtA.texture }, uGrid: { value: new THREE.Vector2() }, uPitch: { value: 4 }, uGlow: { value: 0.9 }, uBg: { value: new THREE.Vector3(...BG) }, uExpo: { value: 1 }, uIn: { value: [0, 0.2, 0.4, 0.6, 0.8, 0.9, 1] }, uOut: { value: [0, 0.2, 0.4, 0.6, 0.8, 0.9, 1] }, uMatch: { value: 0 }, uShadow: { value: new THREE.Vector3(1, 1, 1) }, uHigh: { value: new THREE.Vector3(1, 1, 1) }, uSplit: { value: 0 }, uProbe: { value: 0 }, uVig: { value: new THREE.Vector2() } }, depthTest: false, depthWrite: false });
   const brightMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: BRIGHT, uniforms: { tIn: { value: null } }, depthTest: false, depthWrite: false });
   const blurMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: BLUR, uniforms: { tIn: { value: null }, uDir: { value: new THREE.Vector2() } }, depthTest: false, depthWrite: false });
   const pass = (m, target) => { FS.material = m; renderer.setRenderTarget(target); renderer.render(fsScene, fsCam); };
+  // the grade (GRADE): the scene's tint, if it nudges one; this frame's knots come from the probe below
+  const gradeOn = new URLSearchParams(location.search).get('grade') !== '0', SG = S.grade || {}, U = dotsMat.uniforms;
+  const tint = c => new THREE.Vector3(...c.map(v => v / 255));
+  U.uShadow.value = tint(SG.shadow || GRADE.shadow); U.uHigh.value = tint(SG.high || GRADE.high); U.uSplit.value = gradeOn ? GRADE.split : 0;
+  U.uVig.value = new URLSearchParams(location.search).get('vignette') === '0' ? new THREE.Vector2() : new THREE.Vector2(GRADE.vignette.edge, GRADE.vignette.bottom);
+  const rtProbe = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
+  let probeBuf = new Uint8Array(4), probeN = 0, graded = false, probing = false;
+  function probe() {   // the dot grid's own brightnesses (one texel a dot, before the grade) -> the knots, eased in
+    if (rtProbe.width !== cols || rtProbe.height !== rows) { rtProbe.setSize(cols, rows); probeBuf = new Uint8Array(cols * rows * 4); }
+    U.uProbe.value = 1; const pitch = U.uPitch.value; U.uPitch.value = 1; pass(dotsMat, rtProbe); U.uPitch.value = pitch; U.uProbe.value = 0;
+    const buf = probeBuf; probing = true;   // read back without stalling the GPU (the knots arrive a frame or two later)
+    renderer.readRenderTargetPixelsAsync(rtProbe, 0, 0, cols, rows, buf).then(() => {
+      const L = []; for (let i = 0; i < buf.length; i += 8) L.push((0.2126 * buf[i] + 0.7152 * buf[i + 1] + 0.0722 * buf[i + 2]) / 255);
+      L.sort((a, b) => a - b); const [kin, kout] = gradeKnots(L), k = graded && !opts.still ? 0.35 : 1;
+      for (let i = 0; i < 7; i++) { U.uIn.value[i] += (kin[i] - U.uIn.value[i]) * k; U.uOut.value[i] += (kout[i] - U.uOut.value[i]) * k; }
+      U.uMatch.value = GRADE.match; graded = true;
+    }).catch(() => {}).finally(() => { probing = false; });
+  }
 
   // ---- size: the dot pitch (CSS px) sets the grid; the scene is drawn at 2 texels a dot (1 when the phone struggles)
   const DOT = dotPitch(device, location.search), LEVELS = [DOT, DOT * 1.25, DOT * 1.55, DOT * 1.9];
@@ -249,6 +299,7 @@ export async function mount(root, id, opts = {}) {
       blurMat.uniforms.tIn.value = rtA.texture; blurMat.uniforms.uDir.value.set(1 / rtA.width, 0); pass(blurMat, rtB);
       blurMat.uniforms.tIn.value = rtB.texture; blurMat.uniforms.uDir.value.set(0, 1 / rtA.height); pass(blurMat, rtA);
     }
+    if (gradeOn && GRADE.match > 0 && !probing && probeN++ % (walk ? 4 : 12) === 0) probe();   // (a read-back every few frames; oftener on a walk, where the picture changes)
     pass(dotsMat, null);
     placeChips();
     if (!firstDrawn) { firstDrawn = true; root.dispatchEvent(new CustomEvent('dots:drawn')); }
