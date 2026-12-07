@@ -106,13 +106,13 @@ export function planks(ctx, { w = 512, h = 512, tone = [92, 62, 44], rows = 8, s
     for (let i = 0; i < rows; i++) {
       let x = -r() * w;
       while (x < w) {
-        const len = w * (0.35 + r() * 0.5), k = 0.78 + r() * 0.4;
+        const len = w * (0.35 + r() * 0.5), k = 0.62 + r() * 0.62;
         g.fillStyle = `rgb(${tone.map(c => Math.min(255, c * k | 0))})`; g.fillRect(x, i * ph, len, ph);
         for (let s = 0; s < 14; s++) { g.fillStyle = `rgba(0,0,0,${0.04 + r() * 0.05})`; g.fillRect(x, i * ph + r() * ph, len, 1 + r() * 2); }
-        g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(x, i * ph, 2, ph);
+        g.fillStyle = 'rgba(0,0,0,0.7)'; g.fillRect(x, i * ph, 4, ph);
         x += len;
       }
-      g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(0, i * ph, w, 2);
+      g.fillStyle = 'rgba(0,0,0,0.75)'; g.fillRect(0, i * ph, w, 5);
     }
   }, { repeat: true });
 }
@@ -201,4 +201,91 @@ export function hitBox(ctx, parent, w, h, d, x = 0, y = h / 2, z = 0) {
   if (!hitMat) hitMat = new THREE.MeshBasicMaterial({ visible: false });
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), hitMat); m.position.set(x, y, z); m.name = 'hit'; parent.add(m);
   return m;
+}
+
+// an environment for reflections (SCENE-API `environment`; the engine sets scene.environment). Without one, metal
+// (gold, steel, chrome) reflects nothing and renders black. A small equirect picture of the place's own light: a
+// vertical gradient (stops [v 0..1 from the top, css colour]) plus soft glows ([u 0..1 around, v, radius 0..1, colour]).
+export function envGlow(ctx, stops, glows = []) {
+  const THREE = ctx.THREE;
+  const t = canvasTex(ctx, 512, 256, (g, w, h) => {
+    g.fillStyle = gradient(g, 0, 0, 0, h, stops); g.fillRect(0, 0, w, h);
+    for (const [u, v, rad, c] of glows) for (const du of [-1, 0, 1]) {
+      const x = (u + du) * w, y = v * h, R = rad * w;
+      const gr = g.createRadialGradient && g.createRadialGradient(x, y, 0, x, y, R);
+      if (!gr) continue;
+      gr.addColorStop(0, c); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - R, y - R, R * 2, R * 2);
+    }
+  }, { mip: false });
+  t.mapping = THREE.EquirectangularReflectionMapping;
+  return t;
+}
+
+// water for a pool, after raea's water guide (3d/water.md: GPU Gems 1 ch. 1; Tessendorf): a flat surface whose normals
+// are a sum of Gerstner trains (deep-water speeds, wavelengths ~1.4x apart, scattered angles, each its own phase), each
+// train faded as it nears six pixels so far water widens its glints instead of shimmering. Fresnel at water's 2%:
+// see-through underfoot, a mirror at grazing angles. What shows through is traced: the view ray refracted into the
+// water and run to the tiled floor `depth` below, absorbed on the way (Beer-Lambert, clear water's sigma), lit by the
+// underwater lamps along the walls, with caustics from the surface's Hessian. What it reflects is `env` (an equirect
+// picture of the place's sky and skyline). `box` is the basin in world x/z: [x0, z0, x1, z1].
+export function waterMaterial(ctx, { env, box, depth = 1.4, lamp = [0.1, 0.9, 1.0], lampPower = 2.2, tile = 0.25, calm = 1 } = {}) {
+  const THREE = ctx.THREE;
+  const TRAINS = [[2.6, 0.012, 0.0, 0.3], [1.86, 0.010, 0.55, 1.7], [1.33, 0.008, -0.42, 4.1], [0.95, 0.006, 0.9, 2.3], [0.68, 0.0045, -0.8, 5.6], [0.49, 0.0032, 0.25, 0.9], [0.35, 0.0022, -0.15, 3.3]];
+  const train = TRAINS.map(([len, a, ang, ph]) => `train(p, t, ${len.toFixed(3)}, ${(a * calm).toFixed(5)}, vec2(${Math.cos(ang).toFixed(4)}, ${Math.sin(ang).toFixed(4)}), ${ph.toFixed(2)}, fw, g, hxx, hzz, hxz, rough);`).join('\n      ');
+  return new THREE.ShaderMaterial({
+    fog: false,
+    uniforms: { uT: { value: 0 }, uEnv: { value: env }, uBox: { value: new THREE.Vector4(...box) }, uDepth: { value: depth }, uLamp: { value: new THREE.Vector3(...lamp) }, uLampPower: { value: lampPower }, uTile: { value: tile } },
+    vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `
+      uniform float uT; uniform sampler2D uEnv; uniform vec4 uBox; uniform float uDepth; uniform vec3 uLamp; uniform float uLampPower; uniform float uTile;
+      varying vec3 vW;
+      const float TAU = 6.2831853;
+      void train(vec2 p, float t, float len, float a, vec2 d, float ph, float fw, inout vec2 g, inout float hxx, inout float hzz, inout float hxz, inout float rough) {
+        float k = TAU / len, w = sqrt(9.8 * k), th = k * dot(d, p) - w * t + ph;
+        float keep = clamp(len / (6.0 * fw) - 1.0, 0.0, 1.0);
+        float ka = k * a;
+        g += keep * ka * cos(th) * d;                        // the slope (dh/dx, dh/dz)
+        float s = -keep * a * k * k * sin(th);               // the curvature, for the caustics
+        hxx += s * d.x * d.x; hzz += s * d.y * d.y; hxz += s * d.x * d.y;
+        rough += (1.0 - keep) * ka * ka * 0.5;              // what a faded train no longer draws goes into the roughness
+      }
+      vec3 envAt(vec3 r) { float u = atan(r.z, r.x) / TAU + 0.5, v = acos(clamp(r.y, -1.0, 1.0)) / 3.1415927; return texture2D(uEnv, vec2(u, 1.0 - v)).rgb; }
+      vec3 floorAt(vec2 q, float glow) {                    // the pool's floor: small blue tiles, dark grout, a lane line
+        vec2 c = fract(q / uTile); float grout = smoothstep(0.0, 0.07, c.x) * smoothstep(0.0, 0.07, c.y) * smoothstep(1.0, 0.93, c.x) * smoothstep(1.0, 0.93, c.y);
+        vec3 tileC = mix(vec3(0.05, 0.18, 0.32), vec3(0.08, 0.3, 0.42), fract(sin(dot(floor(q / uTile), vec2(12.9898, 78.233))) * 43758.55) * 0.6);
+        float lane = smoothstep(0.12, 0.08, abs(fract((q.y - uBox.y) / 2.4) - 0.5) * 2.4);
+        return mix(vec3(0.015, 0.04, 0.06), tileC, grout) * (1.0 - 0.6 * lane) * glow;
+      }
+      void main() {
+        vec2 p = vW.xz; float t = uT, fw = max(length(fwidth(p)), 1e-4);
+        vec2 g = vec2(0.0); float hxx = 0.0, hzz = 0.0, hxz = 0.0, rough = 0.0;
+        ${train}
+        vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
+        vec3 V = normalize(cameraPosition - vW);
+        float F = 0.02 + 0.98 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
+        // what it reflects: the sky and the skyline, blurred toward the horizon by the roughness the far trains left
+        vec3 R = reflect(-V, n); R.y = abs(R.y);
+        vec3 refl = envAt(normalize(R + vec3(0.0, 0.0, 0.0))) * (1.0 - min(rough * 40.0, 0.5));
+        // what shows through: refracted to the floor, absorbed down and back, lit by the lamps on the walls
+        vec3 T = refract(-V, n, 1.0 / 1.33);
+        float down = uDepth / max(-T.y, 0.15);
+        vec2 q = p + T.xz * down;
+        q = clamp(q, uBox.xy, uBox.zw);
+        float edge = min(min(q.x - uBox.x, uBox.z - q.x), min(q.y - uBox.y, uBox.w - q.y));
+        float lampGlow = 0.35 + uLampPower * exp(-edge * 1.3);
+        // caustics: 1 / |det(I + D H)| with the throw D going in
+        float D = uDepth * (1.0 - 1.0 / 1.33) * 6.0;
+        float det = (1.0 + D * hxx) * (1.0 + D * hzz) - D * D * hxz * hxz;
+        float caus = clamp(1.0 / max(abs(det), 0.12), 0.0, 4.0);
+        vec3 lit = floorAt(q, lampGlow) * (0.7 + 0.5 * caus) + uLamp * 0.09 * lampGlow;
+        vec3 sigma = vec3(0.45, 0.065, 0.022);
+        vec3 through = lit * exp(-sigma * (down + uDepth)) + uLamp * 0.05 * (1.0 - exp(-down * 0.6));
+        vec3 col = mix(through, refl, F);
+        // the infinity edge: a bright line where the water spills over the far side
+        float spill = smoothstep(0.06, 0.0, abs(vW.z - uBox.y)) * 0.6;
+        gl_FragColor = vec4(col + uLamp * spill, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
 }
