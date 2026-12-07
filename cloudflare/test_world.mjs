@@ -66,7 +66,13 @@ for (const h of W.hotspots) {
 const door = id => W.hotspots.find(h => h.id === id) || {};
 ok(door('guides').place === 'free-street' && door('guides').href === '/free?src=hub', 'the shop on Free Street opens the free guides (counted as coming from the hub)');
 ok(door('lab').href === '/d/the-lab' && door('studio').href === '/d/the-studio' && door('rooftop').href === '/d/rooftop-hq', 'the lab, the studio and the rooftop open their own pages');
-ok(W.hotspots.filter(h => h.place === 'free-street' && /^\/(free|d\/)/.test(h.href || '')).length === 1, 'Free Street has one door in: the shop (the district is the shop)');
+ok(W.hotspots.filter(h => h.place === 'free-street' && /^\/(free|d\/)/.test(h.href || '') && !(h.href || '').includes('#')).length === 1, 'Free Street has one door in: the shop (the district is the shop)');
+{ // 12-07 (owner): a newsstand kiosk on the street; the free newsletter is a magazine on its rack, the papers on its counter the log
+  const tw = W.layers.find(l => l.id === 'tower').items, mag = door('news'), log = door('log');
+  ok(mag.place === 'free-street' && mag.href === '/free?src=hub#news' && mag.light === 'magazine' && W.lights.magazine && W.lights.magazine.on && W.lights.magazine.bloom > 0, 'the newsletter is the lit magazine on the kiosk (it opens the newsletter in the shop, counted as coming from the hub)');
+  ok(log.place === 'free-street' && log.href === '/blog' && tw.some(it => it.t === 'text' && it.s === 'NEWS' && it.small), 'the kiosk says NEWS; the papers on its counter are the log');
+  ok(mag.x >= door('guides').x + door('guides').w && log.x >= mag.x + mag.w - 1e-9 && mag.w / 0.8 * 360 >= 36 && mag.h / 0.8 * 360 >= 36 && log.w / 0.8 * 360 >= 30, `the kiosk stands right of the shop door, its two things side by side and finger-sized (${(mag.w / 0.8 * 360).toFixed(0)} x ${(mag.h / 0.8 * 360).toFixed(0)} px, log ${(log.w / 0.8 * 360).toFixed(0)} px)`);
+  const mI = tw.findIndex(it => it.light === 'magazine' && it.t === 'rect' && !it.ghost); ok(mI > tw.findIndex(it => it.light === 'shop'), 'the kiosk is drawn in front of the shop front'); }
 ok(door('socials').room === 'sky' && K.hotspots.some(h => h.room === 'world' && h.place === 'socials'), 'the dish opens the night sky, and the sky has a way back to the roof');
 ok(door('log').href === '/blog' && door('teroir').href === 'https://teroir.com/?src=wyattworldwide', 'the log and teroir.com have a home in the world');
 { // the way to teroir.com is a freeway exit sign on the LEFT of the beach (owner 12-06): nothing on the right reads as a second way to Free Street
@@ -104,7 +110,7 @@ ok(door('log').href === '/blog' && door('teroir').href === 'https://teroir.com/?
     ok(A && A[0] === 7 && A.length === 8 && sign.small === true && low > 0 && under >= 4, `the renderer knows the small face and its exit arrow, draws the sign's panel round its words and stands its posts under it (${under} post dots below the panel)`); } }
 ok(['instagram', 'tiktok', 'youtube', 'x', 'video'].every(id => K.hotspots.some(h => h.id === id && /^https:\/\//.test(h.href))), 'the sky holds Instagram, TikTok, YouTube, X and the latest video');
 const words = [...W.layers, ...K.layers].flatMap(l => l.items).filter(it => it.t === 'text').map(it => it.s);
-ok(JSON.stringify(words) === '["WYATT\\nWORLDWIDE","FREE","TEROIR\\n\u2196"]', `the only words drawn in dots are the title, the shop's sign and the exit sign to teroir.com (${JSON.stringify(words)})`);
+ok(JSON.stringify(words) === '["WYATT\\nWORLDWIDE","FREE","NEWS","TEROIR\\n\u2196"]', `the only words drawn in dots are the title, the shop's sign, the kiosk's sign and the exit sign to teroir.com (${JSON.stringify(words)})`);
 
 // ---- 3. the page: one world, no cards, and every place as a plain link for no-script, screen readers and crawlers
 ok(!/ring-item|class="pnl|<video/.test(hub), 'no hub cards are left, and no video');

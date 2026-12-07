@@ -119,18 +119,39 @@ export function world() {
   tw.push({ t: 'arch', x: XS - 0.16, y: 0.6, w: 0.12, h: 0.2, c: [96, 50, 44], light: light('shop', DOOR, true, { fixed: true, pulse: 0.16, bloom: 0.2 }) });
   for (let k = 0; k < 3; k++) tw.push({ t: 'rect', x: XS - 0.158 + k * 0.041, y: 0.602, w: 0.034, h: 0.05, c: [44, 60, 124] });   // the curtain in the doorway
   tw.push({ t: 'poly', ghost: true, light: 'shop', a: 0.5, pts: [[XS - 0.16, GROUND], [XS - 0.04, GROUND], [XS + 0.06, 0.93], [XS - 0.26, 0.93]] });
-  tw.push({ t: 'rect', x: XS, y: 0.62, w: 0.1, h: 0.1, c: GLASS, light: light('shopwin', WARM, true) }, { t: 'rect', x: XS, y: 0.722, w: 0.1, h: 0.012, c: [128, 92, 134] });
-  for (let k = 0; k < 5; k++) {
-    const lx = XS - 0.25 + k * 0.078;
+  for (let k = 0; k < 4; k++) {
+    const lx = XS - 0.25 + k * 0.07;   // (four: the kiosk stands where the fifth hung)
     tw.push({ t: 'line', x1: lx, y1: 0.56, x2: lx, y2: 0.575, c: [30, 22, 44] });
     tw.push({ t: 'disc', x: lx, y: 0.59, r: 0.016, c: [120, 50, 44], light: light(`lan${k}`, LANTERN, true, { chain: 'lan', at: k, bloom: 0.05 }) });
   }
-  tw.push({ t: 'rect', x: XS + 0.16, y: 0.63, w: 0.08, h: 0.17, c: [36, 26, 54] });                              // the side door: the way into the district
-  tw.push({ t: 'rect', x: XS + 0.17, y: 0.64, w: 0.06, h: 0.16, c: [70, 60, 50], light: light('side', CREAM, true, { fixed: true, pulse: 0.1, bloom: 0.08 }) });
+  tw.push({ t: 'rect', x: XS + 0.2, y: 0.63, w: 0.08, h: 0.17, c: [36, 26, 54] });                              // the side door: the way into the district
+  tw.push({ t: 'rect', x: XS + 0.21, y: 0.64, w: 0.06, h: 0.16, c: [70, 60, 50], light: light('side', CREAM, true, { fixed: true, pulse: 0.1, bloom: 0.08 }) });
   tw.push({ t: 'rect', x: TL + TW - 0.03, y: 0.4, w: 0.04, h: 0.2, c: [24, 60, 80], stripeY: { c: [20, 44, 66], n: 2 }, light: light('banner', CYAN, true, { pulse: 0.1 }) });
-  // on the pavement: a newspaper box (the log), a drinks machine
-  tw.push({ t: 'rect', x: XS - 0.29, y: 0.7, w: 0.075, h: 0.085, c: [196, 62, 62] }, { t: 'rect', x: XS - 0.28, y: 0.71, w: 0.055, h: 0.035, c: [70, 50, 44], light: light('news', CREAM, true, { fixed: true, pulse: 0.12, bloom: 0.07 }) });
-  for (const lx of [XS - 0.283, XS - 0.227]) tw.push({ t: 'line', x1: lx, y1: 0.785, x2: lx, y2: GROUND, c: [60, 30, 40] });
+  // on the pavement (12-07, owner: "a newsstand kiosk on the street outside"): a kiosk against the shop front, right of
+  // its door. Its rack holds magazines; the big lit one is the free newsletter. The papers on its counter are the log.
+  const KX = XS, KW = 0.18, KT = 0.625;                                                              // its left edge, width, the top of its body
+  const mag = light('magazine', [255, 150, 200], true, { fixed: true, pulse: 0.14, bloom: 0.1 });
+  tw.push({ t: 'rect', x: KX, y: KT, w: KW, h: GROUND - KT, c: [28, 84, 72], c2: [18, 52, 48] });                       // the body
+  tw.push({ t: 'rect', x: KX - 0.012, y: KT - 0.05, w: KW + 0.024, h: 0.05, c: [16, 26, 30] });                       // the roof's board
+  tw.push({ t: 'rect', x: KX - 0.012, y: KT - 0.008, w: KW + 0.024, h: 0.008, c: [30, 120, 96], stripe: { c: [236, 226, 196], n: 2 } });
+  tw.push({ t: 'text', small: true, x: KX + KW / 2, y: KT - 0.043, s: 'NEWS', c: [60, 110, 90], light: light('kiosk', [140, 255, 200], true, { fixed: true, pulse: 0.06, bloom: 0.08, buzz: 0.03 }) });
+  tw.push({ t: 'rect', x: KX + 0.01, y: KT + 0.008, w: KW - 0.02, h: 0.094, c: [14, 30, 32] });                       // the open front: the rack
+  const COV = [[255, 120, 90], [120, 200, 255], [255, 210, 110], [190, 140, 255], [120, 230, 170], [255, 160, 120]];
+  for (let row = 0; row < 2; row++) {
+    const ry = KT + 0.012 + row * 0.044;
+    tw.push({ t: 'rect', x: KX + 0.01, y: ry + 0.034, w: KW - 0.02, h: 0.006, c: [120, 96, 70] });                   // a ledge
+    for (let k = 3; k < 6; k++) { const c = COV[(k + row * 2) % 6]; tw.push({ t: 'rect', x: KX + 0.012 + k * 0.027, y: ry, w: 0.021, h: 0.032, c: mul(c, 0.55) }, { t: 'rect', x: KX + 0.015 + k * 0.027, y: ry + 0.004, w: 0.015, h: 0.006, c: mul(c, 0.85) }); }
+  }
+  // the free newsletter: the big glossy cover on the left of the rack, lit
+  tw.push({ t: 'rect', x: KX + 0.022, y: KT + 0.012, w: 0.06, h: 0.084, c: [120, 50, 84], light: mag });
+  tw.push({ t: 'rect', x: KX + 0.03, y: KT + 0.02, w: 0.044, h: 0.012, c: [250, 240, 230], keep: true });              // its masthead
+  tw.push({ t: 'rect', x: KX + 0.03, y: KT + 0.078, w: 0.03, h: 0.006, c: [250, 240, 230], keep: true });
+  tw.push({ t: 'poly', ghost: true, light: mag, a: 0.35, pts: [[KX + 0.01, KT + 0.1], [KX + 0.09, KT + 0.1], [KX + 0.12, GROUND + 0.04], [KX - 0.02, GROUND + 0.04]] });   // its glow on the pavement
+  // the counter, and the bundle of papers on its front (the log)
+  tw.push({ t: 'rect', x: KX - 0.01, y: KT + 0.105, w: KW + 0.02, h: 0.014, c: [160, 120, 86] });
+  tw.push({ t: 'rect', x: KX + 0.11, y: KT + 0.122, w: 0.055, h: 0.032, c: [196, 192, 184], stripeY: { c: [150, 146, 140], n: 1 }, light: light('news', CREAM, true, { fixed: true, pulse: 0.12, bloom: 0.07 }) });
+  tw.push({ t: 'poly', pts: [[KX, GROUND], [KX + KW, GROUND], [KX + KW + 0.05, GROUND + 0.035], [KX + 0.03, GROUND + 0.035]], c: [40, 30, 50] });   // its shadow
+  // the drinks machine
   tw.push({ t: 'rect', x: XS + 0.375, y: 0.64, w: 0.085, h: 0.16, c: [206, 214, 230] }, { t: 'rect', x: XS + 0.385, y: 0.65, w: 0.065, h: 0.08, c: [40, 70, 90], light: light('vend', [170, 240, 255], true, { bloom: 0.09 }) });
 
   // ---- near: the beach palms, close to the eye
@@ -169,7 +190,8 @@ export function world() {
     ],
     hotspots: [
       spot('guides', 'free-street', 'guides', 'shop', DOOR, XS - 0.175, 0.585, 0.15, 0.215, { href: '/free?src=hub' }),
-      spot('log', 'free-street', 'log', 'news', CREAM, XS - 0.3, 0.69, 0.095, 0.11, { href: '/blog' }),
+      spot('news', 'free-street', 'newsletter', 'magazine', [255, 150, 200], XS + 0.012, 0.615, 0.082, 0.11, { href: '/free?src=hub#news', at: [XS + 0.04, 0.855] }),   // the newsletter: a magazine on the kiosk's rack
+      spot('log', 'free-street', 'log', 'news', CREAM, XS + 0.1, 0.72, 0.08, 0.1, { href: '/blog', at: [XS + 0.15, 0.925] }),
       spot('teroir', 'home', 'teroir.com', 'teroir', [150, 255, 190], SIGN_X - 0.035, SIGN_Y - 0.03, 0.46, 0.32, { href: 'https://teroir.com/?src=wyattworldwide', at: [SIGN_X + 0.12, SIGN_Y - 0.045] }),   // (a first guess only: the drawn panel, `hot: 'teroir'` above, becomes the tap area and the label's place on every screen)
       spot('lab', 'lab', 'the lab', 'lab', [120, 255, 214], XS - 0.2, -0.66, 0.34, 0.27, { href: '/d/the-lab' }),
       spot('studio', 'studio', 'the studio', 'studio', PINK, XS - 0.1, -1.68, 0.18, 0.26, { href: '/d/the-studio' }),
