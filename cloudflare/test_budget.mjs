@@ -64,7 +64,7 @@ for (const name of ['ww/room.css', 'ww/world.css']) {
   for (const m of css.matchAll(/^(\.portal\[[^{]+)\{--portal-tall:url\((\/ww\/portal\/[a-z-]+)\.jpg\);--portal-wide:url\((\/ww\/portal\/[a-z-]+)\.jpg\)\}/gm)) {
     const [, sel, tall, wide] = m, sha = u => crypto.createHash('sha1').update(fs.readFileSync(file(u + '.jpg'))).digest('hex').slice(0, 12); stills++;
     const set = u => `image-set(url(${u}.avif) type("image/avif"),url(${u}.jpg) type("image/jpeg"))`;
-    const want = `@supports (background-image:image-set(url(/x.avif) type("image/avif"))){${sel}{--portal-tall:${set(tall)};--portal-wide:${set(wide)}}}/* jpg ${sha(tall)} ${sha(wide)} */`;
+    const want = `@supports (background-image:image-set("x.avif" type("image/avif"))){${sel}{--portal-tall:${set(tall)};--portal-wide:${set(wide)}}}/* jpg ${sha(tall)} ${sha(wide)} */`;
     ok(css.split('\n').includes(want), `${name} ${sel}: the AVIF line is there and was made from these very JPEGs (else: scripts/still_tiny.py --write)`);
     for (const u of new Set([tall, wide])) {
       const a = fs.existsSync(file(u + '.avif')) ? fs.statSync(file(u + '.avif')).size : 0, j = fs.statSync(file(u + '.jpg')).size;

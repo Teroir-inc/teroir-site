@@ -34,8 +34,8 @@ for name in ('ww/room.css', 'ww/world.css'):   # the rooms, and the hub (which h
         print(f'{name} {sel}: {len(line)} characters'); n += 1
         old = re.search('^' + re.escape(sel) + r'\{--portal-tiny:[^\n]*\n', css, re.M)
         css = css.replace(old.group(0), line, 1) if old else css.replace(use.group(0), line + use.group(0), 1)
-        line = f'@supports (background-image:image-set(url(/x.avif) type("image/avif"))){{{sel}{{--portal-tall:{iset(tall)};--portal-wide:{iset(wide)}}}}}/* jpg {tag(tall)} {tag(wide)} */\n'
-        old = re.search(r'^@supports \(background-image:image-set\(url\(/x\.avif\) type\("image/avif"\)\)\)\{' + re.escape(sel) + r'\{[^\n]*\n', css, re.M)
+        line = f'@supports (background-image:image-set("x.avif" type("image/avif"))){{{sel}{{--portal-tall:{iset(tall)};--portal-wide:{iset(wide)}}}}}/* jpg {tag(tall)} {tag(wide)} */\n'
+        old = re.search(r'^@supports \(background-image:image-set\("x\.avif" type\("image/avif"\)\)\)\{' + re.escape(sel) + r'\{[^\n]*\n', css, re.M)
         css = css.replace(old.group(0), line, 1) if old else css.replace(use.group(0), line + use.group(0), 1)
         for src in {tall, wide}: pics[src] = avif(src)
     out[path] = css
