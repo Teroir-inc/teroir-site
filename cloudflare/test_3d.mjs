@@ -28,8 +28,9 @@ const load = name => { const f = path.join(ROOT, 'ww/3d/models', `${name}.glb`);
   const { gradeKnots, GRADE } = await import(pathToFileURL(path.join(ROOT, 'ww/3d/engine.js')).href);
   const mono = a => a.every((v, i) => i === 0 || v >= a[i - 1]), dark = Array.from({ length: 1000 }, (_, i) => 0.3 * i / 1000), bar = Array.from({ length: 1000 }, (_, i) => { const p = i / 1000, k = [0, ...GRADE.at, 1], o = [0, ...GRADE.to, 1]; let j = 0; while (p > k[j + 1]) j++; return o[j] + (o[j + 1] - o[j]) * (p - k[j]) / (k[j + 1] - k[j]); });
   { const [ki, ko] = gradeKnots(dark); ok(ki.length === 7 && mono(ki) && mono(ko) && ko[0] === 0 && ko[6] === 1, 'grade: 7 rising knots, black stays black, white stays white');
-    ok(ko.slice(1, 6).every((v, i) => v <= Math.max(ki[i + 1], 0.004) * GRADE.gain + 1e-9) && ko[3] > ki[3], 'grade: a dark frame is lifted toward the bar, each dot by at most the gain'); }
+    ok(ko.slice(1, 6).every((v, i) => v <= Math.max(ki[i + 1], 0.004) * GRADE.gain + 1e-9) && ko[3] > ki[3], 'grade: the mid-tones of a dark frame are lifted toward the bar, each dot by at most the gain'); }
   { const [ki, ko] = gradeKnots(bar); ok(ki.slice(1, 6).every((v, i) => Math.abs(v - ko[i + 1]) < 0.02), "grade: a frame already graded like the bar is left alone"); }
+  { const [ki, ko] = gradeKnots(dark); ok(ko[1] <= ki[1] + 1e-9 && ko[2] <= ki[2] + 1e-9, 'grade: the darkest share (p05, p25) is never lifted'); }
   { const [ki, ko] = gradeKnots(new Array(500).fill(0)); ok(mono(ki) && ki[6] === 1 && ko.every(v => v >= 0 && v <= 1), 'grade: an all-black frame gives valid knots'); }
   const L = framing(S1, 'a', 16 / 9); ok(hfov(L.fov, 16 / 9) >= 50 - 1e-6 && L.eye === null && L.pitch === 0, 'framing: landscape unchanged');
 }

@@ -59,12 +59,15 @@ const DEG = Math.PI / 180;
 // percentiles (p05 .12, p25 .31, p50 .39, p75 .49, p95 .74; 2% near-black) and its split of cool slate-violet darks under
 // warm orange-cream lights. Each frame's own percentiles (a probe of the dot grid, every few frames) are mapped toward the
 // bar's by `match` (half way: matched in full, flat surfaces lit up into flat fields, the judges said), a dot's gain capped at `gain`; `split` tints darks toward `shadow` and lights toward `high`. A scene
-// may nudge the tint only (grade: { shadow, high }); ?grade=0 turns it off, for an A/B.
-export const GRADE = { at: [0.05, 0.25, 0.5, 0.75, 0.95], to: [0.12, 0.31, 0.39, 0.49, 0.74], match: 0.5, gain: 3, shadow: [96, 104, 150], high: [255, 196, 150], split: 0.3 };
+// may nudge the tint only (grade: { shadow, high }); ?grade=0 turns it off, for an A/B. `keepDark`: the first knots
+// (p05, p25) are never lifted, only lowered: two blind A/Bs (shop, rooftop, 12-07) found the lift turned dark masses and
+// gaps into one flat mid-tone.
+export const GRADE = { at: [0.05, 0.25, 0.5, 0.75, 0.95], to: [0.12, 0.31, 0.39, 0.49, 0.74], match: 0.5, gain: 3, keepDark: 2, shadow: [96, 104, 150], high: [255, 196, 150], split: 0.3 };
 export function gradeKnots(lums, g = GRADE) {   // [in, out]: 7 knots each, from this frame's sorted brightnesses
   const n = lums.length, q = p => lums[Math.min(n - 1, Math.floor(p * n))];
   const kin = [0], kout = [0];
-  g.at.forEach((p, i) => { const v = Math.max(q(p), kin[kin.length - 1] + 0.01); kin.push(Math.min(v, 0.99 - (g.at.length - i) * 0.01)); kout.push(Math.min(g.to[i], Math.max(kin[kin.length - 1], 0.004) * g.gain)); });
+  g.at.forEach((p, i) => { const v = Math.max(q(p), kin[kin.length - 1] + 0.01), x = Math.min(v, 0.99 - (g.at.length - i) * 0.01); kin.push(x);
+    kout.push(i < (g.keepDark || 0) ? Math.min(x, g.to[i]) : Math.min(g.to[i], Math.max(x, 0.004) * g.gain)); });   // the darkest share (p05, p25) is never lifted: silhouettes stay darker than what's behind them
   kin.push(1); kout.push(1);
   for (let i = 1; i < 7; i++) kout[i] = Math.max(kout[i], kout[i - 1]);   // never darker for a brighter dot
   return [kin, kout];
