@@ -34,10 +34,11 @@ export function lab() {
   R.wall.push({ t: 'rect', x: HXc - 0.05, y: HT, w: 0.1, h: HB - HT, c: [30, 60, 70] });
   for (const x of [HXc - 0.05, HXc + 0.044]) R.things.push({ t: 'rect', x, y: HT, w: 0.006, h: HB - HT, c: [120, 170, 176] });
   R.things.push({ t: 'rect', x: HXc - 0.05, y: HB - 0.006, w: 0.1, h: 0.006, c: mul(TEAL, 0.5), light: hA }, { t: 'poly', ghost: true, light: hA, a: 0.25, pts: [[HXc - 0.05, HB], [HXc + 0.05, HB], [HXc + 0.05, HT], [HXc - 0.05, HT]] });
-  for (let k = 0; k <= 34; k++) {
-    const y = HT + 0.03 + k * 0.025, a = k * 0.55, x1 = HXc + 0.03 * Math.sin(a), x2 = HXc - 0.03 * Math.sin(a), front = Math.cos(a) > 0;
-    if (k % 2 === 0) R.things.push({ t: 'line', x1, y1: y, x2, y2: y, c: [50, 110, 110], light: front ? hB : hA });   // a rung
-    R.things.push({ t: 'disc', x: x1, y, r: front ? 0.009 : 0.006, c: mul(TEAL, front ? 0.5 : 0.3), light: hA }, { t: 'disc', x: x2, y, r: front ? 0.006 : 0.009, c: mul(ICE, front ? 0.3 : 0.5), light: hB });
+  const at = k => { const a = k * 0.42; return { y: HT + 0.03 + k * 0.02, x1: HXc + 0.036 * Math.sin(a), x2: HXc - 0.036 * Math.sin(a), front: Math.cos(a) > 0 }; };
+  for (let k = 0; k <= 43; k++) {
+    const p = at(k);
+    if (k % 3 === 0) R.things.push({ t: 'line', x1: p.x1, y1: p.y, x2: p.x2, y2: p.y, c: [40, 90, 96], light: hB });   // a rung
+    if (k) { const q = at(k - 1); R.things.push({ t: 'line', x1: q.x1, y1: q.y, x2: p.x1, y2: p.y, c: mul(TEAL, p.front ? 0.55 : 0.28), light: hA, w: p.front ? 2 : 1 }, { t: 'line', x1: q.x2, y1: q.y, x2: p.x2, y2: p.y, c: mul(ICE, p.front ? 0.28 : 0.55), light: hB, w: p.front ? 1 : 2 }); }   // the two strands, the near one thicker
   }
   // the white bench: three flasks, and the terminal
   const BT = 0.52;

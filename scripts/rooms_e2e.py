@@ -124,6 +124,9 @@ async def main():
                 await tap(pg, th); await up_sheet(pg); s = await pg.evaluate(SHEET)
                 form = await pg.evaluate(VIS, '#d-buy'); btn = ' '.join((await pg.inner_text('#d-buy button')).split())
                 ok(s['seen'] and s['show'] == 'buy' and s['hash'] == '#buy' and form and PRICE[name] in btn, f'locked {name}: a tap on {th} brings up the way to buy, with the price ({btn.strip()})')
+                if name == 'rooftop' and th == 'g1':
+                    await pg.wait_for_timeout(900); cg = await pg.evaluate("document.querySelector('.portal.room').portal._state().cam")
+                    ok(abs(cg - 1.05) < 0.01, f'the camera stays in the sky lounge behind the sheet after a tap on the gold case ({cg:.3f})')
                 if th == 'l1':
                     ok(not await pg.evaluate(VIS, '.d-read') and await pg.locator('.d-reads a').count() == 0 and await pg.locator('#things a[data-open="lesson"]').count() == 0, f'locked {name}: nothing of a lesson is on the page')
                     await shot(pg, name + '-buy'); await pg.go_back(); await pg.wait_for_timeout(600)

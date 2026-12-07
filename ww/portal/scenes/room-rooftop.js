@@ -15,8 +15,8 @@ export function rooftop() {
   sky.push({ t: 'sky', stops: [[0, 4, 4, 16], [0.5, 22, 10, 52], [0.8, 80, 20, 96], [1, 150, 40, 120]], y1: 0.5 }, { t: 'stars', y1: 0.25, n: 0.03, seed: 12 });
   sky.push({ t: 'rect', x: -3, y: 0.5, w: 6, h: 0.6, c: [40, 14, 60] });   // (under the skyline: the back layer has no holes)
   for (const [k, bx, lean] of [[0, -0.3, -0.45], [1, 0.06, 0.3], [2, 0.4, 0.7]]) {   // three searchlights from the city below, pale at the bottom, fading up into the night
-    const id = R.light(`search${k}`, [230, 235, 255], true, { fixed: true, pulse: 0.3, level: 0.14 });
-    sky.push({ t: 'poly', c: [26, 18, 60], c2: [150, 140, 205], light: id, pts: [[bx - 0.005, 0.5], [bx + 0.005, 0.5], [bx + lean + 0.035, -1.6], [bx + lean - 0.035, -1.6]] });
+    const id = R.light(`search${k}`, [200, 205, 255], true, { fixed: true, pulse: 0.3, level: 0.1 });
+    sky.push({ t: 'poly', c: [12, 8, 30], c2: [62, 54, 112], light: id, pts: [[bx - 0.005, 0.5], [bx + 0.005, 0.5], [bx + lean + 0.035, -1.6], [bx + lean - 0.035, -1.6]] });
   }
   sky.push({ t: 'rect', x: -3, y: 0.5, w: 6, h: 0.6, c: [40, 14, 60] });   // (under the skyline: the back layer has no holes)
   for (let k = 0; k < 5; k++) {
@@ -52,7 +52,7 @@ export function rooftop() {
   // the DJ booth: the decks are the lesson; speaker stacks either side
   const dj = R.light('l1', [255, 80, 200], false, { fixed: true, pulse: 0.1, bloom: 0.12 }), BX = -0.13, BY = 0.42;
   for (const sx of [BX - 0.1, BX + 0.3]) { R.things.push({ t: 'rect', x: sx, y: 0.22, w: 0.085, h: 0.4, c: [16, 12, 28] }); for (const sy of [0.29, 0.43, 0.55]) R.things.push({ t: 'disc', x: sx + 0.0425, y: sy, r: 0.03, c: [44, 36, 70] }, { t: 'disc', x: sx + 0.0425, y: sy, r: 0.01, c: [90, 80, 120] }); }
-  R.things.push({ t: 'rect', x: BX, y: BY, w: 0.26, h: 0.2, c: [20, 14, 34] });
+  R.things.push({ t: 'rect', x: BX, y: BY, w: 0.26, h: 0.2, c: [58, 30, 84], c2: [30, 16, 48], stripe: { c: [48, 24, 70], n: 3 } });   // the booth's front, padded
   R.things.push({ t: 'rect', x: BX, y: BY + 0.06, w: 0.26, h: 0.012, c: [255, 60, 170], light: R.light('booth', [255, 60, 170], true, { fixed: true, pulse: 0.2, bloom: 0.06 }) });
   R.things.push({ t: 'rect', x: BX - 0.01, y: BY - 0.012, w: 0.28, h: 0.014, c: [90, 80, 120] });
   for (const dx of [0.06, 0.2]) R.things.push({ t: 'disc', x: BX + dx, y: BY - 0.035, r: 0.035, c: [60, 30, 70], light: dj }, { t: 'disc', x: BX + dx, y: BY - 0.035, r: 0.008, c: [20, 14, 34], keep: true });
@@ -60,10 +60,10 @@ export function rooftop() {
   thing(R, 'l1', 'lesson', BX - 0.01, BY - 0.09, 0.28, 0.17, dj, [255, 80, 200], { n: 1 });
   lock(R, -0.4, 0.2);
   hatch(R, 'the studio', PINK);
-  arch(0.3, 'to-lounge', 'lounge \u2192', LOUNGE, [255, 200, 80]);
+  arch(0.28, 'to-lounge', 'lounge \u2192', LOUNGE, [255, 200, 80]);
 
   // ==== THE SKY LOUNGE (around LOUNGE) ===============================================================================
-  arch(LOUNGE - 0.43, 'to-club', '\u2190 club', 0, [255, 60, 170]);
+  arch(LOUNGE - 0.41, 'to-club', '\u2190 club', 0, [255, 60, 170]);
   // the infinity pool: its far edge is the roof's edge, so the water runs into the skyline
   const pool = R.light('pool', [60, 230, 255], true, { fixed: true, pulse: 0.08, bloom: 0.05 });
   R.things.push({ t: 'rect', x: LOUNGE - 0.28, y: 0.5, w: 0.62, h: 0.1, c: [20, 90, 120], c2: [10, 50, 80], light: pool });
@@ -81,10 +81,10 @@ export function rooftop() {
   R.things.push({ t: 'rect', x: CX - 0.04, y: 0.74, w: 0.18, h: 0.016, c: [200, 170, 120] }, { t: 'rect', x: CX, y: 0.756, w: 0.012, h: 0.05, c: [90, 70, 60] }, { t: 'rect', x: CX + 0.088, y: 0.756, w: 0.012, h: 0.05, c: [90, 70, 60] });
   R.things.push({ t: 'rect', x: CX - 0.005, y: 0.69, w: 0.11, h: 0.05, c: [120, 90, 40], light: gc }, { t: 'rect', x: CX + 0.035, y: 0.68, w: 0.03, h: 0.012, c: [160, 120, 50], light: gc });
   thing(R, 'g1', 'files', CX - 0.05, 0.64, 0.2, 0.17, gc, [255, 205, 96]);
-  arch(LOUNGE + 0.3, 'to-helipad', 'helipad \u2192', PAD, [60, 230, 255]);
+  arch(LOUNGE + 0.28, 'to-helipad', 'helipad \u2192', PAD, [60, 230, 255]);
 
   // ==== THE VIP HELIPAD (around PAD) =================================================================================
-  arch(PAD - 0.43, 'back-lounge', '\u2190 lounge', LOUNGE, [255, 200, 80]);
+  arch(PAD - 0.41, 'back-lounge', '\u2190 lounge', LOUNGE, [255, 200, 80]);
   // the pad: a dark disc seen low, a yellow ring and the H
   R.things.push({ t: 'poly', pts: [[PAD - 0.32, 0.72], [PAD - 0.2, 0.6], [PAD + 0.2, 0.6], [PAD + 0.32, 0.72], [PAD + 0.2, 0.8], [PAD - 0.2, 0.8]], c: [50, 48, 64] });
   const padL = R.light('pad', [255, 220, 80], true, { fixed: true, pulse: 0.1 });
@@ -120,7 +120,8 @@ export function rooftop() {
     if (k) near.push({ t: 'line', x1: x - 0.1625, y1: -0.52 + 0.06 * Math.sin(((k - 1) % 4) / 3 * Math.PI), x2: x, y2: y, c: [30, 24, 56] });
     near.push({ t: 'disc', x, y: y + 0.016, r: 0.013, c: mul(k % 2 ? WARM : PINK, 0.5), light: id });
   }
-  for (let k = 0; k < 3; k++) { const px = -0.3 + k * 0.3; near.push({ t: 'rect', x: px - 0.007, y: 0.85, w: 0.014, h: 0.2, c: [200, 170, 110] }, { t: 'disc', x: px, y: 0.85, r: 0.013, c: [240, 210, 140] }); if (k < 2) for (let s = 0; s < 14; s++) { const u = s / 14; near.push({ t: 'disc', x: px + 0.3 * u, y: 0.86 + 0.05 * 4 * u * (1 - u), r: 0.008, c: [150, 20, 40] }); } }
+  for (let k = 0; k < 3; k++) { const px = -0.05 + k * 0.25;   // (the rope stands clear of the hatch)
+    near.push({ t: 'rect', x: px - 0.007, y: 0.85, w: 0.014, h: 0.2, c: [200, 170, 110] }, { t: 'disc', x: px, y: 0.85, r: 0.013, c: [240, 210, 140] }); if (k < 2) for (let s = 0; s < 14; s++) { const u = s / 14; near.push({ t: 'disc', x: px + 0.25 * u, y: 0.86 + 0.05 * 4 * u * (1 - u), r: 0.008, c: [150, 20, 40] }); } }
   return {
     id: 'rooftop', name: 'rooftop.hq', status: true, minWidth: 0.86, steps: false, starry: false, fine: 1.2, views: ROOF_VIEWS,
     cam: { min: 0, max: PAD, start: 0 }, lights: R.lights,
