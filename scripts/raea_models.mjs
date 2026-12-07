@@ -8,18 +8,19 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const RAEA = process.env.RAEA || path.join(os.homedir(), '.local/bin/raea');
 const names = process.argv.slice(2).length ? process.argv.slice(2) : fs.readdirSync(SRC).filter(f => f.endsWith('.ts')).map(f => f.slice(0, -3));
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'raea-models-'));
+const run = (args) => { try { return execFileSync(RAEA, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { throw new Error(`raea ${args.slice(0, 3).join(' ')} refused:\n${e.stdout || ''}${e.stderr || ''}`); } };
 const readGlb = f => { const b = fs.readFileSync(f); const jl = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + jl).toString()); const bin = b.subarray(28 + jl, 28 + jl + b.readUInt32LE(20 + jl)); return { j, bin }; };
 let failed = 0;
 for (const name of names) {
   const src = path.join(SRC, `${name}.ts`);
-  const info = execFileSync(RAEA, ['make', 'solid', 'info', src], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).toString();
+  const info = run(['make', 'solid', 'info', src]);
   const parts = [...info.matchAll(/^part\s+([A-Za-z0-9_-]+):/gm)].map(m => m[1]);
   if (!parts.length) { console.error(`${name}: raea lists no parts`); failed++; continue; }
   const chunks = [], views = [], accessors = [], meshes = [], nodes = []; let off = 0, tris = 0;
   const push = buf => { const pad = (4 - (buf.length % 4)) % 4; chunks.push(buf, Buffer.alloc(pad)); const v = views.length; views.push({ buffer: 0, byteOffset: off, byteLength: buf.length }); off += buf.length + pad; return v; };
   for (const part of parts) {
     const f = path.join(tmp, `${name}-${part}.glb`);
-    execFileSync(RAEA, ['make', 'solid', 'export', src, '--part', part, '-o', f], { stdio: ['ignore', 'pipe', 'pipe'] });
+    run(['make', 'solid', 'export', src, '--part', part, '-o', f]);
     const { j, bin } = readGlb(f), prim = j.meshes[0].primitives[0];
     const pa = j.accessors[prim.attributes.POSITION], pv = j.bufferViews[pa.bufferView];
     const pos = Buffer.from(bin.subarray((pv.byteOffset || 0) + (pa.byteOffset || 0), (pv.byteOffset || 0) + (pa.byteOffset || 0) + pa.count * 12));
