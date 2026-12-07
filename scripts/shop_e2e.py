@@ -190,6 +190,11 @@ async def main():
         ok(not s['open'] and s['hash'] == '' and d3['role'] is None and not d3['under'] and d0['role'] is None, f"closed, it is the room again and the page's plain main part, not a dialog ({d3})")
         await pg.go_back(wait_until='load'); await pg.wait_for_timeout(700)
         ok(pg.url.endswith('/blog'), f'then one "back" leaves the shop for the page before it: no extra step ({pg.url})')
+        # whoever names the plain page (the page's head script is usually first), the dialog and the out-of-reach room go at once
+        # (review 12-07). Named here by hand while a sheet is up, and read in the same turn: no clock can have helped.
+        await pg.goto(BASE + '/free#g=get-paid', wait_until='load'); await room(pg); await pg.wait_for_timeout(500)
+        d4 = await pg.evaluate("(() => { const m = document.getElementById('main'), was = m.getAttribute('role'); document.documentElement.classList.add('no-room'); return Promise.resolve().then(() => ({ was, role: m.getAttribute('role'), inert: document.getElementById('room').inert || document.getElementById('things').inert })); })()")
+        ok(d4['was'] == 'dialog' and d4['role'] is None and not d4['inert'], f"the page turned plain with a sheet up: at once no dialog, and nothing out of reach ({d4})")
         # the keyboard and a screen reader: the list of things
         await pg.goto(BASE + '/free', wait_until='load'); await room(pg)
         n = await pg.locator('#things a[data-thing]').count()
