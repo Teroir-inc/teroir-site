@@ -136,7 +136,7 @@
     if ((j.guides || []).length) entry({ thing: 'g1', kind: 'files', open: 'files' }, '#files', 'downloads');
     { const rest = list.querySelector('a[data-open="lessons"]') || list.querySelector('a[data-open="lesson"]') || list.querySelector('a[data-open="files"]'); if (rest) rest.setAttribute('data-rest', ''); }   // the terminal has nothing to sell now: a tap on it shows what the room holds
     scene(p => {
-      p.setLock('lock', '', ''); p.setLight('lock', false);
+      p.setLock('lock', '', ''); for (const k of ['lock', 'lock-pad', 'lock-key']) p.setLight(k, false);   // the terminal goes dark, and the padlock leaves it
       reads.forEach((l, k) => p.setLight(`l${k + 1}`, true));
       if (reads.length > 1) p.setLight('list', true);
       (j.guides || []).forEach((g, k) => p.setLight(`g${k + 1}`, true));
