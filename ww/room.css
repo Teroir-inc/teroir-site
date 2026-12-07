@@ -20,6 +20,7 @@
 @supports (background-image:image-set("x.avif" type("image/avif"))){.portal[data-scene=rooms][data-room=studio]{--portal-tall:image-set(url(/ww/portal/studio-tall.avif) type("image/avif"),url(/ww/portal/studio-tall.jpg) type("image/jpeg"));--portal-wide:image-set(url(/ww/portal/studio-tall.avif) type("image/avif"),url(/ww/portal/studio-tall.jpg) type("image/jpeg"))}}/* jpg 27ca2d178328 27ca2d178328 */
 @supports (background-image:image-set("x.avif" type("image/avif"))){.portal[data-scene=rooms][data-room=rooftop]{--portal-tall:image-set(url(/ww/portal/rooftop-tall.avif) type("image/avif"),url(/ww/portal/rooftop-tall.jpg) type("image/jpeg"));--portal-wide:image-set(url(/ww/portal/rooftop-tall.avif) type("image/avif"),url(/ww/portal/rooftop-tall.jpg) type("image/jpeg"))}}/* jpg 825194bfb866 825194bfb866 */
 html:not(.arriving) .portal.room:not(.is-live) .portal-screen{background-image:var(--portal-tall),var(--portal-tiny)}
+.portal.room.is-held .portal-screen{background-image:var(--portal-tall),var(--portal-tiny)}   /* until the scene's first frame is on the glass (boot.js) */
 .room-list{max-width:34rem;margin:18px auto 8px;padding:0 20px;font:500 1rem/1.5 var(--font-body);color:var(--cream,#fff3e3)}
 .room-list ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .room-list a{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:6px 2px;display:inline-block}

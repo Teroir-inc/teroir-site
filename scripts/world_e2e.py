@@ -143,6 +143,12 @@ async def main():
             try: await pg.wait_for_url('**instagram.com/**', timeout=WAIT); went = True
             except Exception: went = False
             ok(went and any('instagram.com/_wyattworldwide_' in u for u in out), f'a tap on a star opens that channel ({pg.url})')
+        # 12-07: the first picture comes as AVIF to a browser that takes it (about 60% of the JPEG), and the JPEG is not asked for too
+        STILLS = "performance.getEntriesByType('resource').map(e => e.name.split('?')[0].split('/').pop()).filter(n => /^[a-z]+-(tall|wide)\\.(avif|jpg)$/.test(n))"
+        for page, still in (('/', 'world-tall'), ('/free', 'shop-tall')):
+            await pg.goto(BASE + page, wait_until='load'); await pg.wait_for_timeout(400); got = await pg.evaluate(STILLS)
+            dec = await pg.evaluate("(u => new Promise(r => { const i = new Image(); i.onload = () => r(i.naturalWidth); i.onerror = () => r(0); i.src = u; }))", '/ww/portal/' + still + '.avif')   # the stylesheets name /ww/portal/ on every host
+            ok(still + '.avif' in got and still + '.jpg' not in got and dec > 300, f"{page}: the first picture is the AVIF, the JPEG is not asked for, and it decodes ({got}, {dec} px wide)")
         # the exit sign to teroir.com: on the LEFT of the beach (owner 12-06: on the right it read as a second way to Free Street)
         await pg.goto(BASE + '/', wait_until='load'); await ready(pg); await pg.wait_for_timeout(700)
         sign = await pg.evaluate("""(async () => { const m = await import('/ww/portal/scenes/world.js'), W = m.rooms.world(), h = W.hotspots.find(x => x.id === 'teroir'), go = W.hotspots.find(x => x.id === 'guides');
@@ -167,13 +173,6 @@ async def main():
         ok(abs(wide - want) < 0.04 and (geo['backend'] != 'gl' or 0.25 <= wide <= 0.35), f"the sign is {wide:.0%} of the phone's width ({geo['backend']}, {geo['cols']} dots across: {want:.0%} drawn as 27 dots)")
         dark = [p_ for p_ in geo['sun'] if 0 <= p_[0] < im.width and 0 <= p_[1] < im.height and sum(im.getpixel((int(p_[0]), int(p_[1])))) / 3 < 150]
         ok(len(geo['sun']) >= 6 and not dark, f"no palm in front of the sun: every dot of its disc is bright ({len(dark)} dark of {len(geo['sun'])})")
-        # 12-07: the first picture comes as AVIF to a browser that takes it (about 60% of the JPEG), and the JPEG is not asked for too
-        STILLS = "performance.getEntriesByType('resource').map(e => e.name.split('?')[0].split('/').pop()).filter(n => /^[a-z]+-(tall|wide)\\.(avif|jpg)$/.test(n))"
-        for page, still in (('/', 'world-tall'), ('/free', 'shop-tall')):
-            await pg.goto(BASE + page, wait_until='load'); await pg.wait_for_timeout(400); got = await pg.evaluate(STILLS)
-            dec = await pg.evaluate("(u => new Promise(r => { const i = new Image(); i.onload = () => r(i.naturalWidth); i.onerror = () => r(0); i.src = u; }))", '/ww/portal/' + still + '.avif')   # the stylesheets name /ww/portal/ on every host
-            ok(still + '.avif' in got and still + '.jpg' not in got and dec > 300, f"{page}: the first picture is the AVIF, the JPEG is not asked for, and it decodes ({got}, {dec} px wide)")
-        await pg.goto(BASE + '/', wait_until='load'); await ready(pg); await pg.wait_for_timeout(700)   # back home for the tap on the sign
         await pg.touchscreen.tap((max(sign['l'], 0) + sign['r']) / 2, (sign['t'] + min(sign['b'], sign['bottom'])) / 2)
         try: await pg.wait_for_url('**teroir.com/**', timeout=WAIT); went = True
         except Exception: went = False

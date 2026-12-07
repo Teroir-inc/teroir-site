@@ -10,6 +10,9 @@
 @supports (background-image:image-set("x.avif" type("image/avif"))){.portal[data-scene=world]{--portal-tall:image-set(url(/ww/portal/world-tall.avif) type("image/avif"),url(/ww/portal/world-tall.jpg) type("image/jpeg"));--portal-wide:image-set(url(/ww/portal/world-wide.avif) type("image/avif"),url(/ww/portal/world-wide.jpg) type("image/jpeg"))}}/* jpg e03d4660ff95 6c6c50c55903 */
 html:not(.arriving) .portal.world:not(.is-live) .portal-screen{background-image:var(--portal-tall),var(--portal-tiny)}
 @media (min-width:760px){html:not(.arriving) .portal.world:not(.is-live) .portal-screen{background-image:var(--portal-wide),var(--portal-tiny-wide)}}
+/* the still stays under the scene until its first frame is on the glass (boot.js: is-held) */
+.portal.world.is-held .portal-screen{background-image:var(--portal-tall),var(--portal-tiny)}
+@media (min-width:760px){.portal.world.is-held .portal-screen{background-image:var(--portal-wide),var(--portal-tiny-wide)}}
 .world-list{max-width:34rem;margin:18px auto 28px;padding:0 20px;font:500 1rem/1.5 var(--font-body);color:var(--ink, #2a1f44)}
 .world-list ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
 .world-list a{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:6px 2px;display:inline-block}

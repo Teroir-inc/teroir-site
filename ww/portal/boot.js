@@ -13,8 +13,8 @@ const root = document.querySelector('.portal[data-scene]');
 if (root && /^[a-z0-9-]+$/.test(root.dataset.scene)) {
   const html = document.documentElement, screen = root.querySelector('.portal-screen');
   let held = false;
-  const hold = () => { if (!screen || html.classList.contains('arriving')) return; const b = getComputedStyle(screen).backgroundImage; if (b && b !== 'none') { screen.style.backgroundImage = b; held = true; } };   // the still stays under the scene (the page's own rule takes it away as soon as the scene starts)
-  const letGo = () => { html.classList.remove('arriving'); if (held) { screen.style.backgroundImage = ''; held = false; } };
+  const hold = () => { if (!screen || html.classList.contains('arriving')) return; root.classList.add('is-held'); held = true; };   // 12-07: a class, not the computed picture copied inline (an image-set() need not survive that copy)   // the still stays under the scene (the page's own rule takes it away as soon as the scene starts)
+  const letGo = () => { html.classList.remove('arriving'); if (held) { root.classList.remove('is-held'); held = false; } };
   import(`./scenes/${root.dataset.scene}.js`).then(m => {
     hold();
     let drawn = false, n = 0, all = 0;
