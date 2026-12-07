@@ -525,7 +525,7 @@ export function build(ctx) {
   for (const f of tickers) f(0, 0);   // the first picture, also under reduced motion
   update(0, 0);
   return {
-    root: place, background, fog, environment, camera: { near: 0.1, far: 2000 }, spots, start: 'start', paths, things, lights, passages: {},
+    root: place, background, fog, environment, camera: { near: 0.1, far: 2000, portrait: { vfov: 66, eye: 1.7, pitch: 6 } }, spots, start: 'start', paths, things, lights, passages: {},
     update,
     status: () => `searchlights ${beams.length} · 124 bpm · wind ${wind.toFixed(2)}`,
     dispose() {

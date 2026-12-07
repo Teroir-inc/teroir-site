@@ -356,8 +356,9 @@ export function build(ctx) {
   }
   for (const f of tickers) f(0, 0);
   update(0, 0);
+  // portrait phones: a tighter vertical view, the eye a touch higher and tipped up, so the floor is about a fifth of the frame (SCENE-API camera.portrait)
   return {
-    root, background, fog, environment, spots, start: 'start', paths, things, lights, passages: {},
+    root, background, fog, environment, camera: { portrait: { vfov: 66, eye: 1.7, pitch: 3 } }, spots, start: 'start', paths, things, lights, passages: {},
     update,
     status: () => { let on = 0; for (let n = 1; n <= LESSONS; n++) if (lights[`l${n}`].on) on++; return `helix 2.4 rpm · screens ${on}/${LESSONS}`; },
     dispose() {
