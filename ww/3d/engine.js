@@ -57,7 +57,11 @@ const DEG = Math.PI / 180;
 // framing(S, id, aspect, fov): the camera's vertical fov, eye height and pitch offset at a spot. At least 50 degrees across;
 // on a portrait screen a scene (camera.portrait) or a spot (portrait) may set { vfov, eye, pitch } instead, so a tall
 // frame isn't a third floor. Landscape is unchanged.
-// GRADE: one grade for every scene, taken from the homepage's dusk hero (the bar) by measuring its dots: their brightness
+// GRADE (12-08): the bar is now the owner's reference picture (briefs/img/ww-3d-dot-reference.jpg). `to` is its dot
+// brightness (p05 .11, p25 .31, p50 .55, p75 .77, p95 .97, the brightest pixel of each dot; mean 140/255, 8% below .15).
+// `match` is 0 until the lighting pass: lifting a dark room toward a daylit one flattens it (two blind A/Bs); the lights
+// must carry the brightness, and the gate (scripts/ww3d_gate.py) measures it. The split tone and the vignette stay.
+// Before 12-08 it was one grade for every scene, taken from the homepage's dusk hero (the bar) by measuring its dots: their brightness
 // percentiles (p05 .12, p25 .31, p50 .39, p75 .49, p95 .74; 2% near-black) and its split of cool slate-violet darks under
 // warm orange-cream lights. Each frame's own percentiles (a probe of the dot grid, every few frames) are mapped toward the
 // bar's by `match` (half way: matched in full, flat surfaces lit up into flat fields, the judges said), a dot's gain capped at `gain`; `split` tints darks toward `shadow` and lights toward `high`. A scene
@@ -65,7 +69,7 @@ const DEG = Math.PI / 180;
 // the corners) and the bottom fifth darkened after the grade, in every scene (every judge asked for it); ?vignette=0 for an A/B. `keepDark`: the first knots
 // (p05, p25) are never lifted, only lowered: two blind A/Bs (shop, rooftop, 12-07) found the lift turned dark masses and
 // gaps into one flat mid-tone.
-export const GRADE = { at: [0.05, 0.25, 0.5, 0.75, 0.95], to: [0.12, 0.31, 0.39, 0.49, 0.74], match: 0.5, gain: 3, keepDark: 2, vignette: { edge: 0.45, bottom: 0.35 }, shadow: [96, 104, 150], high: [255, 196, 150], split: 0.3 };
+export const GRADE = { at: [0.05, 0.25, 0.5, 0.75, 0.95], to: [0.11, 0.31, 0.55, 0.77, 0.97], match: 0, gain: 3, keepDark: 2, vignette: { edge: 0.45, bottom: 0.35 }, shadow: [96, 104, 150], high: [255, 196, 150], split: 0.3 };
 export function gradeKnots(lums, g = GRADE) {   // [in, out]: 7 knots each, from this frame's sorted brightnesses
   const n = lums.length, q = p => lums[Math.min(n - 1, Math.floor(p * n))];
   const kin = [0], kout = [0];
@@ -295,7 +299,7 @@ export async function mount(root, id, opts = {}) {
       blurMat.uniforms.tIn.value = rtA.texture; blurMat.uniforms.uDir.value.set(1 / rtA.width, 0); pass(blurMat, rtB);
       blurMat.uniforms.tIn.value = rtB.texture; blurMat.uniforms.uDir.value.set(0, 1 / rtA.height); pass(blurMat, rtA);
     }
-    if (gradeOn && !probing && probeN++ % (walk ? 4 : 12) === 0) probe();   // (a read-back every few frames; oftener on a walk, where the picture changes)
+    if (gradeOn && GRADE.match > 0 && !probing && probeN++ % (walk ? 4 : 12) === 0) probe();   // (a read-back every few frames; oftener on a walk, where the picture changes)
     pass(dotsMat, null);
     placeChips();
     if (!firstDrawn) { firstDrawn = true; root.dispatchEvent(new CustomEvent('dots:drawn')); }
