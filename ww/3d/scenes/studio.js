@@ -8,7 +8,7 @@
 //   up          kind 'up'      the lift on the right wall, its dial pointing up: up, to the rooftop
 //   down        kind 'down'    the stairs down on the left, teal light rising: down, to the lab
 // Units are metres. You come in at z = 0 (the back wall, under the balcony) and look down the hall along -z to the stage.
-import { canvasTex, gradient, merge, put, beamMaterial, beamGeo, switchable, motes, boxM, hitBox, envGlow } from '../rooms-kit.js';
+import { canvasTex, gradient, merge, put, beamMaterial, beamGeo, switchable, motes, boxM, hitBox, envGlow, glitterPath } from '../rooms-kit.js';
 
 export const meta = { id: 'studio', name: 'the.studio' };
 
@@ -35,7 +35,7 @@ export function build(ctx) {
   // what the gold reflects: a warm dark hall, the bright screen ahead, the chandelier above, the fan lights along the walls
   const environment = envGlow(ctx, [[0, '#3a2414'], [0.45, '#5a1a20'], [0.6, '#2a0c12'], [1, '#14080a']],
     [[0.75, 0.45, 0.09, '#fff8ec'], [0.5, 0.05, 0.12, '#ffd890'], [0.25, 0.42, 0.06, '#ffb060'], [0.0, 0.42, 0.06, '#ffb060'], [0.5, 0.42, 0.06, '#ffb060']]);
-  root.add(new THREE.HemisphereLight(0xffc89a, 0x3a0c14, 0.75));   // the hall's own glow, so the seats read red, not black
+  root.add(new THREE.HemisphereLight(0xffc89a, 0x3a0c14, 1.3));   // the hall's own glow, so the seats read red, not black
   const carpetTex = canvasTex(ctx, 256, 256, (g, w, h) => {   // a deco carpet: dark red with gold fans in a lattice
     g.fillStyle = '#1c0408'; g.fillRect(0, 0, w, h);   // near black-red: the velvet rows must stand out from it through the dots
     g.strokeStyle = '#341a0c'; g.lineWidth = 3;   // faint: bright rings shimmered (moire) through the dots
@@ -109,22 +109,14 @@ export function build(ctx) {
       const w = OW + 2.4 - k * 0.6, h = OH + 1.2 - k * 0.3, z = STAGE_Z - 0.3 - k * 0.25, t = 0.32;
       frames.push(put(new THREE.BoxGeometry(w, t, 0.3), 0, STAGE_H + h, z), put(new THREE.BoxGeometry(t, h, 0.3), -w / 2, STAGE_H + h / 2, z), put(new THREE.BoxGeometry(t, h, 0.3), w / 2, STAGE_H + h / 2, z));
     }
-    root.add(mesh(merge(ctx, frames), std({ color: 0x2a1a10, roughness: 0.5, metalness: 0.6 })));   // dark bronze: lit gold, the nested bars read as brown stripes
-    // one lit gold edge round the opening: the arch's single bold line (judges s2)
-    const edge = [put(new THREE.BoxGeometry(OW + 1.2, 0.14, 0.06), 0, STAGE_H + OH + 0.6, STAGE_Z - 0.1), put(new THREE.BoxGeometry(0.14, OH + 0.6, 0.06), -(OW / 2 + 0.6), STAGE_H + (OH + 0.6) / 2, STAGE_Z - 0.1), put(new THREE.BoxGeometry(0.14, OH + 0.6, 0.06), OW / 2 + 0.6, STAGE_H + (OH + 0.6) / 2, STAGE_Z - 0.1)];
-    root.add(mesh(merge(ctx, edge), basic({ color: new THREE.Color(0xffc060).multiplyScalar(0.8), toneMapped: false }), { cast: false, receive: false }));
+    root.add(mesh(merge(ctx, frames), gold));
     // the wall around the opening, dark, and the sunburst above it: gold rays fanning from the top of the arch
     const surround = [put(new THREE.BoxGeometry(3, H, 0.5), -OW / 2 - 2.7, H / 2, STAGE_Z - 0.2), put(new THREE.BoxGeometry(3, H, 0.5), OW / 2 + 2.7, H / 2, STAGE_Z - 0.2), put(new THREE.BoxGeometry(W, H - STAGE_H - OH - 1.5, 0.5), 0, (H + STAGE_H + OH + 1.5) / 2, STAGE_Z - 0.2)];
     root.add(mesh(merge(ctx, surround), std({ color: 0x1c0a14, roughness: 0.8 })));
-    // the sunburst: a wide fan of lit gold rays on the wall above the arch, short upward (the ceiling is close) and long to
-    // the sides, the classic deco fan; lit, so through the dots it reads as rays, not a blob (judges s1)
-    const rays = [], SY = STAGE_H + OH + 1.3, ROOM = H - SY - 0.25;
-    for (let i = 0; i <= 8; i++) {   // nine rays with dark gaps between: seventeen read as a jagged crown (judges s2)
-      const a = Math.PI * (0.06 + 0.88 * i / 8), len = Math.min(4.6, ROOM / Math.max(0.05, Math.sin(a))) - 0.8;
-      rays.push(put(new THREE.BoxGeometry(0.4, len, 0.05), Math.cos(a) * (0.8 + len / 2), SY + Math.sin(a) * (0.8 + len / 2), STAGE_Z + 0.08, { rz: a - Math.PI / 2 }));
-    }
-    root.add(mesh(merge(ctx, rays), basic({ color: new THREE.Color(0xffc060).multiplyScalar(0.85), toneMapped: false }), { cast: false, receive: false }));
-    const sun = mesh(new THREE.CircleGeometry(0.75, 32, 0, Math.PI), basic({ color: new THREE.Color(0xffd890), toneMapped: false }), { cast: false }); sun.position.set(0, SY, STAGE_Z + 0.1); root.add(sun);
+    const rays = [];
+    for (let i = 0; i <= 18; i++) { const a = Math.PI * (i / 18), len = i % 2 ? 1.4 : 2.2; rays.push(put(new THREE.BoxGeometry(0.1, len, 0.06), Math.cos(a) * (0.6 + len / 2), STAGE_H + OH + 1.55 + Math.sin(a) * (0.6 + len / 2), STAGE_Z + 0.08, { rz: a - Math.PI / 2 })); }
+    root.add(mesh(merge(ctx, rays), gold, { cast: false }));
+    const sun = mesh(new THREE.CircleGeometry(0.55, 32, 0, Math.PI), std({ color: 0xffe0a0, emissive: 0xffb050, emissiveIntensity: 0.45 }), { cast: false }); sun.position.set(0, STAGE_H + OH + 1.55, STAGE_Z + 0.1); root.add(sun);
     // the screen, with the film leader counting down on it
     const leader = ctx.canvas(256, 160), lg = leader.getContext('2d');
     const screenTex = new THREE.CanvasTexture(leader); screenTex.colorSpace = THREE.SRGBColorSpace; keep(screenTex);
@@ -132,22 +124,24 @@ export function build(ctx) {
     const drawLeader = (n, a) => {
       if (n === shownN && Math.abs(a - shownA) < 0.05) return; shownN = n; shownA = a;
       const w = 256, h = 160;
-      lg.fillStyle = '#e4d4b0'; lg.fillRect(0, 0, w, h);   // warm: the film leader in a gold room
-      lg.fillStyle = '#c4b494'; if (lg.beginPath) { lg.beginPath(); lg.moveTo(w / 2, h / 2); lg.arc && lg.arc(w / 2, h / 2, 120, -Math.PI / 2, -Math.PI / 2 + a * Math.PI * 2); lg.closePath && lg.closePath(); lg.fill && lg.fill(); }
+      lg.fillStyle = '#d8d0c0'; lg.fillRect(0, 0, w, h);
+      lg.fillStyle = '#8a8478'; if (lg.beginPath) { lg.beginPath(); lg.moveTo(w / 2, h / 2); lg.arc && lg.arc(w / 2, h / 2, 120, -Math.PI / 2, -Math.PI / 2 + a * Math.PI * 2); lg.closePath && lg.closePath(); lg.fill && lg.fill(); }
       lg.strokeStyle = '#2a2620'; lg.lineWidth = 9; for (const rr of [52, 66]) { lg.beginPath && lg.beginPath(); lg.arc && lg.arc(w / 2, h / 2, rr, 0, Math.PI * 2); lg.stroke && lg.stroke(); }
       lg.fillRect(w / 2 - 2, 0, 4, h); lg.fillRect(0, h / 2 - 2, w, 4);
       lg.fillStyle = '#1a1814'; lg.font = 'bold 84px Georgia, serif'; lg.textAlign = 'center'; lg.textBaseline = 'middle'; lg.fillText(String(n), w / 2, h / 2 + 4);
       screenTex.needsUpdate = true;
     };
     drawLeader(3, 0);
-    const screenMat = std({ color: 0x000000, emissive: 0xffffff, emissiveMap: screenTex, emissiveIntensity: 0.72, roughness: 1 });
+    const screenMat = std({ color: 0x000000, emissive: 0xffffff, emissiveMap: screenTex, emissiveIntensity: 0.85, roughness: 1 });
     const screen = mesh(new THREE.PlaneGeometry(10.4, 6.5), screenMat, { cast: false }); screen.position.set(0, STAGE_H + 4.4, STAGE_Z - 4.5); root.add(screen);
+    // the screen's light down the polished aisle toward you: the hall's glitter path
+    { const gp = glitterPath(ctx, { at: [0, STAGE_Z - 4.5], low: 1.2, top: 8.6, width: 2.0, color: 0xffd8a0, strength: 0.16, reach: 26, grain: 3 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }
     const screenBorder = mesh(new THREE.PlaneGeometry(10.7, 6.8), black, { cast: false }); screenBorder.position.set(0, STAGE_H + 4.4, STAGE_Z - 4.52); root.add(screenBorder);
     tickers.push((dt, t) => { const s = t % 4.5; drawLeader(3 - Math.floor(s / 1.5) % 3, (s % 1.5) / 1.5); });
     // the great curtain, drawn back to both sides (a kit curtain, held open), and a pelmet swag across the top
     const cur = kit.curtain(ctx, { width: OW + 0.6, height: OH + 0.2, color: 0x4a0812, folds: 11 });
     cur.open(1);   // fully drawn: at 0.82 the hems masked the screen's lower corners and it read as a trapezoid cur.group.position.set(0, STAGE_H + (OH + 0.2) / 2, STAGE_Z - 1.2); root.add(cur.group);
-    const swag = mesh(new THREE.CylinderGeometry(0.7, 0.7, OW + 0.6, 24, 1, false, Math.PI / 2, Math.PI), kit.velvet(ctx, 0x2a0408)); swag.rotation.z = Math.PI / 2; swag.scale.set(1, 1, 0.6); swag.position.set(0, STAGE_H + OH - 0.3, STAGE_Z - 1.0); root.add(swag);
+    const swag = mesh(new THREE.CylinderGeometry(0.7, 0.7, OW + 0.6, 24, 1, false, Math.PI / 2, Math.PI), kit.velvet(ctx, 0x8a0e1e)); swag.rotation.z = Math.PI / 2; swag.scale.set(1, 1, 0.6); swag.position.set(0, STAGE_H + OH - 0.3, STAGE_Z - 1.0); root.add(swag);
     const tassels = []; for (let i = 0; i < 28; i++) tassels.push(put(new THREE.ConeGeometry(0.05, 0.22, 6), -OW / 2 + i * (OW / 27), STAGE_H + OH - 1.05, STAGE_Z - 0.62));
     root.add(mesh(merge(ctx, tassels), gold, { cast: false }));
     // a stage spot on the curtain and the screen: the second shadow-casting light
@@ -160,7 +154,7 @@ export function build(ctx) {
     const booth = new THREE.Vector3(0, 7.6, 0.2), aim = new THREE.Vector3(0, STAGE_H + 4.4, STAGE_Z - 4.5);
     const port = mesh(new THREE.CircleGeometry(0.22, 20), basic({ color: 0xfff6e0, toneMapped: false }), { cast: false }); port.position.set(booth.x, booth.y, 0.42); port.rotation.y = Math.PI; root.add(port);
     const len = booth.distanceTo(aim);
-    const beam = new THREE.Mesh(keep(beamGeo(ctx, len, 0.15, 3.4, 28)), beamMaterial(ctx, 0xffe8c8, { strength: 0.015, fall: 0.8 })); disposables.push(beam.material);
+    const beam = new THREE.Mesh(keep(beamGeo(ctx, len, 0.15, 3.4, 28)), beamMaterial(ctx, 0xbfd8ff, { strength: 0.035, fall: 0.8 })); disposables.push(beam.material);
     const piv = new THREE.Group(); piv.position.copy(booth); piv.lookAt(aim); piv.add(beam); beam.rotation.x = Math.PI / 2; root.add(piv);
     const proj = new THREE.SpotLight(0xdfe8ff, 70, 50, 0.12, 0.25, 1.2); proj.position.copy(booth).add(new THREE.Vector3(0, 0, -0.4)); proj.target.position.copy(aim);
     kit.shadowCaster(ctx, proj); root.add(proj, proj.target);
@@ -205,20 +199,13 @@ export function build(ctx) {
     root.add(im, fm);
     // a thin lit gold rail along the top of each row's backs: through the dots each row reads as its own stripe (judges r2-r4: the rows merged into one red slab)
     const rails = [];
-    for (let row = 0; row < rows; row++) for (const sx of [-1, 1]) rails.push(put(new THREE.BoxGeometry(per * 0.58, 0.04, 0.05), sx * (1.6 + (per - 1) * 0.29), 1.04, -7 - row * 1.4 + 0.24));
-    root.add(mesh(merge(ctx, rails), basic({ color: new THREE.Color(0xffc070).multiplyScalar(1.0), toneMapped: false }), { cast: false, receive: false }));
-    // (row-end lights off: through the dots they were stray yellow dashes, judges s1)
-    // the aisle runner: deep red with big gold chevrons pointing to the screen, so the first view's lower third is a
-    // shape that leads the eye in, not plain carpet (judges r5-r7: the bottom read as dead brown)
-    const runTex = canvasTex(ctx, 128, 256, (g, w, h) => {
-      g.fillStyle = '#2c060c'; g.fillRect(0, 0, w, h);
-      g.strokeStyle = '#7a5626'; g.lineWidth = 10; g.beginPath && g.beginPath();
-      for (const y0 of [40, 168]) { g.moveTo && g.moveTo(8, y0 + 56); g.lineTo && g.lineTo(w / 2, y0); g.lineTo && g.lineTo(w - 8, y0 + 56); }
-      g.stroke && g.stroke();
-    }, { repeat: true });
-    keep(runTex); runTex.repeat.set(1, 20.5 / 3.2);
-    const runGeo = new THREE.PlaneGeometry(2.4, 20.5); runGeo.rotateX(-Math.PI / 2);
-    const runMesh = mesh(runGeo, std({ map: runTex, roughness: 0.9 }), { cast: false }); runMesh.position.set(0, 0.004, -12.25); root.add(runMesh); disposables.push(runGeo);
+    for (let row = 0; row < rows; row++) for (const sx of [-1, 1]) rails.push(put(new THREE.BoxGeometry(per * 0.58, 0.035, 0.04), sx * (1.6 + (per - 1) * 0.29), 1.04, -7 - row * 1.4 + 0.24));
+    root.add(mesh(merge(ctx, rails), basic({ color: new THREE.Color(0xffc070).multiplyScalar(0.75), toneMapped: false }), { cast: false, receive: false }));
+    // row-end lights along the aisle, low on the seat ends
+    // (large and warm: through the dots the rows read by these, two lines of lights running away down the aisle)
+    const ends = new THREE.InstancedMesh(keep(new THREE.BoxGeometry(0.06, 0.14, 0.22)), basic({ color: new THREE.Color(0xffb860).multiplyScalar(1.3), toneMapped: false }), rows * 2);
+    for (let row = 0; row < rows; row++) for (const sx of [-1, 1]) ends.setMatrixAt(row * 2 + (sx > 0 ? 1 : 0), new THREE.Matrix4().makeTranslation(sx * 1.32, 0.28, -7 - row * 1.4));
+    root.add(ends);
     // the aisle's floor lights: a low gold line along each edge of the carpet runner, to the stage
     const runner = [put(new THREE.BoxGeometry(0.03, 0.012, 20.5), -1.24, 0.006, -12.25), put(new THREE.BoxGeometry(0.03, 0.012, 20.5), 1.24, 0.006, -12.25)];   // to the back of the hall: the lines lead the eye from your feet
     root.add(mesh(merge(ctx, runner), basic({ color: new THREE.Color(0xffc070).multiplyScalar(0.4), toneMapped: false }), { cast: false, receive: false }));
@@ -333,10 +320,7 @@ export function build(ctx) {
   }
 
   // where you stand: in from the doors, past the balcony's edge, the aisle running ahead to the stage
-  // the first view is a designed still (orchestrator 12-07, after 7 judge rounds): you stand in a row, the seat backs ahead
-  // big rounded silhouettes against the lit screen under the gold arch and its sunburst; from the aisle the rows were two
-  // dot rows each. The chandelier, the walls and the booths stay out of it, for walking in to find
-  spots.start = { pos: [-3.3, 1.65, -7.7], look: [-0.6, 3.4, -29.5], yaw: [-80, 80], pitch: [-30, 45], fov: 72 };
+  spots.start = { pos: [0, 1.65, -3.8], look: [0, 2.4, -26], yaw: [-80, 80], pitch: [-30, 45], fov: 72 };
   spots.aisle = { pos: [0, 1.65, -17.5], look: [0, 4.2, -30], yaw: [-70, 70], pitch: [-25, 50] };
   spots.stage = { pos: [2.4, 1.65, -22.8], look: [-1, 3.4, -29], yaw: [-80, 80], pitch: [-25, 45] };
   for (const k of ['l1', 'g1', 'lock', 'up', 'down']) Object.assign(spots[k], { yaw: [-40, 40], pitch: [-30, 30], ...spots[k] });
@@ -361,7 +345,7 @@ export function build(ctx) {
   update(0, 0);
   // portrait phones: a tighter vertical view, the eye a touch higher and tipped up, so the floor is about a fifth of the frame (SCENE-API camera.portrait)
   return {
-    root, background, fog, environment, camera: { portrait: { vfov: 66, eye: 1.7, pitch: 0 } }, spots, start: 'start', paths, things, lights, passages: {},
+    root, background, fog, environment, camera: { portrait: { vfov: 66, eye: 1.7, pitch: 1 } }, spots, start: 'start', paths, things, lights, passages: {},
     update,
     status: () => `projector 24 fps · seats ${11 * 7 * 2 + 54}`,
     dispose() {
