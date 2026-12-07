@@ -1,0 +1,255 @@
+// engine.js: the W world in real 3D (brief 2026-12-07-ww-3d; owner: "go into the curtained rooms ... 3d immersion is
+// good"). A scene module (ww/3d/scenes/<id>.js, contract: ww/3d/SCENE-API.md) is lit and rendered by three.js with
+// shadows, then shown through a fine grid of round dots: each dot takes the colour of its patch of the picture, bright
+// light blooms over the gaps. You stand at a spot and look around by dragging; a tap on a door or curtain walks you there
+// (the curtain parts as you pass); a tap on a thing tells the page (portal:hit), which opens its sheet.
+// The page sees the same `portal` API the 2D renderer gave (setLight, setLock, enter, show, _state, room), so free.js,
+// room.js and district.js are unchanged.
+import * as THREE from './vendor/three.min.js';
+import * as kit from './kit.js';
+
+const BG = [0.027, 0.024, 0.039];   // the dark between the dots
+
+// ---- the dot pass: the scene's picture (HDR, one texel per half dot) -> round dots on the screen, with bloom
+const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+const DOTS = `
+precision highp float;
+uniform sampler2D tScene; uniform sampler2D tBloom; uniform vec2 uGrid; uniform float uPitch; uniform float uGlow; uniform vec3 uBg; uniform float uExpo;
+varying vec2 vUv;
+vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0.0, 1.0); }
+vec3 srgb(vec3 c){ return mix(c*12.92, 1.055*pow(c, vec3(1.0/2.4))-0.055, step(0.0031308, c)); }
+void main(){
+  vec2 px = gl_FragCoord.xy / uPitch, cell = floor(px), f = fract(px) - 0.5;
+  vec3 hdr = texture2D(tScene, (cell + 0.5) / uGrid).rgb * uExpo;
+  vec3 bloom = texture2D(tBloom, vUv).rgb * uExpo;
+  vec3 col = srgb(aces(hdr));
+  float lum = dot(col, vec3(0.299, 0.587, 0.114));
+  float r = mix(0.34, 0.47, clamp(lum * 1.3, 0.0, 1.0));            // a brighter dot is a little bigger
+  float m = 1.0 - smoothstep(r - 0.07, r + 0.02, length(f));
+  vec3 glow = srgb(aces(bloom)) * uGlow;
+  gl_FragColor = vec4(uBg + col * m * 1.06 + glow * (0.45 + 0.55 * m), 1.0);
+}`;
+const BRIGHT = `
+precision highp float; uniform sampler2D tIn; varying vec2 vUv;
+void main(){ vec3 c = texture2D(tIn, vUv).rgb; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(0.9, 1.6, l), 1.0); }`;
+const BLUR = `
+precision highp float; uniform sampler2D tIn; uniform vec2 uDir; varying vec2 vUv;
+void main(){ vec3 s = texture2D(tIn, vUv).rgb * 0.227;
+  s += (texture2D(tIn, vUv + uDir * 1.38).rgb + texture2D(tIn, vUv - uDir * 1.38).rgb) * 0.316;
+  s += (texture2D(tIn, vUv + uDir * 3.23).rgb + texture2D(tIn, vUv - uDir * 3.23).rgb) * 0.070;
+  gl_FragColor = vec4(s, 1.0); }`;
+
+const smooth = (a, b, x) => { const t = kit.clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const easeIO = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const DEG = Math.PI / 180;
+
+export function supported() {
+  try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2')); } catch { return false; }
+}
+
+export async function mount(root, id, opts = {}) {
+  const screen = root.querySelector('.portal-screen'), mod = await import(`./scenes/${id}.js`);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)'), reduced = calm.matches;
+  const coarse = matchMedia('(pointer: coarse)').matches, slow = (navigator.hardwareConcurrency || 8) <= 4 && (navigator.deviceMemory || 8) <= 3;
+  let tier = opts.tier ?? (slow ? 0 : coarse || innerWidth < 900 ? 1 : 2);
+
+  // ---- the canvas (in place of the 2D one, which stays hidden)
+  const canvas = document.createElement('canvas'); canvas.className = 'w3-canvas'; canvas.setAttribute('aria-hidden', 'true');
+  canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none';
+  screen.append(canvas);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opts.still });
+  renderer.shadowMap.enabled = tier > 0; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;   // the dot pass does both, after the bloom
+
+  // ---- the place
+  const ctx = { THREE, kit, tier, reduced, rand: kit.seeded, canvas: (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; } };
+  const S = mod.build(ctx), scene = new THREE.Scene();
+  scene.add(S.root); scene.background = S.background || new THREE.Color(0x05040a); if (S.fog) scene.fog = S.fog;
+  const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 200);
+  const things = S.things || [], byId = Object.fromEntries(things.map(t => [t.id, t])), spots = S.spots;
+  const hitMeshes = []; for (const t of things) t.mesh.traverse(o => { if (o.isMesh) { o.userData.thing = t.id; hitMeshes.push(o); } });
+
+  // ---- render targets and the full-screen passes
+  const FS = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), fsScene = new THREE.Scene(), fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  fsScene.add(FS); FS.frustumCulled = false;
+  const rtOpts = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false };
+  const rtScene = new THREE.WebGLRenderTarget(4, 4, { ...rtOpts, depthBuffer: true, samples: 0 }), rtA = new THREE.WebGLRenderTarget(4, 4, rtOpts), rtB = new THREE.WebGLRenderTarget(4, 4, rtOpts);
+  const dotsMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: DOTS, uniforms: { tScene: { value: rtScene.texture }, tBloom: { value: rtA.texture }, uGrid: { value: new THREE.Vector2() }, uPitch: { value: 4 }, uGlow: { value: 0.9 }, uBg: { value: new THREE.Vector3(...BG) }, uExpo: { value: 1 } }, depthTest: false, depthWrite: false });
+  const brightMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: BRIGHT, uniforms: { tIn: { value: null } }, depthTest: false, depthWrite: false });
+  const blurMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: BLUR, uniforms: { tIn: { value: null }, uDir: { value: new THREE.Vector2() } }, depthTest: false, depthWrite: false });
+  const pass = (m, target) => { FS.material = m; renderer.setRenderTarget(target); renderer.render(fsScene, fsCam); };
+
+  // ---- size: the dot pitch (CSS px) sets the grid; the scene is drawn at 2 texels a dot (1 when the phone struggles)
+  const DOT = [4.2, 3.4, 4][tier], LEVELS = [DOT, DOT * 1.25, DOT * 1.55, DOT * 1.9];
+  let level = 0, ss = tier === 0 ? 1 : 2, W = 1, H = 1, dpr = 1, cols = 1, rows = 1;
+  function fit() {
+    const r = screen.getBoundingClientRect(); W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
+    dpr = Math.min(devicePixelRatio || 1, 2); renderer.setPixelRatio(dpr); renderer.setSize(W, H, false);
+    const pitch = LEVELS[level] * dpr; cols = Math.ceil(W * dpr / pitch); rows = Math.ceil(H * dpr / pitch);
+    rtScene.setSize(cols * ss, rows * ss); rtA.setSize(Math.max(8, cols >> 1), Math.max(8, rows >> 1)); rtB.setSize(Math.max(8, cols >> 1), Math.max(8, rows >> 1));
+    dotsMat.uniforms.uGrid.value.set(cols, rows); dotsMat.uniforms.uPitch.value = pitch;
+    camera.aspect = cols / rows; camera.updateProjectionMatrix(); dirty = true;
+  }
+
+  // ---- where you stand and where you look: a spot, plus a drag's turn within its limits
+  const V = new THREE.Vector3(), V2 = new THREE.Vector3();
+  let at = S.start, pos = new THREE.Vector3(...spots[at].pos), look = new THREE.Vector3(...spots[at].look), fov = spots[at].fov || 60;
+  let yaw = 0, pitch = 0, yawTo = 0, pitchTo = 0, walk = null, lean = null, dirty = true;
+  const limits = id => { const s = spots[id]; return { yaw: s.yaw || [-35, 35], pitch: s.pitch || [-15, 15] }; };
+  function aim() {
+    const dir = V.copy(look).sub(pos), base = Math.atan2(dir.x, -dir.z), up = Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
+    const a = base + yaw * DEG, b = kit.clamp(up + pitch * DEG, -1.3, 1.3);
+    camera.position.copy(pos); camera.lookAt(V2.set(pos.x + Math.sin(a) * Math.cos(b), pos.y + Math.sin(b), pos.z - Math.cos(a) * Math.cos(b)));
+    if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  }
+
+  // ---- walking: along the path's points (or straight), the look turning to the new spot's, a passage opening on the way
+  function walkTo(to, { push = true } = {}) {
+    if (!spots[to] || to === at && !walk) return false;
+    const from = at, key = `${from}>${to}`, back = `${to}>${from}`, P = S.paths || {};
+    let pts = [], via = null;
+    const raw = P[key] || P[back];
+    if (raw) { const list = Array.isArray(raw) ? raw : raw.pts || []; pts = (P[key] ? list : [...list].reverse()).map(p => new THREE.Vector3(...p)); via = Array.isArray(raw) ? null : raw.via || null; }
+    const a = pos.clone(), b = new THREE.Vector3(...spots[to].pos), curve = new THREE.CatmullRomCurve3([a, ...pts, b], false, 'centripetal');
+    const len = curve.getLength(), dur = reduced ? 0 : kit.clamp(len / 2.1, 0.7, 3.2);
+    walk = { to, curve, dur, t: 0, look0: look.clone(), look1: new THREE.Vector3(...spots[to].look), fov0: fov, fov1: spots[to].fov || 60, yaw0: yaw, pitch0: pitch, via };
+    at = to; yawTo = 0; pitchTo = 0;
+    if (push) { try { history.pushState({ ...(history.state || {}), at: to, sheet: 0 }, ''); } catch {} }
+    root.dispatchEvent(new CustomEvent('portal:pan', { detail: { id: to, to } }));
+    if (!dur) step(0);
+    return true;
+  }
+  function step(dt) {
+    if (!walk) return;
+    walk.t = walk.dur ? Math.min(1, walk.t + dt / walk.dur) : 1;
+    const k = easeIO(walk.t), turn = smooth(0.15, 0.85, walk.t);
+    pos.copy(walk.curve.getPointAt(k)); look.lerpVectors(walk.look0, walk.look1, turn);
+    yaw = walk.yaw0 * (1 - turn); pitch = walk.pitch0 * (1 - turn); fov = walk.fov0 + (walk.fov1 - walk.fov0) * turn;
+    if (walk.via && S.passages && S.passages[walk.via]) S.passages[walk.via].open(smooth(0.05, 0.42, walk.t) * (1 - smooth(0.72, 1, walk.t)));
+    if (walk.t >= 1) { const to = walk.to; walk = null; yaw = yawTo = 0; pitch = pitchTo = 0; root.dispatchEvent(new CustomEvent('portal:arrive', { detail: { spot: to } })); }
+    dirty = true;
+  }
+  addEventListener('popstate', e => { const to = (e.state && e.state.at) || S.start; if (to !== at && !(e.state && e.state.sheet)) walkTo(to, { push: false }); });
+
+  // ---- a tap on a thing: a way walks you; anything else leans in a little and tells the page
+  function enter(id) {
+    const t = byId[id]; if (!t) return;
+    if (t.go) { walkTo(t.go); return; }
+    const c = new THREE.Box3().setFromObject(t.mesh).getCenter(new THREE.Vector3());
+    const way = t.kind === 'up' || t.kind === 'down' || t.kind === 'door';
+    if (reduced) return hit(t);
+    lean = { t: 0, dur: way ? 0.7 : 0.35, from: pos.clone(), to: pos.clone().lerp(c, way ? 0.55 : 0.18), look0: look.clone(), look1: c, thing: t, way };
+  }
+  function hit(t) { root.dispatchEvent(new CustomEvent('portal:hit', { detail: { id: t.id, kind: t.kind, flash: t.flash || [255, 220, 160] } })); }
+  function stepLean(dt) {
+    if (!lean) return;
+    lean.t = Math.min(1, lean.t + dt / lean.dur); const k = easeIO(lean.t), back = lean.way ? 1 : Math.sin(Math.PI * k);
+    pos.lerpVectors(lean.from, lean.to, lean.way ? k : back * 1); look.lerpVectors(lean.look0, lean.look1, lean.way ? k : back * 0.4);
+    if (lean.t >= 1) { const t = lean.thing; if (!lean.way) { pos.copy(lean.from); look.copy(lean.look0); } lean = null; hit(t); }
+    dirty = true;
+  }
+  // bring the spot that sees a thing into view (a pick from the page's list)
+  function show(id) { const t = byId[id]; if (t && t.spot && t.spot !== at && spots[t.spot]) walkTo(t.spot); }
+
+  // ---- the finger: drag to look around (within the spot's limits), tap to pick
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  let drag = null;
+  canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, yaw: yawTo, pitch: pitchTo, t: performance.now(), moved: 0, id: e.pointerId }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', e => {
+    if (!drag || drag.id !== e.pointerId || walk) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y, L = limits(at), per = camera.fov / Math.max(1, H);   // a finger's width turns the view by what it covers
+    drag.moved = Math.max(drag.moved, Math.hypot(dx, dy));
+    yawTo = kit.clamp(drag.yaw - dx * per * camera.aspect * 0.9, L.yaw[0], L.yaw[1]); pitchTo = kit.clamp(drag.pitch + dy * per * 0.9, L.pitch[0], L.pitch[1]);
+  });
+  const up = e => {
+    if (!drag || drag.id !== e.pointerId) return;
+    const quick = performance.now() - drag.t < 600 && drag.moved < 10; drag = null;
+    if (!quick || walk || lean) return;
+    const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera); const h = ray.intersectObjects(hitMeshes, false)[0];
+    if (h) enter(h.object.userData.thing);
+  };
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', () => { drag = null; });
+
+  // ---- words over the picture: chips at the ways, and the status line (the same elements the 2D renderer made)
+  const mk = (tag, cls) => { const x = document.createElement(tag); if (cls) x.className = cls; return x; };
+  const labels = mk('div', 'portal-labels'), status = mk('div', 'portal-status'), stName = mk('b'), stVal = mk('span'), stRun = mk('i');
+  labels.setAttribute('aria-hidden', 'true'); status.setAttribute('aria-hidden', 'true'); status.append(stName, stVal, stRun); screen.append(labels, status);
+  stName.textContent = (mod.meta && mod.meta.name) || id;
+  const chips = things.filter(t => t.label !== undefined).map(t => { const el = mk('span', 'portal-label'); el.textContent = t.label; el.style.visibility = 'hidden'; el.style.setProperty('--c', `rgb(${(t.flash || [255, 220, 160]).join(',')})`); labels.append(el); return { t, el, p: t.at ? new THREE.Vector3(...t.at) : null }; });
+  function placeChips() {
+    for (const c of chips) {
+      if (!c.p) { const b = new THREE.Box3().setFromObject(c.t.mesh); c.p = new THREE.Vector3((b.min.x + b.max.x) / 2, b.max.y + 0.08, (b.min.z + b.max.z) / 2); }
+      V.copy(c.p).project(camera);
+      const on = V.z < 1 && Math.abs(V.x) < 0.94 && Math.abs(V.y) < 0.94 && !walk && c.el.textContent;
+      c.el.style.visibility = on ? 'visible' : 'hidden';
+      if (on) c.el.style.transform = `translate(${((V.x + 1) / 2 * W).toFixed(1)}px, ${((1 - V.y) / 2 * H).toFixed(1)}px) translate(-50%, -100%)`;
+    }
+  }
+  const setLock = (tid, text, label) => { const c = chips.find(x => x.t.id === tid); if (!c) return; if (label !== undefined) c.t.label = label; c.el.textContent = c.t.label; if (text) { const i = mk('i'); i.textContent = text; c.el.append(' ', i); } };
+  const lit = new Set(Object.entries(S.lights || {}).filter(([, l]) => l.on).map(([k]) => k));
+  const setLight = (lid, on) => { const l = S.lights && S.lights[lid]; if (!l) return; l.on = !!on; l.set(!!on); if (on) lit.add(lid); else lit.delete(lid); dirty = true; };
+
+  // ---- the frame loop, with a governor: late frames make the dots coarser, then the picture cheaper
+  let last = performance.now(), time = 0, fps = 60, acc = 0, frames = 0, worst = 0, onScreen = true, raf = 0, firstDrawn = false;
+  const io = new IntersectionObserver(es => { onScreen = es[0].isIntersecting; if (onScreen) loop(); }); io.observe(screen);
+  new ResizeObserver(() => { fit(); }).observe(screen);
+  function render() {
+    aim();
+    renderer.setRenderTarget(rtScene); renderer.render(scene, camera);
+    brightMat.uniforms.tIn.value = rtScene.texture; pass(brightMat, rtA);
+    for (let k = 0; k < 2; k++) {
+      blurMat.uniforms.tIn.value = rtA.texture; blurMat.uniforms.uDir.value.set(1 / rtA.width, 0); pass(blurMat, rtB);
+      blurMat.uniforms.tIn.value = rtB.texture; blurMat.uniforms.uDir.value.set(0, 1 / rtA.height); pass(blurMat, rtA);
+    }
+    pass(dotsMat, null);
+    placeChips();
+    if (!firstDrawn) { firstDrawn = true; root.dispatchEvent(new CustomEvent('dots:drawn')); }
+  }
+  function loop() {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(now => {
+      const dt = Math.min(0.1, (now - last) / 1000); last = now; time += dt;
+      if (!onScreen || document.hidden) return;
+      yaw += (yawTo - yaw) * (1 - Math.exp(-10 * dt)); pitch += (pitchTo - pitch) * (1 - Math.exp(-10 * dt));
+      step(dt); stepLean(dt);
+      if (S.update) S.update(dt, time);
+      render();
+      frames++; acc += dt; worst = Math.max(worst, dt);
+      if (acc >= 2) {
+        fps = Math.round(frames / acc);
+        if (!opts.still && fps < 24 && level < LEVELS.length - 1) { level++; fit(); }
+        else if (!opts.still && fps < 24 && ss > 1) { ss = 1; fit(); }
+        else if (!opts.still && fps < 18 && renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; }); }
+        frames = 0; acc = 0; worst = 0;
+        stVal.textContent = (S.status && S.status()) || ''; stRun.textContent = `● running · ${fps} fps`;
+      }
+      loop();
+    });
+  }
+
+  // ---- start
+  fit(); aim();
+  if (S.update) S.update(0, 0);
+  render(); loop();
+  stVal.textContent = (S.status && S.status()) || ''; stRun.textContent = '● running';
+  const api = {
+    enter, setLight, setLock, show, go: walkTo,
+    setStep() {}, look() {}, move() {}, stepBy() {}, setRoom() {},
+    get room() { return id; },
+    _state: () => {
+      const r = canvas.getBoundingClientRect();
+      return {
+        backend: '3d', room: id, spot: at, walking: !!walk || !!lean, idle: !walk && !lean && Math.abs(yaw - yawTo) < 0.05, fps, cols, rows, level, tier, lit: [...lit],
+        cam: { pos: pos.toArray().map(x => +x.toFixed(3)), yaw: +yaw.toFixed(2), pitch: +pitch.toFixed(2) },
+        hot: things.map(t => { const b = new THREE.Box3().setFromObject(t.mesh), xs = [], ys = []; for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { V.set(x, y, z).project(camera); xs.push((V.x + 1) / 2 * r.width + r.left); ys.push((1 - V.y) / 2 * r.height + r.top); } return { id: t.id, kind: t.kind, x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys), go: t.go || '' }; }),
+      };
+    },
+    _render: render,
+    dispose() { cancelAnimationFrame(raf); io.disconnect(); S.dispose && S.dispose(); renderer.dispose(); },
+  };
+  root.portal = api;
+  root.classList.add('is-3d');
+  root.dispatchEvent(new CustomEvent('portal:ready'));
+  return api;
+}
