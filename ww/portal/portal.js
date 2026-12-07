@@ -775,6 +775,7 @@ export function mount(root, rooms, opts = {}) {
   const pdown = (e, tool) => {
     if (!V || anim) return;
     if (ptr.down) { if (e.pointerId !== ptr.id && ptr.drag && now() - ptr.lt < 0.6) return; up({ type: 'pointercancel', pointerId: ptr.id }); }   // a second finger does not take a drag over; a drag whose end never came is closed first
+    ptr.endT = -9;   // a new press: the click of the last gesture has come and gone, so the next click is this one's
     cell(e);
     ptr.id = e.pointerId; ptr.tool = !!tool; ptr.on = true; ptr.down = true; ptr.drag = false; ptr.cap = false; ptr.btn = tool && e.pointerType !== 'mouse' ? e.target.closest('button') : null; ptr.sx = ptr.lx = e.clientX; ptr.sy = e.clientY; ptr.cam0 = camTo; ptr.t0 = ptr.lt = now(); ptr.vx = ptr.vs = 0; ptr.mouse = e.pointerType === 'mouse';
     if (!asksTilt && coarse && e.pointerType !== 'mouse' && DOE) startTilt();
@@ -784,6 +785,7 @@ export function mount(root, rooms, opts = {}) {
   let cursor = '';
   const pmove = e => {
     if (!V || (ptr.down && e.pointerId !== ptr.id)) return;
+    if (ptr.down && ptr.mouse && e.pointerType === 'mouse' && !e.buttons) up({ type: 'pointercancel', pointerId: ptr.id });   // a mouse let go where no page could see it (off the window): the press is over
     cell(e); ptr.on = true; ptr.mouse = e.pointerType === 'mouse';
     if (ptr.down && !anim) {
       let dx = e.clientX - ptr.sx, dy = e.clientY - ptr.sy;
@@ -858,7 +860,7 @@ export function mount(root, rooms, opts = {}) {
   root.addEventListener('pointerdown', e => { if (outside(e) && onTool(e)) pdown(e, true); }, { passive: true });
   root.addEventListener('pointermove', e => { if (ptr.down && ptr.tool && outside(e)) pmove(e); }, { passive: true });
   for (const ev of ['pointerup', 'pointercancel']) root.addEventListener(ev, e => { if (ptr.down && ptr.tool && outside(e)) up(e); }, { passive: true });
-  root.addEventListener('click', e => { if (e.isTrusted && now() - ptr.endT < 0.4 && outside(e)) { e.preventDefault(); e.stopPropagation(); } }, true);
+  root.addEventListener('click', e => { if (e.isTrusted && e.detail && now() - ptr.endT < 0.4 && outside(e)) { e.preventDefault(); e.stopPropagation(); } }, true);
   // a finger let go outside the page, or a window that lost the pointer: the drag is over all the same (else it held the full frame rate until the next touch)
   // the screen's own capture only: taking it from the canvas under the finger also says "lost", there. And only a capture
   // this touch took: after a touch the system cancelled, WebKit says "lost" late, in the middle of the NEXT touch (which has

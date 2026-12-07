@@ -26,7 +26,7 @@ html.js .is-world .portal.world{flex:1 1 auto;min-height:0}
 html.js .is-world .world .portal-screen{aspect-ratio:auto;max-height:none;height:100%;border-bottom:0}
 .portal.world.is-live .portal-screen{touch-action:none;cursor:grab}
 .portal.world.is-live .world-go button{touch-action:none}   /* a drag of the world may start on a chevron: the browser must not take it for a scroll */
-html.js body.is-world{overscroll-behavior:none}
+html.js:has(body.is-world),html.js body.is-world{overscroll-behavior:none}   /* the page's own scroller is the root: both carry it */
 html.js .is-world .world-foot{flex:none}
 /* the list of places: out of sight, but still read by a screen reader and reached by the Tab key. It opens as a panel when
    it is asked for ("all places", the skip link) or when the keyboard is inside it. */

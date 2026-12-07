@@ -27,7 +27,7 @@ if GL:   # software GL shows only a few frames a second: every fixed pause is si
     async def _slow(self, ms): await _pause(self, ms * 6)
     Page.wait_for_timeout = _slow
 BASE = args[0].rstrip('/')
-bad = []
+bad = []; skipped = []   # a step that could not run here is said at the end, never passed in silence
 def ok(cond, what):
     print(('ok   ' if cond else 'FAIL ') + what)
     if not cond: bad.append(what)
@@ -359,6 +359,16 @@ async def main():
             taps.append((name, wx, wy, r and (await pg.evaluate(CAMS))[3] == to))
         ok(all(t[3] for t in taps), f'a finger tap on a chevron that wobbles up to 10 px is one press, one place: {[t[:3] for t in taps if not t[3]] or "all six (still, 6 px across, 6 px down, slanted 8 and 10 px)"}')
         await drag(pg, 0, 30, x0=chev[0], y0=chev[1], n=10, dt=0.03, hold=0.25, wait=700); ok((await pg.evaluate(CAMS))[3] == 'lab' and await at(pg, 'lab'), 'a slow 30 px drag that begins on the down chevron is a nudge of the world, not a press: it stays at the lab')
+        # the click a browser sends after a drag is swallowed, but never a press that comes next: a key on a chevron right after a
+        # finger tap, a mouse click on one right after a mouse drag
+        up_ = await pg.evaluate("(() => { const r = document.querySelector('.world-go [data-go=up]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] })()")
+        await E.finger(pg, 'start', *up_); await asyncio.sleep(0.03); await E.finger(pg, 'end', *up_); await pg.wait_for_timeout(120)
+        await pg.focus('.world-go [data-go=down]'); await pg.keyboard.press('Enter'); r = await at(pg, 'lab'); await pg.wait_for_timeout(600)
+        ok(r and (await pg.evaluate(CAMS))[3] == 'lab', 'a finger tap on the up chevron, then at once Enter on the down chevron: up one, down one, back at the lab')
+        await pg.mouse.move(195, 420); await pg.mouse.down()
+        for k in range(1, 9): await pg.mouse.move(195, 420 + 190 * k / 8); await asyncio.sleep(0.016)
+        await pg.mouse.up(); await pg.wait_for_timeout(120); await pg.mouse.click(chev[0], chev[1]); r = await at(pg, 'lab'); await pg.wait_for_timeout(600)
+        ok(r and (await pg.evaluate(CAMS))[3] == 'lab', 'a mouse drag up the building, then at once a mouse click on the down chevron: the click counts, back at the lab')
         # the browser takes the touch away mid-drag (touchcancel): it settles all the same, the way it was going
         await drag(pg, 0, 190, end='cancel'); ok(await at(pg, 'studio'), 'a drag the browser cancels settles on the place it was heading for')
         # a second finger does not take the drag over
@@ -374,8 +384,8 @@ async def main():
         # where the road runs one way only, a slanted drag takes the part that runs along it
         await drag(pg, 150, -120); ok(await at(pg, 'studio'), 'in the building a drag that slants sideways takes its up-and-down part: it comes down to the studio')
         # the page itself never moves under the drag (WebKit: rubber band, pull to refresh)
-        css = await pg.evaluate("[getComputedStyle(document.querySelector('#world .portal-screen')).touchAction, getComputedStyle(document.querySelector('.world-go button')).touchAction, getComputedStyle(document.body).overscrollBehaviorY, window.scrollY, document.scrollingElement.scrollTop]")
-        ok(css == ['none', 'none', 'none', 0, 0], f'the browser may not scroll, bounce or refresh the page under a drag: the screen and the chevrons take no browser gesture, the page has no overscroll, and it has not moved ({css})')
+        css = await pg.evaluate("[getComputedStyle(document.querySelector('#world .portal-screen')).touchAction, getComputedStyle(document.querySelector('.world-go button')).touchAction, getComputedStyle(document.body).overscrollBehaviorY, getComputedStyle(document.documentElement).overscrollBehaviorY, window.scrollY, document.scrollingElement.scrollTop]")
+        ok(css == ['none', 'none', 'none', 'none', 0, 0], f'the browser may not scroll, bounce or refresh the page under a drag: the screen and the chevrons take no browser gesture, the page has no overscroll, and it has not moved ({css})')
         ok(not errs10, f'no script error through all of it ({errs10[:2]})')
         await ctx.close()
 
@@ -400,8 +410,9 @@ async def main():
               const d = x.getImageData(Math.floor(k.width * 0.2), Math.floor(k.height * 0.2), Math.floor(k.width * 0.6), Math.floor(k.height * 0.6)).data; let r = 0, g = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; } const m = d.length / 4; window.__first = [r / m, g / m, b / m]; }, true);""")
             await pg.goto(BASE + '/', wait_until='load'); await ready(pg); await pg.wait_for_timeout(800); gl = await pg.evaluate('window.__first || null')
             ok(gl is not None and abs(full(css) - full(gl)) < 0.08, f"a door hop: the next page's light in CSS is as full as its scene's first frame in it ({full(css):.2f} vs {full(gl) if gl else 0:.2f}; it was 0.26 vs 0.61)")
-        else: print(f'note section 11 (the light of a door hop) needs WebGL: this run draws with {kind} (use --engine webkit or --gl)')
+        else: skipped.append(f'section 11, the light of a door hop: it needs WebGL and this run draws with {kind} (run --engine webkit or --gl)'); print('SKIP ' + skipped[-1])
         await ctx.close(); await b.close()
-    print(f"\n{len(bad)} miss(es)" if bad else '\nall good')
+    for x in skipped: print('NOT RUN: ' + x)
+    print(f"\n{len(bad)} miss(es)" if bad else '\nall good' + (f' ({len(skipped)} step(s) not run here, above)' if skipped else ''))
     sys.exit(1 if bad else 0)
 asyncio.run(main())
