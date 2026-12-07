@@ -341,7 +341,7 @@ export async function build(ctx) {
     for (let i = 0; i < 3; i++) { const s = mesh(new THREE.BoxGeometry(1.6, 0.2, 0.4), concrete); s.position.set(-4.4 - i * 0.0, 0.1 + i * 0.2 - 0.0, 3.2 - i * 0.35); s.rotation.y = 0.6; pad.add(s); }
     // the helicopter
     const heli = new THREE.Group(); heli.position.set(0.3, 0.6, 0.2); heli.rotation.y = -0.7; pad.add(heli);
-    const paint = std({ color: 0x14131a, roughness: 0.35, metalness: 0.6 }), trim = std({ color: 0xd8b060, roughness: 0.3, metalness: 0.9 });
+    const paint = std({ color: 0xe6e2ec, roughness: 0.28, metalness: 0.25 }), trim = std({ color: 0xd8b060, roughness: 0.3, metalness: 0.9 });
     // the airframe is a raea model (ww/3d/models/src/rooftop-heli.ts): body, canopy, skids and hub, rotor, tail rotor
     const glass = std({ color: 0x1a2a40, roughness: 0.05, metalness: 0.9, emissive: 0x2be8ff, emissiveIntensity: 0.06 });
     const hm = model(ctx, heliModel, { body: paint, canopy: glass, skids: steel, rotor: paint, tail: steel });
@@ -479,7 +479,7 @@ export async function build(ctx) {
   spots.start = { pos: [0, 1.65, 9.5], look: [0, 2.0, -14], yaw: [-75, 75], pitch: [-30, 45], fov: 72 };
   spots.club = { pos: [0, 1.65, -4.6], look: [0, 4, -30], yaw: [-60, 60], pitch: [-25, 45] };
   spots.edge = { pos: [3.2, 1.65, -11.4], look: [20, 30, -300], yaw: [-70, 70], pitch: [-50, 50] };
-  spots.helipad = { pos: [5.0, 1.7, -1.6], look: [9.6, 1.6, -6.5], yaw: [-50, 50], pitch: [-25, 35] };
+  spots.helipad = { pos: [3.0, 1.7, 1.2], look: [9.6, 1.6, -6.5], yaw: [-50, 50], pitch: [-25, 35] };
   spots.pool = { pos: [-3.9, 1.65, -8.0], look: [-12, 0.2, -13.5], yaw: [-60, 60], pitch: [-35, 40] };   // the water, and the city past its edge
   spots.up.pos = [6.4, 1.7, -0.6];   // on the deck, the helicopter between you and the dish
   for (const k of ['l1', 'g1', 'lock', 'up', 'down']) Object.assign(spots[k], { yaw: [-40, 40], pitch: [-30, 30], ...spots[k] });

@@ -234,11 +234,13 @@ export function waterMaterial(ctx, { env, box, depth = 1.4, lamp = [0.1, 0.9, 1.
   const train = TRAINS.map(([len, a, ang, ph]) => `train(p, t, ${len.toFixed(3)}, ${(a * calm).toFixed(5)}, vec2(${Math.cos(ang).toFixed(4)}, ${Math.sin(ang).toFixed(4)}), ${ph.toFixed(2)}, fw, g, hxx, hzz, hxz, rough);`).join('\n      ');
   return new THREE.ShaderMaterial({
     fog: false,
-    uniforms: { uT: { value: 0 }, uEnv: { value: env }, uBox: { value: new THREE.Vector4(...box) }, uDepth: { value: depth }, uLamp: { value: new THREE.Vector3(...lamp) }, uLampPower: { value: lampPower }, uTile: { value: tile } },
-    vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    uniforms: { uT: { value: 0 }, uEnv: { value: env }, uBox: { value: new THREE.Vector4(...box) }, uDepth: { value: depth }, uLamp: { value: new THREE.Vector3(...lamp) }, uLampPower: { value: lampPower }, uTile: { value: tile }, uCenter: { value: new THREE.Vector2((box[0] + box[2]) / 2, (box[1] + box[3]) / 2) } },
+    // vP: where on the pool, in the coordinates `box` is given in (the surface's parent's): the surface is a PlaneGeometry
+    // laid flat (rotation.x = -PI/2) at `center`, so its local (x, y) is (x, -z) about that centre. vW only aims the view.
+    vertexShader: `uniform vec2 uCenter; varying vec3 vW; varying vec2 vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vP = uCenter + vec2(position.x, -position.y); gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: `
       uniform float uT; uniform sampler2D uEnv; uniform vec4 uBox; uniform float uDepth; uniform vec3 uLamp; uniform float uLampPower; uniform float uTile;
-      varying vec3 vW;
+      varying vec3 vW; varying vec2 vP;
       const float TAU = 6.2831853;
       void train(vec2 p, float t, float len, float a, vec2 d, float ph, float fw, inout vec2 g, inout float hxx, inout float hzz, inout float hxz, inout float rough) {
         float k = TAU / len, w = sqrt(9.8 * k), th = k * dot(d, p) - w * t + ph;
@@ -257,7 +259,7 @@ export function waterMaterial(ctx, { env, box, depth = 1.4, lamp = [0.1, 0.9, 1.
         return mix(vec3(0.015, 0.04, 0.06), tileC, grout) * (1.0 - 0.6 * lane) * glow;
       }
       void main() {
-        vec2 p = vW.xz; float t = uT, fw = max(length(fwidth(p)), 1e-4);
+        vec2 p = vP; float t = uT, fw = max(length(fwidth(p)), 1e-4);
         vec2 g = vec2(0.0); float hxx = 0.0, hzz = 0.0, hxz = 0.0, rough = 0.0;
         ${train}
         vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
@@ -282,7 +284,7 @@ export function waterMaterial(ctx, { env, box, depth = 1.4, lamp = [0.1, 0.9, 1.
         vec3 through = lit * exp(-sigma * (down + uDepth)) + uLamp * 0.05 * (1.0 - exp(-down * 0.6));
         vec3 col = mix(through, refl, F);
         // the infinity edge: a bright line where the water spills over the far side
-        float spill = smoothstep(0.06, 0.0, abs(vW.z - uBox.y)) * 0.6;
+        float spill = smoothstep(0.06, 0.0, abs(vP.y - uBox.y)) * 0.6;
         gl_FragColor = vec4(col + uLamp * spill, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
