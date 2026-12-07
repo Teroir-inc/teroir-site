@@ -229,4 +229,5 @@ const spotOf = (P, id) => { const s = P.api._state(), h = s.hot.find(x => x.id =
 for (const img of ['world-tall.jpg', 'world-wide.jpg', 'shop-tall.jpg', 'lab-tall.jpg', 'studio-tall.jpg', 'rooftop-tall.jpg']) { const p = path.join(ROOT, 'ww/portal', img); ok(fs.existsSync(p) && fs.statSync(p).size > 8e3 && fs.statSync(p).size < 320e3, `the still ${img} is there and light`); }
 
 console.log(bad ? `${bad} of ${n} world checks FAILED` : `world: ${n} checks pass`);
-process.exit(bad ? 1 : 0);
+await import('./test_3d.mjs');   // 12-07: the 3D scenes' contract (ww/3d/SCENE-API.md) runs with the world's checks in the deploy
+process.exit(bad || process.exitCode ? 1 : 0);

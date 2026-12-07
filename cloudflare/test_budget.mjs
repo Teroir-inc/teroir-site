@@ -76,8 +76,13 @@ ok(stills === 5, `the four rooms and the hub each have their still (${stills})`)
 // no single heavy file, and the whole folder stays small (the share images are fetched by other sites, not by visitors)
 const all = []; (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else all.push(f); } })(path.join(ROOT, 'ww'));
 const SHARE = new Set(['og.png', 'og.jpg', 'emblem.png']);
-for (const f of all) if (!SHARE.has(path.basename(f))) ok(fs.statSync(f).size <= 260e3, `${path.relative(ROOT, f)} is ${(fs.statSync(f).size / 1e3).toFixed(0)} kB (no file over 260)`);
-const total = all.filter(f => !SHARE.has(path.basename(f))).reduce((s, f) => s + fs.statSync(f).size, 0);
+// 12-07 (brief 2026-12-07-ww-3d: "raise the ww/ budget as needed, with a written reason"): the 3D world needs three.js.
+// It is one pinned file, loaded only by the 3D engine, once, cached for a year by its ?v= stamp; it has its own limits.
+const VENDOR = 'ww/3d/vendor/three.min.js';
+if (fs.existsSync(path.join(ROOT, VENDOR))) { const raw = fs.statSync(path.join(ROOT, VENDOR)).size, z = gz(path.join(ROOT, VENDOR)); ok(raw <= 800e3 && z <= 200e3, `${VENDOR} is ${(raw / 1e3).toFixed(0)} kB, ${(z / 1e3).toFixed(0)} kB compressed (its own budget: 800 / 200)`); }
+const VENDORS = new Set([path.join(ROOT, VENDOR)]);
+for (const f of all) if (!SHARE.has(path.basename(f)) && !VENDORS.has(f)) ok(fs.statSync(f).size <= 260e3, `${path.relative(ROOT, f)} is ${(fs.statSync(f).size / 1e3).toFixed(0)} kB (no file over 260)`);
+const total = all.filter(f => !SHARE.has(path.basename(f)) && !VENDORS.has(f)).reduce((s, f) => s + fs.statSync(f).size, 0);
 ok(total <= 2.2e6, `ww/ holds ${(total / 1e6).toFixed(2)} MB without the share images (budget 2.2)`);
 // the renderer's own limits, which keep a frame cheap on a phone
 const eng = fs.readFileSync(path.join(ROOT, 'ww/portal/portal.js'), 'utf8');
