@@ -40,6 +40,11 @@ async def ww(ctx):
 async def tap(pg, id):
     try: await pg.wait_for_function(SETTLED, timeout=WAIT)   # a thing is where the scene's sums say only once the room stands still (a slow renderer is still zooming back out)
     except Exception: pass
+    # a room in parts (the rooftop): first the camera goes to the part that holds the thing
+    await pg.evaluate("id => document.querySelector('.portal.room').portal.show(id)", id)
+    try: await pg.wait_for_function("() => document.querySelector('.portal.room').portal._state().idle", timeout=WAIT)
+    except Exception: pass
+    await pg.wait_for_timeout(200)
     x, y = await pg.evaluate(SPOT, id); await pg.touchscreen.tap(x, y)
 async def room(pg):
     await pg.wait_for_function(ROOM, timeout=WAIT); await pg.wait_for_function(SETTLED, timeout=WAIT); await pg.wait_for_timeout(350)
@@ -85,7 +90,7 @@ async def main():
         await pg.goto(BASE + '/free', wait_until='load'); await room(pg); await pg.wait_for_timeout(2500)
         global PLAIN; PLAIN = await shelves(pg); await shot(pg, 'shop-plain')
         PRICE = {'lab': '$97', 'studio': '$97', 'rooftop': '$499'}
-        for name, path, label_up in (('lab', '/d/the-lab', 'the studio'), ('studio', '/d/the-studio', 'rooftop'), ('rooftop', '/d/rooftop-hq', 'the sky')):
+        for name, path, label_up in (('lab', '/d/the-lab', 'the studio'), ('studio', '/d/the-studio', 'rooftop'), ('rooftop', '/d/rooftop-hq', 'lounge')):   # (the rooftop is in three parts: from where you arrive the way on is the arch to the lounge)
             await tap(pg, 'up'); got, white, dark = await frames(pg, 13, 90, 'up-' + name)
             try: await pg.wait_for_url('**' + path, timeout=WAIT); went = True
             except Exception: went = False
@@ -101,6 +106,18 @@ async def main():
             s = await pg.evaluate(SHEET); ok(not s['open'] and not s['seen'], 'no sheet until a thing is tapped')
             await shot(pg, name + '-locked')
             if name == 'lab': dim = await wall(pg)
+            if name == 'rooftop':   # 12-07 (owner: "all three combined"): the nightclub, the sky lounge, the VIP helipad, through lit archways
+                CAMQ = "document.querySelector('.portal.room').portal._state().cam"
+                async def through(hid, to):
+                    await tap(pg, hid)
+                    try: await pg.wait_for_function(f"Math.abs({CAMQ} - {to}) < 0.003", timeout=WAIT)
+                    except Exception: pass
+                    return await pg.evaluate(CAMQ)
+                c1 = await through('to-lounge', 1.05); await shot(pg, 'rooftop-lounge')
+                c2 = await through('to-helipad', 2.1); await shot(pg, 'rooftop-helipad')
+                ok(abs(c1 - 1.05) < 0.01 and abs(c2 - 2.1) < 0.01 and '\u2191 the sky' in await pg.evaluate(CHIPS), f'the rooftop: an arch to the sky lounge, another to the helipad, where the dish goes up ({c1:.3f}, {c2:.3f})')
+                c3 = await through('back-lounge', 1.05); c4 = await through('to-club', 0)
+                ok(abs(c3 - 1.05) < 0.01 and abs(c4) < 0.01, f'and the arches lead back to the club ({c3:.3f}, {c4:.3f})')
             hi, lo, nd = await terminal(pg)
             ok(nd >= 40 and hi > 120 and lo < hi * 0.5, f'locked {name}: the terminal is lit and its padlock is on it (the keyhole is a dark dot: {lo:.0f} against {hi:.0f}, {nd} dots)')
             for th in ('l1', 'g1', 'lock'):
@@ -204,10 +221,10 @@ async def main():
             await pg.goto(BASE + '/d/rooftop-hq', wait_until='load'); await room(pg); await pg.wait_for_selector('#things a[data-open="files"]', state='attached', timeout=WAIT); await pg.wait_for_timeout(600)
             await shot(pg, 'rooftop-open')
             await tap(pg, 'g1'); await up_sheet(pg); n = await pg.locator('.d-files a').count()
-            ok((await pg.evaluate(SHEET))['show'] == 'files' and n >= 10, f"the rooftop's trunk holds every guide ({n} downloads)")
+            ok((await pg.evaluate(SHEET))['show'] == 'files' and n >= 10, f"the gold case in the sky lounge holds every guide ({n} downloads)")
             await pg.locator('.sheet-close').click(); await pg.wait_for_timeout(700)
             await tap(pg, 'l1'); await up_sheet(pg); await pg.wait_for_function("document.querySelector('.d-title').textContent.length > 3", timeout=WAIT)
-            ok((await pg.evaluate(SHEET))['show'] == 'lesson', f"the map table is the rooftop's lesson (\"{await pg.inner_text('.d-title')}\")")
+            ok((await pg.evaluate(SHEET))['show'] == 'lesson', f"the DJ booth is the rooftop's lesson (\"{await pg.inner_text('.d-title')}\")")
             ok(not errs, f'no script errors with a pass ({errs[:2]})')
             await ctx.close()
 

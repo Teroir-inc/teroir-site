@@ -254,7 +254,7 @@ export function shop() {
     near.push({ t: 'disc', x: nr(DEN, 0.36), y: 0.9, r: 0.06, c: [200, 160, 80] }); near.push({ t: 'rect', x: nr(DEN, 0.355), y: 0.9, w: 0.01, h: 0.2, c: [150, 116, 50] }); }
 
   return {
-    id: 'shop', name: 'guide.shop', status: true, minWidth: 0.86, steps: false, starry: false, fine: 1.2,
+    id: 'shop', name: 'guide.shop', status: true, minWidth: 0.86, steps: false, starry: false, fine: 1.2, views: [0, BACK, DEN],
     cam: { min: 0, max: DEN, start: 0 },
     lights,
     layers: [

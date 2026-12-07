@@ -929,7 +929,15 @@ export function mount(root, rooms, opts = {}) {
   const setLock = (id, text, label) => { const k = hot.findIndex(h => h.id === id); if (k < 0) return; if (label !== undefined) hot[k].label = label; const el = labelEls[k]; el.textContent = hot[k].label;   // (label: the page may also name a thing, or take its name away)
     if (text) { const i = mk('i'); i.textContent = text; el.append(' ', i); } el._w = 0; labelSig = NaN; kick(); if (calm()) still(); };
   const setLight = (id, on) => { const l = lightOf(id); if (!l || l.on === !!on) return; l.on = !!on; l.kickT = t; busy(1.5); kick(); if (calm()) still(); };
-  const api = { enter, setRoom, setStep, look: lookAt, go, move, stepBy, setLock, setLight, get room() { return room; }, get step() { return step; }, get place() { return PL ? S.places[placeAt].id : ''; },
+  // a room in parts (`views`: where the camera stands for each): bring the part that holds this thing into view
+  const showThing = id => {
+    const h = hot.find(x => x.id === id); if (!h || !V || !S.views || PL) return;
+    const c = h.x + h.w / 2, v = S.views.reduce((b, x) => Math.abs(x - c) < Math.abs(b - c) ? x : b, S.views[0]);
+    if (Math.abs(c - camTo) < V.a / 2 - 0.02) return;
+    camTo = clamp(v, S.cam.min, S.cam.max); ptr.vx = 0;
+    if (calm() || !onScreen || document.hidden) { cam = camTo; still(); } else { busy(2); kick(); }
+  };
+  const api = { enter, setRoom, setStep, look: lookAt, show: showThing, go, move, stepBy, setLock, setLight, get room() { return room; }, get step() { return step; }, get place() { return PL ? S.places[placeAt].id : ''; },
     places: () => (PL ? S.places.map(p => ({ id: p.id, x: p.x, y: p.y, name: p.name })) : []), hotspots: () => hot.map(h => h.id), _be: () => be, _bare: v => { bare = !!v; labelSig = NaN; status.style.visibility = bare ? 'hidden' : ''; still(); },
     _state: () => ({ hot: hot.map(h => ({ id: h.id, x: h.x, y: h.y, w: h.w, h: h.h, d: h.d || DEPTH0, dY: h.dY || h.d || DEPTH0 })), look, cam, camY, place: PL ? S.places[placeAt].id : '', unit: V && V.unit, Z, white, lightsOn, lightsAll, cols: V && V.cols, rows: V && V.rows, focus: [focus[0], focus[1]], seen: L.filter(l => l.seen).map(l => l.id), lit: L.filter(l => l.e > 0.3).map(l => l.id), running: !!(raf || timer), idle: idle(), backend: be && be.kind, gov, dpr: V && V.W / V.cssW, sound, stars: stars.length, ms: cost, frames }) };
   root.portal = api;

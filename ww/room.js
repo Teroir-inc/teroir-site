@@ -58,6 +58,7 @@ if (root && sheet && list) {
     const w = { show: a.dataset.open, id: a.dataset.id !== undefined ? a.dataset.id : a.dataset.open === 'guides' ? a.dataset.thing : '' };
     if (up && up.show === w.show && up.id === w.id) return;
     from = how === 'key' && !up ? a : from;
+    if (root.portal && root.portal.show && a.dataset.thing) root.portal.show(a.dataset.thing);   // a room in parts: the camera goes to the part that holds it (behind the sheet)
     show(w, 'tap');
     try { history.pushState({ sheet: pushed + 1 }, '', a.getAttribute('href')); pushed++; } catch {}
   }
