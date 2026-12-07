@@ -68,8 +68,9 @@ export async function page({ reduced = false, dpr = 2, w = 390, h = 844, coarse 
   set('window', win); set('document', doc); set('location', { search: '', hash: '', pathname: '/' });
   set('performance', { now: () => clock });
   set('matchMedia', q => ({ matches: /reduce/.test(q) ? reduced : /coarse/.test(q) ? coarse : false, addEventListener() {}, removeEventListener() {} }));
-  set('requestAnimationFrame', fn => { frames.push(fn); return frames.length; });
-  set('cancelAnimationFrame', () => {});   // (a stale frame finds raf already reset and does no harm: tick() starts with raf = 0)
+  let fid = 0;
+  set('requestAnimationFrame', fn => { frames.push({ id: ++fid, fn }); return fid; });
+  set('cancelAnimationFrame', id => { frames = frames.filter(f => f.id !== id); });
   set('setTimeout', (fn, ms = 0) => { timers.push({ id: ++tid, at: clock + ms, fn }); return tid; });
   set('clearTimeout', id => { timers = timers.filter(t => t.id !== id); });
   set('CustomEvent', class extends Ev { constructor(t, i = {}) { super(t, i); this.detail = i.detail; } });
@@ -80,6 +81,7 @@ export async function page({ reduced = false, dpr = 2, w = 390, h = 844, coarse 
   if (buttons) {
     const node = () => { const o = {}; return new Proxy(function () {}, { get: (f, k) => (k in o ? o[k] : (o[k] = node())), set: (f, k, v) => { o[k] = v; return true; }, apply: () => node() }); };   // takes any call, any property
     win.AudioContext = class { constructor() { P.audio++; } createGain() { return node(); } createOscillator() { return node(); } createBuffer() { return { getChannelData: () => new Float32Array(8) }; } createBufferSource() { return node(); } createBiquadFilter() { return node(); } get currentTime() { return clock / 1000; } get sampleRate() { return 8; } get destination() { return node(); } resume() { return Promise.resolve(); } suspend() { return Promise.resolve(); } };
+    win.webkitAudioContext = class extends win.AudioContext {};   // Safari's older name: counted the same
     win.DeviceOrientationEvent = class {}; win.DeviceOrientationEvent.requestPermission = () => { P.asked++; return Promise.resolve('denied'); };
   }
 
@@ -93,7 +95,7 @@ export async function page({ reduced = false, dpr = 2, w = 390, h = 844, coarse 
     get now() { return clock; },
     mount(rooms, opts) { root.addEventListener('portal:hit', e => P.hits.push(e.detail)); root.addEventListener('portal:place', e => P.places.push(e.detail.id)); const api = mount(root, rooms, opts); P.api = api; return api; },
     // the clock moves on by ms, a frame every 16 ms, timers on the way
-    run(ms) { const end = clock + ms; while (clock < end) { clock = Math.min(end, clock + 16); for (const t of timers.filter(t => t.at <= clock).sort((a, b) => a.at - b.at)) { timers = timers.filter(x => x !== t); t.fn(); } const f = frames; frames = []; for (const fn of f) fn(clock); } },
+    run(ms) { const end = clock + ms; while (clock < end) { clock = Math.min(end, clock + 16); for (const t of timers.filter(t => t.at <= clock).sort((a, b) => a.at - b.at)) { timers = timers.filter(x => x !== t); t.fn(); } const f = frames; frames = []; for (const x of f) x.fn(clock); } },
     // a pointer event on the screen (or `on`), stamped with the clock (the page reads a touch's own time)
     ptr(type, x, y, more = {}) { const e = new Ev(type, { bubbles: true, clientX: x, clientY: y, pointerId: 1, pointerType: 'touch', isPrimary: true, buttons: type === 'pointerup' ? 0 : 1, timeStamp: clock, ...more }); (more.on || screen).dispatchEvent(e); return e; },
     // a finger drag by (dx, dy) in n moves, dt ms apart; hold: ms it rests before it lifts; end: the event that ends it (or none)
@@ -106,7 +108,8 @@ export async function page({ reduced = false, dpr = 2, w = 390, h = 844, coarse 
     wheel(deltaY, more = {}) { const e = new Ev('wheel', { bubbles: true, deltaX: 0, deltaY, deltaMode: 0, timeStamp: clock, ...more }); screen.dispatchEvent(e); return e; },
     // settle: run until the camera rests on a place (or ms run out); the place it rests on
     settle(ms = 4000) { for (let t = 0; t < ms; t += 50) { P.run(50); const s = P.api._state(), p = P.api.places().find(q => q.id === P.api.place); if (p && Math.abs(s.cam - p.x) < 0.004 && Math.abs(s.camY - p.y) < 0.004) return P.api.place; } return '(still moving) ' + P.api.place; },
-    close() { for (const [k, d] of Object.entries(saved)) { if (d) Object.defineProperty(G, k, d); else delete G[k]; } },
+    // close(): the pretend page goes; returns the errors the renderer reported (a missing letter, ...): a check passes only with none
+    close() { for (const [k, d] of Object.entries(saved)) { if (d) Object.defineProperty(G, k, d); else delete G[k]; } return P.errors; },
   };
   return P;
 }

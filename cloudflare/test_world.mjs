@@ -156,6 +156,7 @@ ok(/ArrowRight/.test(glue) && /ArrowUp/.test(glue) && /data-go="left"/.test(hub)
 // failed a deploy (#188). The browser walks (scripts/world_e2e.py) prove the same in real engines.
 {
 const { page } = await import('./portal_page.mjs');
+const noErr = e => ok(!e.length, `the renderer reported no error in the pretend page (${e.slice(0, 2)})`);
 const world = async (o = {}, m = {}) => { const P = await page(o); P.mount(rooms, m); P.run(100); return P; };
 const at = (P, id) => { P.api.go(id, true); P.run(50); return P.settle(); };
 const spotOf = (P, id) => { const s = P.api._state(), h = s.hot.find(x => x.id === id), pc = 390 / s.cols, a = s.cols / s.unit; return [(h.x + h.w / 2 - s.cam * h.d + a / 2) * s.unit * pc, (h.y + h.h / 2 - s.camY * h.dY - (1 - s.rows / s.unit)) * s.unit * pc]; };
@@ -170,7 +171,7 @@ const spotOf = (P, id) => { const s = P.api._state(), h = s.hot.find(x => x.id =
   P.ptr('pointerdown', 195, 470); for (let k = 1; k <= 4; k++) { P.run(12); P.ptr('pointermove', 195, 470 + 15 * k); }
   const lift = P.now + 12; P.run(200); P.ptr('pointerup', 195, 530, { timeStamp: lift }); const c1 = P.settle();
   ok(c1 === 'rooftop', `a quick flick handled late by a busy page is still a flick: its speed comes from the events' own times (${c1})`);
-  P.close(); }
+  noErr(P.close()); }
 { // a lost pointer, a lost window
   const P = await world(); at(P, 'studio');
   P.drag(0, 120, { n: 10, dt: 16, end: null }); const mid = P.api._state().camY; P.screen.releasePointerCapture(1); const r1 = P.settle();
@@ -181,38 +182,40 @@ const spotOf = (P, id) => { const s = P.api._state(), h = s.hot.find(x => x.id =
   at(P, 'studio'); P.ptr('pointerdown', 195, 470); P.run(16); P.ptr('pointermove', 195, 473); P.screen.dispatchEvent(new (globalThis.CustomEvent)('lostpointercapture', { pointerId: 1 }));
   for (let k = 1; k <= 8; k++) { P.run(16); P.ptr('pointermove', 195, 473 + 15 * k); } P.run(16); P.ptr('pointerup', 195, 593); const r3 = P.settle();
   ok(r3 === 'rooftop', `a late "lost" from the touch before does not end a touch that has not taken the pointer (${r3})`);
-  P.close(); }
+  noErr(P.close()); }
 { // taps
   const P = await world(); at(P, 'free-street'); const [x, y] = spotOf(P, 'guides');
   P.ptr('pointerdown', x, y); P.run(40); P.ptr('pointerup', x, y); P.run(1500);
   ok(P.hits.length === 1 && P.hits[0].id === 'guides', `a tap on a door goes in (${JSON.stringify(P.hits.map(h => h.id))})`);
-  P.close(); }
+  noErr(P.close()); }
 { const P = await world(); at(P, 'home'); const [x, y] = spotOf(P, 'log'); P.hits.length = 0;
   P.ptr('pointerdown', x, y - 14); P.run(30); P.ptr('pointermove', x, y - 7); P.run(30); P.ptr('pointermove', x, y); P.run(30); P.ptr('pointerup', x, y); P.run(1500);
   ok(P.hits.length === 0 && P.api.place === 'home', `a 14 px swipe the scene did not take (up and down on the beach) ends on a door and opens nothing (${JSON.stringify(P.hits.map(h => h.id))})`);
-  P.close(); }
+  noErr(P.close()); }
 { // the wheel
   const P = await world({ coarse: false }); at(P, 'studio');
   const e = P.wheel(100); const r1 = P.settle(); at(P, 'studio'); P.run(600); P.wheel(100); P.run(100); P.wheel(100); P.run(150); P.wheel(100); const r2 = P.settle();
   ok(e.defaultPrevented && !e.passiveIgnored && r1 === 'rooftop', `a wheel turn walks one place and keeps the page from scrolling (${r1})`);
   ok(r2 === 'rooftop', `a trackpad that keeps sending after the fingers lift walks no further (${r2})`);
-  P.close(); }
+  noErr(P.close()); }
 { // reduced motion, the pixel ratio, off screen, hidden
   const P = await world({ reduced: true }); P.api.go('lab'); const s = P.api._state();
   ok(P.api.place === 'lab' && Math.abs(s.camY - P.api.places().find(p => p.id === 'lab').y) < 1e-6 && !s.running, `with reduced motion a place is a cut (at once, no frames: running ${s.running})`);
-  P.close(); }
+  noErr(P.close()); }
 { const P = await world({ dpr: 3 }); ok(P.api._state().dpr <= 1.5 + 1e-9, `the pixel ratio is capped at 1.5 on a 3x phone (${P.api._state().dpr})`);
   P.run(3000); ok(P.api._state().running, 'on screen and shown it keeps running');
-  P.seeIt(false); P.run(200); let f0 = P.api._state().frames; P.run(2000); ok(P.api._state().frames === f0, `scrolled off screen it draws nothing (${P.api._state().frames - f0} frames in 2 s)`); P.seeIt(true); P.run(500);
+  P.seeIt(false); P.run(200); let f0 = P.api._state().frames; P.run(2000); ok(P.api._state().frames === f0, `scrolled off screen it draws nothing (${P.api._state().frames - f0} frames in 2 s)`); P.seeIt(true); P.run(500); f0 = P.api._state().frames; P.run(1000); ok(P.api._state().frames - f0 >= 10, `back on screen it draws again (${P.api._state().frames - f0} frames in 1 s)`);
   globalThis.document.hidden = true; globalThis.document.dispatchEvent(new (globalThis.CustomEvent)('visibilitychange')); P.run(200); f0 = P.api._state().frames; P.run(2000);
   ok(P.api._state().frames === f0, `in a hidden tab it draws nothing (${P.api._state().frames - f0} frames in 2 s)`);
-  P.close(); }
+  globalThis.document.hidden = false; globalThis.document.dispatchEvent(new (globalThis.CustomEvent)('visibilitychange')); f0 = P.api._state().frames; P.run(1000);
+  ok(P.api._state().frames - f0 >= 10, `shown again it draws again (${P.api._state().frames - f0} frames in 1 s)`);
+  noErr(P.close()); }
 { const P = await world(); const ls = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].flatMap(t => P.screen.listeners(t));
   ok(ls.length >= 4 && ls.every(l => l.passive), `it listens to the pointer passively (${ls.length} listeners)`);
-  P.close(); }
+  noErr(P.close()); }
 { // the strip leaves the title out
-  const P = await world({ w: 390, h: 200 }, { span: 0.45 }); const seen = P.api._state().seen; P.close();
-  const Q = await world(); const seen2 = Q.api._state().seen; Q.close();
+  const P = await world({ w: 390, h: 200 }, { span: 0.45 }); const seen = P.api._state().seen; noErr(P.close());
+  const Q = await world(); const seen2 = Q.api._state().seen; noErr(Q.close());
   ok(!seen.includes('title') && seen2.includes('title'), `a strip leaves the big title out (it would crop it); the full view has it`);
 }
 }

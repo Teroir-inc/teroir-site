@@ -234,6 +234,7 @@ for (const [name, make] of Object.entries(rooms)) {
 // hub's drag, wheel, taps, reduced motion, pixel ratio and hidden tab are test_world.mjs section 6.
 {
   const { page } = await import('./portal_page.mjs');
+  const noErr = e => ok(!e.length, `the renderer reported no error in the pretend page (${e.slice(0, 2)})`);
   const { rooms: worldRooms } = await import('../ww/portal/scenes/world.js');
   const spotOf = (P, id) => { const s = P.api._state(), h = s.hot.find(x => x.id === id), pc = 390 / s.cols, a = s.cols / s.unit; return [(h.x + h.w / 2 - s.cam * h.d + a / 2) * s.unit * pc, (h.y + h.h / 2 - s.camY * h.dY - (1 - s.rows / s.unit)) * s.unit * pc]; };
   const chip = (P, id) => P.root.querySelector('.portal-labels').children[P.api._state().hot.findIndex(h => h.id === id)];
@@ -249,8 +250,8 @@ for (const [name, make] of Object.entries(rooms)) {
     // the page may switch a light
     const lit0 = P.api._state().lit.includes('l1'); P.api.setLight('l1', true); P.run(1500); const lit1 = P.api._state().lit.includes('l1'); P.api.setLight('l1', false); P.run(1500); const lit2 = P.api._state().lit.includes('l1');
     ok(!lit0 && lit1 && !lit2, `the page may switch a light on and off (the first lesson's light: ${lit0} -> ${lit1} -> ${lit2})`);
-    P.close(); }
-  { const P = await page({ reduced: true }); P.mount(placeRooms, { room: 'lab', arrive: [255, 220, 160] }); const s0 = P.api._state(); P.close();
+    noErr(P.close()); }
+  { const P = await page({ reduced: true }); P.mount(placeRooms, { room: 'lab', arrive: [255, 220, 160] }); const s0 = P.api._state(); noErr(P.close());
     ok(s0.white === 0 && s0.Z === 1, 'with reduced motion a room entered through a door is a cut (no light to open out of)'); }
   { // a thing in the room is picked up with a short lean: no light, and the page opens it half way
     const P = await page(); P.mount(placeRooms, { room: 'lab' }); P.run(300);
@@ -259,15 +260,17 @@ for (const [name, make] of Object.entries(rooms)) {
     for (let k = 0; k < 40; k++) { P.run(16); const s = P.api._state(); zMax = Math.max(zMax, s.Z); wMax = Math.max(wMax, s.white); if (hitAt < 0 && P.hits.length) hitAt = k * 16; }
     const s = P.api._state();
     ok(P.hits.length === 1 && P.hits[0].id === id && zMax > 1.15 && zMax < 1.25 && wMax === 0 && s.Z === 1 && hitAt > 100 && hitAt < 280, `a thing (${id}) is picked up with a short lean (zoom up to ${zMax.toFixed(2)}), no light (${wMax}), opened half way (${hitAt} ms) and the scene comes back (${s.Z})`);
-    P.close(); }
+    noErr(P.close()); }
   { // sound and the motion question: only ever from their buttons
     const P = await page({ buttons: true }); P.mount(worldRooms, {}); P.run(200); P.api.go('free-street', true); P.run(100);
     P.drag(0, 120); P.run(800); P.wheel(100); P.run(800); const [x, y] = spotOf(P, 'guides'); P.ptr('pointerdown', x, y); P.run(30); P.ptr('pointerup', x, y); P.run(1500);
+    for (const k of ['ArrowRight', 'ArrowUp', 'Enter', ' ']) P.win.dispatchEvent(Object.assign(new (globalThis.CustomEvent)('keydown', { bubbles: true }), { key: k }));
+    P.win.dispatchEvent(new (globalThis.CustomEvent)('hashchange')); P.api.enter('lab'); P.run(6000);
     const a0 = P.audio, q0 = P.asked;
     P.root.querySelector('.portal-snd').click(); P.root.querySelector('.portal-tilt').click(); P.run(100);
-    ok(a0 === 0 && P.audio === 1, `sound is only ever started by the speaker button (${a0} before it, ${P.audio} after)`);
+    ok(a0 === 0 && P.audio === 1, `sound is only ever started by the speaker button (${a0} before it, after a drag, a wheel, taps, keys, a door and 6 s; ${P.audio} after)`);
     ok(q0 === 0 && P.asked === 1, `the motion question is only ever asked by the tilt button (${q0} before it, ${P.asked} after)`);
-    P.close(); }
+    noErr(P.close()); }
 }
 { // 12-07 (owner's screenshot): the hole mask over a guide card's picture ran down over its label row and struck through the letters.
   // portal.css gives every mask height:100% (a scene's whole screen); a card's screen also holds its label row, so the card's
