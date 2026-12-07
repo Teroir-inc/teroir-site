@@ -135,7 +135,7 @@ export function world() {
 
   // ---- near: the beach palms, close to the eye
   const near = [];
-  beachPalm(near, 0.3, 1.0, 0.32, 0.12, -0.025, 8); beachPalm(near, -0.27, 0.95, 0.5, 0.16, 0.06, 3);   // the small palm stands clear of the exit sign and of the sun (12-07: at 0.13 its fronds crossed the sun)
+  beachPalm(near, 0.3, 1.0, 0.22, 0.12, -0.025, 8); beachPalm(near, -0.27, 0.95, 0.5, 0.16, 0.06, 3);   // the small palm stands clear of the exit sign and of the sun (12-07: at 0.13 its fronds crossed the sun), low on the beach, so its crown is not under the far mast
   beachPalm(near, -1.25, 0.97, 0.44, 0.15, -0.05, 5); beachPalm(near, 1.7, 0.99, 0.4, 0.14, 0.05, 2);
 
   // the way to teroir.com: a freeway exit sign at the roadside, on the LEFT of the beach and in front of the tall palm,

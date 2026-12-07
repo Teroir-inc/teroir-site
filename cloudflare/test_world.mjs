@@ -84,6 +84,11 @@ ok(door('log').href === '/blog' && door('teroir').href === 'https://teroir.com/?
     ok(t.x <= d.L && t.x + t.w >= d.R && t.y <= d.T && t.y + t.h >= d.B, `at ${U} dots a unit the whole panel can be tapped (${d.L.toFixed(3)} to ${d.R.toFixed(3)} inside ${t.x} to ${(t.x + t.w).toFixed(3)}; ${d.T.toFixed(3)} to ${d.B.toFixed(3)} inside ${t.y} to ${(t.y + t.h).toFixed(3)})`);
     ok(d.palm === 0 && d.sun === 0, `at ${U} dots a unit nothing stands in front of the sign, and no palm in front of the sun (${d.palm} dots on the sign, ${d.sun} on the sun)`);
   }
+  for (const U of [66, 89, 112]) {   // the far headland's mast stands at x 0.3 above the horizon: no palm crown may rise up under it (review 12-07: it read as a spike out of the palm)
+    const g = raster(near, U, -0.7, 0.7, LI, 0.2, 1.05, 1.5); let top = 9;
+    for (let j = 0; j < g.rows; j++) for (let i = 0; i < g.cols; i++) { const x = g.x0 + (i + 0.5) / U; if (g.a[j * g.cols + i] && Math.abs(x - 0.3) < 0.035) top = Math.min(top, g.y0 + (j + 0.5) / U); }
+    ok(top > 0.64, `at ${U} dots a unit nothing near rises under the far mast (the highest dot there is at y ${top.toFixed(3)}; the headland's foot is at 0.58)`);
+  }
   { const d = drawn(112); ok(d.w / 90 >= 0.26 && d.w / 90 <= 0.34 && d.w * 390 / 90 >= 100, `on an iPhone (90 dots across) the sign is about 30% of the width (${Math.round(100 * d.w / 90)}%, ${Math.round(d.w * 390 / 90)} px of 390)`); }
   ok(!W.hotspots.some(h => h.place === 'home' && h.id !== 'teroir' && h.x + h.w / 2 < 0.15), 'nothing else to tap stands on the left of the beach');
   const eng0 = fs.readFileSync(path.join(ROOT, 'ww/portal/portal.js'), 'utf8');
