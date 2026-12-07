@@ -162,8 +162,8 @@ export function rooftop() {
   sky.push({ t: 'sky', stops: [[0, 4, 4, 16], [0.5, 22, 10, 52], [0.8, 80, 20, 96], [1, 150, 40, 120]], y1: 0.5 }, { t: 'stars', y1: 0.25, n: 0.03, seed: 12 });
   sky.push({ t: 'rect', x: -3, y: 0.5, w: 6, h: 0.6, c: [40, 14, 60] });   // (under the skyline: the back layer has no holes)
   for (let k = 0; k < 5; k++) {
-    const bx = -0.5 + k * 0.32, lean = (k % 2 ? 1 : -1) * (0.15 + 0.1 * k), id = R.light(`search${k}`, [200, 220, 255], true, { fixed: true, pulse: 0.35 });
-    sky.push({ t: 'poly', ghost: true, light: id, a: 0.22, pts: [[bx - 0.008, 0.5], [bx + 0.008, 0.5], [bx + lean + 0.07, -1.6], [bx + lean - 0.07, -1.6]] });
+    const bx = -0.5 + k * 0.32, lean = (k % 2 ? 1 : -1) * (0.15 + 0.1 * k), id = R.light(`search${k}`, [190, 210, 255], true, { fixed: true, pulse: 0.3, level: 0.28 });
+    sky.push({ t: 'poly', c: [20, 12, 44], light: id, pts: [[bx - 0.006, 0.5], [bx + 0.006, 0.5], [bx + lean + 0.03, -1.6], [bx + lean - 0.03, -1.6]] });   // a thin pale beam (a ghost with no colour would paint the base grey)
   }
   // ==== the skyline (slower than the roof): towers in neon outline, lit windows, spires with blinking tips
   for (let k = 0; k < 26; k++) {
@@ -232,26 +232,29 @@ export function rooftop() {
   const padL = R.light('pad', [255, 220, 80], true, { fixed: true, pulse: 0.1 });
   for (let q = 0; q < 24; q++) { const a = 2 * Math.PI * q / 24; R.things.push({ t: 'disc', x: PAD + 0.24 * Math.cos(a), y: 0.7 + 0.08 * Math.sin(a), r: 0.007, c: [140, 120, 40], light: padL }); }
   R.things.push({ t: 'rect', x: PAD - 0.06, y: 0.67, w: 0.014, h: 0.06, c: [230, 220, 200] }, { t: 'rect', x: PAD + 0.046, y: 0.67, w: 0.014, h: 0.06, c: [230, 220, 200] }, { t: 'rect', x: PAD - 0.046, y: 0.694, w: 0.092, h: 0.012, c: [230, 220, 200] });
-  // the helicopter on it: black and gold, rotors over it, its lights blinking
-  const HX = PAD - 0.1, HY = 0.52;
-  R.things.push({ t: 'poly', pts: [[HX - 0.1, HY + 0.07], [HX - 0.08, HY - 0.01], [HX + 0.02, HY - 0.04], [HX + 0.12, HY - 0.03], [HX + 0.14, HY + 0.02], [HX + 0.12, HY + 0.08]], c: [16, 14, 24] });
-  R.things.push({ t: 'poly', pts: [[HX - 0.085, HY + 0.035], [HX - 0.07, HY], [HX - 0.02, HY - 0.012], [HX - 0.02, HY + 0.035]], c: [60, 90, 130] });   // the canopy
-  R.things.push({ t: 'rect', x: HX - 0.08, y: HY + 0.045, w: 0.2, h: 0.008, c: [200, 160, 70] });                                          // the gold stripe
-  R.things.push({ t: 'poly', pts: [[HX + 0.13, HY], [HX + 0.34, HY - 0.015], [HX + 0.34, HY + 0.005], [HX + 0.13, HY + 0.035]], c: [16, 14, 24] });   // the tail
-  R.things.push({ t: 'rect', x: HX + 0.33, y: HY - 0.06, w: 0.014, h: 0.07, c: [30, 26, 40] });
-  R.things.push({ t: 'rect', x: HX - 0.08, y: HY + 0.1, w: 0.22, h: 0.008, c: [70, 66, 84] }, { t: 'line', x1: HX - 0.04, y1: HY + 0.08, x2: HX - 0.05, y2: HY + 0.1, c: [70, 66, 84] }, { t: 'line', x1: HX + 0.08, y1: HY + 0.08, x2: HX + 0.09, y2: HY + 0.1, c: [70, 66, 84] });   // the skids
-  R.things.push({ t: 'rect', x: HX + 0.015, y: HY - 0.07, w: 0.012, h: 0.03, c: [40, 36, 50] }, { t: 'line', x1: HX - 0.22, y1: HY - 0.07, x2: HX + 0.26, y2: HY - 0.075, c: [90, 86, 110], w: 2 });   // the rotor
-  R.things.push({ t: 'disc', x: HX - 0.09, y: HY + 0.05, r: 0.008, c: [255, 60, 60], light: R.light('navR', [255, 60, 60], true, { fixed: true, blink: 6, bloom: 0.05 }) });
-  R.things.push({ t: 'disc', x: HX + 0.34, y: HY - 0.06, r: 0.008, c: [60, 255, 120], light: R.light('navG', [60, 255, 120], true, { fixed: true, blink: 5, bloom: 0.05 }) });
+  // the helicopter on it: black and gold, its canopy lit, rotors over it, its lights blinking
+  const HX = PAD - 0.08, HY = 0.6, Z = 1.6, P = (dx, dy) => [HX + dx * Z, HY + dy * Z];
+  const rim = R.light('heli', [255, 205, 96], true, { fixed: true, pulse: 0.08, level: 0.85 }), cab = R.light('cabin', [120, 220, 255], true, { fixed: true, pulse: 0.1, bloom: 0.05 });
+  R.things.push({ t: 'poly', pts: [P(-0.1, 0.07), P(-0.08, -0.01), P(0.02, -0.04), P(0.12, -0.03), P(0.14, 0.02), P(0.12, 0.08)], c: [14, 12, 22] });
+  R.things.push({ t: 'poly', pts: [P(-0.085, 0.035), P(-0.07, 0), P(-0.02, -0.012), P(-0.02, 0.035)], c: [30, 60, 90], light: cab });                       // the canopy
+  R.things.push({ t: 'poly', pts: [P(-0.09, 0.042), P(0.13, 0.042), P(0.13, 0.052), P(-0.09, 0.052)], c: [140, 110, 50], light: rim });                     // the gold stripe
+  R.things.push({ t: 'poly', pts: [P(0.13, 0), P(0.32, -0.015), P(0.32, 0.005), P(0.13, 0.035)], c: [14, 12, 22] });                                        // the tail
+  R.things.push({ t: 'poly', pts: [P(0.3, -0.06), P(0.33, -0.06), P(0.33, 0.01), P(0.3, 0.01)], c: [24, 20, 34] });
+  R.things.push({ t: 'line', x1: P(-0.08, 0.1)[0], y1: P(0, 0.1)[1], x2: P(0.14, 0)[0], y2: P(0, 0.1)[1], c: [120, 116, 140], w: 2 });                       // the skids
+  for (const dx of [-0.04, 0.08]) R.things.push({ t: 'line', x1: P(dx, 0)[0], y1: P(0, 0.075)[1], x2: P(dx - 0.01, 0)[0], y2: P(0, 0.1)[1], c: [120, 116, 140] });
+  R.things.push({ t: 'poly', pts: [P(0.012, -0.065), P(0.03, -0.065), P(0.03, -0.04), P(0.012, -0.04)], c: [40, 36, 50] });                                   // the mast
+  R.things.push({ t: 'line', x1: P(-0.22, 0)[0], y1: P(0, -0.07)[1], x2: P(0.26, 0)[0], y2: P(0, -0.072)[1], c: [150, 146, 170], w: 2 });                    // the rotor
+  R.things.push({ t: 'disc', x: P(-0.095, 0)[0], y: P(0, 0.05)[1], r: 0.01, c: [255, 60, 60], light: R.light('navR', [255, 60, 60], true, { fixed: true, blink: 6, bloom: 0.06 }) });
+  R.things.push({ t: 'disc', x: P(0.33, 0)[0], y: P(0, -0.06)[1], r: 0.01, c: [60, 255, 120], light: R.light('navG', [60, 255, 120], true, { fixed: true, blink: 5, bloom: 0.06 }) });
   // lasers from the pad's edge into the sky
   for (let k = 0; k < 6; k++) {
-    const x0 = PAD - 0.25 + k * 0.1, c = [[60, 255, 120], [255, 60, 170], [60, 230, 255]][k % 3], id = R.light(`laser${k}`, c, true, { fixed: true, blink: 3 + k, bloom: 0.03 });
-    R.things.push({ t: 'line', x1: x0, y1: 0.6, x2: x0 + (k - 2.5) * 0.35, y2: -1.8, c: mul(c, 0.25), light: id });
+    const x0 = k < 3 ? PAD - 0.3 : PAD + 0.3, c = [[60, 255, 120], [255, 60, 170], [60, 230, 255]][k % 3], id = R.light(`laser${k}`, c, true, { fixed: true, blink: 3 + k, bloom: 0.03 });
+    R.things.push({ t: 'line', x1: x0, y1: 0.7, x2: x0 + (k < 3 ? -0.5 + 0.35 * k : -0.2 + 0.35 * (k - 3)), y2: -1.8, c: mul(c, 0.25), light: id });   // from the pad's two ends, fanned
   }
   // the dish on the pad's far corner: UP, to the night sky
   const up = R.light('up', CYAN, true, { fixed: true, blink: 5, bloom: 0.16, level: 0.95 });
-  dish(R.things, PAD + 0.33, 0.6, 0.13, 0.09, up);
-  R.hotspots.push({ id: 'up', kind: 'up', label: '\u2191 the sky', x: PAD + 0.24, y: 0.25, w: 0.18, h: 0.38, at: [PAD + 0.33, 0.22], light: up, flash: CYAN });
+  dish(R.things, PAD + 0.27, 0.6, 0.11, 0.08, up);
+  R.hotspots.push({ id: 'up', kind: 'up', label: '\u2191 the sky', x: PAD + 0.2, y: 0.3, w: 0.16, h: 0.34, at: [PAD + 0.27, 0.27], light: up, flash: CYAN });
 
   // ==== near you: string lights the whole way, the club's rope, a lounge chair, the pad's edge lights
   for (let k = 0; k < 26; k++) {
@@ -260,7 +263,6 @@ export function rooftop() {
     near.push({ t: 'disc', x, y: y + 0.016, r: 0.013, c: mul(k % 2 ? WARM : PINK, 0.5), light: id });
   }
   for (let k = 0; k < 3; k++) { const px = -0.3 + k * 0.3; near.push({ t: 'rect', x: px - 0.007, y: 0.85, w: 0.014, h: 0.2, c: [200, 170, 110] }, { t: 'disc', x: px, y: 0.85, r: 0.013, c: [240, 210, 140] }); if (k < 2) for (let s = 0; s < 14; s++) { const u = s / 14; near.push({ t: 'disc', x: px + 0.3 * u, y: 0.86 + 0.05 * 4 * u * (1 - u), r: 0.008, c: [150, 20, 40] }); } }
-  near.push({ t: 'poly', pts: [[LOUNGE * 1.3 + 0.15, 1.05], [LOUNGE * 1.3 + 0.18, 0.9], [LOUNGE * 1.3 + 0.42, 0.88], [LOUNGE * 1.3 + 0.46, 1.05]], c: [230, 226, 214] });   // a lounge chair's end, close by
   return {
     id: 'rooftop', name: 'rooftop.hq', status: true, minWidth: 0.86, steps: false, starry: false, fine: 1.2, views: ROOF_VIEWS,
     cam: { min: 0, max: PAD, start: 0 }, lights: R.lights,
