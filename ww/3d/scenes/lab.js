@@ -38,18 +38,14 @@ export function build(ctx) {
   // ---------------------------------------------------------------- the room: hex floor, white panelled walls, light strips
   const fog = new THREE.Fog(0xdce8ec, 24, 60), background = new THREE.Color(0xdce8ec);
   // what steel and glass reflect: a white room, bright strips overhead, teal from the helix and the screens
-  const environment = envGlow(ctx, [[0, '#f4f8fa'], [0.2, '#dfe8ec'], [0.5, '#b8c4c8'], [0.55, '#9aa6aa'], [1, '#7a8488']],
+  const environment = envGlow(ctx, [[0, '#6a767c'], [0.2, '#4a565c'], [0.5, '#323e44'], [0.55, '#262e32'], [1, '#1c2226']],
     [[0.25, 0.02, 0.08, '#e8f8ff'], [0.75, 0.02, 0.08, '#e8f8ff'], [0.5, 0.45, 0.07, '#40c8a8'], [0.1, 0.45, 0.04, '#c04898']]);
-  const hexTex = canvasTex(ctx, 256, 222, (g, w, h) => {
-    g.fillStyle = '#c9d2d6'; g.fillRect(0, 0, w, h);
-    const s = 32, hh = Math.sqrt(3) * s / 2;
-    g.strokeStyle = '#8c989e'; g.lineWidth = 5;
-    for (let row = -1; row < 5; row++) for (let k = -1; k < 6; k++) {
-      const cx = k * s * 1.5, cy = row * hh * 2 + (k % 2 ? hh : 0);
-      if (g.beginPath) { g.beginPath(); for (let i = 0; i <= 6; i++) { const a = i / 6 * Math.PI * 2; const x = cx + Math.cos(a) * s, y = cy + Math.sin(a) * s; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
-    }
+  // the floor: big pale square tiles with fine seams (v2: hex tiles under hex shadows read as one muddle)
+  const hexTex = canvasTex(ctx, 256, 256, (g, w, h) => {
+    g.fillStyle = '#d4dbde'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#a8b3b8'; g.fillRect(0, 0, w, 3); g.fillRect(0, 0, 3, h);
   }, { repeat: true });
-  hexTex.repeat.set(W / 2.4, L / 2.1);
+  hexTex.repeat.set(W / 0.9, L / 0.9);
   const floor = mesh(new THREE.PlaneGeometry(W, L), std({ map: hexTex, roughness: 0.6, metalness: 0.05, color: 0xffffff }), { cast: false });
   floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, -L / 2); root.add(floor);
   const panelTex = canvasTex(ctx, 256, 256, (g, w, h) => {
@@ -58,7 +54,7 @@ export function build(ctx) {
     g.fillStyle = '#f2f6f7'; g.fillRect(3, 3, w - 6, 40);
   }, { repeat: true });
   panelTex.repeat.set(L / 1.6, H / 1.6);
-  const wallMat = std({ map: panelTex, roughness: 0.6, color: 0xffffff });   // v2: a white, daylit room (the new bar: mean 85-115)
+  const wallMat = std({ map: panelTex, roughness: 0.6, color: 0xd0d6d8 });   // v2: a white, daylit room (the new bar: mean 85-115)
   for (const sx of [-1, 1]) { const wl = mesh(new THREE.PlaneGeometry(L, H), wallMat); wl.position.set(sx * W / 2, H / 2, -L / 2); wl.rotation.y = -sx * Math.PI / 2; root.add(wl); }
   const back = mesh(new THREE.PlaneGeometry(W, H), wallMat); back.position.set(0, H / 2, 0.2); back.rotation.y = Math.PI; root.add(back);
   const end = mesh(new THREE.PlaneGeometry(W, H), wallMat); end.position.set(0, H / 2, -L); root.add(end);
@@ -79,7 +75,7 @@ export function build(ctx) {
     bars.push(put(new THREE.BoxGeometry(0.1, 0.3, SKZ0 - SKZ1), SKX0, H + 0.1, (SKZ0 + SKZ1) / 2), put(new THREE.BoxGeometry(0.1, 0.3, SKZ0 - SKZ1), SKX1, H + 0.1, (SKZ0 + SKZ1) / 2));
     const lat = mesh(merge(ctx, bars), cm); lat.name = 'skylight'; root.add(lat);
     // the sky over it
-    const sky = mesh(new THREE.PlaneGeometry(SKX1 - SKX0 + 2, SKZ0 - SKZ1 + 2), basic({ color: new THREE.Color(0xd8ecff).multiplyScalar(1.3), toneMapped: false }), { cast: false, receive: false });
+    const sky = mesh(new THREE.PlaneGeometry(SKX1 - SKX0 + 2, SKZ0 - SKZ1 + 2), basic({ color: new THREE.Color(0xd8ecff).multiplyScalar(0.8), toneMapped: false }), { cast: false, receive: false });
     sky.rotation.x = Math.PI / 2; sky.position.set((SKX0 + SKX1) / 2, H + 1.4, (SKZ0 + SKZ1) / 2); root.add(sky);
   }
   // a teal line along the foot of each wall
@@ -90,9 +86,9 @@ export function build(ctx) {
     root.add(mesh(merge(ctx, foot), basic({ color: col(LABC).multiplyScalar(1.8), toneMapped: false }), { cast: false, receive: false }));
   }
   // light: a cool sky through the strips (hemisphere), and the key: a ceiling spot on the helix (the one that throws shadows)
-  root.add(new THREE.HemisphereLight(0xeef6ff, 0x9aa4a8, 1.6));
+  root.add(new THREE.HemisphereLight(0xeef6ff, 0x9aa4a8, 0.2));
   // the key: the sun through the skylight, high and from behind you, so the lattice's hexagons fall on the aisle's floor
-  const key = new THREE.DirectionalLight(0xfff0d8, 3.2); key.position.set(6.8, 16, 4.5); key.target.position.set(2.6, 0, -4.2);
+  const key = new THREE.DirectionalLight(0xfff0d8, 0.95); key.position.set(6.8, 16, 4.5); key.target.position.set(2.6, 0, -4.2);
   if (kit.shadowCaster(ctx, key)) { const c = key.shadow.camera; c.left = -7; c.right = 7; c.top = 7; c.bottom = -7; c.near = 4; c.far = 30; key.shadow.normalBias = 0.03; }
   root.add(key, key.target);
   const benchKey = new THREE.SpotLight(0xffffff, 35, 12, 0.7, 0.6, 1.4); benchKey.position.set(4.0, H - 0.1, -5.6); benchKey.target.position.set(5.0, 0.9, -7);
