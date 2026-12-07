@@ -392,7 +392,7 @@ export function mount(root, rooms, opts = {}) {
       jit = new Float32Array(cols * rows);
       for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const vx = (i + 0.5) / cols - 0.5, vy = (j + 0.5) / rows - 0.5; jit[j * cols + i] = (0.9 + 0.14 * hash(i, j, 99)) * (1 - 0.3 * (vx * vx + vy * vy)); }
     }
-    for (const g of grids) for (const b of g.boxes) { const h = hot.find(x => x.id === b.hot); if (h) Object.assign(h, { x: b.x, y: b.y, w: b.w, h: b.h, d: g.depth, dY: g.dY, at: [b.x + b.w / 2, b.y - 0.015] }); }   // a door drawn as a panel: its tap area and label are the panel, at its layer's depth
+    for (const g of grids) if (!g.drift && !g.wrap) for (const b of g.boxes) { const h = hot.find(x => x.id === b.hot); if (h) Object.assign(h, { x: b.x, y: b.y, w: b.w, h: b.h, d: g.depth, dY: g.dY, at: [b.x + b.w / 2, b.y - 0.027] }); }   // (not on a drifting layer: a tap does not follow its drift)   // a door drawn as a panel: its tap area and label are the panel, at its layer's depth
     blooms = [];   // where light spills past its dots
     for (const g of grids) for (const [li, at] of g.at) if (L[li].bloom) blooms.push({ li, x: at[0], y: at[1], depth: g.depth, dY: g.dY });
     cam = clamp(cam, S.cam.min, S.cam.max); camTo = clamp(camTo, S.cam.min, S.cam.max); if (PL) along(sPos);
