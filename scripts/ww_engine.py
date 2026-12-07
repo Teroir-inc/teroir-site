@@ -11,7 +11,7 @@ Fingers: on Chromium a touch goes through the DevTools protocol; on WebKit throu
 Playwright does not use (scripts/ww_touch.cjs adds it to Playwright's driver). Both give TRUSTED touch and pointer events
 with every move in between, so a drag is a drag, not a tap or a script calling the page's handlers.
 The WebKit build lives on the data disk: PLAYWRIGHT_BROWSERS_PATH=/mnt/data/pw-browsers (set here unless already set)."""
-import asyncio, os, shutil, sys
+import asyncio, os, shutil, sys, time
 
 # ONE BROWSER JOB AT A TIME, INSIDE THE HEAVY-JOB POOL, for every walk however it is started (server-hardening 12-07: about 70
 # walks in 90 minutes ran without the lock, both engines at once, and the server ran out of memory). Importing this file does it:
@@ -112,19 +112,28 @@ async def launch(pw, gl=False):
 _KIND = {'start': 1, 'move': 2, 'end': 3, 'cancel': 4}
 _CDP = {'start': 'touchStart', 'move': 'touchMove', 'end': 'touchEnd', 'cancel': 'touchCancel'}
 _sessions = {}
-async def finger(pg, kind, x, y):
-    """one step of one finger: 'start', 'move', 'end' or 'cancel' at page x, y"""
+async def finger(pg, kind, x, y, t=None):
+    """one step of one finger: 'start', 'move', 'end' or 'cancel' at page x, y. t: when the finger was there (seconds since
+    the epoch, like time.time()). On Chromium the event carries that time (the page reads a touch's speed from its events'
+    own times), so a gesture's speed is the walk's, not the load's: on a busy server the events still arrive late, but they
+    say when they happened (12-07: flicks timed by the wall clock missed in 2 of 8 runs at load 6-7). WebKit's touch command
+    takes no time: there the event is stamped when the engine makes it (WebKit never missed one)."""
     if WEBKIT: await pg.touchscreen.tap(-(_KIND[kind] * 10000 + max(0, min(9999, round(x)))), round(y)); return
     c = _sessions.get(pg)
     if c is None: c = _sessions[pg] = await pg.context.new_cdp_session(pg)
     pts = [] if kind in ('end', 'cancel') else [{'x': x, 'y': y, 'id': 1, 'radiusX': 4, 'radiusY': 4, 'force': 1}]
-    await c.send('Input.dispatchTouchEvent', {'type': _CDP[kind], 'touchPoints': pts})
+    await c.send('Input.dispatchTouchEvent', {'type': _CDP[kind], 'touchPoints': pts, **({'timestamp': t} if t is not None else {})})
 async def drag(pg, path, ms=16, lift=True):
-    """a finger down at path[0], through every point after it (ms between moves), then up (unless lift=False: it stays down)"""
-    await finger(pg, 'start', *path[0])
-    for x, y in path[1:]:
-        await asyncio.sleep(ms / 1000); await finger(pg, 'move', x, y)
-    if lift: await finger(pg, 'end', *path[-1])
+    """a finger down at path[0], through every point after it (ms between moves), then up (unless lift=False: it stays down).
+    Each event says it came exactly ms after the one before, however late the busy server delivers it. Returns the last
+    event's time: a caller that lifts the finger itself (lift=False) stamps its end from it (finger(..., t=last + rest)),
+    or the lift reads the load's delay as a rest (review 12-07)."""
+    t0 = time.time(); await finger(pg, 'start', *path[0], t=t0)
+    for k, (x, y) in enumerate(path[1:], 1):
+        await asyncio.sleep(ms / 1000); await finger(pg, 'move', x, y, t=t0 + k * ms / 1000)
+    last = t0 + (len(path) - 1) * ms / 1000
+    if lift: await finger(pg, 'end', *path[-1], t=last)
+    return last
 async def swipe(pg, dx, dy, x0=195, y0=470, steps=8, ms=16):
     """a finger swipe by (dx, dy) px in `steps` moves"""
     await drag(pg, [(x0, y0)] + [(x0 + dx * k / steps, y0 + dy * k / steps) for k in range(1, steps + 1)], ms)

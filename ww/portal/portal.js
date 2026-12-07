@@ -795,12 +795,15 @@ export function mount(root, rooms, opts = {}) {
   const onTool = e => e.target && e.target.closest && e.target.closest('button, a');   // the round buttons on the screen are not the scene
   const roads = () => PL && !opts.flat;   // a world of places: the screen is one drag surface, across and up and down
   const can = (q, a) => walk(q, a, 1e-4) !== q || walk(q, a, -1e-4) !== q;   // does the road run along this axis from there
+  // a touch's own time: when the finger was there, not when this page got round to it (a busy phone runs the handler late,
+  // which made a quick flick look slow). Its clock is performance.now()'s; an event made up here has none: then now.
+  const et = e => { const s = e && e.timeStamp, n = performance.now(); return (s > 0 && Math.abs(s - n) < 5000 ? s : n) / 1000; };
   const pdown = (e, tool) => {
     if (!V || anim) return;
-    if (ptr.down) { if (e.pointerId !== ptr.id && ptr.drag && now() - ptr.lt < 0.6) return; up({ type: 'pointercancel', pointerId: ptr.id }); }   // a second finger does not take a drag over; a drag whose end never came is closed first
+    if (ptr.down) { if (e.pointerId !== ptr.id && ptr.drag && et(e) - ptr.lt < 0.6) return; up({ type: 'pointercancel', pointerId: ptr.id }); }   // a second finger does not take a drag over; a drag whose end never came is closed first
     ptr.endT = -9;   // a new press: the click of the last gesture has come and gone, so the next click is this one's
     cell(e);
-    ptr.id = e.pointerId; ptr.tool = !!tool; ptr.on = true; ptr.down = true; ptr.drag = false; ptr.cap = false; ptr.btn = tool && e.pointerType !== 'mouse' ? e.target.closest('button') : null; ptr.sx = ptr.lx = e.clientX; ptr.sy = e.clientY; ptr.cam0 = camTo; ptr.t0 = ptr.lt = now(); ptr.vx = ptr.vs = 0; ptr.mouse = e.pointerType === 'mouse';
+    ptr.id = e.pointerId; ptr.tool = !!tool; ptr.on = true; ptr.down = true; ptr.drag = false; ptr.cap = false; ptr.btn = tool && e.pointerType !== 'mouse' ? e.target.closest('button') : null; ptr.sx = ptr.lx = e.clientX; ptr.sy = e.clientY; ptr.cam0 = camTo; ptr.t0 = ptr.lt = et(e); ptr.vx = ptr.vs = 0; ptr.mouse = e.pointerType === 'mouse';
     if (!asksTilt && coarse && e.pointerType !== 'mouse' && DOE) startTilt();
     busy(ptr.mouse ? 2.5 : 0.6); kick();   // a finger may be starting a page scroll: full rate only for as long as it stays ours
   };
@@ -832,15 +835,15 @@ export function mount(root, rooms, opts = {}) {
       if (ptr.drag && PL) {
         // The world goes with the finger, along the road, for a finger and a mouse alike: pull it down and the camera climbs,
         // pull it left and the camera goes right. The same at every place; where the road ends, it stays.
-        const u = V.pc * V.unit, s = walk(ptr.s0, ptr.axis, -(ptr.axis ? dy : dx) / u), tn = now();
-        if (tn > ptr.lt) ptr.vs = lerp(ptr.vs, (s - ptr.ls) / (tn - ptr.lt), 0.5);
+        const u = V.pc * V.unit, s = walk(ptr.s0, ptr.axis, -(ptr.axis ? dy : dx) / u), tn = et(e);
+        if (tn > ptr.lt) { ptr.vs = lerp(ptr.vs, (s - ptr.ls) / (tn - ptr.lt), 0.5); ptr.ls = s; ptr.lt = tn; }   // two moves with one time: the next speed counts both
         // which way it is going: it has to come back a good 40 px before that counts as turned round
         if (!ptr.way) { ptr.way = Math.sign(s - ptr.s0); ptr.ext = s; } else if ((s - ptr.ext) * ptr.way >= 0) ptr.ext = s; else if (Math.abs(s - ptr.ext) * u > 40) { ptr.way = -ptr.way; ptr.ext = s; }
-        ptr.ls = s; ptr.lt = tn; sPos = sTo = s; along(s); placeCheck();
+        sPos = sTo = s; along(s); placeCheck();
       } else if (ptr.drag) {
         const unit = V.pc * V.unit;   // css px per world unit
         camTo = cam = clamp(ptr.cam0 - dx / unit, S.cam.min, S.cam.max);
-        const tn = now(); if (tn > ptr.lt) ptr.vx = lerp(ptr.vx, -(e.clientX - ptr.lx) / unit / (tn - ptr.lt), 0.5); ptr.lx = e.clientX; ptr.lt = tn;
+        const tn = et(e); if (tn > ptr.lt) { ptr.vx = lerp(ptr.vx, -(e.clientX - ptr.lx) / unit / (tn - ptr.lt), 0.5); ptr.lx = e.clientX; ptr.lt = tn; }
       }
     }
     if (ptr.mouse) { const cur = ptr.drag ? 'grabbing' : hotAt(ptr.x, ptr.y) ? 'pointer' : ''; if (cur !== cursor) screen.style.cursor = cursor = cur; }
@@ -849,16 +852,16 @@ export function mount(root, rooms, opts = {}) {
   screen.addEventListener('pointermove', pmove, { passive: true });
   const up = e => {
     if (!ptr.down || (e.pointerId !== undefined && e.pointerId !== ptr.id)) return;
-    ptr.down = false;
+    ptr.down = false; const te = et(e);
     if (ptr.cap) { ptr.cap = false; try { screen.releasePointerCapture(ptr.id); } catch {} }   // hand the capture back now: WebKit keeps it past a cancelled touch (see below)
-    if (!ptr.drag && !ptr.tool && now() - ptr.t0 < 0.7 && e.type === 'pointerup' && Math.hypot(e.clientX - ptr.sx, e.clientY - ptr.sy) < 12 && !onTool(e)) tap(ptr.x, ptr.y);   // a tap stays put: a swipe the scene did not take is not one
-    if (ptr.drag && now() - ptr.lt > 0.08) ptr.vx = 0;
+    if (!ptr.drag && !ptr.tool && te - ptr.t0 < 0.7 && e.type === 'pointerup' && Math.hypot(e.clientX - ptr.sx, e.clientY - ptr.sy) < 12 && !onTool(e)) tap(ptr.x, ptr.y);   // a tap stays put: a swipe the scene did not take is not one
+    if (ptr.drag && te - ptr.lt > 0.08) ptr.vx = 0;
     if (ptr.drag && PL) {
       // Let go: settle on a place. One rule, the same up, down, left and right. A slow let-go takes the nearest place, but
       // never back against the way it was going once it is a thumb's width (56 px) past the place behind: then it goes on
       // to the next. A flick goes on to the next place the way it was thrown. How far a drag goes is how far the finger
       // went (it can pass several places), never how hard it was thrown; and it never turns the corner on its own.
-      const u = V.pc * V.unit, n = cum.length - 1, v = now() - ptr.lt > 0.12 ? 0 : ptr.vs, fast = Math.abs(v) * u > 160, dir = fast ? Math.sign(v) : ptr.way;
+      const u = V.pc * V.unit, n = cum.length - 1, v = te - ptr.lt > 0.12 ? 0 : ptr.vs, fast = Math.abs(v) * u > 160, dir = fast ? Math.sign(v) : ptr.way;
       let to = 0, bd = 1e9; for (let q = 0; q <= n; q++) { const dd = Math.abs(cum[q] - sPos); if (dd < bd) { bd = dd; to = q; } }
       if (dir && (cum[to] - sPos) * dir <= 1e-4) {   // the nearest place lies behind
         let b = dir > 0 ? 0 : n; for (let q = 0; q <= n; q++) if ((cum[q] - sPos) * dir <= 1e-4 && (cum[q] - cum[b]) * dir > 0) b = q;   // the place just passed
@@ -869,7 +872,7 @@ export function mount(root, rooms, opts = {}) {
     }
     // a finger that came down on one of the page's buttons and went nowhere pressed it, however it wobbled and whatever the
     // browser makes of that (some send no click after a wobble): press it here; the browser's own click, if one comes, is swallowed below
-    const btn = !ptr.drag && e.type === 'pointerup' && now() - ptr.t0 < 0.7 && Math.hypot(e.clientX - ptr.sx, e.clientY - ptr.sy) < 17 ? ptr.btn : null; ptr.btn = null;
+    const btn = !ptr.drag && e.type === 'pointerup' && te - ptr.t0 < 0.7 && Math.hypot(e.clientX - ptr.sx, e.clientY - ptr.sy) < 17 ? ptr.btn : null; ptr.btn = null;
     if (ptr.drag || btn) ptr.endT = now();
     ptr.drag = false; if (!ptr.mouse) ptr.on = false;
     if (e.type === 'pointercancel') busyUntil = Math.min(busyUntil, now() + 0.15); else busy(1);   // the browser took the touch (a page scroll): back to the slow tick

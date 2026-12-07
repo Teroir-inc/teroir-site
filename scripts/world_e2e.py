@@ -51,11 +51,13 @@ swipe = E.swipe   # a finger swipe by (dx, dy) px: real touches, every move in b
 async def drag(pg, dx, dy, x0=195, y0=470, n=8, dt=0.016, hold=0, end='end', mid=None, wait=0):
     """a real finger drag by (dx, dy) px in n steps (either engine); hold: seconds the finger rests before it lifts (a slow
     let-go); mid: a page expression read while the finger is still down; end: 'end', or 'cancel' (the browser takes it away)"""
-    got = None; await E.finger(pg, 'start', x0, y0)
-    for k in range(1, n + 1): await E.finger(pg, 'move', x0 + dx * k / n, y0 + dy * k / n); await asyncio.sleep(dt)
+    # every event carries its own time (on Chromium; E.finger): the finger's speed and its rest before the lift are the
+    # walk's, not the server load's, so a quick flick stays quick however late the events arrive (12-07)
+    got = None; t0 = time.time(); await E.finger(pg, 'start', x0, y0, t=t0)
+    for k in range(1, n + 1): await E.finger(pg, 'move', x0 + dx * k / n, y0 + dy * k / n, t=t0 + k * dt); await asyncio.sleep(dt)
     if hold: await asyncio.sleep(hold)
     if mid: got = await pg.evaluate(mid)
-    await E.finger(pg, end, x0 + dx, y0 + dy)
+    await E.finger(pg, end, x0 + dx, y0 + dy, t=t0 + (n + 1) * dt + hold)
     if wait: await pg.wait_for_timeout(wait)
     return got
 async def labels(pg):
