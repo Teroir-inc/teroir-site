@@ -8,7 +8,7 @@
 //   up          kind 'up'      the lift on the right wall, its dial pointing up: up, to the rooftop
 //   down        kind 'down'    the stairs down on the left, teal light rising: down, to the lab
 // Units are metres. You come in at z = 0 (the back wall, under the balcony) and look down the hall along -z to the stage.
-import { canvasTex, gradient, merge, put, beamMaterial, beamGeo, switchable, motes, boxM, hitBox } from '../rooms-kit.js';
+import { canvasTex, gradient, merge, put, beamMaterial, beamGeo, switchable, motes, boxM, hitBox, envGlow } from '../rooms-kit.js';
 
 export const meta = { id: 'studio', name: 'the.studio' };
 
@@ -17,7 +17,7 @@ const STAGE_Z = -25, STAGE_H = 1.1;   // the stage's front edge and its height
 const PINK = [255, 79, 176], TEAL = [43, 232, 214], GOLDC = [255, 205, 96];
 
 export function build(ctx) {
-  const { THREE, kit, tier = 1, reduced = false } = ctx, q = [0.45, 0.7, 1][tier] ?? 1, r = ctx.rand(41), slots = { n: 0 };
+  const { THREE, kit, tier = 1, reduced = false } = ctx, q = [0.45, 0.7, 1][tier] ?? 1, r = ctx.rand(41);
   const root = new THREE.Group(); root.name = 'studio';
   const lights = {}, things = [], spots = {}, tickers = [], states = [], disposables = [];
   const keep = x => (disposables.push(x), x);
@@ -29,6 +29,10 @@ export function build(ctx) {
 
   // ---------------------------------------------------------------- the hall: floor, carpet, walls, ceiling
   const fog = new THREE.Fog(0x12060e, 18, 70), background = new THREE.Color(0x070407);
+  // what the gold reflects: a warm dark hall, the bright screen ahead, the chandelier above, the fan lights along the walls
+  const environment = envGlow(ctx, [[0, '#3a2414'], [0.45, '#5a1a20'], [0.6, '#2a0c12'], [1, '#14080a']],
+    [[0.75, 0.45, 0.09, '#fff8ec'], [0.5, 0.05, 0.12, '#ffd890'], [0.25, 0.42, 0.06, '#ffb060'], [0.0, 0.42, 0.06, '#ffb060'], [0.5, 0.42, 0.06, '#ffb060']]);
+  root.add(new THREE.HemisphereLight(0xffc89a, 0x3a0c14, 1.3));   // the hall's own glow, so the seats read red, not black
   const carpetTex = canvasTex(ctx, 256, 256, (g, w, h) => {   // a deco carpet: dark red with gold fans in a lattice
     g.fillStyle = '#4a0c18'; g.fillRect(0, 0, w, h);
     g.strokeStyle = '#a8782c'; g.lineWidth = 3;
@@ -84,10 +88,10 @@ export function build(ctx) {
       for (let k = 0; k < 3; k++) fans.push(put(new THREE.CylinderGeometry(0.62 - k * 0.16, 0.62 - k * 0.16, 0.06, 24, 1, false, 0, Math.PI), sx * (W / 2 - 0.08 - k * 0.04), 3.4, z - 2.2, { rz: sx * Math.PI / 2, ry: 0, tint: [1, 1, 1] }));
     }
     root.add(mesh(merge(ctx, flutes), std({ vertexColors: true, roughness: 0.35, metalness: 0.85 })));
-    const fanMat = std({ color: 0xffe2b0, emissive: 0xffb060, emissiveIntensity: 2.2, roughness: 0.3 });
+    const fanMat = std({ color: 0xffe2b0, emissive: 0xffb060, emissiveIntensity: 1.05, roughness: 0.3 });
     root.add(mesh(merge(ctx, fans), fanMat, { cast: false }));
     // the light each fan throws up the wall
-    const shafts = [], sh = keep(beamGeo(ctx, 4.5, 0.5, 1.6, 12)), shMat = beamMaterial(ctx, 0xffb060, { strength: 0.22, fall: 1.4 }); disposables.push(shMat);
+    const shafts = [], sh = keep(beamGeo(ctx, 3.2, 0.35, 0.9, 12)), shMat = beamMaterial(ctx, 0xffb060, { strength: 0.09, fall: 1.8 }); disposables.push(shMat);
     for (const sx of [-1, 1]) for (let z = -3; z > -STAGE_Z * -1 - 1; z -= 4.4) { const m = new THREE.Mesh(sh, shMat); m.position.set(sx * (W / 2 - 0.5), 3.45, z - 2.2); m.rotation.z = sx * 0.12; root.add(m); shafts.push(m); }
   }
 
@@ -137,7 +141,7 @@ export function build(ctx) {
     root.add(mesh(merge(ctx, tassels), gold, { cast: false }));
     // a stage spot on the curtain and the screen: the second shadow-casting light
     const spot = new THREE.SpotLight(0xffd8b0, 220, 40, 0.42, 0.55, 1.4); spot.position.set(0, 9.5, STAGE_Z + 10); spot.target.position.set(0, STAGE_H + 2.5, STAGE_Z - 1.5);
-    kit.shadowCaster(spot, tier, slots); root.add(spot, spot.target);
+    kit.shadowCaster(ctx, spot); root.add(spot, spot.target);
   }
 
   // ---------------------------------------------------------------- the projector's beam, from the booth over the balcony
@@ -145,14 +149,14 @@ export function build(ctx) {
     const booth = new THREE.Vector3(0, 7.6, 0.2), aim = new THREE.Vector3(0, STAGE_H + 4.4, STAGE_Z - 4.5);
     const port = mesh(new THREE.CircleGeometry(0.22, 20), basic({ color: 0xfff6e0, toneMapped: false }), { cast: false }); port.position.set(booth.x, booth.y, 0.42); port.rotation.y = Math.PI; root.add(port);
     const len = booth.distanceTo(aim);
-    const beam = new THREE.Mesh(keep(beamGeo(ctx, len, 0.15, 3.4, 28)), beamMaterial(ctx, 0xbfd8ff, { strength: 0.2, fall: 0.6 })); disposables.push(beam.material);
+    const beam = new THREE.Mesh(keep(beamGeo(ctx, len, 0.15, 3.4, 28)), beamMaterial(ctx, 0xbfd8ff, { strength: 0.07, fall: 0.8 })); disposables.push(beam.material);
     const piv = new THREE.Group(); piv.position.copy(booth); piv.lookAt(aim); piv.add(beam); beam.rotation.x = Math.PI / 2; root.add(piv);
     const proj = new THREE.SpotLight(0xdfe8ff, 260, 50, 0.16, 0.25, 1.2); proj.position.copy(booth).add(new THREE.Vector3(0, 0, -0.4)); proj.target.position.copy(aim);
-    kit.shadowCaster(proj, tier, slots); root.add(proj, proj.target);
+    kit.shadowCaster(ctx, proj); root.add(proj, proj.target);
     const dust = motes(ctx, Math.round(900 * q), [-2.4, 4.6, -24, 2.4, 8.2, -1], { color: 0xd8e4ff, size: 0.022, drift: [0.03, -0.02, -0.05], seed: 14, twinkle: 2 });
     root.add(dust.points); tickers.push((dt, t) => dust.update(t));
     // flicker: a projector's light breathes a little with the film
-    tickers.push((dt, t) => { const k = 1 + 0.06 * Math.sin(t * 47) * Math.sin(t * 13); proj.intensity = 260 * k; beam.material.uniforms.uStrength.value = 0.2 * k; });
+    tickers.push((dt, t) => { const k = 1 + 0.06 * Math.sin(t * 47) * Math.sin(t * 13); proj.intensity = 260 * k; beam.material.uniforms.uStrength.value = 0.07 * k; });
   }
 
   // ---------------------------------------------------------------- the balcony over the entrance
@@ -317,6 +321,9 @@ export function build(ctx) {
     'aisle>g1': [[-0.6, 1.65, -19.5]],
   };
 
+  // a tap walks you to the thing's own spot first (SCENE-API: `spot`), then leans in
+  for (const t of things) if (!t.spot && spots[t.id]) t.spot = t.id;
+
   // ---------------------------------------------------------------- the frame
   let frames = 0;
   function update(dt, t) {
@@ -327,7 +334,7 @@ export function build(ctx) {
   for (const f of tickers) f(0, 0);
   update(0, 0);
   return {
-    root, background, fog, spots, start: 'start', paths, things, lights, passages: {},
+    root, background, fog, environment, spots, start: 'start', paths, things, lights, passages: {},
     update,
     status: () => `projector 24 fps · seats ${11 * 7 * 2 + 54}`,
     dispose() {

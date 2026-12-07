@@ -8,7 +8,7 @@
 //   down  kind 'down'    the open hatch in the deck: down, to the studio (pink light comes up through it)
 // Units are metres. The deck is y = 0; the city's streets are 180 m below. The camera starts at the hatch, looking out
 // over the club to the skyline. No three.js import: the engine passes it in (ctx.THREE).
-import { canvasTex, gradient, merge, put, beamMaterial, beamGeo, switchable, planks, stringLights, motes, skyDome, boxM, hitBox } from '../rooms-kit.js';
+import { canvasTex, gradient, merge, put, beamMaterial, beamGeo, switchable, planks, stringLights, motes, skyDome, boxM, hitBox, envGlow } from '../rooms-kit.js';
 
 export const meta = { id: 'rooftop', name: 'rooftop.hq' };
 
@@ -16,7 +16,7 @@ const NEON = [0xff2bd6, 0x2be8ff, 0x9d4bff, 0xffb02b, 0x3bff9e, 0xff4b6e];
 const DROP = 180;   // how far below the deck the streets are
 
 export function build(ctx) {
-  const { THREE, kit, tier = 1, reduced = false } = ctx, q = [0.45, 0.7, 1][tier] ?? 1, r = ctx.rand(23), slots = { n: 0 };
+  const { THREE, kit, tier = 1, reduced = false } = ctx, q = [0.45, 0.7, 1][tier] ?? 1, r = ctx.rand(23);
   const root = new THREE.Group(); root.name = 'rooftop';
   const lights = {}, things = [], spots = {}, tickers = [], states = [], disposables = [];
   const keep = x => (disposables.push(x), x);
@@ -27,6 +27,9 @@ export function build(ctx) {
   // ---------------------------------------------------------------- the air: sky, fog, moon
   root.add(skyDome(ctx, [[0, '#ff4f8a'], [0.05, '#b2307a'], [0.14, '#4a1a5e'], [0.32, '#180c34'], [0.6, '#08061a'], [1, '#03030b']], { stars: 0.004, starsFrom: 0.12 }));
   const fog = new THREE.FogExp2(0x3a1a52, 0.0024), background = new THREE.Color(0x05040e);
+  // what metal reflects: the night sky above, the lit city all round the horizon, the moon, the club's pink and cyan
+  const environment = envGlow(ctx, [[0, '#0a0820'], [0.42, '#3a1a5a'], [0.5, '#c05a8a'], [0.56, '#40204a'], [1, '#120a16']],
+    [[0.62, 0.2, 0.05, '#fff6e0'], [0.25, 0.5, 0.12, '#ff40c0'], [0.75, 0.48, 0.1, '#30e0ff'], [0.5, 0.5, 0.15, '#ffb060']]);
   const moon = new THREE.Mesh(new THREE.CircleGeometry(16, 40), basic({ color: 0xfff3dc, fog: false, toneMapped: false }));
   moon.position.set(150, 290, -640); moon.lookAt(0, 0, 0); root.add(moon);
   const halo = new THREE.Mesh(new THREE.CircleGeometry(70, 40), keep(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
@@ -38,7 +41,7 @@ export function build(ctx) {
   // violet sky fill, and the city's glow from below
   const sun = new THREE.DirectionalLight(0xc4ccff, 2.1);
   sun.position.set(-12, 30, -20);   // (high, so its glare is not thrown back off the deck at you) sun.target.position.set(0, 0, 0);
-  kit.shadowCaster(sun, tier, slots);
+  kit.shadowCaster(ctx, sun);
   Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, near: 1, far: 90 });
   sun.shadow.normalBias = 0.03;
   root.add(sun, sun.target);
@@ -175,9 +178,9 @@ export function build(ctx) {
     const mat = std({ color: 0x111018, emissive: 0xffffff, roughness: 0.6, metalness: 0.1 });
     const im = new THREE.InstancedMesh(tile, mat, n * n); im.receiveShadow = true;
     const m = new THREE.Matrix4(), c = new THREE.Color();
-    for (let i = 0; i < n * n; i++) { m.makeTranslation(-((n - 1) * s) / 2 + (i % n) * s, 0.03, -8.2 + Math.floor(i / n) * s - ((n - 1) * s) / 2); im.setMatrixAt(i, m); im.setColorAt(i, c.set(0)); }
+    for (let i = 0; i < n * n; i++) { m.makeTranslation(-((n - 1) * s) / 2 + (i % n) * s, 0.03, -6.4 + Math.floor(i / n) * s - ((n - 1) * s) / 2); im.setMatrixAt(i, m); im.setColorAt(i, c.set(0)); }
     // the emissive colour of each tile comes from its instance colour: patch the shader so instanceColor drives emissive, not albedo
-    mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_INSTANCING_COLOR\n totalEmissiveRadiance *= vColor; diffuseColor.rgb = vec3(0.04);\n#endif'); };
+    mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\n totalEmissiveRadiance *= vColor.rgb; diffuseColor.rgb = vec3(0.04);\n#endif'); };
     root.add(im);
     tickers.push((dt, t) => {
       const beat = Math.floor(t * 124 / 60);
@@ -208,8 +211,11 @@ export function build(ctx) {
       const sp = mesh(boxM(ctx, 0.9, 1.6, 0.8, 1), std({ color: 0x0c0b10, roughness: 0.8 })); sp.position.set(dx, 0.8, 0.2); booth.add(sp);
       for (const [dy, rr] of [[0.45, 0.3], [-0.2, 0.18]]) { const cone = new THREE.Mesh(new THREE.CircleGeometry(rr, 24), std({ color: 0x24222c, roughness: 0.5 })); cone.position.set(dx, 0.8 + dy, 0.61); booth.add(cone); }
     }
-    const djLamp = new THREE.PointLight(0xff3bd6, 26, 14, 1.6); djLamp.position.set(0, 3.0, -10.2); root.add(djLamp);
-    tickers.push((dt, t) => { djLamp.color.setHSL((0.85 + 0.15 * Math.sin(t * 0.8)) % 1, 1, 0.55); djLamp.intensity = 20 + 8 * Math.max(0, Math.sin(t * 124 / 60 * Math.PI * 2)); });
+    // the club's backlight: high behind the booth, shining out across the floor toward you, so the booth, the speakers and
+    // the ring's legs throw long shadows over the dance floor (the second shadow-casting light; the moon is the first)
+    const djLamp = new THREE.SpotLight(0xff5ad8, 320, 30, 0.75, 0.6, 1.3); djLamp.position.set(0, 6.2, -13.6); djLamp.target.position.set(0, 0, -1.5);
+    kit.shadowCaster(ctx, djLamp); root.add(djLamp, djLamp.target);
+    tickers.push((dt, t) => { djLamp.color.setHSL((0.86 + 0.08 * Math.sin(t * 0.8)) % 1, 1, 0.62); djLamp.intensity = 260 + 90 * Math.max(0, Math.sin(t * 124 / 60 * Math.PI * 2)); });
   }
   // the lasers: a fan of thin green and pink beams from the booth, out over the city
   {
@@ -314,13 +320,28 @@ export function build(ctx) {
     // the floodlight on a pole: the second shadow-casting light, so the helicopter throws its shadow across the pad
     const flood = new THREE.SpotLight(0xdfe8ff, 140, 26, 0.55, 0.5, 1.5);
     flood.position.set(14, 7.5, -1.5); flood.target.position.set(9.6, 0, -6.5);
-    kit.shadowCaster(flood, tier, slots);
+    flood.castShadow = false;   // (the two shadow casters are the moon and the club's backlight)
     root.add(flood, flood.target);
     const fpole = mesh(new THREE.CylinderGeometry(0.08, 0.1, 7.5, 8), steel); fpole.position.set(14, 3.75, -1.5); root.add(fpole);
     const fhead = mesh(new THREE.BoxGeometry(0.6, 0.4, 0.3), steel); fhead.position.set(13.8, 7.5, -1.7); fhead.lookAt(9.6, 0, -6.5); root.add(fhead);
     const flens = new THREE.Mesh(new THREE.CircleGeometry(0.22, 20), basic({ color: 0xffffff, toneMapped: false })); flens.position.set(0, 0, 0.16); fhead.add(flens);
     const fcone = new THREE.Mesh(keep(beamGeo(ctx, 10, 0.2, 3.2, 20)), beamMaterial(ctx, 0xdfe8ff, { strength: 0.08, fall: 0.7 })); disposables.push(fcone.material);
     const fpiv = new THREE.Group(); fpiv.position.copy(fhead.position); fpiv.lookAt(9.6, 0, -6.5); fpiv.add(fcone); fcone.rotation.x = Math.PI / 2; root.add(fpiv);
+  }
+
+  // a bistro table just ahead of you, between the hatch and the terminal: two coupes and a candle
+  {
+    const g = new THREE.Group(); g.position.set(-0.15, 0, 3.9); root.add(g);
+    const prof = [[0, 0], [0.26, 0], [0.26, 0.03], [0.05, 0.06], [0.035, 0.7], [0.05, 0.74], [0.36, 0.74], [0.36, 0.78], [0, 0.78]].map(([x, y]) => new THREE.Vector2(x, y));
+    g.add(mesh(new THREE.LatheGeometry(prof, 32), std({ color: 0x1a1820, roughness: 0.25, metalness: 0.9 })));
+    const top = mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.02, 32), std({ color: 0xe8e0d8, roughness: 0.2, metalness: 0.1 })); top.position.y = 0.785; g.add(top);
+    const coupe = [[0, 0], [0.04, 0], [0.04, 0.008], [0.006, 0.02], [0.006, 0.11], [0.05, 0.13], [0.065, 0.16], [0.06, 0.162], [0.045, 0.135], [0, 0.13]].map(([x, y]) => new THREE.Vector2(x, y));
+    const glassM = kit.glass(ctx, 0xffe8f4);
+    for (const [x, z] of [[0.12, 0.08], [-0.1, -0.12]]) { const c = mesh(new THREE.LatheGeometry(coupe, 20), glassM, { cast: false }); c.position.set(x, 0.795, z); g.add(c); const drink = mesh(new THREE.CylinderGeometry(0.05, 0.03, 0.02, 16), std({ color: 0x400818, emissive: 0xff3b8a, emissiveIntensity: 0.6, roughness: 0.1 }), { cast: false }); drink.position.set(x, 0.795 + 0.145, z); g.add(drink); }
+    const holder = mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.06, 16), kit.glass(ctx, 0xffd8a0), { cast: false }); holder.position.set(-0.08, 0.825, 0.12); g.add(holder);
+    const flameMat = std({ color: 0x000000, emissive: 0xffb050, emissiveIntensity: 4 });
+    const flame = mesh(new THREE.ConeGeometry(0.012, 0.04, 8), flameMat, { cast: false }); flame.position.set(-0.08, 0.875, 0.12); g.add(flame);
+    tickers.push((dt, t) => { flame.scale.y = 0.85 + 0.25 * Math.abs(Math.sin(t * 11) * Math.sin(t * 5.3)); });
   }
 
   // ---------------------------------------------------------------- the things you tap
@@ -370,7 +391,7 @@ export function build(ctx) {
   }
   // lock: the terminal by the hatch: lit gold with a padlock on its screen while the room is locked
   {
-    const g = new THREE.Group(); g.position.set(1.55, 0, 5.4); g.rotation.y = -0.4; root.add(g);
+    const g = new THREE.Group(); g.position.set(1.3, 0, 5.4); g.rotation.y = -0.4; root.add(g);
     const body = std({ color: 0x1c1a26, roughness: 0.35, metalness: 0.7 });
     const ped = mesh(new THREE.BoxGeometry(0.5, 1.0, 0.36), body); ped.position.y = 0.5; g.add(ped);
     const head = mesh(new THREE.BoxGeometry(0.78, 0.56, 0.1), body); head.position.set(0, 1.28, 0); head.rotation.x = -0.28; g.add(head);
@@ -387,7 +408,7 @@ export function build(ctx) {
     lights['lock-pad'] = switchable(ctx, 'lock-pad', { objs: [pad], on: true });
     lights['lock-key'] = switchable(ctx, 'lock-key', { objs: [key], on: true });
     thing('lock', 'buy', hitBox(ctx, g, 1.1, 1.9, 0.9), { label: '', at: [g.position.x, 1.95, g.position.z], flash: [255, 205, 96] });
-    spots.lock = { pos: [0.9, 1.65, 7.4], look: [1.55, 1.15, 5.4] };
+    spots.lock = { pos: [0.7, 1.65, 7.4], look: [1.3, 1.15, 5.4] };
   }
   // up: the dish on its mast by the helipad, pointing at the sky, with a cyan beacon and a faint beam
   {
@@ -439,6 +460,9 @@ export function build(ctx) {
     'start>helipad': [back([2.6, 1.65, 4.6])],
     'start>edge': [back([3.6, 1.65, 2.0]), back([4.4, 1.65, -6.0])],
   };
+
+  // a tap walks you to the thing's own spot first (SCENE-API: `spot`), then leans in
+  for (const t of things) if (!t.spot && spots[t.id]) t.spot = t.id;
 
   // ---------------------------------------------------------------- the frame
   // `tickers` move things (searchlights, lasers, the rotor, the dance floor): never under reduced motion. `states` only
