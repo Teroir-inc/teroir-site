@@ -48,6 +48,14 @@ const DEG = Math.PI / 180;
 // framing(S, id, aspect, fov): the camera's vertical fov, eye height and pitch offset at a spot. At least 50 degrees across;
 // on a portrait screen a scene (camera.portrait) or a spot (portrait) may set { vfov, eye, pitch } instead, so a tall
 // frame isn't a third floor. Landscape is unchanged.
+// PITCH: the dot pitch in CSS px, one setting for every scene, by device class (a slow device, a phone, a desktop). Only
+// the governor coarsens it, in steps, when the frame rate drops. Any 3D view may try another pitch with ?pitch=<px> (2 to 8; ?dots= is the 2D portal's).
+export const PITCH = { slow: 4.2, phone: 3.4, desktop: 4 };
+export function dotPitch(device, query = '') {
+  const q = +new URLSearchParams(query).get('pitch');
+  return q >= 2 && q <= 8 ? q : PITCH[device] ?? PITCH.desktop;
+}
+
 export function framing(S, id, aspect, fov = 60) {
   const wide = Math.max(fov, 2 * Math.atan(Math.tan(25 * DEG) / Math.max(0.2, aspect)) / DEG);
   const sp = (S.spots || {})[id] || {}, P = aspect < 1 ? { ...((S.camera && S.camera.portrait) || {}), ...(sp.portrait || {}) } : {};
@@ -63,7 +71,8 @@ export async function mount(root, id, opts = {}) {
   const screen = root.querySelector('.portal-screen'), mod = await import(`./scenes/${id}.js`);
   const calm = matchMedia('(prefers-reduced-motion: reduce)'), reduced = calm.matches;
   const coarse = matchMedia('(pointer: coarse)').matches, slow = (navigator.hardwareConcurrency || 8) <= 4 && (navigator.deviceMemory || 8) <= 3;
-  let tier = opts.tier ?? (slow ? 0 : coarse || innerWidth < 900 ? 1 : 2);
+  const device = slow ? 'slow' : coarse || innerWidth < 900 ? 'phone' : 'desktop';   // (the pitch follows the device; a still forces full detail, not a desktop's pitch)
+  let tier = opts.tier ?? { slow: 0, phone: 1, desktop: 2 }[device];
 
 
   // ---- the place
@@ -98,7 +107,7 @@ export async function mount(root, id, opts = {}) {
   const pass = (m, target) => { FS.material = m; renderer.setRenderTarget(target); renderer.render(fsScene, fsCam); };
 
   // ---- size: the dot pitch (CSS px) sets the grid; the scene is drawn at 2 texels a dot (1 when the phone struggles)
-  const DOT = [4.2, 3.4, 4][tier], LEVELS = [DOT, DOT * 1.25, DOT * 1.55, DOT * 1.9];
+  const DOT = dotPitch(device, location.search), LEVELS = [DOT, DOT * 1.25, DOT * 1.55, DOT * 1.9];
   let level = 0, ss = tier === 0 ? 1 : 2, W = 1, H = 1, dpr = 1, cols = 1, rows = 1;
   function fit() {
     const r = screen.getBoundingClientRect(); W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
