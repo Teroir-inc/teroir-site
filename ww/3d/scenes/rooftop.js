@@ -35,7 +35,7 @@ export function build(ctx) {
   const environment = envGlow(ctx, [[0, '#0a0820'], [0.42, '#3a1a5a'], [0.5, '#c05a8a'], [0.56, '#40204a'], [1, '#120a16']],
     [[0.62, 0.2, 0.05, '#fff6e0'], [0.25, 0.5, 0.12, '#ff40c0'], [0.75, 0.48, 0.1, '#30e0ff'], [0.5, 0.5, 0.15, '#ffb060']]);
   const moon = new THREE.Mesh(new THREE.CircleGeometry(16, 40), basic({ color: 0xfff3dc, fog: false, toneMapped: false }));
-  moon.position.set(422, 290, -503);   /* off the first view's right edge: the neon wall is its subject */ moon.lookAt(0, 0, 0); root.add(moon);
+  moon.position.set(150, 290, -640); moon.lookAt(0, 0, 0); root.add(moon);
   const halo = new THREE.Mesh(new THREE.CircleGeometry(70, 40), keep(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
     vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
     fragmentShader: 'varying vec2 vU; void main(){ float d = length(vU-0.5)*2.0; gl_FragColor = vec4(vec3(0.55,0.5,0.7)*pow(max(0.0,1.0-d),3.0)*0.6,1.0); }' })));
@@ -68,14 +68,12 @@ export function build(ctx) {
   const towerMat = std({ map: faceTex, emissive: 0xffffff, emissiveMap: winTex, emissiveIntensity: 0.26, vertexColors: true, roughness: 0.6, metalness: 0.3 });
   const crowns = [], blinks = [], bigs = [];
   const parts = [];
-  // the first view's sector (from the pool start, about 25 degrees either side): its crowns keep to one hue family
-  const inView = (x, z) => z < -40 && Math.abs(Math.atan2(x + 7.6, -(z + 6.2))) < 0.45;
   const tower = (x, z, w, d, top) => {
     const h = top + DROP, g = boxM(ctx, w, h, d, 1), uv = g.attributes.uv, ou = r(), ov = r();
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 50 + ou, uv.getY(i) / 100 + ov);   // a window every 6 m: big enough to survive the dots
     const t = 0.55 + r() * 0.5, tint = r() < 0.2 ? [t * 0.9, t * 0.7, t * 1.2] : [t, t, t * 1.05];
     parts.push(put(g, x, top - h / 2, z, { tint }));
-    if (r() < 0.32) { const c = NEON[(r() * NEON.length) | 0]; crowns.push([x, z, w, d, top, inView(x, z) ? (c === 0x9d4bff ? c : 0xff2bd6) : c]); }
+    if (r() < 0.32) crowns.push([x, z, w, d, top, NEON[(r() * NEON.length) | 0]]);
     if (top > 60 && r() < 0.6) blinks.push([x, top + 2, z]);
   };
   const N = Math.round(560 * q);
@@ -83,7 +81,6 @@ export function build(ctx) {
     const a = (r() - 0.5) * Math.PI * 1.35, dist = 110 + Math.pow(r(), 0.8) * 720;   // a wide fan in front, a little to the sides
     const x = Math.sin(a) * dist, z = -Math.cos(a) * dist - 20;
     if (Math.abs(x) < 26 && z > -48) continue;   // nothing standing on our own tower's shoulders
-    if (inView(x, z) && z > -420) continue;   // nor between the pool and the neon wall (judges t2: a dark block like a hole)
     const far = dist / 800, w = 14 + r() * 26, d = 14 + r() * 26;
     const top = -DROP + 30 + Math.pow(r(), 2.4) * (110 + 300 * far) + (dist > 260 && r() < 0.07 ? 170 : 0);
     tower(x, z, w, d, top);
@@ -94,30 +91,11 @@ export function build(ctx) {
     tower(x, z, 34, 34, top * 0.62);
     tower(x, z, 26, 26, top * 0.82);
     tower(x, z, 17, 17, top);
-    const c0 = NEON[(r() * 3) | 0], mag = inView(x, z) || inView(x - 30, z) || inView(x + 30, z);
-    crowns.push([x, z, 17, 17, top, mag ? 0xff2bd6 : c0], [x, z, 26, 26, top * 0.82, mag ? 0x9d4bff : NEON[1]]);
+    crowns.push([x, z, 17, 17, top, NEON[(r() * 3) | 0]], [x, z, 26, 26, top * 0.82, NEON[1]]);
     const spire = put(new THREE.CylinderGeometry(0.4, 3.5, top * 0.22, 6), x, top + top * 0.11, z, { tint: [0.5, 0.5, 0.6] });
     parts.push(spire); blinks.push([x, top + top * 0.22, z]);
     bigs.push([x, z, top]);
   }
-  // the neon wall: five towers past the pool, the first view's subject (orchestrator 12-07). Solid lit masses, violet
-  // to magenta, a few warm windows, a magenta crown each; the tallest one crowned in cream is the one bright thing (the bar:
-  // one compact bright subject, big flat shapes, no one-dot outlines).
-  const NEONWALL = [[-100, -330, 110], [-58, -300, 160], [-8, -380, 230], [24, -305, 145], [82, -345, 105]], HERO = 2;
-  const wallLit = [], wallMats = [];
-  NEONWALL.forEach(([x, z, top], i) => {
-    const hh = top + DROP, tex = canvasTex(ctx, 64, 256, (g, w, h) => {
-      g.fillStyle = gradient(g, 0, 0, 0, h, [[0, '#2a1646'], [0.6, '#4a2058'], [1, '#7a2a66']]); g.fillRect(0, 0, w, h);
-      for (let wy = 6; wy < h - 4; wy += 7) for (let wx = 5; wx < w - 4; wx += 9) if (r() < 0.12) { g.fillStyle = r() < 0.7 ? '#ffc88a' : '#ff8ac8'; g.fillRect(wx, wy, 4, 3); }
-    });
-    const m = basic({ map: tex, toneMapped: false }); wallMats.push(m);
-    root.add(mesh(new THREE.BoxGeometry(30, hh, 30).translate(x, top - hh / 2, z), m, { cast: false, receive: false }));
-    const col = new THREE.Color(i === HERO ? 0xfff0d0 : 0xff2bd6), k = i === HERO ? 3.2 : 1.6, tint = [col.r * k, col.g * k, col.b * k];
-    wallLit.push(put(new THREE.BoxGeometry(31, i === HERO ? 5 : 2.4, 31), x, top - 3, z, { tint }));
-    if (i === HERO) wallLit.push(put(new THREE.CylinderGeometry(0.6, 3, 34, 6), x, top + 17, z, { tint }));
-  });
-  root.add(mesh(merge(ctx, wallLit), basic({ vertexColors: true, toneMapped: false }), { cast: false, receive: false }));
-  disposables.push(...wallMats);
   const city = mesh(merge(ctx, parts), towerMat, { cast: false, receive: false }); city.matrixAutoUpdate = false; root.add(city);
   // neon crowns: a glowing band around the top of a tower
   {
@@ -160,11 +138,11 @@ export function build(ctx) {
   // the searchlights: from the streets, sweeping the sky
   const beams = [];
   const beamAt = (x, z, color, phase, lean = 0.32, len = 1100) => {
-    const b = new THREE.Mesh(keep(beamGeo(ctx, len, 1.4, 34)), beamMaterial(ctx, color, { strength: 0.15, fall: 0.9 }));
+    const b = new THREE.Mesh(keep(beamGeo(ctx, len, 1.4, 34)), beamMaterial(ctx, color, { strength: 0.2, fall: 0.9 }));
     const piv = new THREE.Group(); piv.position.set(x, -DROP, z); piv.add(b); root.add(piv);
     beams.push({ piv, phase, lean, speed: 0.17 + r() * 0.1 }); disposables.push(b.material);
   };
-  beamAt(-340, -330, 0xbcd4ff, 0); beamAt(140, -440, 0xd8c8ff, 4.4); beamAt(-330, -620, 0xff9ad8, 4.0, 0.22); beamAt(330, -260, 0xbcd4ff, 4.3, 0.4); beamAt(-420, -470, 0xb8c4ff, 3.1, 0.3);
+  beamAt(-260, -330, 0xbcd4ff, 0); beamAt(140, -440, 0xd8c8ff, 2.1); beamAt(-40, -620, 0xff9ad8, 4.0, 0.22); beamAt(330, -260, 0xbcd4ff, 1.2, 0.4); beamAt(-420, -470, 0xb8c4ff, 3.1, 0.3);
   tickers.push((dt, t) => { for (const b of beams) { b.piv.rotation.z = Math.sin(t * b.speed + b.phase) * b.lean; b.piv.rotation.x = -0.25 + Math.cos(t * b.speed * 0.7 + b.phase) * 0.18; } });
   // planes, far off, blinking as they cross
   const planes = motes(ctx, 6, [-700, 160, -900, 700, 320, -400], { color: 0xffffff, size: 4, drift: [22, 0, 0], twinkle: 9, seed: 31 });
@@ -260,14 +238,13 @@ export function build(ctx) {
   }
   // the lasers: a fan of thin green and pink beams from the booth, out over the city
   {
-    const lz = new THREE.Group(); lz.position.set(0, 3.3, -11.9); lz.rotation.y = -1.4; root.add(lz);   /* fanned off to the club's side, clear of the pool's view */
+    const lz = new THREE.Group(); lz.position.set(0, 3.3, -11.9); root.add(lz);
     const L = [];
     for (let i = 0; i < 10; i++) {
-      const b = new THREE.Mesh(keep(beamGeo(ctx, 260, 0.02, 0.6, 6)), beamMaterial(ctx, i % 2 ? 0x3bff9e : 0xff2bd6, { strength: 0.22, fall: 0.5 }));
+      const b = new THREE.Mesh(keep(beamGeo(ctx, 260, 0.02, 0.6, 6)), beamMaterial(ctx, i % 2 ? 0x3bff9e : 0xff2bd6, { strength: 0.7, fall: 0.5 }));
       disposables.push(b.material); const p = new THREE.Group(); p.add(b); lz.add(p); L.push(p);
     }
-    // up into the sky: flat, they ruled lines across the neon wall
-    tickers.push((dt, t) => L.forEach((p, i) => { const s = (i - 4.5) / 4.5; p.rotation.set(-0.75 + 0.12 * Math.sin(t * 1.1 + i), 0, s * 0.6 + 0.2 * Math.sin(t * 0.6)); }));
+    tickers.push((dt, t) => L.forEach((p, i) => { const s = (i - 4.5) / 4.5; p.rotation.set(-1.32 + 0.12 * Math.sin(t * 1.1 + i), 0, s * 0.9 + 0.25 * Math.sin(t * 0.6)); }));
   }
   // haze over the club: dust and confetti in the light
   const dust = motes(ctx, Math.round(700 * q), [-6, 0.2, -13, 6, 5, -3], { color: 0xffc8f0, size: 0.03, drift: [0.05, 0.1, 0.02], seed: 12 });
@@ -328,22 +305,20 @@ export function build(ctx) {
   // sky: the dark top, the moon where the moon is, the magenta haze and the skyline's lit band at the horizon.
   {
     const X0 = -14.3, X1 = -4.6, Z0 = -12.95, Z1 = -9.7, LIP = 0.45;
-    // what the water mirrors: a smooth banded sky and only the neon wall's bright bands, so the pool reads as a calm
-    // gradient mirror through the dots (judges t1: the full skyline made it camouflage)
     const poolSky = canvasTex(ctx, 1024, 512, (g, w, h) => {
-      g.fillStyle = gradient(g, 0, 0, 0, h / 2, [[0, '#04030c'], [0.6, '#0a0f2a'], [0.9, '#1a1440'], [1, '#3a1a50']]); g.fillRect(0, 0, w, h / 2);
+      g.fillStyle = gradient(g, 0, 0, 0, h / 2, [[0, '#04030c'], [0.55, '#1a0c34'], [0.85, '#5a2266'], [1, '#c04a8a']]); g.fillRect(0, 0, w, h / 2);
       g.fillStyle = '#12081a'; g.fillRect(0, h / 2, w, h / 2);
-      NEONWALL.forEach(([x, z, top], i) => {
-        const u = Math.atan2(z, x + 7.6) / (Math.PI * 2) + 0.5, dist = Math.hypot(x + 7.6, z), vt = Math.acos(top / Math.hypot(dist, top)) / Math.PI;
-        const bw = 30 / dist / (Math.PI * 2) * w;
-        g.fillStyle = '#4a2460'; g.fillRect(u * w - bw / 2, vt * h, bw, h / 2 - vt * h);
-        g.fillStyle = i === HERO ? '#fff0d0' : '#6a2a70'; g.fillRect(u * w - bw / 2, vt * h, bw, i === HERO ? 10 : 6);
-        // the hero's glitter column, like the sun's path on the bar's sea: cream dashes from the crown down to the horizon,
-        // so the calm water breaks them into a streak under the tower
-        if (i === HERO) { g.fillStyle = '#e8d0b0'; for (let y = vt * h; y < h / 2; y += 7) g.fillRect(u * w - bw * 0.3, y, bw * 0.6, 4); }
-      });
+      // the skyline all round: towers against the haze, their windows and neon crowns
+      let x = 0; while (x < w) { const bw = 6 + r() * 18, bh = 6 + Math.pow(r(), 2.2) * 70; g.fillStyle = '#160a24'; g.fillRect(x, h / 2 - bh, bw, bh);
+        for (let k = 0; k < bh / 5; k++) if (r() < 0.35) { g.fillStyle = r() < 0.6 ? '#ffc27a' : r() < 0.5 ? '#9ad8ff' : '#ff6ad0'; g.fillRect(x + 1 + r() * (bw - 3), h / 2 - bh + 2 + k * 5, 2, 2); }
+        if (r() < 0.3) { g.fillStyle = ['#ff2bd6', '#2be8ff', '#9d4bff', '#ffb02b'][(r() * 4) | 0]; g.fillRect(x, h / 2 - bh, bw, 2); }
+        x += bw + r() * 4; }
+      // searchlight streaks, and the moon (u from its azimuth, v from its height)
+      g.globalAlpha = 0.25; for (const u of [0.12, 0.22, 0.31, 0.4]) { g.fillStyle = '#c8d4ff'; g.fillRect(u * w, h * 0.08, 6, h * 0.42); } g.globalAlpha = 1;
+      const mu = Math.atan2(-640, 150) / (Math.PI * 2) + 0.5, mv = Math.acos(290 / Math.hypot(150, 290, 640)) / Math.PI;
+      g.fillStyle = '#fff6e0'; if (g.beginPath) { g.beginPath(); g.arc(mu * w, mv * h, 7, 0, 6.3); g.fill(); }
     });
-    const water = waterMaterial(ctx, { env: poolSky, box: [X0, Z0, X1, Z1], depth: 1.4, lamp: [0.02, 0.04, 0.1], lampPower: 0, calm: 0.25, mirror: 0.85 });   // low, so the water shows the neon wall, not a cyan slab
+    const water = waterMaterial(ctx, { env: poolSky, box: [X0, Z0, X1, Z1], depth: 1.4, lamp: [0.12, 0.85, 1.0], lampPower: 2.4 });
     disposables.push(water);
     const surf = mesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0), water, { cast: false, receive: false });
     surf.rotation.x = -Math.PI / 2; surf.position.set((X0 + X1) / 2, LIP - 0.03, (Z0 + Z1) / 2); root.add(surf);
@@ -354,9 +329,6 @@ export function build(ctx) {
       put(new THREE.BoxGeometry(0.35, LIP, Z1 - Z0 + 0.35), X0 - 0.175, LIP / 2, (Z0 + Z1) / 2), put(new THREE.BoxGeometry(0.35, LIP, Z1 - Z0 + 0.35), X1 + 0.175, LIP / 2, (Z0 + Z1) / 2)];
     root.add(mesh(merge(ctx, cope), stone));
     const lip = mesh(new THREE.BoxGeometry(X1 - X0 + 0.7, 0.3, 0.25), std({ color: 0x1a1620, roughness: 0.4 })); lip.position.set((X0 + X1) / 2, LIP - 0.2, Z0 - 0.14); root.add(lip);
-    // the infinity edge: one pale line where the water spills over (judges t2: the pool needs its edge)
-    const spill = mesh(new THREE.BoxGeometry(X1 - X0, 0.04, 0.06), basic({ color: new THREE.Color(0xe8d8ff).multiplyScalar(0.9), toneMapped: false }), { cast: false, receive: false });
-    spill.position.set((X0 + X1) / 2, LIP - 0.03, Z0 + 0.03); root.add(spill); disposables.push(spill.material);
     // two loungers along its back, a towel on one
     for (const lx of [-12.2, -9.6]) {
       const g = new THREE.Group(); g.position.set(lx, 0, -8.7); g.rotation.y = Math.PI / 2; root.add(g);
@@ -523,10 +495,7 @@ export function build(ctx) {
 
   // where you stand. The stairs come up behind you at z = 0 (SCENE-API: a place starts at z = 0 and runs along -z), so
   // everything above, laid out round the club's middle, moves back by Z0. yaw and pitch: degrees each way from `look`.
-  // the first view is a designed still (orchestrator 12-07): you stand behind the infinity pool, the neon wall of towers
-  // dead ahead past its edge, the water carrying the wall's streaks. The club, the lounge and the helipad are behind and
-  // to the right, for walking in to find.
-  spots.start = { pos: [-7.6, 1.65, -6.2], look: [-9, 75, -330], yaw: [-75, 75], pitch: [-30, 45], fov: 72, portrait: { vfov: 66, eye: 1.7, pitch: 0 } };
+  spots.start = { pos: [0, 1.65, 4.5], look: [0, 2.4, -14], yaw: [-75, 75], pitch: [-30, 45], fov: 72 };
   spots.club = { pos: [0, 1.65, -4.6], look: [0, 4, -30], yaw: [-60, 60], pitch: [-25, 45] };
   spots.edge = { pos: [3.2, 1.65, -11.4], look: [20, 30, -300], yaw: [-70, 70], pitch: [-50, 50] };
   spots.helipad = { pos: [3.0, 1.7, 1.2], look: [9.6, 1.6, -6.5], yaw: [-50, 50], pitch: [-25, 35] };
@@ -538,15 +507,13 @@ export function build(ctx) {
   for (const t of things) if (t.at) t.at = back(t.at);
   const place = new THREE.Group(); place.name = 'rooftop'; root.name = 'rooftop-z0'; root.position.z = -Z0; place.add(root);
   // walks: round the dance floor, not across it, and up the helipad's side, not through the helicopter
-  // from the pool start, out by the pool's walk to the old start's corner, then round the dance floor as before
-  const out = [back([-3.0, 1.65, -4.0]), back([-2.6, 1.65, -3.0]), back([-1.0, 1.65, 4.6])];
   const paths = {
-    'start>l1': [...out, back([-1.2, 1.65, 5.6]), back([-3.6, 1.7, 2.4])],
-    'start>g1': [...out, back([-1.6, 1.65, 5.6]), back([-6.0, 1.7, 3.0])],
-    'start>up': [...out, back([2.6, 1.65, 4.6]), back([5.2, 1.7, 1.4])],
-    'start>helipad': [...out, back([2.6, 1.65, 4.6])],
-    'start>pool': [],   // a step along the water
-    'start>edge': [...out, back([3.6, 1.65, 2.0]), back([4.4, 1.65, -6.0])],
+    'start>l1': [back([-1.2, 1.65, 5.6]), back([-3.6, 1.7, 2.4])],
+    'start>g1': [back([-1.6, 1.65, 5.6]), back([-6.0, 1.7, 3.0])],
+    'start>up': [back([2.6, 1.65, 4.6]), back([5.2, 1.7, 1.4])],
+    'start>helipad': [back([2.6, 1.65, 4.6])],
+    'start>pool': [back([-1.0, 1.65, 4.6]), back([-2.6, 1.65, -3.0])],
+    'start>edge': [back([3.6, 1.65, 2.0]), back([4.4, 1.65, -6.0])],
   };
 
   // a tap walks you to the thing's own spot first (SCENE-API: `spot`), then leans in
