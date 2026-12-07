@@ -1,0 +1,113 @@
+# W world 3D: the scene interface (v1, 12-07)
+
+Brief: /root/orchestration/briefs/2026-12-07-ww-3d.md. Owner: "go into the curtained rooms, not just scroll sideways;
+3d immersion is good; stop cutting corners". The bar is the reference picture: a real lit 3D room seen through a fine
+dot grid (briefs/img/ww-3d-dot-reference.jpg).
+
+The engine (site-0b) owns the renderer, the dot pass, the camera and walking, and the page glue. A scene module owns
+only its place: geometry, materials, lights, where you can stand, what you can tap. Scenes are DATA plus a little
+animation code, like the 2D scenes were.
+
+## Files
+
+| path | owner | what |
+|---|---|---|
+| `ww/3d/vendor/three.min.js` | engine | three.js **0.187.0**, the whole library, one minified ESM file (built by `scripts/three_vendor.sh`, sha512 checked). Never import it from a scene. |
+| `ww/3d/engine.js` | engine | mounts a scene on a page: renderer, shadows, the dot pass, bloom, walking, look-around, taps, the status line, the page API |
+| `ww/3d/kit.js` | engine (scenes may add helpers by PR) | shared builders: materials, textures drawn in code, neon text, a curtain, a display case, a plinth, dust |
+| `ww/3d/scenes/<id>.js` | its scene's worker | one place. `shop` (FREE, BACKROOM, THE DEN) and `street` = site-0b; `rooftop`, `studio`, `lab` = site-3d-rooms |
+| `cloudflare/test_3d.mjs` | engine | builds every scene in node (no WebGL) and holds it to this contract (runs in the deploy) |
+
+## A scene module
+
+```js
+// ww/3d/scenes/rooftop.js
+export const meta = { id: 'rooftop', name: 'rooftop.hq' };   // name = the status line's first word
+export function build(ctx) {
+  const { THREE, kit, tier, reduced } = ctx;
+  const root = new THREE.Group();
+  // ... meshes, lights, materials ...
+  return { root, spots, start: 'club', things, lights, passages, update, status, dispose };
+}
+```
+
+`ctx` (from the engine):
+- `THREE`: the three.js namespace. The only way a scene gets three.js.
+- `kit`: `ww/3d/kit.js` (see below).
+- `tier`: 0 (slow phone or a still), 1 (phone), 2 (desktop). Use it to scale particle counts and shadow-casting lights. The engine sets pixel and dot density itself.
+- `reduced`: true under prefers-reduced-motion. Keep the place lit and still: no flicker, no sweeping.
+- `rand(seed)`: a seeded random in [0, 1). Use it instead of Math.random so stills and tests repeat.
+- `canvas(w, h)`: a 2D canvas for drawn textures (works in node tests too). Use it instead of document.createElement.
+
+Units: **metres, y up, the floor at y = 0.** A person's eye is at y = 1.6. Lay a place out along **-z** (forward), from z = 0 at
+the entrance.
+
+### What `build` returns
+
+- `root` (THREE.Group): everything in the place. The engine adds it to its scene.
+- `background`: optional THREE.Color or Texture. `fog`: optional THREE.Fog or FogExp2.
+- `spots`: where you can stand. `{ [id]: { pos: [x, y, z], look: [x, y, z], yaw: [-40, 40], pitch: [-20, 15], fov: 60 } }`.
+  - `look` is the centre of view. `yaw` and `pitch` are how far a drag may turn, in degrees from that centre (defaults ±35 and ±15).
+  - The start spot's view is the place's first picture, so compose it well: it is also the still.
+- `start`: the id of the spot you arrive at.
+- `paths`: optional waypoints for a walk between two spots, `{ 'front>backroom': [[x, y, z], ...] }`. The engine walks them smoothly and uses the reverse on the way back. Without a path it walks straight.
+- `things`: everything you can tap, as an array of
+  `{ id, kind, mesh, go?, label?, at?, light?, flash? }`:
+  - `id` and `kind` carry today's meanings (ww/portal/scenes/rooms.js and shop.js), so the page scripts keep working:
+    - lessons are `l1`, `l2`, ... (kind `lesson`); deep guides are `g1`, ... (`files`); `list` (`list`); the terminal is `lock` (`buy`)
+    - the ways on are `up` (`up`) and `down` (`down`); in the shop, guides are `<guide-id>` (`guide`) and the pass is `bundle`
+  - `mesh` is the Object3D the tap ray must hit. It may be an invisible box larger than the prop: phone fingers need at least about 44 CSS px at the spot you tap from.
+  - `go`: a spot id. A tap walks you there and opens no sheet. This is how doors, curtains and archways work.
+  - `label`: a short chip. Only for ways (`go`, `up`, `down`) and the terminal's price; things have no chip.
+  - `at`: where the chip sits, in world coordinates. Defaults to the top of the mesh's box.
+  - `light`: the id in `lights` that shows this thing is lit, open or owned. `flash` is an [r, g, b] colour for the light carried to the next page.
+- `lights`: switchable states, `{ [id]: { on: bool, set(on) } }`. The page calls `portal.setLight(id, on)`, and the engine calls your `set(on)`. Animate the change in `update` (ease over about 0.4 s). Ids the pages use today:
+  - shop: `g-<guide>` (the guide glows), `b-<guide>` (owned), `chain` and `chain-down`
+  - rooms: `lock`, `lock-pad`, `lock-key`, `l<n>`, `g<n>`, `list`
+- `passages`: curtains and doors, `{ [id]: { open(t) } }`, where `t` runs from 0 (shut) to 1 (open). Name the passage on the walk with `paths: { 'a>b': { via: 'curtain-red', pts: [...] } }`. The engine opens it as you reach it and lets it fall shut behind you.
+- `update(dt, t)`: called every frame (seconds). Flicker neon, sweep searchlights, drift dust. Under `reduced`, do nothing that moves.
+- `status()`: a live detail for the status line, for example `dust 412` or `searchlights 5`. Keep it short and lowercase.
+- `dispose()`: free geometry, materials and textures. The engine calls it when the page goes.
+
+## Look rules (the quality bar)
+
+- **Model real props**: boxes, lathes, extrusions, tubes, instanced books. No flat cards with a picture on them. Draw textures in code (`ctx.canvas`, kit helpers): wood grain, velvet, brushed gold, signs.
+- **Real light**: at least one shadow-casting light per spot's view (a SpotLight or DirectionalLight with `castShadow`), and set `castShadow`/`receiveShadow` on the props. Use at most 2 shadow casters at `tier` 2, 1 at tier 1 and 0 at tier 0 (the kit has `kit.shadowCaster(light, tier)`).
+- **Neon** is `MeshStandardMaterial` with an `emissive` colour and `emissiveIntensity` of 2 or more. The engine's bloom takes anything brighter than 1.0, so glow comes free. Add a dim PointLight in the same colour so it lights the walls.
+- **Fine detail survives the dots**: a dot is about 4 CSS px. A sign letter needs about 6 dots of height from the spot it is read at, and a prop needs edges and contrast, not texture noise.
+- **Budget per place**: about 150k triangles, at most 24 textures at 1024 px or less, at most 8 lights, and nothing fetched over the network. Use InstancedMesh for anything repeated more than 20 times.
+- **Every thing is also a link**: the page's `#things` list holds one `<a data-thing="<id>">` per thing. That is the screen-reader and keyboard path, and the engine checks it on mount and logs any thing that is missing.
+- Compare every spot's view side by side with the reference before you ask for review. The review includes a visual critique against it.
+
+## The kit (ww/3d/kit.js)
+
+Each helper takes `ctx` first:
+- `mat(ctx, { color, rough, metal, emissive, power, map })`
+- `velvet(ctx, color)`, `gold(ctx)`, `wood(ctx, tone)`, `glass(ctx)`, `chrome(ctx)`
+- `neonText(ctx, text, { color, height, font })`: a sign as glowing letters (emissive tubes on a backing board). Returns `{ group, light }`.
+- `curtain(ctx, { width, height, color, folds })`: two halves on a rod, with `open(t)`. Use it as a passage.
+- `caseBox(ctx, { w, h, d })`: a glass display case with a lit base. Returns `{ group, inner, glow(on) }`.
+- `plinth(ctx, { r, h })`, `dust(ctx, { count, box })`
+- `shadowCaster(light, tier)`, `ease(k, target, dt, speed)`
+
+Helpers land with the engine PR. A scene may add a helper to the kit in its own PR; keep each one generic.
+
+## The page
+
+- **Opt-in while it is built**: a page runs 3D with `?3d=1` on the address, or on a `*.pages.dev` preview. Otherwise today's 2D renderer runs. One PR flips the default once 3D is better on production. Nothing new is stored on the device.
+- The page names its 3D scene on the section: `<section class="portal room" data-scene="shop" data-3d="shop">`.
+- `section.portal` exposes the same API the page scripts use today, so free.js, room.js and district.js stay as they are:
+  - `enter(id)`, `setLight(id, on)`, `setLock(id, text, kind)`, `show(id)`, `room`
+  - `_state()` returns `{ backend: '3d', spot, walking, fps, lit: [...], hot: [{ id, x, y, w, h }] }`, where `hot` is screen rects in CSS px for the walks
+- Events: `portal:ready`, `portal:hit` `{ id, kind, flash }` (a thing without `go`), `portal:pan` `{ id, to }` (a walk began), `portal:arrive` `{ spot }`.
+- Back: every walk pushes a history step (`#at=<spot>`), so the phone's back gesture walks back. The sheet's own steps still work on top.
+- No WebGL2, or a phone too slow to hold 20 fps at the coarsest dots: the engine shows the scene's still (`ww/3d/stills/<id>-<spot>.jpg`, rendered by the engine at build time). The page's links still work.
+
+## Tests a scene must pass (cloudflare/test_3d.mjs)
+
+- It builds in node with a stub canvas, and `build` throws nothing.
+- `start` and every `go` and path name a spot that exists. Every thing has an id, a known kind and a mesh inside `root`.
+- Ids are unique, and the ids the page uses for the place are all present (the rooms: `lock`, `up`, `down`, `l1`, `g1`).
+- Every spot's `pos` is inside the place's bounding box, at eye height 1.2 to 2.0 unless it is marked `fly: true`.
+- The triangle, texture and light budgets above hold at `tier` 2.
+- `update` runs 100 frames without throwing, and under `reduced` it moves nothing (the world matrices stay the same).
