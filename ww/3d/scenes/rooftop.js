@@ -15,7 +15,7 @@ export const meta = { id: 'rooftop', name: 'rooftop.hq' };
 const NEON = [0xff2bd6, 0x2be8ff, 0x9d4bff, 0xffb02b, 0x3bff9e, 0xff4b6e];
 const DROP = 180;   // how far below the deck the streets are
 
-export const models = ['rooftop-heli'];   // raea models (ww/3d/models/src), preloaded by the engine into ctx.models
+export const models = ['rooftop-heli', 'rooftop-decks', 'rooftop-speaker'];   // raea models (ww/3d/models/src), preloaded by the engine into ctx.models
 
 export function build(ctx) {
   const heliModel = ctx.models['rooftop-heli'];
@@ -206,16 +206,16 @@ export function build(ctx) {
     const eq = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 0.75), basic({ map: keep(eqTex), toneMapped: false })); eq.position.set(0, 0.55, 0.51); booth.add(eq);
     tickers.push((dt, t) => { eqTex.offset.x = Math.floor(t * 8) * 0.137; });
     eqTex.wrapS = THREE.RepeatWrapping;
-    for (const dx of [-0.8, 0.8]) { const deck2 = mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.04, 28), std({ color: 0x222228, metalness: 0.7, roughness: 0.3 })); deck2.position.set(dx, 1.08, 0); booth.add(deck2); }
-    const mixer = mesh(new THREE.BoxGeometry(0.6, 0.06, 0.5), std({ color: 0x2a2a34, emissive: 0x2be8ff, emissiveIntensity: 0.3 })); mixer.position.set(0, 1.08, 0); booth.add(mixer);
+    // the DJ's set: two players and a mixer, a raea model (ww/3d/models/src/rooftop-decks.ts)
+    const dm = kit.model(ctx, ctx.models['rooftop-decks'], { gear: std({ color: 0x141418, roughness: 0.55, metalness: 0.3 }), metal: std({ color: 0xb8bcc8, roughness: 0.25, metalness: 0.9 }),
+      lit: std({ color: 0x000000, emissive: 0x2be8ff, emissiveIntensity: 1.2 }) });
+    disposables.push(...dm.geos); dm.group.position.set(0, 1.05, 0); booth.add(dm.group);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.09, 8, 72), basic({ color: 0xff2bd6, toneMapped: false })); ring.position.set(0, 3.3, -0.4); booth.add(ring);
     const ring2 = new THREE.Mesh(new THREE.TorusGeometry(3.0, 0.05, 8, 72), basic({ color: 0x2be8ff, toneMapped: false })); ring2.position.set(0, 3.3, -0.4); booth.add(ring2);
     for (const dx of [-3.4, 3.4]) { const leg = mesh(new THREE.BoxGeometry(0.18, 3.4, 0.18), steel); leg.position.set(dx, 1.7, -0.4); booth.add(leg); }
-    // speakers either side
-    for (const dx of [-2.6, 2.6]) {
-      const sp = mesh(boxM(ctx, 0.9, 1.6, 0.8, 1), std({ color: 0x0c0b10, roughness: 0.8 })); sp.position.set(dx, 0.8, 0.2); booth.add(sp);
-      for (const [dy, rr] of [[0.45, 0.3], [-0.2, 0.18]]) { const cone = new THREE.Mesh(new THREE.CircleGeometry(rr, 24), std({ color: 0x24222c, roughness: 0.5 })); cone.position.set(dx, 0.8 + dy, 0.61); booth.add(cone); }
-    }
+    // speakers either side: a raea model (ww/3d/models/src/rooftop-speaker.ts), cabinet, drivers in their recesses, steel trim
+    const spMats = { cabinet: std({ color: 0x0c0b10, roughness: 0.8 }), driver: std({ color: 0x2c2a34, roughness: 0.6 }), trim: steel };
+    [-2.6, 2.6].forEach(dx => { const sm = kit.model(ctx, ctx.models['rooftop-speaker'].clone(), spMats); /* (always a clone: model() replaces the geometry it is given) */ disposables.push(...sm.geos); sm.group.position.set(dx, 0, 0.2); booth.add(sm.group); });
     // the club's backlight: high behind the booth, shining out across the floor toward you, so the booth, the speakers and
     // the ring's legs throw long shadows over the dance floor (the second shadow-casting light; the moon is the first)
     const djLamp = new THREE.SpotLight(0xff5ad8, 70, 22, 0.38, 0.7, 1.4); djLamp.position.set(0, 6.2, -13.6); djLamp.target.position.set(0, 0, -6.4);   // on the dance floor, not across the deck at you

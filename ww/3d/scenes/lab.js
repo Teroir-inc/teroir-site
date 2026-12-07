@@ -162,7 +162,7 @@ export function build(ctx) {
       // a raea model (ww/3d/models/src/lab-bioreactor.ts): the glass vessel, its steel base, tie rods, headplate, motor
       // and probes, and the culture, which glows with its pass
       const liquidMat = std({ color: col(c).multiplyScalar(0.25), emissive: col(c), emissiveIntensity: 2.0, roughness: 0.15, transparent: true, opacity: 0.9 });
-      const br = kit.model(ctx, k ? reactorModel.clone() : reactorModel, { glass: reactorGlass, steel, liquid: liquidMat });
+      const br = kit.model(ctx, reactorModel.clone(), { glass: reactorGlass, steel, liquid: liquidMat });
       disposables.push(...br.geos); br.parts.glass.castShadow = false; br.parts.liquid.castShadow = false; g.add(br.group);
       const pipe = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.9, 6), steel); pipe.position.set(0.07, 0.6 + 0.45, 0.03); g.add(pipe);
       const id = `g${k + 1}`;
