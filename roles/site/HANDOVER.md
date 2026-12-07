@@ -77,12 +77,21 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 - Contract ww/3d/SCENE-API.md (not published). three 0.187 + GLTFLoader vendored (scripts/three_vendor.sh). Engine
   ww/3d/engine.js (HDR, bloom, round-dot pass, walks, curtains, page API = the 2D portal's). Kit ww/3d/kit.js. Test
   cloudflare/test_3d.mjs (chained from test_world). Scenes ww/3d/scenes/<id>.js; shop = FREE / BACKROOM / THE DEN (mine);
-  rooftop, studio, lab = site-qa-e7 (branch 3d-rooms, rooms-kit.js). Props = raea solids ww/3d/models/src/*.ts ->
+  rooftop, studio, lab = site-3d-rooms / site-qa-e7 (branch 3d-rooms-b, rooms-kit.js). Props = raea solids ww/3d/models/src/*.ts ->
   `node scripts/raea_models.mjs NAME` -> ww/3d/models/NAME.glb (<= 200 kB), listed in the scene's `models`.
 - raea loop: workspace ~/Documents/raea/teroir, project ww-shop (brief.ts, NOTES.md, judge.md). `review2.sh N` renders
   each room's hero + corner in colour and clay (raea, via <Three program> on the live module) and the browser dot frames
   (local server scratch w3/serve.py :8743); judge = a fresh agent on judge.md (raea's prompt + the owner's bar). No paid
   judge (clef-omni) without an OK. Run `node models.gen.mjs` in the project after any model change.
+- Rooms rooftop/studio/lab (12-07, stopped by the stall rule after 7 judge rounds): branch 3d-rooms-b, merged with
+  origin/3d-engine 8e19b35, test_3d 694 pass, nothing merged to main. Round 7 medians (3 fresh judges, the bar re-scored
+  as control): bar 6.4, rooftop 4.2, studio 5.2, lab 3.9, so all three stay behind ?3d=1 and 2D stays live. Judge replies
+  and stills: /mnt/data/ww-3d/site-qa-e7/judge/r1..r7. What helped: camera.portrait (vfov 66, eye 1.7, pitch up),
+  rooms-kit glitterPath (a bright thing's streak on the floor, from three's cameraPosition), curtains fully drawn (the
+  studio screen's "keystone"), a lit rail per seat row, two-hue dance tiles. Still failing (all judges): rooftop disc
+  reads as a flat poster with cluttered edges and a noisy floor; studio's top third reads as a lamp shaft and its bottom
+  is dead; lab splits focus between tank and orb, its top is empty and the screen wall is unreadable. Next: compose each
+  start view as a designed still (few big shapes, everything else out of the first view), checked at dot resolution.
 
 ## The W world (12-06; brief /root/orchestration/briefs/2026-12-06-ww-world.md; reports to the orchestrator)
 - ONE renderer, two backends: ww/dots/gl.js (WebGL2, one point per dot, at most 8 layers; refuses a software GPU) and
