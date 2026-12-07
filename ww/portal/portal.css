@@ -24,7 +24,10 @@
 .portal-status i{font-style:normal;color:#e6dfd0;font-variant-numeric:tabular-nums}
 .portal-status em{font-style:normal;color:#e6dfd0}
 .portal-status em::before{content:"› ";color:var(--c)}
-html.arriving .portal .portal-screen,html.arriving .portal.is-live .portal-screen{background:#0b0a12 radial-gradient(circle,var(--arrive) 0 38%,transparent 44%) 0 0/var(--arrive-dot,5px) var(--arrive-dot,5px)}   /* entered through a door on the page before: its light, in dots, until the scene opens out of it */
+/* entered through a door on the page before: its light, in dots, until the scene opens out of it. The dots are the scene's
+   own lit dots (ww/dots/gl.js: a disc that fills its square, with a rim under a pixel), so the light is as bright on this
+   page's first frames as it was on the page before and will be in the scene's first frame */
+html.arriving .portal .portal-screen,html.arriving .portal.is-live .portal-screen{background:#0b0a12 radial-gradient(circle closest-side,var(--arrive) 0 calc(100% - .5px),transparent 100%) 0 0/var(--arrive-dot,5px) var(--arrive-dot,5px)}
 .portal.is-live .portal-screen{background-image:none}   /* the scene is drawn: the still is no longer needed under it */
 @media (min-width:760px){
   .portal-screen{aspect-ratio:12/5;max-height:66svh;background-image:var(--portal-wide)}
