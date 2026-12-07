@@ -87,12 +87,12 @@ export function build(ctx) {
     const base = mesh(new THREE.CylinderGeometry(0.95, 1.05, 0.5, 40), std({ color: 0x6a7a80, roughness: 0.3, metalness: 0.7 }), { cast: false }); base.position.y = 0.25; g.add(base);
     { const band = mesh(new THREE.TorusGeometry(1.01, 0.035, 6, 64), basic({ color: col(LABC).multiplyScalar(0.8), toneMapped: false }), { cast: false, receive: false }); band.rotation.x = Math.PI / 2; band.position.y = 0.26; g.add(band);
       // a soft dark contact shadow on the floor round it (judges c1: the base touched nothing)
-      const sh = mesh(new THREE.CircleGeometry(1.5, 40), basic({ color: 0x000000, transparent: true, opacity: 0.55, depthWrite: false }), { cast: false, receive: false }); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.006; g.add(sh); }
+      const sh = mesh(new THREE.CircleGeometry(1.15, 40), basic({ color: 0x000000, transparent: true, opacity: 0.4, depthWrite: false }), { cast: false, receive: false }); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.006; g.add(sh); }
     const cap = mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.3, 40), std({ color: 0x6a7a80, roughness: 0.3, metalness: 0.7 })); cap.position.y = H - 0.15; g.add(cap);
     // its underside a dim lit disc: from below, a dark one read as an open hole (judges u3)
     { const under = mesh(new THREE.CircleGeometry(0.8, 40), basic({ color: col(LABC).multiplyScalar(0.3), toneMapped: false }), { cast: false, receive: false }); under.rotation.x = Math.PI / 2; under.position.y = H - 0.31; g.add(under); }
     const capRing = mesh(new THREE.TorusGeometry(0.96, 0.03, 8, 48), basic({ color: col(LABC).multiplyScalar(1.1), toneMapped: false }), { cast: false }); capRing.rotation.x = Math.PI / 2; capRing.position.y = H - 0.31; g.add(capRing);   // a lit rim, so the cap reads against the dark ceiling
-    const glassCol = mesh(new THREE.CylinderGeometry(0.8, 0.8, H - 0.8, 40, 1, true), (() => { const m = kit.glass(ctx, 0xbff8ec); m.opacity = 0.07; return m; })(), { cast: false, receive: false }); glassCol.position.y = H / 2 + 0.1; g.add(glassCol);
+    const glassCol = mesh(new THREE.CylinderGeometry(0.8, 0.8, H - 0.8, 40, 1, true), (() => { const m = kit.glass(ctx, 0xbff8ec); m.opacity = 0.07; m.clearcoat = 0; m.specularIntensity = 0; m.envMapIntensity = 0.3; return m; })()   /* no highlight: the helix's own light made a white blob on it (judges u5) */, { cast: false, receive: false }); glassCol.position.y = H / 2 + 0.1; g.add(glassCol);
     const helix = new THREE.Group(); helix.position.y = 0.7; g.add(helix);
     // its teal on the gloss floor: a streak toward you, like the sun's path on the sea (the homepage's hero)
     { const gp = glitterPath(ctx, { at: [HX, HZ], low: 0.5, top: 3.6, width: 0.45, color: col(LABC), strength: 0.14, reach: 4.5, grain: 14 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }
@@ -355,7 +355,7 @@ export function build(ctx) {
   // where you stand: the first view is a designed still (orchestrator 12-07): the helix's glass column, floor to ceiling,
   // a little right of centre, its teal streak on the gloss floor leading in (the bar's sun over the sea, standing up). The
   // hologram, the bench and the screens are off to the right, for walking in to find.
-  spots.start = { pos: [-4.9, 1.65, -1.4], look: [-2.85, 1.5, -8.17], yaw: [-80, 80], pitch: [-30, 45], fov: 72, portrait: { vfov: 48, eye: 1.7, pitch: 0 } };
+  spots.start = { pos: [-4.9, 1.65, -1.4], look: [-2.85, 1.8, -8.17], yaw: [-80, 80], pitch: [-30, 45], fov: 72, portrait: { vfov: 48, eye: 1.7, pitch: 0 } };
   spots.middle = { pos: [0.2, 1.65, -6.0], look: [0, 2.2, -15], yaw: [-75, 75], pitch: [-25, 45] };
   for (const k of ['g1', 'list', 'lock', 'up', 'down']) Object.assign(spots[k], { yaw: [-40, 40], pitch: [-30, 30], ...spots[k] });
   const paths = {
