@@ -38,7 +38,7 @@ export function build(ctx) {
   root.add(new THREE.HemisphereLight(0xffc89a, 0x3a0c14, 1.3));   // the hall's own glow, so the seats read red, not black
   const carpetTex = canvasTex(ctx, 256, 256, (g, w, h) => {   // a deco carpet: dark red with gold fans in a lattice
     g.fillStyle = '#1c0408'; g.fillRect(0, 0, w, h);   // near black-red: the velvet rows must stand out from it through the dots
-    g.strokeStyle = '#7a5420'; g.lineWidth = 3;
+    g.strokeStyle = '#341a0c'; g.lineWidth = 3;   // faint: bright rings shimmered (moire) through the dots
     for (const [cx, cy] of [[0, 0], [w / 2, h / 2], [w, 0], [0, h], [w, h]]) for (let k = 1; k <= 3; k++) { g.beginPath(); g.arc(cx, cy, k * 22, 0, Math.PI * 2); g.stroke(); }
     g.strokeStyle = '#2a0610'; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2);
   }, { repeat: true });
@@ -61,7 +61,7 @@ export function build(ctx) {
     const beams = [];
     for (let z = -2; z > -L; z -= 4) beams.push(put(new THREE.BoxGeometry(W, 0.5, 0.35), 0, H - 0.25, z));
     for (const x of [-6, -2, 2, 6]) beams.push(put(new THREE.BoxGeometry(0.35, 0.5, L), x, H - 0.25, -L / 2));
-    root.add(mesh(merge(ctx, beams), goldDim, { cast: false }));
+    root.add(mesh(merge(ctx, beams), std({ color: 0x1e0e10, roughness: 0.8 }), { cast: false }));   // dark coffers: the ceiling stays quiet, only the sunburst ring reads
     const rays = [];
     for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2, len = i % 2 ? 2.2 : 3.4; rays.push(put(new THREE.BoxGeometry(len, 0.05, 0.12), Math.cos(a) * (1.4 + len / 2), H - 0.55, -13 + Math.sin(a) * (1.4 + len / 2), { ry: -a })); }
     root.add(mesh(merge(ctx, rays), gold, { cast: false }));
@@ -132,7 +132,7 @@ export function build(ctx) {
       screenTex.needsUpdate = true;
     };
     drawLeader(3, 0);
-    const screenMat = std({ color: 0x000000, emissive: 0xffffff, emissiveMap: screenTex, emissiveIntensity: 1.25, roughness: 1 });
+    const screenMat = std({ color: 0x000000, emissive: 0xffffff, emissiveMap: screenTex, emissiveIntensity: 0.85, roughness: 1 });
     const screen = mesh(new THREE.PlaneGeometry(10.4, 6.5), screenMat, { cast: false }); screen.position.set(0, STAGE_H + 4.4, STAGE_Z - 4.5); root.add(screen);
     // the screen's light down the polished aisle toward you: the hall's glitter path
     { const gp = glitterPath(ctx, { at: [0, STAGE_Z - 4.5], low: 1.2, top: 8.6, width: 2.0, color: 0xffd8a0, strength: 0.16, reach: 26, grain: 3 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }
@@ -154,7 +154,7 @@ export function build(ctx) {
     const booth = new THREE.Vector3(0, 7.6, 0.2), aim = new THREE.Vector3(0, STAGE_H + 4.4, STAGE_Z - 4.5);
     const port = mesh(new THREE.CircleGeometry(0.22, 20), basic({ color: 0xfff6e0, toneMapped: false }), { cast: false }); port.position.set(booth.x, booth.y, 0.42); port.rotation.y = Math.PI; root.add(port);
     const len = booth.distanceTo(aim);
-    const beam = new THREE.Mesh(keep(beamGeo(ctx, len, 0.15, 3.4, 28)), beamMaterial(ctx, 0xbfd8ff, { strength: 0.07, fall: 0.8 })); disposables.push(beam.material);
+    const beam = new THREE.Mesh(keep(beamGeo(ctx, len, 0.15, 3.4, 28)), beamMaterial(ctx, 0xbfd8ff, { strength: 0.035, fall: 0.8 })); disposables.push(beam.material);
     const piv = new THREE.Group(); piv.position.copy(booth); piv.lookAt(aim); piv.add(beam); beam.rotation.x = Math.PI / 2; root.add(piv);
     const proj = new THREE.SpotLight(0xdfe8ff, 70, 50, 0.12, 0.25, 1.2); proj.position.copy(booth).add(new THREE.Vector3(0, 0, -0.4)); proj.target.position.copy(aim);
     kit.shadowCaster(ctx, proj); root.add(proj, proj.target);
@@ -345,7 +345,7 @@ export function build(ctx) {
   update(0, 0);
   // portrait phones: a tighter vertical view, the eye a touch higher and tipped up, so the floor is about a fifth of the frame (SCENE-API camera.portrait)
   return {
-    root, background, fog, environment, camera: { portrait: { vfov: 66, eye: 1.7, pitch: 6 } }, spots, start: 'start', paths, things, lights, passages: {},
+    root, background, fog, environment, camera: { portrait: { vfov: 66, eye: 1.7, pitch: 1 } }, spots, start: 'start', paths, things, lights, passages: {},
     update,
     status: () => `projector 24 fps · seats ${11 * 7 * 2 + 54}`,
     dispose() {

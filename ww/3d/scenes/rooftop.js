@@ -58,14 +58,14 @@ export function build(ctx) {
     // whole floors lit in bands (offices on late), one colour to a floor: through the dots a lit floor reads as a stripe,
     // where scattered windows read as speckle (judges r3, r4)
     for (let y = 0; y < 32; y++) {
-      if (r() > 0.34) continue;
+      if (r() > 0.14) continue;   // sparse: the towers stand as dark silhouettes round the club's sun
       const k = r(), c = k < 0.55 ? [255, 196, 120] : k < 0.8 ? [190, 220, 255] : k < 0.9 ? [255, 120, 210] : [130, 255, 240], br = 0.55 + r() * 0.45;
       g.fillStyle = `rgb(${c.map(v => v * br | 0)})`;
       for (let x = 0; x < 8; x++) g.fillRect(x * cw + 2, y * ch + 3, cw - 3, ch - 5);
     }
   }, { repeat: true });
   const faceTex = canvasTex(ctx, 64, 64, (g, w, h) => { g.fillStyle = '#2a2638'; g.fillRect(0, 0, w, h); g.fillStyle = '#161420'; for (let x = 0; x < 8; x++) g.fillRect(x * 8 + 2, 0, 4, h); }, { repeat: true });
-  const towerMat = std({ map: faceTex, emissive: 0xffffff, emissiveMap: winTex, emissiveIntensity: 0.6, vertexColors: true, roughness: 0.6, metalness: 0.3 });
+  const towerMat = std({ map: faceTex, emissive: 0xffffff, emissiveMap: winTex, emissiveIntensity: 0.4, vertexColors: true, roughness: 0.6, metalness: 0.3 });
   const crowns = [], blinks = [], bigs = [];
   const parts = [];
   const tower = (x, z, w, d, top) => {
@@ -150,7 +150,7 @@ export function build(ctx) {
 
   // ---------------------------------------------------------------- our roof: the deck and its edge
   const wood = planks(ctx, { tone: [96, 66, 52], seed: 7 }); wood.repeat.set(10, 10); keep(wood);
-  const deck = mesh(new THREE.PlaneGeometry(30, 28), std({ map: wood, roughness: 0.42, metalness: 0.0, color: 0x564852 }), { cast: false });   // semi-gloss: it carries the neon
+  const deck = mesh(new THREE.PlaneGeometry(30, 28), std({ map: wood, roughness: 0.42, metalness: 0.0, color: 0x2e2632 }), { cast: false });   // semi-gloss: it carries the neon
   deck.rotation.x = -Math.PI / 2; deck.position.set(0, 0, -0.5); root.add(deck);
   const concrete = std({ color: 0x4a4458, roughness: 0.9 }), steel = std({ color: 0x9a9aac, roughness: 0.3, metalness: 0.8 });
   // the edge: a low concrete wall, glass, and a steel rail on posts (front and both sides), with a neon line along the wall's foot
@@ -202,7 +202,7 @@ export function build(ctx) {
   {
     const booth = new THREE.Group(); booth.position.set(0, 0, -11.6); root.add(booth);
     const desk = mesh(boxM(ctx, 3.2, 1.05, 1.0, 1), std({ color: 0x15131c, roughness: 0.4, metalness: 0.6 })); desk.position.y = 0.53; booth.add(desk);
-    const eqTex = canvasTex(ctx, 256, 64, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); for (let i = 0; i < 32; i++) { const bh = 8 + r() * 50; g.fillStyle = gradient(g, 0, h, 0, h - bh, [[0, '#2be8ff'], [1, '#ff2bd6']]); g.fillRect(i * 8 + 1, h - bh, 6, bh); } });
+    const eqTex = canvasTex(ctx, 256, 64, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); for (let i = 0; i < 32; i++) { const bh = 14 + r() * 16; g.fillStyle = gradient(g, 0, h, 0, h - bh, [[0, '#2be8ff'], [1, '#ff2bd6']]); g.fillRect(i * 8 + 1, h - bh, 6, bh); } });
     const eq = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 0.75), basic({ map: keep(eqTex), toneMapped: false })); eq.position.set(0, 0.55, 0.51); booth.add(eq);
     tickers.push((dt, t) => { eqTex.offset.x = Math.floor(t * 8) * 0.137; });
     eqTex.wrapS = THREE.RepeatWrapping;
@@ -221,16 +221,17 @@ export function build(ctx) {
     });
     const backdrop = mesh(new THREE.CircleGeometry(2.95, 48), basic({ map: keep(sunTex), color: new THREE.Color(0.85, 0.85, 0.85), toneMapped: false }), { cast: false, receive: false }); backdrop.position.set(0, 3.3, -0.55); booth.add(backdrop);
     // the sun on the deck: after the rain its streak runs toward you, the homepage hero's sun path, in neon
-    { const gp = glitterPath(ctx, { at: [0, -12.15], low: 0.4, top: 6.2, width: 4.2, color: 0xff6a9a, strength: 0.3, reach: 20, grain: 3 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }
+    { const gp = glitterPath(ctx, { at: [0, -12.15], low: 0.4, top: 6.2, width: 1.4, color: 0xff6a9a, strength: 0.55, reach: 20, grain: 4 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }
     for (const dx of [-3.4, 3.4]) { const leg = mesh(new THREE.BoxGeometry(0.18, 3.4, 0.18), steel); leg.position.set(dx, 1.7, -0.4); booth.add(leg); }
     // speakers either side: a raea model (ww/3d/models/src/rooftop-speaker.ts), cabinet, drivers in their recesses, steel trim
     const spMats = { cabinet: std({ color: 0x0c0b10, roughness: 0.8 }), driver: std({ color: 0x2c2a34, roughness: 0.6 }), trim: steel };
-    [-2.6, 2.6].forEach(dx => { const sm = kit.model(ctx, ctx.models['rooftop-speaker'].clone(), spMats); /* (always a clone: model() replaces the geometry it is given) */ disposables.push(...sm.geos); sm.group.position.set(dx, 0, 0.2); booth.add(sm.group); });
+    [-4.3, 4.3].forEach(dx => {   // outside the ring, so they don't chop the sun's lower edge
+      const sm = kit.model(ctx, ctx.models['rooftop-speaker'].clone(), spMats); /* (always a clone: model() replaces the geometry it is given) */ disposables.push(...sm.geos); sm.group.position.set(dx, 0, 0.2); booth.add(sm.group); });
     // the club's backlight: high behind the booth, shining out across the floor toward you, so the booth, the speakers and
     // the ring's legs throw long shadows over the dance floor (the second shadow-casting light; the moon is the first)
-    const djLamp = new THREE.SpotLight(0xff5ad8, 70, 22, 0.38, 0.7, 1.4); djLamp.position.set(0, 6.2, -13.6); djLamp.target.position.set(0, 0, -6.4);   // on the dance floor, not across the deck at you
+    const djLamp = new THREE.SpotLight(0xff5ad8, 40, 22, 0.38, 0.7, 1.4); djLamp.position.set(0, 6.2, -13.6); djLamp.target.position.set(0, 0, -6.4);   // on the dance floor, not across the deck at you
     kit.shadowCaster(ctx, djLamp); root.add(djLamp, djLamp.target);
-    tickers.push((dt, t) => { djLamp.color.setHSL((0.86 + 0.08 * Math.sin(t * 0.8)) % 1, 1, 0.62); djLamp.intensity = 55 + 25 * Math.max(0, Math.sin(t * 124 / 60 * Math.PI * 2)); });
+    tickers.push((dt, t) => { djLamp.color.setHSL((0.86 + 0.08 * Math.sin(t * 0.8)) % 1, 1, 0.62); djLamp.intensity = 34 + 16 * Math.max(0, Math.sin(t * 124 / 60 * Math.PI * 2)); });
   }
   // the lasers: a fan of thin green and pink beams from the booth, out over the city
   {
@@ -527,7 +528,7 @@ export function build(ctx) {
   for (const f of tickers) f(0, 0);   // the first picture, also under reduced motion
   update(0, 0);
   return {
-    root: place, background, fog, environment, camera: { near: 0.1, far: 2000, portrait: { vfov: 66, eye: 1.7, pitch: 6 } }, spots, start: 'start', paths, things, lights, passages: {},
+    root: place, background, fog, environment, camera: { near: 0.1, far: 2000, portrait: { vfov: 66, eye: 1.7, pitch: 9 } }, spots, start: 'start', paths, things, lights, passages: {},
     update,
     status: () => `searchlights ${beams.length} · 124 bpm · wind ${wind.toFixed(2)}`,
     dispose() {
