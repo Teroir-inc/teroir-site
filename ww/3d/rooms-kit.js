@@ -229,7 +229,7 @@ export function envGlow(ctx, stops, glows = []) {
 // water and run to the tiled floor `depth` below, absorbed on the way (Beer-Lambert, clear water's sigma), lit by the
 // underwater lamps along the walls, with caustics from the surface's Hessian. What it reflects is `env` (an equirect
 // picture of the place's sky and skyline). `box` is the basin in world x/z: [x0, z0, x1, z1].
-export function waterMaterial(ctx, { env, box, depth = 1.4, lamp = [0.1, 0.9, 1.0], lampPower = 2.2, tile = 0.25, calm = 1 } = {}) {
+export function waterMaterial(ctx, { env, box, depth = 1.4, lamp = [0.1, 0.9, 1.0], lampPower = 2.2, tile = 0.25, calm = 1, mirror = 0 } = {}) {
   const THREE = ctx.THREE;
   const TRAINS = [[2.6, 0.012, 0.0, 0.3], [1.86, 0.010, 0.55, 1.7], [1.33, 0.008, -0.42, 4.1], [0.95, 0.006, 0.9, 2.3], [0.68, 0.0045, -0.8, 5.6], [0.49, 0.0032, 0.25, 0.9], [0.35, 0.0022, -0.15, 3.3]];
   const train = TRAINS.map(([len, a, ang, ph]) => `train(p, t, ${len.toFixed(3)}, ${(a * calm).toFixed(5)}, vec2(${Math.cos(ang).toFixed(4)}, ${Math.sin(ang).toFixed(4)}), ${ph.toFixed(2)}, fw, g, hxx, hzz, hxz, rough);`).join('\n      ');
@@ -265,7 +265,7 @@ export function waterMaterial(ctx, { env, box, depth = 1.4, lamp = [0.1, 0.9, 1.
         ${train}
         vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
         vec3 V = normalize(cameraPosition - vW);
-        float F = 0.02 + 0.98 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
+        float F = max(0.02 + 0.98 * pow(1.0 - max(dot(n, V), 0.0), 5.0), ${mirror.toFixed(3)});   // mirror: a floor on the reflection, for a pool seen from standing height
         // what it reflects: the sky and the skyline, blurred toward the horizon by the roughness the far trains left
         vec3 R = reflect(-V, n); R.y = abs(R.y);
         vec3 refl = envAt(normalize(R + vec3(0.0, 0.0, 0.0))) * (1.0 - min(rough * 40.0, 0.5));
