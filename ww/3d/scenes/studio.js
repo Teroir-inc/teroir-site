@@ -114,9 +114,9 @@ export function build(ctx) {
     const surround = [put(new THREE.BoxGeometry(3, H, 0.5), -OW / 2 - 2.7, H / 2, STAGE_Z - 0.2), put(new THREE.BoxGeometry(3, H, 0.5), OW / 2 + 2.7, H / 2, STAGE_Z - 0.2), put(new THREE.BoxGeometry(W, H - STAGE_H - OH - 1.5, 0.5), 0, (H + STAGE_H + OH + 1.5) / 2, STAGE_Z - 0.2)];
     root.add(mesh(merge(ctx, surround), std({ color: 0x1c0a14, roughness: 0.8 })));
     const rays = [];
-    for (let i = 0; i <= 18; i++) { const a = Math.PI * (i / 18), len = i % 2 ? 1.4 : 2.2; rays.push(put(new THREE.BoxGeometry(0.1, len, 0.06), Math.cos(a) * (0.6 + len / 2), STAGE_H + OH + 1.55 + Math.sin(a) * (0.6 + len / 2), STAGE_Z + 0.08, { rz: a - Math.PI / 2 })); }
+    for (let i = 0; i <= 18; i++) { const a = Math.PI * (i / 18), len = i % 2 ? 1.4 : 2.2; rays.push(put(new THREE.BoxGeometry(0.26, len, 0.06), Math.cos(a) * (0.6 + len / 2), STAGE_H + OH + 1.55 + Math.sin(a) * (0.6 + len / 2), STAGE_Z + 0.08, { rz: a - Math.PI / 2 })); }
     root.add(mesh(merge(ctx, rays), gold, { cast: false }));
-    const sun = mesh(new THREE.CircleGeometry(0.55, 32, 0, Math.PI), std({ color: 0xffe0a0, emissive: 0xffb050, emissiveIntensity: 0.45 }), { cast: false }); sun.position.set(0, STAGE_H + OH + 1.55, STAGE_Z + 0.1); root.add(sun);
+    const sun = mesh(new THREE.CircleGeometry(0.85, 32, 0, Math.PI), std({ color: 0xffe0a0, emissive: 0xffb050, emissiveIntensity: 0.45 }), { cast: false }); sun.position.set(0, STAGE_H + OH + 1.55, STAGE_Z + 0.1); root.add(sun);
     // the screen, with the film leader counting down on it
     const leader = ctx.canvas(256, 160), lg = leader.getContext('2d');
     const screenTex = new THREE.CanvasTexture(leader); screenTex.colorSpace = THREE.SRGBColorSpace; keep(screenTex);
@@ -332,7 +332,7 @@ export function build(ctx) {
   // the first view is a designed still (orchestrator 12-07, after 7 judge rounds): the lit screen under the gold
   // proscenium and its sunburst, rows of seat backs edge-lit in gold below, the aisle's lines leading in; the chandelier,
   // the walls and the booths stay out of it, for walking in to find
-  spots.start = { pos: [0, 1.65, -7.0], look: [0, 2.9, -29.5], yaw: [-80, 80], pitch: [-30, 45], fov: 72 };
+  spots.start = { pos: [0, 1.65, -7.7], look: [0, 2.9, -29.5], yaw: [-80, 80], pitch: [-30, 45], fov: 72 };
   spots.aisle = { pos: [0, 1.65, -17.5], look: [0, 4.2, -30], yaw: [-70, 70], pitch: [-25, 50] };
   spots.stage = { pos: [2.4, 1.65, -22.8], look: [-1, 3.4, -29], yaw: [-80, 80], pitch: [-25, 45] };
   for (const k of ['l1', 'g1', 'lock', 'up', 'down']) Object.assign(spots[k], { yaw: [-40, 40], pitch: [-30, 30], ...spots[k] });
