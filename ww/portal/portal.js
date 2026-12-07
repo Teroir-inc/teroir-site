@@ -685,6 +685,7 @@ export function mount(root, rooms, opts = {}) {
 
   // ---- going through a hotspot: the layers rush past, the light takes the screen, the page takes the next step
   function stepAnim() {
+    if (anim.wait) { anim.t0 = Math.max(anim.t0, now() + 0.12); if (!be || be.kind !== 'gl') anim.wait = false; }   // (the plain canvas draws this very frame)
     const u = clamp((now() - anim.t0) / anim.dur, 0, 1);
     if (anim.kind === 'in') {
       const e = u * u * u; Z = 1 + 13 * e; white = sstep(0.45, 0.96, u);
@@ -721,7 +722,7 @@ export function mount(root, rooms, opts = {}) {
     if (name !== room) { setScene(name); V = null; if (!fit()) { canvas.hidden = true; return; } }
     if (o.step !== undefined) step = o.step; else if (was !== name) step = PL || S.steps === false ? -1 : 0;
     if (o.place) go(o.place, true);
-    if (was && was !== name && !calm() && anim) { anim = { kind: 'out', t0: now(), dur: 0.6 }; white = 1; flash = o.flash || flash; busy(2); }
+    if (was && was !== name && !calm() && anim) { anim = { kind: 'out', t0: now(), dur: 0.6, wait: !!anim.wait }; white = 1; flash = o.flash || flash; busy(2); }
     else if (anim && anim.kind === 'hold') anim = { kind: 'out', t0: now(), dur: 0.45 };
     kick(); if (calm()) still();
   }
@@ -901,7 +902,10 @@ export function mount(root, rooms, opts = {}) {
   { const r = screen.getBoundingClientRect(); lastW = r.width; lastH = r.height; }
   // arrive: this page was entered through a door on the page before, whose light filled the screen. Start in that same
   // light and let it open into the room, so the way in is one move across the two pages.
-  if (Array.isArray(opts.arrive) && !calm()) { anim = { kind: 'out', t0: now() + 0.12, dur: 0.75, via: opts.arriveVia || '' }; white = 1; Z = 1.5; flash = opts.arrive; }
+  if (Array.isArray(opts.arrive) && !calm()) { anim = { kind: 'out', t0: now() + 0.12, dur: 0.75, via: opts.arriveVia || '', wait: true }; white = 1; Z = 1.5; flash = opts.arrive; }
+  // the light opens only once the scene is on the screen: a slow first frame (a phone busy loading, WebGL compiling) must still be the
+  // full light the page before handed on, never a light already half open. The WebGL canvas says when its first frame is drawn.
+  root.addEventListener('dots:drawn', () => { if (anim && anim.wait) anim.wait = false; });
   kick(); if (calm()) still();
   const setLock = (id, text, label) => { const k = hot.findIndex(h => h.id === id); if (k < 0) return; if (label !== undefined) hot[k].label = label; const el = labelEls[k]; el.textContent = hot[k].label;   // (label: the page may also name a thing, or take its name away)
     if (text) { const i = mk('i'); i.textContent = text; el.append(' ', i); } el._w = 0; labelSig = NaN; kick(); if (calm()) still(); };
