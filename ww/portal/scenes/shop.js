@@ -154,7 +154,7 @@ export function shop() {
   // ==== THE BACKROOM ====================================================================================================
   // the back of the red curtain, and the way back through it
   curtain(0.62, 0.705, RT, mul(VELVET, 0.7), [30, 10, 18], [140, 100, 50]);
-  hotspots.push({ id: 'front', kind: 'pan', pan: 0, label: '← free', x: 0.6, y: RT, w: 0.11, h: FLOOR - RT, at: [0.665, 0.55], light: 'crack', flash: NEON });
+  hotspots.push({ id: 'front', kind: 'pan', pan: 0, label: '\u2190 free', x: 0.6, y: FLOOR + 0.04, w: 0.22, h: 0.16, at: [0.74, FLOOR + 0.06], light: 'crack', flash: NEON });
   // ten display cases in two rows, each with its own spotlight: a glass box on a plinth, the guide standing in it
   const spotA = light('spotA', SPOT, true, { fixed: true, level: 0.9 }), spotB = light('spotB', SPOT, true, { fixed: true, level: 0.9 });
   const CS = 0.715, CSL = 0.104, CW = 0.084, CH = 0.17, ROWY = [-0.1, 0.36];
@@ -202,7 +202,7 @@ export function shop() {
 
   // ==== THE DEN =========================================================================================================
   curtain(1.66, 1.95, RT, [24, 18, 22], [8, 6, 8], [180, 136, 60]);
-  hotspots.push({ id: 'back', kind: 'pan', pan: BACK, label: '← backroom', x: 1.86, y: RT, w: 0.09, h: FLOOR - RT, at: [1.905, 0.55], light: 'neon-den', flash: GOLD });
+  hotspots.push({ id: 'back', kind: 'pan', pan: BACK, label: '\u2190 backroom', x: 1.84, y: FLOOR + 0.04, w: 0.26, h: 0.16, at: [1.98, FLOOR + 0.06], light: 'neon-den', flash: GOLD });
   // two fluted gold columns
   for (const cx of [DEN - 0.3, DEN + 0.3]) {
     T(cx - 0.035, -2, 0.07, 2 + FLOOR, [84, 62, 24], { c2: [40, 30, 12], stripe: { c: [150, 112, 46], n: 2 } });
@@ -247,7 +247,7 @@ export function shop() {
     if (k < 3) for (let s = 0; s < 16; s++) { const u = s / 16, x = px + 0.24 * u, y = 0.81 + 0.06 * 4 * u * (1 - u); near.push({ t: 'disc', x, y, r: 0.009, c: [150, 20, 40] }); }
   }
   // the den's chandelier, and a gold side table at your knee
-  { const cx = nr(DEN, 0), cy = -0.3, ch = light('chandelier', [255, 226, 160], true, { fixed: true, bloom: 0.22, pulse: 0.04 });
+  { const cx = nr(DEN, 0), cy = -0.52, ch = light('chandelier', [255, 226, 160], true, { fixed: true, bloom: 0.22, pulse: 0.04 });
     near.push({ t: 'line', x1: cx, y1: -2, x2: cx, y2: cy - 0.06, c: [120, 90, 40] });
     near.push({ t: 'ring', x: cx, y: cy, r: 0.08, w: 0.008, c: [200, 160, 80], half: false });
     for (let k = 0; k < 9; k++) { const a = Math.PI * (0.1 + 0.8 * k / 8); near.push({ t: 'disc', x: cx - 0.09 * Math.cos(a), y: cy + 0.03 * Math.sin(a), r: 0.009, c: [255, 230, 180], light: ch }); near.push({ t: 'line', x1: cx - 0.09 * Math.cos(a), y1: cy + 0.03 * Math.sin(a), x2: cx - 0.09 * Math.cos(a), y2: cy + 0.03 * Math.sin(a) + 0.04, c: [220, 230, 255] }); }
