@@ -117,9 +117,9 @@ ok(/'wheel', onWheel, \{ passive: false \}/.test(eng) && /instant \|\| calm\(\)/
     ok(head.indexOf('/ww/tokens.css') < head.indexOf('/ww/dotfont.css') && head.indexOf('/ww/dotfont.css') < head.indexOf('/ww/realm.css') && head.indexOf('/ww/dotfont.css') > 0, `${file}: tokens, the dot letters, then the frame`);
     ok(/<header class="hud"><a class="mark" href="\/">wyatt<b>\.<\/b>worldwide<\/a><nav aria-label="Pages"><a href="\/"[^>]*>hub<\/a><a href="\/free"[^>]*>guides<\/a><a href="\/blog">log<\/a><\/nav><\/header>/.test(html), `${file}: the same bar (the wordmark; hub, guides, log)`);
   }
-  ok(/'lostpointercapture', e => \{ if \(e\.target === screen\) up\(e\); \}/.test(eng), 'a lost pointer ends the drag (the screen\'s own capture only, or a climb would stop as it starts)');
+  ok(/'lostpointercapture', e => \{ if \(e\.target === screen && ptr\.cap\) up\(e\); \}/.test(eng), 'a lost pointer ends the drag (the screen\'s own capture, and only one this touch took: WebKit says "lost" late, inside the next touch)');
   { const code = eng.split('\n').map(l => l.replace(/\s\/\/ .*$/, '')).join('\n');   // code only: a handler inside a comment is no handler
-    ok(/\n\s*addEventListener\('blur', \(\) => up\(\{ type: 'pointercancel' \}\)/.test(code) && /'lostpointercapture', e => \{ if \(e\.target === screen\) up\(e\); \}/.test(code), 'a window that loses focus ends the drag too (both handlers are code, not comment)'); }
+    ok(/\n\s*addEventListener\('blur', \(\) => up\(\{ type: 'pointercancel' \}\)/.test(code) && /'lostpointercapture', e => \{ if \(e\.target === screen && ptr\.cap\) up\(e\); \}/.test(code), 'a window that loses focus ends the drag too (both handlers are code, not comment)'); }
   { const title = W.layers.flatMap(l => l.items).find(it => it.t === 'text' && /WORLDWIDE/.test(it.s));
     ok(title && title.full === true && /l\.items\.filter\(it => !it\.full\)/.test(eng) && /opts\.span && l\.items\.some\(it => it\.full\)/.test(eng), 'the big title is made for the whole view: a strip leaves it out (it would be cropped)'); }
   { const tok = read('ww/tokens.css'); ok(!/\.neon|\.chrome|\.hud-frame|\.gate-meter|--glass|--frost|backdrop-filter|@import/.test(tok), 'the tokens file carries none of the old look (frosted panels, retired pieces) and imports nothing'); }
