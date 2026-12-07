@@ -28,12 +28,21 @@ export function build(ctx) {
   // ---- materials
   const M = {
     plaster: kit.mat(ctx, { color: 0xe9dcc6, rough: 0.92 }),
-    floor: kit.wood(ctx, [126, 74, 40], { rough: 0.5 }),
+    floor: kit.mat(ctx, { color: 0xffffff, rough: 0.55, map: kit.tex(ctx, 512, 512, (c, W, H) => {   // oak boards: six to a tile, each its own tone, seams and grain
+      const r = ctx.rand(21);
+      for (let i = 0; i < 6; i++) { const x = i * W / 6, t = 0.8 + r() * 0.35; c.fillStyle = `rgb(${126 * t | 0},${74 * t | 0},${40 * t | 0})`; c.fillRect(x, 0, W / 6, H);
+        c.strokeStyle = 'rgba(40,20,8,0.25)'; c.lineWidth = 1; for (let k = 0; k < 9; k++) { const gx = x + 6 + r() * (W / 6 - 12); c.beginPath(); for (let y = 0; y <= H; y += 16) c.lineTo(gx + Math.sin(y / 37 + k) * 3, y); c.stroke(); }
+        c.fillStyle = 'rgba(20,10,4,0.85)'; c.fillRect(x, 0, 2, H); const cut = r() * H; c.fillRect(x, cut, W / 6, 2); }
+    }, { repeat: [3, 5] }) }),
     oak: kit.wood(ctx, [92, 56, 32], { rough: 0.55 }),
-    plum: kit.mat(ctx, { color: 0x2a1222, rough: 0.85 }),
+    plum: kit.mat(ctx, { color: 0xffffff, rough: 0.8, map: kit.tex(ctx, 256, 256, (c, W, H) => {   // plum damask: a quiet lighter lozenge on deep plum
+      c.fillStyle = '#4a1c38'; c.fillRect(0, 0, W, H); c.fillStyle = '#5e2848';
+      for (const [cx, cy] of [[W / 2, H / 2], [0, 0], [W, 0], [0, H], [W, H]]) { c.beginPath(); c.moveTo(cx, cy - 46); c.quadraticCurveTo(cx + 30, cy, cx, cy + 46); c.quadraticCurveTo(cx - 30, cy, cx, cy - 46); c.fill(); }
+      c.fillStyle = '#6a3052'; for (const [cx, cy] of [[W / 2, 0], [0, H / 2], [W, H / 2], [W / 2, H]]) { c.beginPath(); c.arc(cx, cy, 6, 0, 7); c.fill(); }
+    }, { repeat: [10, 4] }) }),
     plumDark: kit.mat(ctx, { color: 0x170a13, rough: 0.6 }),
     marble: kit.mat(ctx, { color: 0x0c0b0e, rough: 0.18, metal: 0.1 }),
-    lacquer: kit.mat(ctx, { color: 0x09080b, rough: 0.22, metal: 0.05 }),
+    lacquer: kit.mat(ctx, { color: 0x16121a, rough: 0.2, metal: 0.05 }),
     gold: kit.gold(ctx), goldSoft: kit.gold(ctx, 0.45), brass: kit.mat(ctx, { color: 0xb98a3a, rough: 0.35, metal: 1 }),
     red: kit.velvet(ctx, 0x7a0f1c), black: kit.velvet(ctx, 0x121014), rope: kit.velvet(ctx, 0x8a1020),
     trim: kit.mat(ctx, { color: 0x3a2618, rough: 0.6 }), paper: kit.mat(ctx, { color: 0xf3ead8, rough: 0.9 }),
@@ -59,13 +68,17 @@ export function build(ctx) {
     if (face) for (const s of [-1, 1]) { box(0.08, dh, 0.3, face, s * (dw / 2 + 0.04), dh / 2, z); } if (face) box(dw + 0.16, 0.1, 0.3, face, 0, dh + 0.05, z);   // the doorway's frame
   }
   room({ z0: 1.5, z1: -5, w: 5, h: 3.2, floor: M.floor, wall: M.plaster, ceil: M.plaster });
-  room({ z0: -5, z1: -13, w: 6, h: 3.4, floor: kit.mat(ctx, { color: 0x1c1016, rough: 0.35 }), wall: M.plum, ceil: M.plumDark });
+  room({ z0: -5, z1: -13, w: 6, h: 3.4, floor: kit.mat(ctx, { color: 0x2a1a1c, rough: 0.3 }), wall: M.plum, ceil: M.plumDark });
+  { const run = kit.tex(ctx, 128, 512, (c, W, H) => { c.fillStyle = '#6e1424'; c.fillRect(0, 0, W, H); c.fillStyle = '#c8a050'; c.fillRect(8, 0, 6, H); c.fillRect(W - 14, 0, 6, H); c.fillStyle = '#5a0f1c'; for (let y = 20; y < H; y += 40) { c.beginPath(); c.moveTo(W / 2, y); c.lineTo(W / 2 + 18, y + 18); c.lineTo(W / 2, y + 36); c.lineTo(W / 2 - 18, y + 18); c.fill(); } }, { repeat: [1, 4] });
+    const runner = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 7.6), kit.mat(ctx, { map: run, color: 0xffffff, rough: 0.95 })); runner.rotation.x = -Math.PI / 2; runner.position.set(0, 0.006, -9); add(runner, { cast: false }); }   // a red runner down the aisle
   room({ z0: -13, z1: -19.5, w: 5.2, h: 3.2, floor: M.marble, wall: M.lacquer, ceil: M.lacquer });
   box(5, 3.2, 0.1, M.plaster, 0, 1.6, 1.55, { cast: false });       // behind you, the shop's front wall
   doorWall(-5, 6, 3.4, 1.7, 2.55, M.plaster, M.gold);
   doorWall(-13, 6, 3.4, 1.6, 2.5, M.plum, M.gold);
   box(5.2, 3.2, 0.1, M.lacquer, 0, 1.6, -19.55, { cast: false });    // the den's back wall
   const rugM = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 2.6), kit.mat(ctx, { map: rug, color: 0xb4a894, rough: 0.95 })); rugM.rotation.x = -Math.PI / 2; rugM.position.set(0.1, 0.005, -2.3); add(rugM, { cast: false });
+  // oak panelling to dado height on the side walls of the free room
+  for (const s of [-1, 1]) { box(0.03, 0.95, 6.4, M.oak, s * 2.485, 0.475, -1.75, { cast: false }); box(0.05, 0.04, 6.4, M.trim, s * 2.475, 0.97, -1.75, { cast: false }); for (let z = 1.0; z > -4.6; z -= 0.8) box(0.04, 0.7, 0.03, M.trim, s * 2.47, 0.48, z, { cast: false }); }
   // skirting and a picture rail in the free room
   for (const s of [-1, 1]) { box(0.04, 0.14, 6.5, M.trim, s * 2.48, 0.07, -1.75, { cast: false }); box(0.03, 0.04, 6.5, M.trim, s * 2.48, 2.45, -1.75, { cast: false }); }
 
@@ -75,23 +88,36 @@ export function build(ctx) {
   prop('shop-bookcase', { oak: M.oak, trim: M.oak }, BC.x, 0, BC.z);
   const SH = [0.108, 0.628, 1.168, 1.708, 2.228];   // the model's shelf tops, less the 2 cm the books are set down by
   { // filler books on the top and bottom shelves (instanced)
-    const g = new THREE.BoxGeometry(1, 1, 1), m = new THREE.MeshStandardMaterial({ roughness: 0.7 }), n = 64, inst = new THREE.InstancedMesh(g, m, n), q = new THREE.Object3D();
+    const spine = kit.tex(ctx, 32, 256, (c, W, H) => { c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(0, 14, W, 10); c.fillRect(0, H - 26, W, 10); c.fillStyle = 'rgba(255,236,190,0.95)'; c.fillRect(W / 2 - 3, 60, 6, 110); c.fillRect(4, 36, W - 8, 4); });   // bands and a gilt title line
+    const g = new THREE.BoxGeometry(1, 1, 1), m = new THREE.MeshStandardMaterial({ roughness: 0.7, map: spine }), n = 110, inst = new THREE.InstancedMesh(g, m, n), q = new THREE.Object3D();
     let k = 0;
-    for (const sy of [SH[0], SH[3]]) { let x = BC.x - BC.w / 2 + 0.07; while (x < BC.x + BC.w / 2 - 0.08 && k < n) { const w = 0.03 + rand() * 0.035, h = 0.3 + rand() * 0.16; q.position.set(x + w / 2, sy + 0.02 + h / 2, BC.z + 0.02); q.rotation.z = rand() < 0.08 ? 0.18 : 0; q.scale.set(w, h, 0.22 + rand() * 0.06); q.updateMatrix(); inst.setMatrixAt(k, q.matrix); inst.setColorAt(k, col(COVERS[Math.floor(rand() * COVERS.length)]).multiplyScalar(0.55)); k++; x += w + 0.004; } }
+    for (const sy of [SH[0], SH[2], SH[3]]) { let x = BC.x - BC.w / 2 + 0.07; while (x < BC.x + BC.w / 2 - 0.08 && k < n) { const w = 0.03 + rand() * 0.035, h = 0.3 + rand() * 0.16; q.position.set(x + w / 2, sy + 0.02 + h / 2, BC.z + 0.02); q.rotation.z = rand() < 0.08 ? 0.18 : 0; q.scale.set(w, h, 0.22 + rand() * 0.06); q.updateMatrix(); inst.setMatrixAt(k, q.matrix); inst.setColorAt(k, col(COVERS[Math.floor(rand() * COVERS.length)]).multiplyScalar(0.55)); k++; x += w + 0.004; } }
     inst.count = k; inst.castShadow = inst.receiveShadow = true; root.add(inst);
   }
   // a guide: a book with a hard cover and pages, face-out, and its glow (a lit frame behind it) and its owned light
+  const COVER = kit.tex(ctx, 1024, 512, (c, W, H) => {   // sixteen covers, 8 x 2 cells: each its own colour and design (no words: a title is two pale bars)
+    for (let i = 0; i < 16; i++) { const x = (i % 8) * 128, y = Math.floor(i / 8) * 256, [r, g, b] = COVERS[i], d = k => `rgb(${r * k | 0},${g * k | 0},${b * k | 0})`;
+      c.fillStyle = d(1); c.fillRect(x, y, 128, 256); c.fillStyle = d(0.55); c.strokeStyle = 'rgba(255,248,232,0.9)'; c.lineWidth = 3;
+      const k = i % 4;
+      if (k === 0) { c.beginPath(); c.arc(x + 64, y + 150, 38, 0, 7); c.fill(); c.beginPath(); c.arc(x + 64, y + 150, 24, 0, 7); c.stroke(); }
+      if (k === 1) { for (let j = -4; j < 8; j++) { c.beginPath(); c.moveTo(x + j * 22, y + 256); c.lineTo(x + j * 22 + 90, y + 110); c.lineWidth = 7; c.strokeStyle = d(0.7); c.stroke(); } }
+      if (k === 2) { c.fillRect(x + 14, y + 100, 100, 100); c.fillStyle = 'rgba(255,248,232,0.85)'; c.fillRect(x + 40, y + 126, 48, 48); }
+      if (k === 3) { c.strokeRect(x + 12, y + 12, 104, 232); c.beginPath(); c.moveTo(x + 64, y + 110); c.lineTo(x + 100, y + 190); c.lineTo(x + 28, y + 190); c.closePath(); c.fillStyle = d(0.6); c.fill(); }
+      c.fillStyle = 'rgba(255,248,232,0.92)'; c.fillRect(x + 18, y + 28, 92, 12); c.fillRect(x + 18, y + 48, 60, 8); c.fillStyle = d(0.4); c.fillRect(x, y, 6, 256); }
+  });
   const glowMat = c => new THREE.MeshBasicMaterial({ color: col(c), transparent: true, opacity: 0, toneMapped: false, depthWrite: false });
   function guideBook(id, c, w = 0.2, h = 0.27, { spine = false } = {}) {
     const g = new THREE.Group(), cover = kit.mat(ctx, { color: c, rough: 0.55 }), page = M.paper;
     const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.035), [page, cover, page, page, cover, cover]); b.castShadow = b.receiveShadow = true; g.add(b);
-    const band = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.72, h * 0.12), kit.mat(ctx, { color: 0xf3ead8, rough: 0.8 })); band.position.set(0, h * 0.18, 0.0181); g.add(band);
-    const mark = new THREE.Mesh(new THREE.CircleGeometry(w * 0.16, 24), kit.mat(ctx, { color: col(c).lerp(new THREE.Color(0xffffff), 0.5), rough: 0.5 })); mark.position.set(0, -h * 0.14, 0.0181); g.add(mark);
+    const cell = COVERS.indexOf(c), fg = new THREE.PlaneGeometry(w * 0.99, h * 0.99), uv = fg.attributes.uv, u0 = (cell % 8) / 8, v0 = Math.floor(cell / 8) === 0 ? 0.5 : 0;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) / 8, v0 + uv.getY(i) / 2);   // this book's cell of the cover sheet
+    const frontM = new THREE.MeshStandardMaterial({ map: COVER, roughness: 0.5, emissive: 0xffffff, emissiveMap: COVER, emissiveIntensity: 0 });
+    const front = new THREE.Mesh(fg, frontM); front.position.z = 0.0181; g.add(front);
     const halo = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.5, h * 1.35), glowMat(c)); halo.position.z = -0.03; g.add(halo);
     let gk = 0, gOn = 0, bk = 0, bOn = 0;
     light(`g-${id}`, false, v => { gOn = v ? 1 : 0; });
     if (!spine) light(`b-${id}`, false, v => { bOn = v ? 1 : 0; });
-    ups.push(dt => { gk = kit.ease(gk, gOn, dt, 4); bk = kit.ease(bk, bOn, dt, 4); halo.material.opacity = 0.75 * gk; cover.emissive = cover.emissive || new THREE.Color(); cover.emissive.copy(col(c)); cover.emissiveIntensity = 0.05 + 0.55 * gk + 0.25 * bk; });
+    ups.push(dt => { gk = kit.ease(gk, gOn, dt, 4); bk = kit.ease(bk, bOn, dt, 4); halo.material.opacity = 0.75 * gk; cover.emissive = cover.emissive || new THREE.Color(); cover.emissive.copy(col(c)); cover.emissiveIntensity = 0.05 + 0.55 * gk + 0.25 * bk; frontM.emissiveIntensity = 0.04 + 0.5 * gk + 0.2 * bk; });
     return g;
   }
   FREE.forEach((id, k) => {
@@ -127,18 +153,18 @@ export function build(ctx) {
     for (let k = 0; k < 10; k++) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.44, 8), M.brass); r.rotation.x = Math.PI / 2; r.position.set(0, 0.3 + k * 0.3, 0); g.add(r); }
     g.position.set(LX, 0, LZ); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); root.add(g); hitBox(g, 0.5, 3.0, 0.7, 0, 1.5, 0);
     const hatch = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.7), new THREE.MeshBasicMaterial({ color: col([120, 255, 214]).multiplyScalar(2.2), toneMapped: false })); hatch.rotation.x = Math.PI / 2; hatch.position.set(LX, H - 0.001, LZ); root.add(hatch);
-    const teal = new THREE.SpotLight(col([120, 255, 214]), 9, 5, 0.6, 0.6, 2); teal.position.set(LX, H - 0.05, LZ); teal.target.position.set(LX, 0, LZ); root.add(teal, teal.target);
+    const teal = new THREE.SpotLight(col([120, 255, 214]), 5, 5, 0.6, 0.6, 2); teal.position.set(LX, H - 0.05, LZ); teal.target.position.set(LX, 0, LZ); root.add(teal, teal.target);
     thing({ id: 'up', kind: 'up', mesh: g, label: '↑ the lab', at: [LX, 2.7, LZ], flash: [120, 255, 214] }); }
   // the free room's light: two pendant lamps (warm), one casting shadows, and a cool night fill from the door
-  for (const [x, z, cast, tx, tz] of [[-1.1, -3.5, true, -1.6, -4.6], [1.2, -2.9, false, 1.5, -3.9]]) {   // over the bookcase and the counter
-    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.8, 6), M.trim); cord.position.set(x, 2.8, z); root.add(cord);
-    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.2, 28, 1, true), kit.mat(ctx, { color: 0x2b4f8a, rough: 0.6, side: 'double' })); shade.position.set(x, 2.32, z); add(shade, { receive: false });
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), new THREE.MeshBasicMaterial({ color: col([255, 214, 160]).multiplyScalar(4), toneMapped: false })); bulb.position.set(x, 2.22, z); root.add(bulb);
-    const sp = new THREE.SpotLight(col([255, 206, 150]), 11, 9, 1.15, 0.85, 2); sp.position.set(x, 2.2, z); sp.target.position.set(tx, 0.7, tz); root.add(sp, sp.target);
+  for (const [x, z, cast, tx, tz] of [[-0.55, -2.6, true, -1.6, -4.6], [1.3, -2.6, false, 1.5, -3.9]]) {   // over the bookcase and the counter
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.6, 6), M.trim); cord.position.set(x, 2.9, z); root.add(cord);
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.2, 28, 1, true), kit.mat(ctx, { color: 0x2b4f8a, rough: 0.6, side: 'double' })); shade.position.set(x, 2.52, z); add(shade, { receive: false });
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 8), new THREE.MeshBasicMaterial({ color: col([255, 200, 140]).multiplyScalar(2), toneMapped: false })); bulb.position.set(x, 2.47, z); root.add(bulb);
+    const sp = new THREE.SpotLight(col([255, 206, 150]), 11, 9, 1.15, 0.85, 2); sp.position.set(x, 2.42, z); sp.target.position.set(tx, 0.7, tz); root.add(sp, sp.target);
     if (cast) kit.shadowCaster(ctx, sp);
   }
   root.add(new THREE.HemisphereLight(0xb8a090, 0x3a2418, 0.7));
-  const dustFree = kit.dust(ctx, { count: 260, box: { x: [-1.8, 0.2], y: [0.2, 2.3], z: [-4.4, -1.4] } }); root.add(dustFree.points); ups.push(dt => dustFree.update(dt));
+  const dustFree = kit.dust(ctx, { count: 60, opacity: 0.3, box: { x: [-1.2, 0.1], y: [0.6, 2.3], z: [-3.6, -2.0] } }); root.add(dustFree.points); ups.push(dt => dustFree.update(dt));
 
   // ---- the red curtain, under the buzzing BACKROOM neon
   const red = kit.curtain(ctx, { width: 1.7, height: 2.55, material: M.red, folds: 10 }); red.group.position.set(0, 1.275, -5.02); root.add(red.group);
@@ -169,6 +195,7 @@ export function build(ctx) {
   });
   // the two lights that carry the room: warm spots down each row (one casts shadows), and the curtain's red spill
   for (const s of [-1, 1]) { const sp = new THREE.SpotLight(col([255, 196, 140]), 40, 12, 0.75, 0.6, 2); sp.position.set(s * 0.6, 3.3, -6.2); sp.target.position.set(s * 2.2, 0.9, -9.6); root.add(sp, sp.target); if (s > 0) kit.shadowCaster(ctx, sp); }
+  for (const sd of [-1, 1]) { const w = new THREE.SpotLight(col([255, 200, 150]), 28, 9, 1.1, 0.9, 2); w.position.set(sd * 0.4, 3.3, -9); w.target.position.set(sd * 3, 1.4, -9); root.add(w, w.target); }   // the damask walls, washed warm
   // a velvet rope down the middle on brass posts
   const posts = [-6.0, -7.9, -9.8, -11.7];
   for (const rx of [-1.6, 1.6]) for (const z of posts) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.95, 12), M.brass); p.position.set(rx, 0.475, z); add(p); const top = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 8), M.brass); top.position.set(rx, 0.97, z); add(top); const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.03, 20), M.brass); foot.position.set(rx, 0.015, z); add(foot); }
@@ -220,12 +247,12 @@ export function build(ctx) {
   for (const sd of [-1, 1]) prop('shop-chair', { leather, feet: M.gold }, sd * 1.75, 0, -15.6, -sd * 0.7);
   // the plinth and on it the pass: a gold card, edged in light, turning slowly in the spotlight
   const PL = new THREE.Vector3(0, 0, -16.9); prop('shop-plinth', { stone: M.lacquer, gold: M.gold }, PL.x, 0, PL.z);
-  const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 0.32), kit.velvet(ctx, 0x4a0a14)); cushion.position.set(0, 1.03, PL.z); add(cushion);
+  const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 0.32), kit.velvet(ctx, 0x0e0b10)); cushion.position.set(0, 1.03, PL.z); add(cushion);
   const pass = new THREE.Group(); pass.position.set(0, 1.25, PL.z); root.add(pass);
-  const card = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.21, 0.012), kit.mat(ctx, { color: 0xd8b04a, rough: 0.22, metal: 1, emissive: [255, 196, 80], power: 0.25 })); card.castShadow = true; pass.add(card);
+  const card = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.21, 0.02), kit.mat(ctx, { color: 0xd8b04a, rough: 0.22, metal: 1, emissive: [255, 196, 80], power: 0.25 })); card.castShadow = true; pass.add(card);
   const edge = new THREE.Mesh(new THREE.BoxGeometry(0.352, 0.222, 0.006), new THREE.MeshBasicMaterial({ color: col([255, 214, 120]).multiplyScalar(2.2), toneMapped: false })); pass.add(edge); edge.position.z = -0.004;
-  const emb = new THREE.Mesh(new THREE.RingGeometry(0.04, 0.055, 32), kit.mat(ctx, { color: 0x111111, rough: 0.4 })); emb.position.z = 0.0065; pass.add(emb);
-  const embB = emb.clone(); embB.position.z = -0.0065; embB.rotation.y = Math.PI; pass.add(embB);
+  const emb = new THREE.Mesh(new THREE.RingGeometry(0.04, 0.055, 32), kit.mat(ctx, { color: 0x111111, rough: 0.4 })); emb.position.z = 0.0105; pass.add(emb);
+  const embB = emb.clone(); embB.position.z = -0.0105; embB.rotation.y = Math.PI; pass.add(embB);
   hitBox(pass, 0.6, 0.6, 0.5, 0, -0.05, 0);
   let passOn = 0, passK = 0; light('g-bundle', false, v => { passOn = v ? 1 : 0; });
   thing({ id: 'bundle', kind: 'guide', mesh: pass, light: 'g-bundle', flash: [255, 205, 96], spot: 'den-door' });
@@ -234,9 +261,9 @@ export function build(ctx) {
     const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.04, 0.16, 20, 1, true), M.gold); cup.position.set(sd * 2.5, 2.0, -16.9); add(cup);
     const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, 0.02), M.gold); arm.position.set(sd * 2.56, 1.92, -16.9); add(arm);
     const glow = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 8), new THREE.MeshBasicMaterial({ color: col([255, 200, 140]).multiplyScalar(3), toneMapped: false })); glow.position.set(sd * 2.5, 2.04, -16.9); root.add(glow);
-    const l = new THREE.PointLight(col([255, 190, 120]), 2.2, 4.5, 2); l.position.set(sd * 2.4, 2.1, -16.9); root.add(l);
+    const l = new THREE.PointLight(col([255, 190, 120]), 6, 6, 2); l.position.set(sd * 2.4, 2.1, -16.9); root.add(l);
   }
-  const dustDen = kit.dust(ctx, { count: 220, box: { x: [-0.6, 0.6], y: [0.9, 3.0], z: [-17.4, -16.3] }, color: 0xffe6b0 }); root.add(dustDen.points); ups.push(dt => dustDen.update(dt));
+  const dustDen = kit.dust(ctx, { count: 50, opacity: 0.3, box: { x: [-0.4, 0.4], y: [1.4, 2.9], z: [-17.2, -16.6] }, color: 0xffe6b0 }); root.add(dustDen.points); ups.push(dt => dustDen.update(dt));
 
   // ---- where you stand, and the walks between
   const spots = {
@@ -257,7 +284,7 @@ export function build(ctx) {
   return {
     root, spots, start: 'front', paths, things, lights, passages, extraLights: 4,   // (three rooms in one place: each has its own lamps and neon)
     background: new THREE.Color(0x05040a),
-    environmentIntensity: 1.4,
+    environmentIntensity: 1.7,
     environment: kit.envMap(ctx, { sky: [120, 96, 92], horizon: [220, 170, 120], floor: [90, 58, 36], spots: [[0.25, 0.3, 0.08, [255, 214, 160]], [0.6, 0.32, 0.07, [255, 214, 160]], [0.9, 0.45, 0.06, [255, 120, 170]], [0.45, 0.2, 0.05, [120, 255, 214]]] }),   // the lamps, the street door's neon, the hatch
     update(dt, t) {
       for (const u of ups) u(dt, t);
