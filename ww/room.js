@@ -111,5 +111,9 @@ if (root && sheet && list) {
   addEventListener('DOMContentLoaded', () => { const w0 = want(); if (w0) { show(w0, 'link'); pushed = (history.state && history.state.sheet) || 0; } });   // after the page's own script is listening (a module runs before it)
   const live = () => { html.classList.add('room-on'); if (html.classList.contains('no-room')) { html.classList.remove('no-room'); if (!up) sheet.inert = true; else show(up, 'link'); } };   // a slow scene that starts after all: the room again, whole (and a sheet that was asked for comes up again: the fallback had put it down as a plain page)
   if (root.portal) live(); else root.addEventListener('portal:ready', live, { once: true });
-  setTimeout(() => { if (!root.portal) { html.classList.add('no-room'); html.classList.remove('arriving', 'sheet-open'); modal(false); sheet.inert = false; delete sheet.dataset.show; } }, 7000);
+  const plain = () => { html.classList.add('no-room'); html.classList.remove('arriving', 'sheet-open'); modal(false); sheet.inert = false; delete sheet.dataset.show; };
+  setTimeout(() => { if (!root.portal) plain(); }, 7000);
+  // the page's own head script names the plain page too (its clock starts first, so it is usually first): whoever says it,
+  // the dialog and the out-of-reach room go with it at once (review 12-07: a slow room.js left them on a plain page for seconds)
+  new MutationObserver(() => { if (html.classList.contains('no-room') && (sheet.hasAttribute('role') || root.inert || list.inert)) plain(); }).observe(html, { attributes: true, attributeFilter: ['class'] });
 }

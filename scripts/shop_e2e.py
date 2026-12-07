@@ -259,13 +259,12 @@ async def main():
         await pg_s.goto(BASE + '/free#g=ai-starter-kit', wait_until='commit')   # (not 'load': the page preloads its scene, so 'load' would wait for the late file)
         try: await pg_s.wait_for_function("document.documentElement.classList.contains('no-room')", timeout=8300)
         except Exception: pass
-        await pg_s.wait_for_timeout(900)   # the page's own inline script names the plain page first; room.js follows a moment later (its clock started when it loaded)
         f1 = await pg_s.evaluate("({ plain: document.documentElement.classList.contains('no-room'), role: document.getElementById('main').getAttribute('role'), inert: document.getElementById('room').inert })")
         try: await pg_s.wait_for_function("document.getElementById('room').portal && !document.documentElement.classList.contains('no-room')", timeout=WAIT); came = True
         except Exception: came = False
         await pg_s.wait_for_timeout(500)
         f2 = await pg_s.evaluate("({ open: document.documentElement.classList.contains('sheet-open'), role: document.getElementById('main').getAttribute('role'), inert: document.getElementById('room').inert, shown: getComputedStyle(document.querySelector('.sheet-close')).visibility })")
-        ok(f1['plain'] and f1['role'] is None and not f1['inert'], f"a scene that is 10 s late: after 7 s the page is plain, the sheet is no dialog and nothing is inert ({f1})")
+        ok(f1['plain'] and f1['role'] is None and not f1['inert'], f"a scene that is 10 s late: after 7 s the page is plain, and from that very moment the sheet is no dialog and nothing is inert (review 12-07: read at once, not after a grace) ({f1})")
         ok(came and f2['open'] and f2['role'] == 'dialog' and f2['inert'] and f2['shown'] == 'visible', f"then the scene arrives: the sheet that was asked for is up again as a dialog, with its close button; the room is not left untouchable under a sheet that is down ({f2})")
         try: await asyncio.wait_for(pg_s.unroute_all(behavior='ignoreErrors'), 15)
         except Exception: pass
