@@ -195,6 +195,28 @@ async def main():
         await pg.goto(BASE + '/free#g=get-paid', wait_until='load'); await room(pg); await pg.wait_for_timeout(500)
         d4 = await pg.evaluate("(() => { const m = document.getElementById('main'), was = m.getAttribute('role'); document.documentElement.classList.add('no-room'); return Promise.resolve().then(() => ({ was, role: m.getAttribute('role'), inert: document.getElementById('room').inert || document.getElementById('things').inert })); })()")
         ok(d4['was'] == 'dialog' and d4['role'] is None and not d4['inert'], f"the page turned plain with a sheet up: at once no dialog, and nothing out of reach ({d4})")
+        # the guide reader over a sheet, then a reload (12-07; it was proven by reading the code only): closing the guide is
+        # its card in the sheet, closing the sheet is the room, and one "back" leaves the shop: no step is left over
+        await pg.goto(BASE + '/blog', wait_until='load'); await pg.goto(BASE + '/free', wait_until='load'); await room(pg)
+        await tap(pg, 'repeat-task'); await pg.wait_for_function("document.documentElement.classList.contains('sheet-open')", timeout=WAIT); await pg.wait_for_timeout(600)
+        CARD = '.gc-slide[data-guide=repeat-task]'
+        await pg.locator(CARD + ' .gc-front .gc-go').click()
+        try:
+            await pg.wait_for_function(f"(() => {{ const b = document.querySelector('{CARD} .gc-read'); return b && !b.disabled; }})()", timeout=WAIT)
+            await pg.locator(CARD + ' .gc-read').click()
+            await pg.wait_for_function("!document.getElementById('gr').hidden && document.getElementById('gr-h').textContent.length > 3", timeout=WAIT); read = True
+        except Exception: read = False
+        ok(read and pg.url.endswith('/free#read=repeat-task'), f'a free guide opens over its sheet from its card ({pg.url})')
+        if read:
+            await pg.reload(wait_until='load'); await room(pg)
+            try: await pg.wait_for_function("!document.getElementById('gr').hidden && document.getElementById('gr-h').textContent.length > 3", timeout=WAIT); read = True
+            except Exception: read = False
+            await pg.locator('#gr-close').click(); await pg.wait_for_timeout(800); s = await pg.evaluate(SHEET)
+            ok(read and await pg.evaluate("document.getElementById('gr').hidden") and s['seen'] and s['hash'] == '#g=repeat-task', f"after a reload, closing the guide is its card in the sheet ({s['hash']})")
+            await pg.locator('.sheet-close').click(); await pg.wait_for_timeout(1000); s = await pg.evaluate(SHEET)
+            ok(not s['open'] and s['hash'] == '', f"then closing the sheet is the room ({s['hash']})")
+            await pg.go_back(wait_until='load'); await pg.wait_for_timeout(700)
+            ok(pg.url.endswith('/blog'), f'and one "back" leaves the shop for the page before it ({pg.url})')
         # the keyboard and a screen reader: the list of things
         await pg.goto(BASE + '/free', wait_until='load'); await room(pg)
         n = await pg.locator('#things a[data-thing]').count()
