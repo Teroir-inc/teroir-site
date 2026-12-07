@@ -11,7 +11,7 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 const { rooms, PLACES, XS } = await import('../ww/portal/scenes/world.js');
 const { raster, FONT, SMALL } = await import('../ww/portal/portal.js');
-const hub = read('ww/index.html'), glue = read('ww/world.js'), css = read('ww/world.css'), eng = read('ww/portal/portal.js'), gl = read('ww/dots/gl.js');
+const hub = read('ww/index.html'), glue = read('ww/world.js'), css = read('ww/world.css'), gl = read('ww/dots/gl.js');
 const SHAPES = new Set(['rect', 'arch', 'disc', 'ring', 'poly', 'line', 'sky', 'glow', 'stars', 'water', 'noise', 'sand', 'text']);
 const KMAX = Number((gl.match(/const KMAX = (\d+)/) || [])[1]);
 ok(KMAX >= 8, 'the WebGL backend says how many layers it can stack');
@@ -98,8 +98,10 @@ ok(door('log').href === '/blog' && door('teroir').href === 'https://teroir.com/?
   }
   { const d = drawn(112); ok(d.w / 90 >= 0.26 && d.w / 90 <= 0.34 && d.w * 390 / 90 >= 100, `on an iPhone (90 dots across) the sign is about 30% of the width (${Math.round(100 * d.w / 90)}%, ${Math.round(d.w * 390 / 90)} px of 390)`); }
   ok(!W.hotspots.some(h => h.place === 'home' && h.id !== 'teroir' && h.x + h.w / 2 < 0.15), 'nothing else to tap stands on the left of the beach');
-  const eng0 = fs.readFileSync(path.join(ROOT, 'ww/portal/portal.js'), 'utf8');
-  ok(/'\\u2196': \[7, 120, 96, 80, 72, 4, 2, 1\] \};/.test(eng0) && /if \(it\.plate\) \{/.test(eng0) && /if \(it\.plate\.posts\)/.test(eng0) && sign.small === true, 'the renderer knows the small face and its exit arrow, sizes a sign\'s panel in the dots of its words and stands its posts under it'); }
+  { const A = SMALL['\u2196'], g = raster(near, 112, -0.7, 0.7, LI, 0.2, 1.05, 1.5), post = (sign.plate.post || []).join(), panel = new Set([sign.plate.c.join(), sign.plate.edge.join()]);   // what the renderer draws, not how its source reads (12-07)
+    let low = -1, under = 0; for (let j = 0; j < g.rows; j++) for (let i = 0; i < g.cols; i++) { const m = j * g.cols + i; if (!g.a[m]) continue; const c = [g.rgb[m * 3], g.rgb[m * 3 + 1], g.rgb[m * 3 + 2]].join(); if (panel.has(c)) low = Math.max(low, j); }
+    for (let j = low + 1; j < g.rows; j++) for (let i = 0; i < g.cols; i++) { const m = j * g.cols + i; if (g.a[m] && [g.rgb[m * 3], g.rgb[m * 3 + 1], g.rgb[m * 3 + 2]].join() === post) under++; }
+    ok(A && A[0] === 7 && A.length === 8 && sign.small === true && low > 0 && under >= 4, `the renderer knows the small face and its exit arrow, draws the sign's panel round its words and stands its posts under it (${under} post dots below the panel)`); } }
 ok(['instagram', 'tiktok', 'youtube', 'x', 'video'].every(id => K.hotspots.some(h => h.id === id && /^https:\/\//.test(h.href))), 'the sky holds Instagram, TikTok, YouTube, X and the latest video');
 const words = [...W.layers, ...K.layers].flatMap(l => l.items).filter(it => it.t === 'text').map(it => it.s);
 ok(JSON.stringify(words) === '["WYATT\\nWORLDWIDE","FREE","TEROIR\\n\u2196"]', `the only words drawn in dots are the title, the shop's sign and the exit sign to teroir.com (${JSON.stringify(words)})`);
@@ -118,13 +120,12 @@ ok(/location\.hash/.test(read('ww/portal/boot.js')) && /hashchange/.test(glue) &
 ok((list.match(/class="lock"/g) || []).length === 3 && /setLock\(/.test(glue), 'the three locked doors show their price at the door');
 ok(!/fetch\(|\/api\//.test(glue) && !/<p>[^<]{160,}<\/p>/.test(list), 'the page decides nothing about passes (the server does), and has no paragraphs');
 ok(/ArrowRight/.test(glue) && /ArrowUp/.test(glue) && /data-go="left"/.test(hub) && /data-go="up"/.test(hub) && /world-map/.test(hub) && /world-map/.test(glue), 'arrow keys, chevrons and the dot map are wired');
-ok(/'wheel', onWheel, \{ passive: false \}/.test(eng) && /instant \|\| calm\(\)/.test(eng), 'the wheel walks one place at a time; reduced motion cuts straight to a place');
 { const tok = read('ww/tokens.css'); ok(/touch-action:none/.test(css) && /@view-transition\{navigation:auto\}/.test(tok) && /prefers-reduced-motion:reduce\)\{::view-transition/.test(tok), 'the world owns its touches, and page changes fade unless motion is reduced'); }
 // ---- 4. the guides page is a room (inside the shop); no page shows a strip of the world any more (12-06: every place is a setting you are inside)
 { const free = read('ww/free.html');
   ok(/<section class="portal room" id="room" data-scene="shop"/.test(free) && !/strip\.js|class="portal strip"/.test(free), 'the guides page is a room now (inside the shop), not a strip over a page: cloudflare/test_street.mjs holds it');
   ok(!fs.existsSync(path.join(ROOT, 'ww/strip.js')) && !/\.portal\.strip|strip-back/.test(read('ww/portal/portal.css')) && !fs.readdirSync(path.join(ROOT, 'ww/portal')).some(f => /^strip-/.test(f)), 'the strip is retired: its script, its styles and its stills are gone');
-  ok(/Math\.hypot\(e\.clientX - ptr\.sx, e\.clientY - ptr\.sy\) < 12/.test(eng), 'a tap stays put: a swipe the scene did not take never opens a door'); }
+  }
 // ---- 5. one look (phase 3), and every place a room (12-06): each district page is a room of its own (the scenes: ww/portal/
 // scenes/rooms.js; cloudflare/test_street.mjs holds what is in them), and every page of the world wears the same frame
 { const frame = read('ww/realm.css'), rcss = read('ww/room.css');
@@ -141,11 +142,8 @@ ok(/'wheel', onWheel, \{ passive: false \}/.test(eng) && /instant \|\| calm\(\)/
     ok(head.indexOf('/ww/tokens.css') < head.indexOf('/ww/dotfont.css') && head.indexOf('/ww/dotfont.css') < head.indexOf('/ww/realm.css') && head.indexOf('/ww/dotfont.css') > 0, `${file}: tokens, the dot letters, then the frame`);
     ok(/<header class="hud"><a class="mark" href="\/">wyatt<b>\.<\/b>worldwide<\/a><nav aria-label="Pages"><a href="\/"[^>]*>hub<\/a><a href="\/free"[^>]*>guides<\/a><a href="\/blog">log<\/a><\/nav><\/header>/.test(html), `${file}: the same bar (the wordmark; hub, guides, log)`);
   }
-  ok(/'lostpointercapture', e => \{ if \(e\.target === screen && ptr\.cap\) up\(e\); \}/.test(eng), 'a lost pointer ends the drag (the screen\'s own capture, and only one this touch took: WebKit says "lost" late, inside the next touch)');
-  { const code = eng.split('\n').map(l => l.replace(/\s\/\/ .*$/, '')).join('\n');   // code only: a handler inside a comment is no handler
-    ok(/\n\s*addEventListener\('blur', \(\) => up\(\{ type: 'pointercancel' \}\)/.test(code) && /'lostpointercapture', e => \{ if \(e\.target === screen && ptr\.cap\) up\(e\); \}/.test(code), 'a window that loses focus ends the drag too (both handlers are code, not comment)'); }
   { const title = W.layers.flatMap(l => l.items).find(it => it.t === 'text' && /WORLDWIDE/.test(it.s));
-    ok(title && title.full === true && /l\.items\.filter\(it => !it\.full\)/.test(eng) && /opts\.span && l\.items\.some\(it => it\.full\)/.test(eng), 'the big title is made for the whole view: a strip leaves it out (it would be cropped)'); }
+    ok(title && title.full === true, 'the big title is made for the whole view (section 6: a strip leaves it out)'); }
   { const tok = read('ww/tokens.css'); ok(!/\.neon|\.chrome|\.hud-frame|\.gate-meter|--glass|--frost|backdrop-filter|@import/.test(tok), 'the tokens file carries none of the old look (frosted panels, retired pieces) and imports nothing'); }
   { const sk = W.layers.flatMap(l => l.items).filter(it => it.light === 'dish').length; ok(sk >= 9, `the dish sends: its feed and two arcs of dots share one light (${sk} lit dots)`); }
   for (const gone of ['ww/realm.js', 'ww/realm-gl.js', 'ww/ring.js', 'ww/ring.css', 'ww/scene']) ok(!fs.existsSync(path.join(ROOT, gone)), `${gone} is gone`);
@@ -153,6 +151,72 @@ ok(/'wheel', onWheel, \{ passive: false \}/.test(eng) && /instant \|\| calm\(\)/
   { const rd = read('ww/read.css'); for (const name of ['--dot-night', '--dot-off', '--dot-lit', '--dot-dim', '--dot-amber']) { const v = s => (new RegExp(name + ':\\s*([^;}]+)').exec(s) || [])[1]; ok(v(frame) && v(rd) && v(frame).toLowerCase() === v(rd).toLowerCase(), `the frame's ${name} is the reading rooms' (${v(frame)})`); } }
   { const face = read('ww/dotfont.css'), rd = read('ww/read.css'), f = (face.match(/@font-face\{[^}]+\}/) || [])[0]; ok(f && rd.includes(f), "ww/dotfont.css holds the same dot letters as the reading rooms' stylesheet"); }
 }
+// ---- 6. what the renderer DOES (12-07): ww/portal/portal.js mounted in a pretend page (cloudflare/portal_page.mjs) and
+// driven like a visitor, on a clock this test owns. These were lines of its source matched by regexes; a correct change
+// failed a deploy (#188). The browser walks (scripts/world_e2e.py) prove the same in real engines.
+{
+const { page } = await import('./portal_page.mjs');
+const world = async (o = {}, m = {}) => { const P = await page(o); P.mount(rooms, m); P.run(100); return P; };
+const at = (P, id) => { P.api.go(id, true); P.run(50); return P.settle(); };
+const spotOf = (P, id) => { const s = P.api._state(), h = s.hot.find(x => x.id === id), pc = 390 / s.cols, a = s.cols / s.unit; return [(h.x + h.w / 2 - s.cam * h.d + a / 2) * s.unit * pc, (h.y + h.h / 2 - s.camY * h.dY - (1 - s.rows / s.unit)) * s.unit * pc]; };
+{ // the drag rules (world_e2e section 10 proves them in real engines)
+  const P = await world(); at(P, 'studio');
+  P.drag(0, 60, { n: 4, dt: 12 }); const a1 = P.settle(); P.drag(0, -60, { n: 4, dt: 12 }); const a2 = P.settle();
+  ok(a1 === 'rooftop' && a2 === 'studio', `a short quick flick goes one place each way (${a1}, ${a2})`);
+  P.drag(0, 48, { n: 12, dt: 30, hold: 250 }); const b1 = P.settle(); P.drag(0, 78, { n: 12, dt: 30, hold: 250 }); const b2 = P.settle();
+  ok(b1 === 'studio' && b2 === 'rooftop', `a slow 40 px pull is a nudge (${b1}); a slow 70 px pull goes on (${b2})`);
+  at(P, 'studio');
+  // a busy phone: the same quick flick, but the page gets round to the lift 200 ms late; the lift's own time says it came 12 ms after the last move
+  P.ptr('pointerdown', 195, 470); for (let k = 1; k <= 4; k++) { P.run(12); P.ptr('pointermove', 195, 470 + 15 * k); }
+  const lift = P.now + 12; P.run(200); P.ptr('pointerup', 195, 530, { timeStamp: lift }); const c1 = P.settle();
+  ok(c1 === 'rooftop', `a quick flick handled late by a busy page is still a flick: its speed comes from the events' own times (${c1})`);
+  P.close(); }
+{ // a lost pointer, a lost window
+  const P = await world(); at(P, 'studio');
+  P.drag(0, 120, { n: 10, dt: 16, end: null }); const mid = P.api._state().camY; P.screen.releasePointerCapture(1); const r1 = P.settle();
+  ok(mid < -2.1 && r1 === 'rooftop', `a lost pointer capture ends the drag where it is (${r1})`);
+  at(P, 'studio'); P.drag(0, 120, { n: 10, dt: 16, end: null }); P.win.dispatchEvent(new (globalThis.CustomEvent)('blur')); const r2 = P.settle();
+  ok(r2 === 'rooftop', `a window that loses focus ends the drag too (${r2})`);
+  // WebKit says "lost" late, inside the NEXT touch: that must not end the new one before it is a drag
+  at(P, 'studio'); P.ptr('pointerdown', 195, 470); P.run(16); P.ptr('pointermove', 195, 473); P.screen.dispatchEvent(new (globalThis.CustomEvent)('lostpointercapture', { pointerId: 1 }));
+  for (let k = 1; k <= 8; k++) { P.run(16); P.ptr('pointermove', 195, 473 + 15 * k); } P.run(16); P.ptr('pointerup', 195, 593); const r3 = P.settle();
+  ok(r3 === 'rooftop', `a late "lost" from the touch before does not end a touch that has not taken the pointer (${r3})`);
+  P.close(); }
+{ // taps
+  const P = await world(); at(P, 'free-street'); const [x, y] = spotOf(P, 'guides');
+  P.ptr('pointerdown', x, y); P.run(40); P.ptr('pointerup', x, y); P.run(1500);
+  ok(P.hits.length === 1 && P.hits[0].id === 'guides', `a tap on a door goes in (${JSON.stringify(P.hits.map(h => h.id))})`);
+  P.close(); }
+{ const P = await world(); at(P, 'home'); const [x, y] = spotOf(P, 'log'); P.hits.length = 0;
+  P.ptr('pointerdown', x, y - 14); P.run(30); P.ptr('pointermove', x, y - 7); P.run(30); P.ptr('pointermove', x, y); P.run(30); P.ptr('pointerup', x, y); P.run(1500);
+  ok(P.hits.length === 0 && P.api.place === 'home', `a 14 px swipe the scene did not take (up and down on the beach) ends on a door and opens nothing (${JSON.stringify(P.hits.map(h => h.id))})`);
+  P.close(); }
+{ // the wheel
+  const P = await world({ coarse: false }); at(P, 'studio');
+  const e = P.wheel(100); const r1 = P.settle(); at(P, 'studio'); P.run(600); P.wheel(100); P.run(100); P.wheel(100); P.run(150); P.wheel(100); const r2 = P.settle();
+  ok(e.defaultPrevented && !e.passiveIgnored && r1 === 'rooftop', `a wheel turn walks one place and keeps the page from scrolling (${r1})`);
+  ok(r2 === 'rooftop', `a trackpad that keeps sending after the fingers lift walks no further (${r2})`);
+  P.close(); }
+{ // reduced motion, the pixel ratio, off screen, hidden
+  const P = await world({ reduced: true }); P.api.go('lab'); const s = P.api._state();
+  ok(P.api.place === 'lab' && Math.abs(s.camY - P.api.places().find(p => p.id === 'lab').y) < 1e-6 && !s.running, `with reduced motion a place is a cut (at once, no frames: running ${s.running})`);
+  P.close(); }
+{ const P = await world({ dpr: 3 }); ok(P.api._state().dpr <= 1.5 + 1e-9, `the pixel ratio is capped at 1.5 on a 3x phone (${P.api._state().dpr})`);
+  P.run(3000); ok(P.api._state().running, 'on screen and shown it keeps running');
+  P.seeIt(false); P.run(200); let f0 = P.api._state().frames; P.run(2000); ok(P.api._state().frames === f0, `scrolled off screen it draws nothing (${P.api._state().frames - f0} frames in 2 s)`); P.seeIt(true); P.run(500);
+  globalThis.document.hidden = true; globalThis.document.dispatchEvent(new (globalThis.CustomEvent)('visibilitychange')); P.run(200); f0 = P.api._state().frames; P.run(2000);
+  ok(P.api._state().frames === f0, `in a hidden tab it draws nothing (${P.api._state().frames - f0} frames in 2 s)`);
+  P.close(); }
+{ const P = await world(); const ls = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].flatMap(t => P.screen.listeners(t));
+  ok(ls.length >= 4 && ls.every(l => l.passive), `it listens to the pointer passively (${ls.length} listeners)`);
+  P.close(); }
+{ // the strip leaves the title out
+  const P = await world({ w: 390, h: 200 }, { span: 0.45 }); const seen = P.api._state().seen; P.close();
+  const Q = await world(); const seen2 = Q.api._state().seen; Q.close();
+  ok(!seen.includes('title') && seen2.includes('title'), `a strip leaves the big title out (it would crop it); the full view has it`);
+}
+}
+
 for (const img of ['world-tall.jpg', 'world-wide.jpg', 'shop-tall.jpg', 'lab-tall.jpg', 'studio-tall.jpg', 'rooftop-tall.jpg']) { const p = path.join(ROOT, 'ww/portal', img); ok(fs.existsSync(p) && fs.statSync(p).size > 8e3 && fs.statSync(p).size < 320e3, `the still ${img} is there and light`); }
 
 console.log(bad ? `${bad} of ${n} world checks FAILED` : `world: ${n} checks pass`);
