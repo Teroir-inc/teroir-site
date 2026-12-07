@@ -8,15 +8,17 @@
 //   down  kind 'down'    the open hatch in the deck: down, to the studio (pink light comes up through it)
 // Units are metres. The deck is y = 0; the city's streets are 180 m below. The camera starts at the hatch, looking out
 // over the club to the skyline. No three.js import: the engine passes it in (ctx.THREE).
-import { canvasTex, gradient, merge, put, beamMaterial, beamGeo, switchable, planks, stringLights, motes, skyDome, boxM, hitBox, envGlow, waterMaterial, model } from '../rooms-kit.js';
+import { canvasTex, gradient, merge, put, beamMaterial, beamGeo, switchable, planks, stringLights, motes, skyDome, boxM, hitBox, envGlow, waterMaterial } from '../rooms-kit.js';
 
 export const meta = { id: 'rooftop', name: 'rooftop.hq' };
 
 const NEON = [0xff2bd6, 0x2be8ff, 0x9d4bff, 0xffb02b, 0x3bff9e, 0xff4b6e];
 const DROP = 180;   // how far below the deck the streets are
 
-export async function build(ctx) {
-  const heliModel = await ctx.load('rooftop-heli');
+export const models = ['rooftop-heli'];   // raea models (ww/3d/models/src), preloaded by the engine into ctx.models
+
+export function build(ctx) {
+  const heliModel = ctx.models['rooftop-heli'];
   const { THREE, kit, tier = 1, reduced = false } = ctx, q = [0.45, 0.7, 1][tier] ?? 1, r = ctx.rand(23);
   const root = new THREE.Group(); root.name = 'rooftop';
   const lights = {}, things = [], spots = {}, tickers = [], states = [], disposables = [];
@@ -344,7 +346,7 @@ export async function build(ctx) {
     const paint = std({ color: 0xe6e2ec, roughness: 0.28, metalness: 0.25 }), trim = std({ color: 0xd8b060, roughness: 0.3, metalness: 0.9 });
     // the airframe is a raea model (ww/3d/models/src/rooftop-heli.ts): body, canopy, skids and hub, rotor, tail rotor
     const glass = std({ color: 0x1a2a40, roughness: 0.05, metalness: 0.9, emissive: 0x2be8ff, emissiveIntensity: 0.06 });
-    const hm = model(ctx, heliModel, { body: paint, canopy: glass, skids: steel, rotor: paint, tail: steel });
+    const hm = kit.model(ctx, heliModel, { body: paint, canopy: glass, skids: steel, rotor: paint, tail: steel });
     disposables.push(...hm.geos); heli.add(heliModel);
     const rotor = hm.parts.rotor; rotor.position.set(0, 2.74, 0);
     const tailRotor = hm.parts.tail; tailRotor.position.set(-5.2, 2.15, 0.14);

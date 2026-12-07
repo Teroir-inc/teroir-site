@@ -292,33 +292,4 @@ export function waterMaterial(ctx, { env, box, depth = 1.4, lamp = [0.1, 0.9, 1.
   });
 }
 
-// creased(ctx, geo, deg): normals for a model that comes with none (raea exports positions and indices only). Faces
-// meeting at less than `deg` share a smooth normal; sharper edges stay sharp (a fin, a blade, a box's corners).
-// Returns a new, unindexed geometry; the old one is disposed.
-export function creased(ctx, geo, deg = 35) {
-  const g = geo.index ? geo.toNonIndexed() : geo.clone(); if (g !== geo) geo.dispose();
-  const p = g.attributes.position.array, n = p.length / 9, fn = new Float32Array(n * 3), cos = Math.cos(deg * Math.PI / 180);
-  for (let f = 0; f < n; f++) {
-    const o = f * 9, ax = p[o + 3] - p[o], ay = p[o + 4] - p[o + 1], az = p[o + 5] - p[o + 2], bx = p[o + 6] - p[o], by = p[o + 7] - p[o + 1], bz = p[o + 8] - p[o + 2];
-    let x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx; const l = Math.hypot(x, y, z) || 1; fn[f * 3] = x / l; fn[f * 3 + 1] = y / l; fn[f * 3 + 2] = z / l;
-  }
-  const key = i => `${Math.round(p[i] * 1e4)},${Math.round(p[i + 1] * 1e4)},${Math.round(p[i + 2] * 1e4)}`, at = new Map();
-  for (let v = 0; v < n * 3; v++) { const k = key(v * 3); let a = at.get(k); if (!a) at.set(k, a = []); a.push(v); }
-  const out = new Float32Array(n * 9);
-  for (const vs of at.values()) for (const v of vs) {
-    const f = (v / 3) | 0; let x = 0, y = 0, z = 0;
-    for (const u of vs) { const h = (u / 3) | 0; if (fn[f * 3] * fn[h * 3] + fn[f * 3 + 1] * fn[h * 3 + 1] + fn[f * 3 + 2] * fn[h * 3 + 2] >= cos) { x += fn[h * 3]; y += fn[h * 3 + 1]; z += fn[h * 3 + 2]; } }
-    const l = Math.hypot(x, y, z) || 1; out[v * 3] = x / l; out[v * 3 + 1] = y / l; out[v * 3 + 2] = z / l;
-  }
-  g.setAttribute('normal', new ctx.THREE.BufferAttribute(out, 3));
-  return g;
-}
-
-// model(ctx, group, mats, {deg}): a loaded model's meshes take the scene's materials by name (mats[name], or mats['*']),
-// creased normals, shadows both ways. Returns { group, parts: {name: mesh}, geos: [geometries to dispose] }.
-export function model(ctx, group, mats, { deg = 35, cast = true, receive = true } = {}) {
-  const parts = {}, geos = [];
-  group.traverse(o => { if (!o.isMesh) return; o.geometry = creased(ctx, o.geometry, deg); geos.push(o.geometry);
-    o.material = mats[o.name] || mats['*']; o.castShadow = cast; o.receiveShadow = receive; parts[o.name] = o; });
-  return { group, parts, geos };
-}
+// (creased and model moved to kit.js, 12-07)

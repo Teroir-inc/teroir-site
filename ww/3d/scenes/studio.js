@@ -8,7 +8,7 @@
 //   up          kind 'up'      the lift on the right wall, its dial pointing up: up, to the rooftop
 //   down        kind 'down'    the stairs down on the left, teal light rising: down, to the lab
 // Units are metres. You come in at z = 0 (the back wall, under the balcony) and look down the hall along -z to the stage.
-import { canvasTex, gradient, merge, put, beamMaterial, beamGeo, switchable, motes, boxM, hitBox, envGlow, model } from '../rooms-kit.js';
+import { canvasTex, gradient, merge, put, beamMaterial, beamGeo, switchable, motes, boxM, hitBox, envGlow } from '../rooms-kit.js';
 
 export const meta = { id: 'studio', name: 'the.studio' };
 
@@ -16,8 +16,10 @@ const W = 20, L = 32, H = 12;          // the hall: x -10..10, z 0..-32, ceiling
 const STAGE_Z = -25, STAGE_H = 1.1;   // the stage's front edge and its height
 const PINK = [255, 79, 176], TEAL = [43, 232, 214], GOLDC = [255, 205, 96];
 
-export async function build(ctx) {
-  const seatModel = await ctx.load('studio-seat');
+export const models = ['studio-seat'];   // raea models (ww/3d/models/src), preloaded by the engine into ctx.models
+
+export function build(ctx) {
+  const seatModel = ctx.models['studio-seat'];
   const { THREE, kit, tier = 1, reduced = false } = ctx, q = [0.45, 0.7, 1][tier] ?? 1, r = ctx.rand(41);
   const root = new THREE.Group(); root.name = 'studio';
   const lights = {}, things = [], spots = {}, tickers = [], states = [], disposables = [];
@@ -181,7 +183,7 @@ export async function build(ctx) {
   // ---------------------------------------------------------------- the seats: two blocks of red velvet, either side of the aisle
   {
     // the seat is a raea model (ww/3d/models/src/studio-seat.ts): velvet, and its gold deco end standard (on its +x side)
-    const sm = model(ctx, seatModel, {}), velvetGeo = sm.parts.velvet.geometry, frameGeo = sm.parts.frame.geometry;
+    const sm = kit.model(ctx, seatModel, {}), velvetGeo = sm.parts.velvet.geometry, frameGeo = sm.parts.frame.geometry;
     disposables.push(...sm.geos);
     const rows = 11, per = 7, n = rows * per * 2;
     const im = new THREE.InstancedMesh(velvetGeo, kit.velvet(ctx, 0xa0142a), n); im.castShadow = true; im.receiveShadow = true;

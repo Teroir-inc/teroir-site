@@ -9,7 +9,7 @@
 //   up          kind 'up'      the glass lift on the left wall, the studio's pink light in it: up, to the studio
 //   down        kind 'down'    the hatch in the floor, warm light from the guide shop below: down, to the guides
 // Units are metres. You come in at z = 0 and look along -z to the screens.
-import { canvasTex, merge, put, beamMaterial, beamGeo, switchable, motes, boxM, hitBox, envGlow, model } from '../rooms-kit.js';
+import { canvasTex, merge, put, beamMaterial, beamGeo, switchable, motes, boxM, hitBox, envGlow } from '../rooms-kit.js';
 
 export const meta = { id: 'lab', name: 'the.lab' };
 
@@ -17,8 +17,10 @@ const W = 15, L = 15.5, H = 4.2;   // the room: x -7.5..7.5, z 0..-15.5, ceiling
 const LABC = [120, 255, 214], CYAN = [43, 232, 255], PINK = [255, 79, 176], WARM = [255, 180, 100], GOLDC = [255, 205, 96];
 const LESSONS = 16;
 
-export async function build(ctx) {
-  const reactorModel = await ctx.load('lab-bioreactor');
+export const models = ['lab-bioreactor'];   // raea models (ww/3d/models/src), preloaded by the engine into ctx.models
+
+export function build(ctx) {
+  const reactorModel = ctx.models['lab-bioreactor'];
   const { THREE, kit, tier = 1, reduced = false } = ctx, q = [0.45, 0.7, 1][tier] ?? 1, r = ctx.rand(57);
   const root = new THREE.Group(); root.name = 'lab';
   const lights = {}, things = [], spots = {}, tickers = [], states = [], disposables = [];
@@ -153,7 +155,7 @@ export async function build(ctx) {
       // a raea model (ww/3d/models/src/lab-bioreactor.ts): the glass vessel, its steel base, tie rods, headplate, motor
       // and probes, and the culture, which glows with its pass
       const liquidMat = std({ color: col(c).multiplyScalar(0.25), emissive: col(c), emissiveIntensity: 2.0, roughness: 0.15, transparent: true, opacity: 0.9 });
-      const br = model(ctx, k ? reactorModel.clone() : reactorModel, { glass: reactorGlass, steel, liquid: liquidMat });
+      const br = kit.model(ctx, k ? reactorModel.clone() : reactorModel, { glass: reactorGlass, steel, liquid: liquidMat });
       disposables.push(...br.geos); br.parts.glass.castShadow = false; br.parts.liquid.castShadow = false; g.add(br.group);
       const pipe = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.9, 6), steel); pipe.position.set(0.07, 0.6 + 0.45, 0.03); g.add(pipe);
       const id = `g${k + 1}`;
