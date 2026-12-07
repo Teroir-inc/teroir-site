@@ -1,97 +1,142 @@
 #!/usr/bin/env python3
 """Which W walks a change needs (12-07): the walk picker behind `scripts/ww_webkit.sh --changed [<base>]`.
   python3 scripts/ww_pick.py [<base>]      the files changed since <base> (default origin/main: what the branch adds, plus
-                                           uncommitted changes) -> the walks that cover them, one line: hub,shop,trip
+                                           uncommitted and new files) -> the walks that cover them, one line: hub,shop,trip
   python3 scripts/ww_pick.py --files a b   the same for these paths
-  python3 scripts/ww_pick.py --selftest    checks the rules below, no git and no browser
-A full run is about 30 minutes; most branches touch one room. Shared parts (the renderer, the frame, the build, the
-worker, the walk engine) take every walk. A file under ww/ or api/ that no rule names takes every walk too: an unknown
-file is never let through on a smaller run. Files no walk covers (teroir.com pages, docs, roles/) take none, and are
-listed on stderr so the caller sees what went unwalked. The a11y audit stays on demand (`--only a11y`), as before."""
-import fnmatch, subprocess, sys
+  python3 scripts/ww_pick.py --selftest    checks the rules, no browser
+A full run is about 30 minutes; a branch that touches one room needs fewer walks. The walks check each other's pages (the
+hub walk opens /free and the rooms, the shop and rooms walks pass through the hub, the hub walk reads the log), so a page
+takes every walk that opens it, not only its own. Shared parts (the renderer, the frame, the build, the worker, the walk
+engine) and the hub take every walk. A file under ww/ that no rule names takes every walk: an unknown file is never let
+through on a smaller run. api/: an endpoint takes the walks that call it, a helper the walks of every endpoint that loads
+it (followed through require()), an endpoint the W pages call that has no walks here takes every walk. Files no walk
+covers (teroir.com pages, docs, roles/, endpoints only teroir.com uses) take none and are named on stderr. The a11y audit
+stays on demand (`--only a11y`)."""
+import fnmatch, os, re, subprocess, sys
 
+ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 WALKS = ['hub', 'finger', 'shop', 'rooms', 'read', 'trip']   # the default run of ww_webkit.sh, in its order
 ALL = set(WALKS)
-# (glob, walks). A file takes the walks of EVERY rule it matches. Order does not matter.
+HUB, SHOP, ROOMS = {'hub', 'shop', 'trip'}, {'hub', 'shop', 'trip'}, {'hub', 'rooms', 'trip'}
+# (glob, walks). A file takes the walks of EVERY rule it matches.
 RULES = [
-    # shared by every page of the world: the renderer, its two backends, the page frame, the build and the worker that serve it
+    # shared by every page: the renderer, its backends, the frame, the build, the worker, deploy config, the walk engine
     ('ww/portal/portal.js', ALL), ('ww/portal/portal.css', ALL), ('ww/portal/boot.js', ALL), ('ww/portal/scenes/kit.js', ALL),
     ('ww/dots/*', ALL), ('ww/tokens.css', ALL), ('ww/realm.css', ALL), ('ww/dotfont.css', ALL),
-    ('cloudflare/build.py', ALL), ('cloudflare/versions.py', ALL), ('cloudflare/src/*', ALL), ('vercel.json', ALL), ('middleware.js', ALL),
-    # the walks' own engine and runner
+    ('cloudflare/build.py', ALL), ('cloudflare/versions.py', ALL), ('cloudflare/src/*', ALL), ('cloudflare/wrangler.toml', ALL),
+    ('vercel.json', ALL), ('middleware.js', ALL), ('.vercelignore', ALL), ('.github/*', ALL),
     ('scripts/ww_engine.py', ALL), ('scripts/ww_touch.cjs', ALL), ('scripts/ww_webkit.sh', ALL), ('scripts/ww_pick.py', set()),
-    # the hub: the world, its drag (the finger walk), the trip starts there
-    ('ww/index.html', {'hub', 'finger', 'trip'}), ('ww/world.js', {'hub', 'finger', 'trip'}), ('ww/world.css', {'hub', 'finger', 'trip'}),
-    ('ww/portal/scenes/world.js', {'hub', 'finger', 'trip'}), ('ww/portal/scenes/gulf.js', {'hub', 'finger', 'trip'}),
-    ('ww/portal/world-*', {'hub', 'trip'}),
-    # the guide shop (Free Street as a room)
-    ('ww/free.html', {'shop', 'trip'}), ('ww/free.js', {'shop', 'trip'}), ('ww/portal/scenes/shop.js', {'shop', 'trip'}),
-    ('ww/d/free-street.html', {'shop'}), ('ww/portal/shop-*', {'shop', 'trip'}),
-    ('api/_catalog.js', {'shop', 'read'}), ('api/_guides.js', {'shop', 'read'}), ('api/claim.js', {'shop'}), ('api/checkout.js', {'shop', 'rooms'}),
-    ('api/order.js', {'shop'}), ('api/waitlist.js', {'shop'}), ('api/_library.js', {'shop'}), ('api/_library_route.js', {'shop'}),
+    # the hub: every other walk starts there or comes back to it
+    ('ww/index.html', ALL), ('ww/world.js', ALL), ('ww/world.css', ALL), ('ww/portal/scenes/world.js', ALL),
+    ('ww/portal/scenes/gulf.js', ALL), ('ww/portal/world-*', ALL),
+    # the guide shop (the hub walk opens /free too)
+    ('ww/free.html', SHOP), ('ww/free.js', SHOP), ('ww/portal/scenes/shop.js', SHOP), ('ww/portal/shop-*', SHOP),
+    ('ww/d/free-street.html', SHOP),
     # every room page shares the room shell
-    ('ww/room.js', {'shop', 'rooms', 'trip'}), ('ww/room.css', {'shop', 'rooms', 'trip'}),
-    # the lab, the studio, the rooftop
-    ('ww/d/the-lab.html', {'rooms', 'trip'}), ('ww/d/the-studio.html', {'rooms', 'trip'}), ('ww/d/rooftop-hq.html', {'rooms', 'trip'}),
-    ('ww/district.js', {'rooms', 'trip'}), ('ww/portal/scenes/rooms.js', {'rooms', 'trip'}),
-    ('ww/portal/lab-*', {'rooms', 'trip'}), ('ww/portal/studio-*', {'rooms', 'trip'}), ('ww/portal/rooftop-*', {'rooms', 'trip'}),
-    ('api/_districts.js', {'hub', 'rooms'}), ('api/district.js', {'rooms'}), ('api/lesson.js', {'rooms', 'shop'}), ('api/_lessons.json', {'rooms', 'shop'}),
-    ('api/_linkify.js', {'rooms', 'shop'}),
-    # the reading pages: the log, a post, the guide reader, a locked guide, the 404, a dead link, unsubscribe, confirm
-    ('ww/read.css', {'read'}), ('ww/404.html', {'read'}), ('ww/blog/*', {'read'}), ('api/_room.js', {'read'}), ('api/g.js', {'read', 'shop'}),
-    ('api/guide.js', {'read'}), ('api/unsub.js', {'read'}), ('api/_news.js', {'read'}), ('scripts/blog_build.js', {'read'}),
+    ('ww/room.js', SHOP | ROOMS), ('ww/room.css', SHOP | ROOMS),
+    # the lab, the studio, the rooftop (the hub walk opens them too)
+    ('ww/d/the-lab.html', ROOMS), ('ww/d/the-studio.html', ROOMS), ('ww/d/rooftop-hq.html', ROOMS), ('ww/district.js', ROOMS),
+    ('ww/portal/scenes/rooms.js', ROOMS), ('ww/portal/lab-*', ROOMS), ('ww/portal/studio-*', ROOMS), ('ww/portal/rooftop-*', ROOMS),
+    # the reading pages: the log (the hub walk follows a post from it), the guide reader, the 404, unsubscribe, confirm
+    ('ww/read.css', {'read'}), ('ww/404.html', {'read'}), ('ww/blog/*', {'read', 'hub'}), ('scripts/blog_build.js', {'read', 'hub'}),
+    # what the worker builds in: the guides (the reader on /g/ and in the shop, the lessons' links) and the lessons
+    ('guides/*', {'read', 'shop', 'rooms'}), ('lessons/*', {'rooms', 'shop'}),
     # each walk's own script
     ('scripts/world_e2e.py', {'hub'}), ('scripts/gesture_e2e.py', {'finger'}), ('scripts/shop_e2e.py', {'shop'}),
     ('scripts/rooms_e2e.py', {'rooms'}), ('scripts/read_e2e.py', {'read'}), ('scripts/ww_journey.py', {'trip'}),
 ]
-UNKNOWN_IS_ALL = ('ww/', 'api/')   # a file here that no rule names: every walk
+# api endpoints the walks call (api/<name>.js), and which walks call them
+ENDPOINTS = {'checkout': {'shop', 'rooms'}, 'claim': {'shop'}, 'district': {'rooms'}, 'g': {'read', 'shop'}, 'guide': {'read', 'rooms'},
+             'lesson': {'shop', 'rooms'}, 'unsub': {'read'}, 'waitlist': {'shop'}, 'order': {'shop'}}
+
+def api_walks():
+    """api/<file> -> walks: each endpoint's walks, carried to every file it loads (require('./x'), followed through)"""
+    deps = {}
+    for f in os.listdir(os.path.join(ROOT, 'api')):
+        if f.endswith(('.js', '.json')):
+            try: src = open(os.path.join(ROOT, 'api', f), encoding='utf-8').read() if f.endswith('.js') else ''
+            except OSError: src = ''
+            deps[f] = {r if r.endswith(('.js', '.json')) else r + '.js' for r in re.findall(r"require\(\s*['\"]\./([\w.-]+)['\"]\s*\)", src)}
+    called = set()   # endpoints the W pages call: one with no walks here takes every walk
+    for d, _, fs in os.walk(os.path.join(ROOT, 'ww')):
+        for f in fs:
+            if f.endswith(('.js', '.html')):
+                try: called |= set(re.findall(r'/api/([a-z][\w-]*)', open(os.path.join(d, f), encoding='utf-8', errors='replace').read()))
+                except OSError: pass
+    walks = {}
+    for ep in set(ENDPOINTS) | {c for c in called if c + '.js' in deps}:
+        w = ENDPOINTS.get(ep, ALL); todo, seen = [ep + '.js'], set()
+        while todo:
+            f = todo.pop()
+            if f in seen: continue
+            seen.add(f); walks.setdefault('api/' + f, set()).update(w); todo += deps.get(f, ())
+    return walks
 
 def pick(files):
     """-> (walks in run order, files no walk covers)"""
-    want, none = set(), []
+    want, none, api = set(), [], api_walks()
     for f in files:
         hit = [w for g, w in RULES if fnmatch.fnmatchcase(f, g)]
+        if f in api: hit.append(api[f])
         if hit:
             for w in hit: want |= w
-        elif f.startswith(UNKNOWN_IS_ALL): want |= ALL
+        elif f.startswith('ww/'): want |= ALL
         else: none.append(f)
     return [w for w in WALKS if w in want], none
 
 def changed(base):
     def git(*a):
-        r = subprocess.run(['git', *a], capture_output=True, text=True)
-        if r.returncode: sys.exit(f'ww_pick: git {" ".join(a)} failed: {r.stderr.strip()}')
-        return [l for l in r.stdout.splitlines() if l]
-    mb = git('merge-base', base, 'HEAD')[0]
-    return sorted(set(git('diff', '--name-only', mb) + git('ls-files', '--others', '--exclude-standard')))   # committed since the fork + uncommitted + new files
+        r = subprocess.run(['git', *a], capture_output=True, cwd=ROOT)
+        if r.returncode: sys.exit(f'ww_pick: git {" ".join(a)} failed: {r.stderr.decode(errors="replace").strip()}')
+        return [p for p in r.stdout.decode('utf-8', errors='surrogateescape').split('\0') if p]
+    mb = git('merge-base', base, 'HEAD')[0].strip()
+    # -z: names as they are (no quoting of unusual letters); --no-renames: a moved file lists its old place too
+    return sorted(set(git('diff', '-z', '--no-renames', '--name-only', mb) + git('ls-files', '-z', '--others', '--exclude-standard', ':/')))
 
 def selftest():
+    global ROOT
     bad = 0
     def ok(c, what):
         nonlocal bad; print(('ok   ' if c else 'FAIL ') + what); bad += not c
-    ok(pick(['ww/portal/portal.js'])[0] == WALKS, 'the renderer takes every walk')
-    ok(pick(['ww/world.js'])[0] == ['hub', 'finger', 'trip'], 'the hub page takes the hub, finger and trip walks')
-    ok(pick(['ww/free.js'])[0] == ['shop', 'trip'], 'the shop takes the shop and the trip')
-    ok(pick(['ww/district.js', 'ww/read.css'])[0] == ['rooms', 'read', 'trip'], 'two files take the walks of both, in run order')
-    ok(pick(['ww/something-new.js'])[0] == WALKS, 'an unknown file under ww/ takes every walk')
-    ok(pick(['api/something-new.js'])[0] == WALKS, 'an unknown file under api/ takes every walk')
+    P = lambda *f: pick(list(f))[0]
+    ok(P('ww/portal/portal.js') == WALKS and P('ww/world.js') == WALKS, 'the renderer and the hub take every walk (every walk passes through the hub)')
+    ok(P('ww/free.js') == ['hub', 'shop', 'trip'], 'the shop takes the shop, the trip and the hub (the hub walk opens /free)')
+    ok(P('ww/district.js', 'ww/read.css') == ['hub', 'rooms', 'read', 'trip'], 'two files take the walks of both, in run order')
+    ok(P('ww/room.css') == ['hub', 'shop', 'rooms', 'trip'], 'the room shell takes the shop and the rooms')
+    ok(P('ww/blog/index.html') == ['hub', 'read'], 'the log takes the read walk and the hub (it follows a post)')
+    ok(P('ww/something-new.js') == WALKS, 'an unknown file under ww/ takes every walk')
     ok(pick(['index.html', 'roles/site/HANDOVER.md']) == ([], ['index.html', 'roles/site/HANDOVER.md']), 'teroir.com pages and docs take none, and are named')
-    ok(pick(['scripts/ww_pick.py'])[0] == [], 'the picker itself takes none (its selftest covers it)')
-    ok(pick(['scripts/shop_e2e.py'])[0] == ['shop'], "a walk's own script takes that walk")
-    ok(pick(['ww/portal/rooftop-tall.avif'])[0] == ['rooms', 'trip'], "a room's still takes that room's walks")
-    import os
-    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-    real = []
-    for d, _, fs in os.walk(os.path.join(root, 'ww')):
-        real += [os.path.relpath(os.path.join(d, f), root) for f in fs]
-    named = [f for f in real if any(fnmatch.fnmatchcase(f, g) for g, _ in RULES)]
-    ok(len(named) >= 30, f'the rules name the files of ww/ as they are today ({len(named)} of {len(real)} named; the rest take every walk)')
+    ok(P('scripts/ww_pick.py') == [] and P('scripts/shop_e2e.py') == ['shop'], "the picker takes none (this selftest); a walk's own script takes that walk")
+    ok(P('ww/portal/rooftop-tall.avif') == ['hub', 'rooms', 'trip'], "a room's still takes that room's walks")
+    ok(P('guides/repeat-task.enc') == ['shop', 'rooms', 'read'] and P('lessons/x.md') == ['shop', 'rooms'], 'the guides and lessons the worker builds in take the walks that read them')
+    api = api_walks()
+    ok(P('api/unsub.js') == ['read'] and P('api/checkout.js') == ['shop', 'rooms'], 'an endpoint takes the walks that call it')
+    ok(set(P('api/_room.js')) >= {'read', 'shop'} and set(P('api/_library.js')) >= {'read', 'shop', 'rooms'} and set(P('api/_catalog.js')) >= {'rooms', 'shop'}, 'a helper takes the walks of every endpoint that loads it (followed through require)')
+    ok(P('api/_guides.js') == ['shop', 'rooms', 'read'] and 'api/_lessons.json' in api, 'the guides helper reaches every walk that calls the server; json data is followed too')
+    ok(pick(['api/yard.js', 'api/stripe-webhook.js'])[0] == [] and 'api/nurture.js' not in api, "endpoints only teroir.com uses take none")
+    ok(set(ENDPOINTS) <= {f[:-3] for f in os.listdir(os.path.join(ROOT, 'api'))}, 'every endpoint named here exists in api/')
     every = []
-    for d, ds, fs in os.walk(root):
+    for d, ds, fs in os.walk(ROOT):
         ds[:] = [x for x in ds if x not in ('.git', 'node_modules', '.work')]
-        every += [os.path.relpath(os.path.join(d, f), root) for f in fs]
+        every += [os.path.relpath(os.path.join(d, f), ROOT) for f in fs]
     for g, _ in RULES:   # a rule that matches nothing in the tree is a typo, or a file that moved
         ok(any(fnmatch.fnmatchcase(f, g) for f in every), f'the rule {g} names a file that exists')
+    # git: a moved file lists its old place; a name with unusual letters arrives as it is (scratch repo, no network)
+    import shutil, tempfile
+    t = tempfile.mkdtemp(prefix='ww-pick-')
+    try:
+        env = {**os.environ, 'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@t', 'GIT_COMMITTER_NAME': 't', 'GIT_COMMITTER_EMAIL': 't@t'}
+        g = lambda *a: subprocess.run(['git', *a], cwd=t, env=env, check=True, capture_output=True)
+        os.makedirs(os.path.join(t, 'ww')); open(os.path.join(t, 'ww', 'read.css'), 'w').write('a{}\n' * 20)
+        g('init', '-q', '-b', 'main'); g('add', '-A'); g('commit', '-qm', 'base'); g('checkout', '-qb', 'x')
+        os.makedirs(os.path.join(t, 'assets')); g('mv', 'ww/read.css', 'assets/read.css'); g('commit', '-qm', 'move')
+        open(os.path.join(t, 'ww', 'café x.js'), 'w').write('x')
+        keep, ROOT = ROOT, t
+        try: got = changed('main')
+        finally: ROOT = keep
+        ok('ww/read.css' in got and 'assets/read.css' in got, f'a moved file lists where it was and where it is ({got})')
+        ok('ww/café x.js' in got, 'a new file with a space and an accent arrives by its real name')
+    finally: shutil.rmtree(t, ignore_errors=True)
     print(f'\n{bad} miss(es)' if bad else '\nww_pick selftest: all good'); return 1 if bad else 0
 
 if __name__ == '__main__':

@@ -17,20 +17,21 @@
 # software WebGL holds 600 to 900 MB of it: do not start it beside another heavy job).
 set -u
 cd "$(dirname "$0")/.."
-BASE=https://www.wyattworldwide.com; ENGINE=webkit; ALL=hub,finger,shop,rooms,read,trip; ONLY=$ALL; CHANGED=
+BASE=https://www.wyattworldwide.com; ENGINE=webkit; ALL=hub,finger,shop,rooms,read,trip; ONLY=$ALL; CHANGED=; GAVE_ONLY=
 while [ $# -gt 0 ]; do
   case "$1" in
-    --only) ONLY=$2; shift 2;;
+    --only) ONLY=$2; GAVE_ONLY=1; shift 2;;
     --engine) ENGINE=$2; shift 2;;
-    --changed) CHANGED=origin/main; shift; case "${1:-}" in ''|-*|http*) ;; *) CHANGED=$1; shift;; esac;;
+    --changed) CHANGED=origin/main; shift; case "${1:-}" in ''|-*|*://*) ;; *) CHANGED=$1; shift;; esac;;
     -h|--help) sed -n 2,16p "$0"; exit 0;;
     http*) BASE=${1%/}; shift;;
     *) echo "ww_webkit: what is '$1'? (see --help)"; exit 2;;
   esac
 done
+if [ -n "$CHANGED" ] && [ -n "$GAVE_ONLY" ]; then echo "ww_webkit: --changed picks the walks itself; give it or --only, not both"; exit 2; fi
 if [ -n "$CHANGED" ]; then   # the walk picker (12-07): a branch that touches one room walks that room, not the whole world
   ONLY=$(python3 -I scripts/ww_pick.py "$CHANGED") || { echo "ww_webkit: --changed: the walk picker failed (above); nothing was run"; exit 2; }
-  [ -n "$ONLY" ] || { echo "ww_webkit: --changed: no walk covers what changed since $CHANGED (above); nothing to run"; exit 0; }
+  [ -n "$ONLY" ] || { echo "ww_webkit: --changed: no walk covers what changed since $CHANGED (above); nothing to run"; echo "${ENGINE^^} WALK: NOTHING TO WALK  (--changed since $CHANGED)"; exit 0; }
   echo "ww_webkit: --changed since $CHANGED -> $ONLY"
 fi
 for w in ${ONLY//,/ }; do case ",$ALL,a11y," in *",$w,"*) ;; *) echo "ww_webkit: no walk is called '$w' (${ALL//,/ } a11y)"; exit 2;; esac; done
