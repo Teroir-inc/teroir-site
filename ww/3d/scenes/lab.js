@@ -64,7 +64,7 @@ export function build(ctx) {
   {
     const bars = [];
     for (const x of [-4.5, 0, 4.5]) for (let z = -2; z > -L + 1; z -= 5) bars.push(put(new THREE.BoxGeometry(0.22, 0.05, 4.2), x, H - 0.03, z - 2.1));
-    root.add(mesh(merge(ctx, bars), basic({ color: new THREE.Color(0xe8fff8).multiplyScalar(0.9), toneMapped: false }), { cast: false, receive: false }));
+    root.add(mesh(merge(ctx, bars), basic({ color: new THREE.Color(0xe8fff8).multiplyScalar(0.6), toneMapped: false }), { cast: false, receive: false }));
     const foot = [put(new THREE.BoxGeometry(0.03, 0.03, L), -W / 2 + 0.02, 0.06, -L / 2), put(new THREE.BoxGeometry(0.03, 0.03, L), W / 2 - 0.02, 0.06, -L / 2)];
     root.add(mesh(merge(ctx, foot), basic({ color: col(LABC).multiplyScalar(1.8), toneMapped: false }), { cast: false, receive: false }));
   }

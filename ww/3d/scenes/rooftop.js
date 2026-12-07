@@ -480,7 +480,7 @@ export function build(ctx) {
 
   // where you stand. The stairs come up behind you at z = 0 (SCENE-API: a place starts at z = 0 and runs along -z), so
   // everything above, laid out round the club's middle, moves back by Z0. yaw and pitch: degrees each way from `look`.
-  spots.start = { pos: [0, 1.65, 7.6], look: [0, 2.0, -14], yaw: [-75, 75], pitch: [-30, 45], fov: 72 };
+  spots.start = { pos: [0, 1.65, 7.6], look: [0, 3.4, -14], yaw: [-75, 75], pitch: [-30, 45], fov: 72 };
   spots.club = { pos: [0, 1.65, -4.6], look: [0, 4, -30], yaw: [-60, 60], pitch: [-25, 45] };
   spots.edge = { pos: [3.2, 1.65, -11.4], look: [20, 30, -300], yaw: [-70, 70], pitch: [-50, 50] };
   spots.helipad = { pos: [3.0, 1.7, 1.2], look: [9.6, 1.6, -6.5], yaw: [-50, 50], pitch: [-25, 35] };
