@@ -189,8 +189,8 @@ export function world() {
     ],
     hotspots: [
       spot('guides', 'free-street', 'guides', 'shop', DOOR, XS - 0.175, 0.585, 0.15, 0.215, { href: '/free?src=hub' }),
-      spot('news', 'free-street', 'newsletter', 'magazine', [255, 150, 200], XS + 0.012, 0.615, 0.082, 0.11, { href: '/free#news' }),   // the newsletter: a magazine on the kiosk's rack
-      spot('log', 'free-street', 'log', 'news', CREAM, XS + 0.1, 0.72, 0.08, 0.1, { href: '/blog', at: [XS + 0.14, 0.86] }),
+      spot('news', 'free-street', 'newsletter', 'magazine', [255, 150, 200], XS + 0.012, 0.615, 0.082, 0.11, { href: '/free#news', at: [XS + 0.04, 0.855] }),   // the newsletter: a magazine on the kiosk's rack
+      spot('log', 'free-street', 'log', 'news', CREAM, XS + 0.1, 0.72, 0.08, 0.1, { href: '/blog', at: [XS + 0.15, 0.925] }),
       spot('teroir', 'home', 'teroir.com', 'teroir', [150, 255, 190], SIGN_X - 0.035, SIGN_Y - 0.03, 0.46, 0.32, { href: 'https://teroir.com/?src=wyattworldwide', at: [SIGN_X + 0.12, SIGN_Y - 0.045] }),   // (a first guess only: the drawn panel, `hot: 'teroir'` above, becomes the tap area and the label's place on every screen)
       spot('lab', 'lab', 'the lab', 'lab', [120, 255, 214], XS - 0.2, -0.66, 0.34, 0.27, { href: '/d/the-lab' }),
       spot('studio', 'studio', 'the studio', 'studio', PINK, XS - 0.1, -1.68, 0.18, 0.26, { href: '/d/the-studio' }),
