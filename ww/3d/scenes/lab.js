@@ -78,14 +78,18 @@ export function build(ctx) {
   const HX = -2.6, HZ = -8.4;
   {
     const g = new THREE.Group(); g.position.set(HX, 0, HZ); root.add(g);
-    const base = mesh(new THREE.CylinderGeometry(0.95, 1.05, 0.5, 40), dark); base.position.y = 0.25; g.add(base);
+    // the base: brushed steel that takes the helix's light, a lit band round it and a pale top edge (judges u2: a black
+    // base read as a hole in the floor); it casts no shadow of its own (that one fell off to the side, unexplained)
+    const base = mesh(new THREE.CylinderGeometry(0.95, 1.05, 0.5, 40), std({ color: 0x6a7a80, roughness: 0.3, metalness: 0.7 }), { cast: false }); base.position.y = 0.25; g.add(base);
+    { const band = mesh(new THREE.TorusGeometry(1.01, 0.035, 6, 64), basic({ color: col(LABC).multiplyScalar(0.8), toneMapped: false }), { cast: false, receive: false }); band.rotation.x = Math.PI / 2; band.position.y = 0.26; g.add(band);
+      const bevel = mesh(new THREE.TorusGeometry(0.955, 0.025, 6, 64), basic({ color: new THREE.Color(0xd8f0ec).multiplyScalar(0.6), toneMapped: false }), { cast: false, receive: false }); bevel.rotation.x = Math.PI / 2; bevel.position.y = 0.5; g.add(bevel); }
     const ring = mesh(new THREE.TorusGeometry(0.82, 0.03, 8, 48), basic({ color: col(LABC).multiplyScalar(1.1), toneMapped: false }), { cast: false }); ring.rotation.x = Math.PI / 2; ring.position.y = 0.5; g.add(ring);
     const cap = mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.3, 40), dark); cap.position.y = H - 0.15; g.add(cap);
     const capRing = mesh(new THREE.TorusGeometry(0.96, 0.03, 8, 48), basic({ color: col(LABC).multiplyScalar(1.1), toneMapped: false }), { cast: false }); capRing.rotation.x = Math.PI / 2; capRing.position.y = H - 0.31; g.add(capRing);   // a lit rim, so the cap reads against the dark ceiling
     const glassCol = mesh(new THREE.CylinderGeometry(0.8, 0.8, H - 0.8, 40, 1, true), (() => { const m = kit.glass(ctx, 0xbff8ec); m.opacity = 0.07; return m; })(), { cast: false, receive: false }); glassCol.position.y = H / 2 + 0.1; g.add(glassCol);
     const helix = new THREE.Group(); helix.position.y = 0.7; g.add(helix);
     // its teal on the gloss floor: a streak toward you, like the sun's path on the sea (the homepage's hero)
-    { const gp = glitterPath(ctx, { at: [HX, HZ], low: 0.5, top: 3.6, width: 0.6, color: col(LABC), strength: 0.18, reach: 7, grain: 14 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }
+    { const gp = glitterPath(ctx, { at: [HX, HZ], low: 0.5, top: 3.6, width: 0.45, color: col(LABC), strength: 0.14, reach: 4.5, grain: 14 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }
     { const gp = glitterPath(ctx, { at: [1.2, -9.2], low: 1.5, top: 2.8, width: 0.7, color: col(CYAN), strength: 0.18, reach: 12, grain: 14 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }   // and the hologram's cyan
     // the helix as two smooth strands (cyan and magenta: the bar's second hue) and a few thick rungs with dark gaps, so
     // the twist reads through the dots (judges u1: sixty-four beads each a dot wide blew out to a white smear)
@@ -101,6 +105,8 @@ export function build(ctx) {
       qq.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -a); s.set(RR * 2, 1, 1); rungs.setMatrixAt(i, m.compose(new THREE.Vector3(0, t * HH, 0), qq, s));
     }
     helix.add(strandA, strandB, rungs);
+    // caps on the strands' ends, so they don't stop as if cut
+    for (const [sm, ph] of [[strandA, 0], [strandB, Math.PI]]) for (const t of [0, 1]) { const a = t * TURNS * Math.PI * 2 + ph, c = new THREE.Mesh(keep(new THREE.SphereGeometry(0.08, 10, 8)), sm.material); c.position.set(Math.cos(a) * RR, t * HH, Math.sin(a) * RR); helix.add(c); }
     // the glass's two edges as seen from the start (its rim, judges u1), and an LED ring where the base meets the floor
     { const edge = basic({ color: col(LABC).multiplyScalar(0.9), toneMapped: false }), dx = 0.968 * 0.8, dz = 0.249 * 0.8;
       for (const k of [-1, 1]) { const e = mesh(new THREE.CylinderGeometry(0.035, 0.035, H - 0.8, 6), edge, { cast: false, receive: false }); e.position.set(k * dx, 0.5 + (H - 0.8) / 2, k * dz); g.add(e); }
@@ -116,7 +122,8 @@ export function build(ctx) {
   // ---------------------------------------------------------------- the hologram table: a cell floating over its projector
   {
     const g = new THREE.Group(); g.position.set(1.2, 0, -9.2); root.add(g);   /* right of the helix, out of the first view (it split the focus) */
-    const ped = mesh(new THREE.CylinderGeometry(0.5, 0.65, 0.9, 32), std({ color: 0x5a666e, roughness: 0.4, metalness: 0.3 }));   // grey: in white it glared under its own lens ped.position.y = 0.45; g.add(ped);
+    // grey: in white it glared under its own lens
+    const ped = mesh(new THREE.CylinderGeometry(0.5, 0.65, 0.9, 32), std({ color: 0x5a666e, roughness: 0.4, metalness: 0.3 })); ped.position.y = 0.45; g.add(ped);
     const lens = mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.04, 32), basic({ color: col(CYAN).multiplyScalar(1.6), toneMapped: false }), { cast: false }); lens.position.y = 0.92; g.add(lens);
     // the cell: a soft membrane (a light shell, brighter at its rim), rings of latitude, a nucleus and organelles inside
     const cell = new THREE.Group(); cell.position.y = 1.95; cell.scale.setScalar(1.5); g.add(cell);
@@ -346,11 +353,14 @@ export function build(ctx) {
     });
     const wall = mesh(new THREE.PlaneGeometry(3.2, 3.4), basic({ map: tex, toneMapped: false }), { cast: false, receive: false });
     wall.position.set(-4.2, 1.85, -L + 0.04); root.add(wall); disposables.push(wall.material);
+    { const bz = [put(new THREE.BoxGeometry(3.3, 0.06, 0.05), -4.2, 1.85 + 1.73, -L + 0.06), put(new THREE.BoxGeometry(3.3, 0.06, 0.05), -4.2, 1.85 - 1.73, -L + 0.06),
+        put(new THREE.BoxGeometry(0.06, 3.5, 0.05), -4.2 - 1.63, 1.85, -L + 0.06), put(new THREE.BoxGeometry(0.06, 3.5, 0.05), -4.2 + 1.63, 1.85, -L + 0.06)];
+      const bezel = mesh(merge(ctx, bz), basic({ color: col(LABC).multiplyScalar(0.45), toneMapped: false }), { cast: false, receive: false }); root.add(bezel); disposables.push(bezel.material); }
   }
   // where you stand: the first view is a designed still (orchestrator 12-07): the helix's glass column, floor to ceiling,
   // a little right of centre, its teal streak on the gloss floor leading in (the bar's sun over the sea, standing up). The
   // hologram, the bench and the screens are off to the right, for walking in to find.
-  spots.start = { pos: [-4.9, 1.65, -1.4], look: [-3.1, 1.5, -8.17], yaw: [-80, 80], pitch: [-30, 45], fov: 72, portrait: { vfov: 54, eye: 1.7, pitch: 0 } };
+  spots.start = { pos: [-4.9, 1.65, -1.4], look: [-3.1, 1.35, -8.17], yaw: [-80, 80], pitch: [-30, 45], fov: 72, portrait: { vfov: 54, eye: 1.7, pitch: 0 } };
   spots.middle = { pos: [0.2, 1.65, -6.0], look: [0, 2.2, -15], yaw: [-75, 75], pitch: [-25, 45] };
   for (const k of ['g1', 'list', 'lock', 'up', 'down']) Object.assign(spots[k], { yaw: [-40, 40], pitch: [-30, 30], ...spots[k] });
   const paths = {

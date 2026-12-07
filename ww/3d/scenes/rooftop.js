@@ -44,7 +44,8 @@ export function build(ctx) {
   // light: the moon (the one shadow-casting light over the whole deck: the railing posts lay stripes across it), a
   // violet sky fill, and the city's glow from below
   const sun = new THREE.DirectionalLight(0xc4ccff, 2.1);
-  sun.position.set(-12, 30, -20);   // (high, so its glare is not thrown back off the deck at you) sun.target.position.set(0, 0, 0);
+  // high, so its glare is not thrown back off the deck at you
+  sun.position.set(-12, 30, -20); sun.target.position.set(0, 0, 0);
   kit.shadowCaster(ctx, sun);
   Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, near: 1, far: 90 });
   sun.shadow.normalBias = 0.03;
