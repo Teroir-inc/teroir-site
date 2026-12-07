@@ -94,25 +94,28 @@ export async function mount(root, id, opts = {}) {
   // ---- where you stand and where you look: a spot, plus a drag's turn within its limits
   const V = new THREE.Vector3(), V2 = new THREE.Vector3();
   let at = S.start, pos = new THREE.Vector3(...spots[at].pos), look = new THREE.Vector3(...spots[at].look), fov = spots[at].fov || 60;
-  let yaw = 0, pitch = 0, yawTo = 0, pitchTo = 0, walk = null, lean = null, dirty = true;
+  let yaw = 0, pitch = 0, yawTo = 0, pitchTo = 0, walk = null, lean = null, dirty = true, held = null, then = null;
   const limits = id => { const s = spots[id]; return { yaw: s.yaw || [-35, 35], pitch: s.pitch || [-15, 15] }; };
   function aim() {
     const dir = V.copy(look).sub(pos), base = Math.atan2(dir.x, -dir.z), up = Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
     const a = base + yaw * DEG, b = kit.clamp(up + pitch * DEG, -1.3, 1.3);
     camera.position.copy(pos); camera.lookAt(V2.set(pos.x + Math.sin(a) * Math.cos(b), pos.y + Math.sin(b), pos.z - Math.cos(a) * Math.cos(b)));
-    if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    const v = Math.max(fov, 2 * Math.atan(Math.tan(28 * DEG) / Math.max(0.2, camera.aspect)) / DEG);   // at least 56 degrees across: a portrait phone sees about as wide as a desktop
+    if (Math.abs(camera.fov - v) > 1e-3) { camera.fov = v; camera.updateProjectionMatrix(); }
   }
 
   // ---- walking: along the path's points (or straight), the look turning to the new spot's, a passage opening on the way
   function walkTo(to, { push = true } = {}) {
     if (!spots[to] || to === at && !walk) return false;
     const from = at, key = `${from}>${to}`, back = `${to}>${from}`, P = S.paths || {};
-    let pts = [], via = null;
+    let pts = [], via = null, stay = 0;
     const raw = P[key] || P[back];
-    if (raw) { const list = Array.isArray(raw) ? raw : raw.pts || []; pts = (P[key] ? list : [...list].reverse()).map(p => new THREE.Vector3(...p)); via = Array.isArray(raw) ? null : raw.via || null; }
+    if (raw) { const list = Array.isArray(raw) ? raw : raw.pts || []; pts = (P[key] ? list : [...list].reverse()).map(p => new THREE.Vector3(...p)); via = Array.isArray(raw) ? null : raw.via || null; stay = !Array.isArray(raw) && raw.stay && P[key] ? 1 : 0; }
+    if (held && held !== via && S.passages[held]) { const h = held; S.passages[h].open(0); }   // walking off elsewhere: a curtain held open falls shut
+    const from0 = via && held === via ? 1 : 0; held = stay ? via : null;
     const a = pos.clone(), b = new THREE.Vector3(...spots[to].pos), curve = new THREE.CatmullRomCurve3([a, ...pts, b], false, 'centripetal');
     const len = curve.getLength(), dur = reduced ? 0 : kit.clamp(len / 2.1, 0.7, 3.2);
-    walk = { to, curve, dur, t: 0, look0: look.clone(), look1: new THREE.Vector3(...spots[to].look), fov0: fov, fov1: spots[to].fov || 60, yaw0: yaw, pitch0: pitch, via };
+    walk = { to, curve, dur, t: 0, look0: look.clone(), look1: new THREE.Vector3(...spots[to].look), fov0: fov, fov1: spots[to].fov || 60, yaw0: yaw, pitch0: pitch, via, stay, from0 };
     at = to; yawTo = 0; pitchTo = 0;
     if (push) { try { history.pushState({ ...(history.state || {}), at: to, sheet: 0 }, ''); } catch {} }
     root.dispatchEvent(new CustomEvent('portal:pan', { detail: { id: to, to } }));
@@ -125,16 +128,20 @@ export async function mount(root, id, opts = {}) {
     const k = easeIO(walk.t), turn = smooth(0.15, 0.85, walk.t);
     pos.copy(walk.curve.getPointAt(k)); look.lerpVectors(walk.look0, walk.look1, turn);
     yaw = walk.yaw0 * (1 - turn); pitch = walk.pitch0 * (1 - turn); fov = walk.fov0 + (walk.fov1 - walk.fov0) * turn;
-    if (walk.via && S.passages && S.passages[walk.via]) S.passages[walk.via].open(smooth(0.05, 0.42, walk.t) * (1 - smooth(0.72, 1, walk.t)));
-    if (walk.t >= 1) { const to = walk.to; walk = null; yaw = yawTo = 0; pitch = pitchTo = 0; root.dispatchEvent(new CustomEvent('portal:arrive', { detail: { spot: to } })); }
+    if (walk.via && S.passages && S.passages[walk.via]) {   // it parts as you reach it and falls shut behind you (or stays open while you stand in it)
+      const o = walk.from0 + (1 - walk.from0) * smooth(0.05, 0.42, walk.t), e = smooth(0.72, 1, walk.t);
+      S.passages[walk.via].open(o * (1 - e) + walk.stay * e);
+    }
+    if (walk.t >= 1) { const to = walk.to; walk = null; yaw = yawTo = 0; pitch = pitchTo = 0; root.dispatchEvent(new CustomEvent('portal:arrive', { detail: { spot: to } })); if (then) { const t = then; then = null; enter(t); } }
     dirty = true;
   }
   addEventListener('popstate', e => { const to = (e.state && e.state.at) || S.start; if (to !== at && !(e.state && e.state.sheet)) walkTo(to, { push: false }); });
 
   // ---- a tap on a thing: a way walks you; anything else leans in a little and tells the page
   function enter(id) {
-    const t = byId[id]; if (!t) return;
+    const t = byId[id]; if (!t || walk || lean) return;
     if (t.go) { walkTo(t.go); return; }
+    if (t.spot && t.spot !== at && spots[t.spot]) { then = id; walkTo(t.spot); return; }   // walk up to it first
     const c = new THREE.Box3().setFromObject(t.mesh).getCenter(new THREE.Vector3());
     const way = t.kind === 'up' || t.kind === 'down' || t.kind === 'door';
     if (reduced) return hit(t);
@@ -153,6 +160,7 @@ export async function mount(root, id, opts = {}) {
 
   // ---- the finger: drag to look around (within the spot's limits), tap to pick
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  const shown = o => { for (let x = o; x; x = x.parent) if (!x.visible) return false; return true; };
   let drag = null;
   canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, yaw: yawTo, pitch: pitchTo, t: performance.now(), moved: 0, id: e.pointerId }; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', e => {
@@ -166,8 +174,13 @@ export async function mount(root, id, opts = {}) {
     const quick = performance.now() - drag.t < 600 && drag.moved < 10; drag = null;
     if (!quick || walk || lean) return;
     const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-    ray.setFromCamera(ndc, camera); const h = ray.intersectObjects(hitMeshes, false)[0];
-    if (h) enter(h.object.userData.thing);
+    ray.setFromCamera(ndc, camera);
+    for (const h of ray.intersectObject(S.root, true)) {   // the first thing in the way: a thing (its group, or its invisible box), or a wall that hides what is behind
+      const o = h.object, th = o.userData.thing;
+      if (th) { enter(th); break; }
+      if (!o.isMesh || !shown(o) || [].concat(o.material).every(m => m.transparent && m.opacity < 0.3)) continue;
+      break;
+    }
   };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', () => { drag = null; });
 

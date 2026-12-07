@@ -16,7 +16,7 @@ const q = new URLSearchParams(location.search), want3d = root && /^[a-z0-9-]+$/.
 let three = false;
 if (want3d) { try { three = !!document.createElement('canvas').getContext('webgl2'); } catch {} }
 if (three) {
-  import('../3d/engine.js').then(m => m.mount(root, root.dataset['3d'])).then(() => {
+  import('../3d/engine.js').then(m => m.mount(root, root.dataset['3d'], q.get('still') === '1' ? { still: true, tier: 2 } : {}))   // (still=1: full detail, no governor: the stills and the screenshots).then(() => {
     let n = 0; const tick = () => { if (++n >= 3) document.documentElement.classList.remove('arriving'); else requestAnimationFrame(tick); }; requestAnimationFrame(tick);
   }).catch(e => { console.error('ww 3d:', e); document.documentElement.classList.remove('arriving'); });
 } else if (root && /^[a-z0-9-]+$/.test(root.dataset.scene)) {
