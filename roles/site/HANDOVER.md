@@ -34,8 +34,7 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   through the API after one more export (every data key identical in D1). An encrypted copy of that export is on the
   server (place in CHECKPOINT; it holds booking emails: delete it once nobody needs it). vercel.json STAYS: the worker
   reads its redirects, headers and rewrites. Left for the owner: uninstall the Vercel GitHub app from the org.
-- Nurture runs from one place: the server's hourly tick (site-95/nurture_tick.sh). Stripe live webhook: one endpoint on
-  www.wyattworldwide.com/api/stripe-webhook (created 12-04; the Vercel-era one is disabled, not deleted).
+- Nurture: the server's hourly tick (site-95/nurture_tick.sh). Stripe live webhook: www.wyattworldwide.com/api/stripe-webhook.
 - Scripts that call the site must send a named user agent (Cloudflare answers the default Python one with 403). The Cloudflare token cannot read or change zone settings; Cloudflare's email rewriting is handled in build.py.
 - Vercel Web Analytics stopped counting at the cutover; its script tag was removed from every page and builder 12-05.
   Visits: Cloudflare dashboard. /privacy v1.5 (12-06) lists EVERY cookie and stored key (ww_lib, yard_s; ww-passes, ww-opened, ww-walk, lead-ref): a new one goes on the page in the same PR.
@@ -78,8 +77,10 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 - The hub IS the world: ww/portal/scenes/world.js (DATA ONLY: rooms `world` and `sky`; `places` = the camera's road:
   home, free-street, lab, studio, rooftop, socials; doors = hotspots with `href` or `room`). Page ww/index.html (scene +
   a plain list of every place, always in the page), ww/world.js (address #lab etc., chevrons, dot map, keys, doors,
-  door prices), ww/world.css. DRAG (owner 12-06, this PR): the world goes with the finger, touch and mouse alike (pull
-  down = climb, pull up = come down, pull left = go right); one settle rule every way; walk: world_e2e.py section 10.
+  door prices), ww/world.css. DRAG (owner 12-06, #188): the world goes with the finger, touch and mouse alike (pull down =
+  climb, pull up = come down, pull left = go right); one settle rule every way; walk: world_e2e.py section 10. WebKit says
+  "lost capture" late, inside the NEXT touch: only a capture this touch took (ptr.cap) ends it. A finger tap on a chevron is
+  pressed in up() (WebKit sends no click after a wobble); the browser's click after it is swallowed (never a key's).
 - ONE FRAME (phase 3): ww/realm.css = night page, dark bar, cream sheet, dot letters (ww/dotfont.css, written by
   scripts/ww_read/dotfont.py), no web fonts: the look of ww/read.css. (The engine's strip mode is unused now.)
   Weight budget: cloudflare/test_budget.mjs (deploy; `--print` for the table). Raise a budget only with a reason.
@@ -107,8 +108,8 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 - scripts/ww_journey.py records the trip plus a plain open and reload of every page, and judges EVERY frame: it fails on
   a black, flat or white one (`--opens N`: only the plain opens, N rounds; a first paint is a race).
 - First frame (12-06): the WebGL canvas is see-through until it has drawn (`dots:drawn`); boot.js keeps the door's light
-  or the still until then; the first paint is the still's colours as a CSS gradient (after remaking a still:
-  `scripts/still_tiny.py --write`).
+  (html.arriving: dots as full as the scene's, world_e2e section 11) or the still until then; first paint = the still's
+  colours as a CSS gradient (`scripts/still_tiny.py --write` after remaking a still).
 
 ## Footer address job (12-06; owner: home address never shown, a mailbox address replaces it; brief 2026-12-06-site-footer-postal)
 - `cloudflare/footer_postal.py` (installed copy site-95/footer_postal.py, root crontab every 15 min, no model) sets the
@@ -130,17 +131,16 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 - THE LOOP (teroir.com/world), PR #104, branch loop-world, worktree /root/scratch-site/loop/wt. HELD for merge. Wyatt
   (11-29): the monitor dive is not immersive enough and the matrix zone is too close. To do: the dive fills the frame;
   the network leg high and wide; the story as one repair; optional `?node=<TAG>.BOS`. Then review, recordings, his OK.
-- HOMEPAGE restructure (next after the Loop): three parts: (1) the service, Wyatt as your person, outcomes first;
-  (2) proof: case study 11 -> 29; (3) vision: network, links to /vision and /world. Reviewed PR + screenshots.
-- Demo video re-cut (lead-dev): when new files arrive, swap demo/repair-media/talk-*.mp4 (phone: 720x1280 H.264 High@3.1). Weekly tune: whichever step the first Monday funnel line shows weakest.
+- HOMEPAGE restructure (after the Loop): (1) the service, Wyatt as your person, outcomes first; (2) proof: 11 -> 29;
+  (3) vision: network, links to /vision and /world. Reviewed PR + screenshots.
+- Demo video re-cut (lead-dev): new files -> swap demo/repair-media/talk-*.mp4 (720x1280 H.264 High@3.1). Weekly tune: the weakest funnel step.
 
 ## Build and QA notes
 - Loop: source world-src/ (vercelignored), build to world/ (committed): `cd world-src && heavy-run -- node
   node_modules/vite/bin/vite.js build`. Stills/recordings: scripts in /root/scratch-site/loop (headless WebGL flags as in
   the W world section; flock /run/lock/headless-browser.lock; heavy-run). ?o=<offset> renders one frame; ?capture records.
-- Site checks: scripts/check_copy.py (needs a git repo), scripts/check_links.py; builders coliving_build.py,
-  vision_build.py, integrations_build.py (rebuild, never hand-edit generated pages). Headless Chromium can't play
-  H.264: check video by codec/profile/faststart and ask for one real-phone tap.
+- Site checks: scripts/check_copy.py (needs a git repo), scripts/check_links.py; builders coliving_build.py, vision_build.py,
+  integrations_build.py (rebuild, never hand-edit). Headless Chromium can't play H.264: check codec/faststart + one phone tap.
 
 ## Hard rules
 - /root/.claude/CLAUDE.md guardrails. AGENTS.md (no date or permanence promises; verify; fail loudly; loop guard: builder never judges own work, max 3 rounds).
