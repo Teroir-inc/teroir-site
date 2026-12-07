@@ -59,24 +59,28 @@ export function supported() {
 }
 
 export async function mount(root, id, opts = {}) {
+  if (!/^[a-z0-9-]+$/.test(id)) throw new Error(`ww 3d: bad scene id ${id}`);
   const screen = root.querySelector('.portal-screen'), mod = await import(`./scenes/${id}.js`);
   const calm = matchMedia('(prefers-reduced-motion: reduce)'), reduced = calm.matches;
   const coarse = matchMedia('(pointer: coarse)').matches, slow = (navigator.hardwareConcurrency || 8) <= 4 && (navigator.deviceMemory || 8) <= 3;
   let tier = opts.tier ?? (slow ? 0 : coarse || innerWidth < 900 ? 1 : 2);
 
-  // ---- the canvas (in place of the 2D one, which stays hidden)
-  const canvas = document.createElement('canvas'); canvas.className = 'w3-canvas'; canvas.setAttribute('aria-hidden', 'true');
-  canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none';
-  screen.append(canvas);
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opts.still });
-  renderer.shadowMap.enabled = tier > 0; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;   // the dot pass does both, after the bloom
 
   // ---- the place
   const gltf = new GLTFLoader(), load = name => { if (!/^[a-z0-9-]+$/.test(name)) throw new Error(`ww 3d: bad model name ${name}`); return gltf.loadAsync(new URL(`./models/${name}.glb${V_ ? `?v=${V_}` : ''}`, import.meta.url).href).then(g => g.scene); };
   const ctx = { THREE, kit, tier, reduced, rand: kit.seeded, load, shadowSlots: { n: 0 }, canvas: (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; } };
   if (Array.isArray(mod.models)) { ctx.models = {}; await Promise.all(mod.models.map(n => load(n).then(g => { ctx.models[n] = g; }))); }   // a scene's listed models, loaded before it builds (so build can stay synchronous)
   const S = await mod.build(ctx), scene = new THREE.Scene();
+
+  // ---- the canvas (in place of the 2D one, which stays hidden), made only once the place is built: a failed model or
+  // build leaves the page as it was, and boot falls back to the 2D world
+  const canvas = document.createElement('canvas'); canvas.className = 'w3-canvas'; canvas.setAttribute('aria-hidden', 'true');
+  canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none';
+  screen.append(canvas);
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opts.still }); } catch (e) { canvas.remove(); throw e; }
+  renderer.shadowMap.enabled = tier > 0; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;   // the dot pass does both, after the bloom
   scene.add(S.root); scene.background = S.background || new THREE.Color(0x05040a); if (S.fog) scene.fog = S.fog;
   if (S.environment) { scene.environment = S.environment; scene.environmentIntensity = S.environmentIntensity ?? 1; }   // what metal and glass reflect (without one, gold renders black)
   const camera = new THREE.PerspectiveCamera(60, 1, (S.camera && S.camera.near) || 0.05, (S.camera && S.camera.far) || 200);   // a scene may reach further (the rooftop's skyline)
@@ -126,7 +130,7 @@ export async function mount(root, id, opts = {}) {
     let pts = [], via = null, stay = 0;
     const raw = P[key] || P[back];
     if (raw) { const list = Array.isArray(raw) ? raw : raw.pts || []; pts = (P[key] ? list : [...list].reverse()).map(p => new THREE.Vector3(...p)); via = Array.isArray(raw) ? null : raw.via || null; stay = !Array.isArray(raw) && raw.stay && P[key] ? 1 : 0; }
-    if (held && held !== via && S.passages[held]) { const h = held; S.passages[h].open(0); }   // walking off elsewhere: a curtain held open falls shut
+    if (held && held !== via && S.passages && S.passages[held]) { const h = held; S.passages[h].open(0); }   // walking off elsewhere: a curtain held open falls shut
     const from0 = via && held === via ? 1 : 0; held = stay ? via : null;
     const a = pos.clone(), b = new THREE.Vector3(...spots[to].pos), curve = new THREE.CatmullRomCurve3([a, ...pts, b], false, 'centripetal');
     const len = curve.getLength(), dur = reduced ? 0 : kit.clamp(len / 2.1, 0.7, 3.2);
@@ -182,7 +186,7 @@ export async function mount(root, id, opts = {}) {
     if (!drag || drag.id !== e.pointerId || walk) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y, L = limits(at), per = camera.fov / Math.max(1, H);   // a finger's width turns the view by what it covers
     drag.moved = Math.max(drag.moved, Math.hypot(dx, dy));
-    yawTo = kit.clamp(drag.yaw - dx * per * camera.aspect * 0.9, L.yaw[0], L.yaw[1]); pitchTo = kit.clamp(drag.pitch + dy * per * 0.9, L.pitch[0], L.pitch[1]);
+    yawTo = kit.clamp(drag.yaw - dx * per * camera.aspect * 0.9, L.yaw[0], L.yaw[1]); const off = framing(S, at, camera.aspect, fov).pitch; pitchTo = kit.clamp(drag.pitch + dy * per * 0.9, L.pitch[0] - off, L.pitch[1] - off);   // (with a portrait pitch offset, the drag's range shifts with it)
   });
   const up = e => {
     if (!drag || drag.id !== e.pointerId) return;

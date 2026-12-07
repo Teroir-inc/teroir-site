@@ -19,7 +19,10 @@ if (three) {
   // (still=1: full detail, no governor: the stills and the screenshots)
   import('../3d/engine.js').then(m => m.mount(root, root.dataset['3d'], q.get('still') === '1' ? { still: true, tier: 2 } : {})).then(() => {
     let n = 0; const tick = () => { if (++n >= 3) document.documentElement.classList.remove('arriving'); else requestAnimationFrame(tick); }; requestAnimationFrame(tick);
-  }).catch(e => { console.error('ww 3d:', e); document.documentElement.classList.remove('arriving'); });
+  }).catch(e => {   // 3D failed (a model, the build, the GPU): the 2D world instead, the same address with ?3d=0
+    console.error('ww 3d:', e); document.documentElement.classList.remove('arriving');
+    if (q.get('still') !== '1') { const u = new URL(location.href); u.searchParams.set('3d', '0'); location.replace(u.href); }
+  });
 } else if (root && /^[a-z0-9-]+$/.test(root.dataset.scene)) {
   const html = document.documentElement, screen = root.querySelector('.portal-screen');
   let held = false;
