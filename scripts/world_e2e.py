@@ -131,6 +131,14 @@ async def main():
             await pg.wait_for_selector('.gc-slide, .gc-card, [data-guide]', timeout=WAIT, state='attached')
             ok(await pg.evaluate("document.querySelectorAll('.gc-slide').length") >= 6, 'the guide cards are there')
             await pg.go_back(wait_until='load'); await ready(pg); ok(await at(pg, 'free-street'), '"back" returns to Free Street in the world')
+        # the newsstand kiosk (12-07): the lit magazine on its rack is the free newsletter; it opens in the shop
+        await pg.goto(BASE + '/#free-street', wait_until='load'); await ready(pg); await at(pg, 'free-street'); await pg.wait_for_timeout(400)
+        ok('newsletter' in await labels(pg), f'the kiosk\'s magazine says "newsletter" ({await labels(pg)})')
+        x, y = await spot(pg, 1.5 - 0.25, 0.68); await pg.touchscreen.tap(x, y)
+        try: await pg.wait_for_url('**/free#news', timeout=WAIT); await pg.wait_for_function("document.documentElement.classList.contains('sheet-open') && document.getElementById('main').dataset.show === 'news'", timeout=WAIT); went = True
+        except Exception: went = False
+        ok(went, f'a tap on the magazine opens the newsletter in the shop ({pg.url})')
+        await shot(pg, 'w-02b-news')
         await pg.goto(BASE + '/#lab', wait_until='load'); await ready(pg); await at(pg, 'lab'); await pg.wait_for_timeout(400)
         x, y = await spot(pg, 1.5 - 0.03, -0.52); await pg.touchscreen.tap(x, y)
         try: await pg.wait_for_url('**/d/the-lab', timeout=WAIT); went = True
