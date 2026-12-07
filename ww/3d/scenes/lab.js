@@ -40,7 +40,7 @@ export function build(ctx) {
   const hexTex = canvasTex(ctx, 256, 222, (g, w, h) => {
     g.fillStyle = '#4e5a62'; g.fillRect(0, 0, w, h);
     const s = 32, hh = Math.sqrt(3) * s / 2;
-    g.strokeStyle = '#647e86'; g.lineWidth = 4;
+    g.strokeStyle = '#56646c'; g.lineWidth = 4;
     for (let row = -1; row < 5; row++) for (let k = -1; k < 6; k++) {
       const cx = k * s * 1.5, cy = row * hh * 2 + (k % 2 ? hh : 0);
       if (g.beginPath) { g.beginPath(); for (let i = 0; i <= 6; i++) { const a = i / 6 * Math.PI * 2; const x = cx + Math.cos(a) * s, y = cy + Math.sin(a) * s; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
@@ -60,18 +60,16 @@ export function build(ctx) {
   const back = mesh(new THREE.PlaneGeometry(W, H), wallMat); back.position.set(0, H / 2, 0.2); back.rotation.y = Math.PI; root.add(back);
   const end = mesh(new THREE.PlaneGeometry(W, H), std({ color: 0x14222a, roughness: 0.6 })); end.position.set(0, H / 2, -L); root.add(end);
   const ceil = mesh(new THREE.PlaneGeometry(W, L), std({ color: 0x2a3036, roughness: 0.7 }), { cast: false }); ceil.rotation.x = Math.PI / 2; ceil.position.set(0, H, -L / 2); root.add(ceil);
-  // the light strips: long glowing bars in the ceiling, and a teal line along the foot of each wall
+  // a teal line along the foot of each wall
   {
-    const bars = [];
-    // square panels in a grid (long strips read as floating sticks through the dots: judges r5)
-    for (const x of [-4.5, -1.5, 1.5, 4.5]) for (let z = -2.5; z > -L + 1; z -= 3) bars.push(put(new THREE.BoxGeometry(0.5, 0.04, 0.5), x, H - 0.03, z));
-    root.add(mesh(merge(ctx, bars), basic({ color: new THREE.Color(0xbff0e4).multiplyScalar(0.22), toneMapped: false }), { cast: false, receive: false }));
+    // (no ceiling fixtures: strips read as floating sticks and panels as floating bricks through the dots, judges r5, r6;
+    // the light comes from the hemisphere and the key spot)
     const foot = [put(new THREE.BoxGeometry(0.03, 0.03, L), -W / 2 + 0.02, 0.06, -L / 2), put(new THREE.BoxGeometry(0.03, 0.03, L), W / 2 - 0.02, 0.06, -L / 2)];
     root.add(mesh(merge(ctx, foot), basic({ color: col(LABC).multiplyScalar(1.8), toneMapped: false }), { cast: false, receive: false }));
   }
   // light: a cool sky through the strips (hemisphere), and the key: a ceiling spot on the helix (the one that throws shadows)
   root.add(new THREE.HemisphereLight(0xd0e8f4, 0x1a262c, 0.55));
-  const key = new THREE.SpotLight(0xf0fbff, 55, 18, 0.85, 0.6, 1.3); key.position.set(1.2, H - 0.1, -5.2); key.target.position.set(-2.0, 0, -8.6);
+  const key = new THREE.SpotLight(0xf0fbff, 30, 18, 0.85, 0.6, 1.3); key.position.set(1.2, H - 0.1, -5.2); key.target.position.set(-2.0, 0, -8.6);
   kit.shadowCaster(ctx, key); root.add(key, key.target);
   const benchKey = new THREE.SpotLight(0xffffff, 35, 12, 0.7, 0.6, 1.4); benchKey.position.set(4.0, H - 0.1, -5.6); benchKey.target.position.set(5.0, 0.9, -7);
   kit.shadowCaster(ctx, benchKey); root.add(benchKey, benchKey.target);
@@ -87,10 +85,10 @@ export function build(ctx) {
     const glassCol = mesh(new THREE.CylinderGeometry(0.8, 0.8, H - 0.8, 40, 1, true), (() => { const m = kit.glass(ctx, 0xbff8ec); m.opacity = 0.07; return m; })(), { cast: false, receive: false }); glassCol.position.y = H / 2 + 0.1; g.add(glassCol);
     const helix = new THREE.Group(); helix.position.y = 0.7; g.add(helix);
     // its teal on the gloss floor: a streak toward you, like the sun's path on the sea (the homepage's hero)
-    { const gp = glitterPath(ctx, { at: [HX, HZ], low: 0.5, top: 3.6, width: 0.6, color: col(LABC), strength: 0.22, reach: 12, grain: 4 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }
-    { const gp = glitterPath(ctx, { at: [0.3, -10.0], low: 1.5, top: 2.8, width: 0.7, color: col(CYAN), strength: 0.25, reach: 12, grain: 4 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }   // and the hologram's cyan
+    { const gp = glitterPath(ctx, { at: [HX, HZ], low: 0.5, top: 3.6, width: 0.6, color: col(LABC), strength: 0.22, reach: 12, grain: 14 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }
+    { const gp = glitterPath(ctx, { at: [-0.3, -10.0], low: 1.5, top: 2.8, width: 0.7, color: col(CYAN), strength: 0.18, reach: 12, grain: 14 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }   // and the hologram's cyan
     const N = 64, rise = 3.6 / N;
-    const ballG = keep(new THREE.SphereGeometry(0.09, 12, 8));
+    const ballG = keep(new THREE.SphereGeometry(0.065, 12, 8));
     const strandA = new THREE.InstancedMesh(ballG, std({ color: 0x103830, emissive: col(LABC), emissiveIntensity: 0.9, roughness: 0.3 }), N);
     const strandB = new THREE.InstancedMesh(ballG, std({ color: 0x0e2838, emissive: col(CYAN), emissiveIntensity: 0.8, roughness: 0.3 }), N);
     const rungG = keep(new THREE.CylinderGeometry(0.03, 0.03, 1, 6)); rungG.rotateZ(Math.PI / 2);
@@ -113,7 +111,7 @@ export function build(ctx) {
 
   // ---------------------------------------------------------------- the hologram table: a cell floating over its projector
   {
-    const g = new THREE.Group(); g.position.set(0.3, 0, -10.0); root.add(g);
+    const g = new THREE.Group(); g.position.set(-0.3, 0, -10.0); root.add(g);
     const ped = mesh(new THREE.CylinderGeometry(0.5, 0.65, 0.9, 32), std({ color: 0x5a666e, roughness: 0.4, metalness: 0.3 }));   // grey: in white it glared under its own lens ped.position.y = 0.45; g.add(ped);
     const lens = mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.04, 32), basic({ color: col(CYAN).multiplyScalar(1.6), toneMapped: false }), { cast: false }); lens.position.y = 0.92; g.add(lens);
     // the cell: a soft membrane (a light shell, brighter at its rim), rings of latitude, a nucleus and organelles inside

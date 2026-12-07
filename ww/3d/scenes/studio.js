@@ -116,7 +116,7 @@ export function build(ctx) {
     const rays = [];
     for (let i = 0; i <= 18; i++) { const a = Math.PI * (i / 18), len = i % 2 ? 1.4 : 2.2; rays.push(put(new THREE.BoxGeometry(0.1, len, 0.06), Math.cos(a) * (0.6 + len / 2), STAGE_H + OH + 1.55 + Math.sin(a) * (0.6 + len / 2), STAGE_Z + 0.08, { rz: a - Math.PI / 2 })); }
     root.add(mesh(merge(ctx, rays), gold, { cast: false }));
-    const sun = mesh(new THREE.CircleGeometry(0.55, 32, 0, Math.PI), std({ color: 0xffe0a0, emissive: 0xffb050, emissiveIntensity: 1.2 }), { cast: false }); sun.position.set(0, STAGE_H + OH + 1.55, STAGE_Z + 0.1); root.add(sun);
+    const sun = mesh(new THREE.CircleGeometry(0.55, 32, 0, Math.PI), std({ color: 0xffe0a0, emissive: 0xffb050, emissiveIntensity: 0.45 }), { cast: false }); sun.position.set(0, STAGE_H + OH + 1.55, STAGE_Z + 0.1); root.add(sun);
     // the screen, with the film leader counting down on it
     const leader = ctx.canvas(256, 160), lg = leader.getContext('2d');
     const screenTex = new THREE.CanvasTexture(leader); screenTex.colorSpace = THREE.SRGBColorSpace; keep(screenTex);
@@ -136,11 +136,11 @@ export function build(ctx) {
     const screen = mesh(new THREE.PlaneGeometry(10.4, 6.5), screenMat, { cast: false }); screen.position.set(0, STAGE_H + 4.4, STAGE_Z - 4.5); root.add(screen);
     // the screen's light down the polished aisle toward you: the hall's glitter path
     { const gp = glitterPath(ctx, { at: [0, STAGE_Z - 4.5], low: 1.2, top: 8.6, width: 2.0, color: 0xffd8a0, strength: 0.16, reach: 26, grain: 3 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }
-    const screenBorder = mesh(new THREE.PlaneGeometry(11.2, 7.2), black, { cast: false }); screenBorder.position.set(0, STAGE_H + 4.4, STAGE_Z - 4.52); root.add(screenBorder);
+    const screenBorder = mesh(new THREE.PlaneGeometry(10.7, 6.8), black, { cast: false }); screenBorder.position.set(0, STAGE_H + 4.4, STAGE_Z - 4.52); root.add(screenBorder);
     tickers.push((dt, t) => { const s = t % 4.5; drawLeader(3 - Math.floor(s / 1.5) % 3, (s % 1.5) / 1.5); });
     // the great curtain, drawn back to both sides (a kit curtain, held open), and a pelmet swag across the top
     const cur = kit.curtain(ctx, { width: OW + 0.6, height: OH + 0.2, color: 0x4a0812, folds: 11 });
-    cur.open(0.82); cur.group.position.set(0, STAGE_H + (OH + 0.2) / 2, STAGE_Z - 1.2); root.add(cur.group);
+    cur.open(1);   // fully drawn: at 0.82 the hems masked the screen's lower corners and it read as a trapezoid cur.group.position.set(0, STAGE_H + (OH + 0.2) / 2, STAGE_Z - 1.2); root.add(cur.group);
     const swag = mesh(new THREE.CylinderGeometry(0.7, 0.7, OW + 0.6, 24, 1, false, Math.PI / 2, Math.PI), kit.velvet(ctx, 0x8a0e1e)); swag.rotation.z = Math.PI / 2; swag.scale.set(1, 1, 0.6); swag.position.set(0, STAGE_H + OH - 0.3, STAGE_Z - 1.0); root.add(swag);
     const tassels = []; for (let i = 0; i < 28; i++) tassels.push(put(new THREE.ConeGeometry(0.05, 0.22, 6), -OW / 2 + i * (OW / 27), STAGE_H + OH - 1.05, STAGE_Z - 0.62));
     root.add(mesh(merge(ctx, tassels), gold, { cast: false }));
@@ -158,7 +158,7 @@ export function build(ctx) {
     const piv = new THREE.Group(); piv.position.copy(booth); piv.lookAt(aim); piv.add(beam); beam.rotation.x = Math.PI / 2; root.add(piv);
     const proj = new THREE.SpotLight(0xdfe8ff, 70, 50, 0.12, 0.25, 1.2); proj.position.copy(booth).add(new THREE.Vector3(0, 0, -0.4)); proj.target.position.copy(aim);
     kit.shadowCaster(ctx, proj); root.add(proj, proj.target);
-    const dust = motes(ctx, Math.round(700 * q), [-2.4, 4.6, -24, 2.4, 8.2, -1], { color: 0x8890a0, size: 0.016, drift: [0.03, -0.02, -0.05], seed: 14, twinkle: 2 });
+    const dust = motes(ctx, Math.round(220 * q), [-1.0, 5.0, -24, 1.0, 7.8, -1], { color: 0x8890a0, size: 0.016, drift: [0.03, -0.02, -0.05], seed: 14, twinkle: 2 });
     root.add(dust.points); tickers.push((dt, t) => dust.update(t));
     // flicker: a projector's light breathes a little with the film
     tickers.push((dt, t) => { const k = 1 + 0.06 * Math.sin(t * 47) * Math.sin(t * 13); proj.intensity = 260 * k; beam.material.uniforms.uStrength.value = 0.07 * k; });
@@ -207,7 +207,7 @@ export function build(ctx) {
     for (let row = 0; row < rows; row++) for (const sx of [-1, 1]) ends.setMatrixAt(row * 2 + (sx > 0 ? 1 : 0), new THREE.Matrix4().makeTranslation(sx * 1.32, 0.28, -7 - row * 1.4));
     root.add(ends);
     // the aisle's floor lights: a low gold line along each edge of the carpet runner, to the stage
-    const runner = [put(new THREE.BoxGeometry(0.03, 0.012, 16), -1.24, 0.006, -14.5), put(new THREE.BoxGeometry(0.03, 0.012, 16), 1.24, 0.006, -14.5)];
+    const runner = [put(new THREE.BoxGeometry(0.03, 0.012, 20.5), -1.24, 0.006, -12.25), put(new THREE.BoxGeometry(0.03, 0.012, 20.5), 1.24, 0.006, -12.25)];   // to the back of the hall: the lines lead the eye from your feet
     root.add(mesh(merge(ctx, runner), basic({ color: new THREE.Color(0xffc070).multiplyScalar(0.4), toneMapped: false }), { cast: false, receive: false }));
   }
 

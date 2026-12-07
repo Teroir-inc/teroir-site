@@ -65,7 +65,7 @@ export function build(ctx) {
     }
   }, { repeat: true });
   const faceTex = canvasTex(ctx, 64, 64, (g, w, h) => { g.fillStyle = '#2a2638'; g.fillRect(0, 0, w, h); g.fillStyle = '#161420'; for (let x = 0; x < 8; x++) g.fillRect(x * 8 + 2, 0, 4, h); }, { repeat: true });
-  const towerMat = std({ map: faceTex, emissive: 0xffffff, emissiveMap: winTex, emissiveIntensity: 0.4, vertexColors: true, roughness: 0.6, metalness: 0.3 });
+  const towerMat = std({ map: faceTex, emissive: 0xffffff, emissiveMap: winTex, emissiveIntensity: 0.26, vertexColors: true, roughness: 0.6, metalness: 0.3 });
   const crowns = [], blinks = [], bigs = [];
   const parts = [];
   const tower = (x, z, w, d, top) => {
@@ -187,7 +187,7 @@ export function build(ctx) {
       const beat = Math.floor(t * 124 / 60);
       for (let i = 0; i < n * n; i++) {
         const x = i % n, y = Math.floor(i / n), w = Math.sin(x * 0.9 + y * 0.6 - t * 3) + Math.sin(beat * 1.7 + x * y);
-        c.set(NEON[(beat + x + y) % 4]).multiplyScalar(w > 0.6 ? 0.42 : w > -0.2 ? 0.1 : 0.03);
+        c.set(NEON[(beat + x + y) % 2]).multiplyScalar(w > 0.6 ? 0.42 : w > -0.2 ? 0.1 : 0.03);   // two hues, magenta and cyan, in a checker: through the dots four read as confetti
         im.setColorAt(i, c);
       }
       im.instanceColor.needsUpdate = true;
@@ -220,12 +220,15 @@ export function build(ctx) {
       g.fillStyle = '#0c0818'; for (let k = 0; k < 6; k++) { const y = h * (0.52 + k * 0.08), t = 3 + k * 2.2; g.fillRect(0, y, w, t); }
     });
     const backdrop = mesh(new THREE.CircleGeometry(2.95, 48), basic({ map: keep(sunTex), color: new THREE.Color(0.85, 0.85, 0.85), toneMapped: false }), { cast: false, receive: false }); backdrop.position.set(0, 3.3, -0.55); booth.add(backdrop);
+    // a soft halo round the ring, so the sun glows into the night and is not a flat sticker
+    const haloTex = canvasTex(ctx, 128, 128, (g, w, h) => { const rg = g.createRadialGradient ? g.createRadialGradient(w / 2, h / 2, w * 0.3, w / 2, h / 2, w / 2) : null; if (rg) { rg.addColorStop(0, 'rgba(255,60,170,0.55)'); rg.addColorStop(1, 'rgba(255,60,170,0)'); g.fillStyle = rg; } else g.fillStyle = 'rgba(0,0,0,0)'; g.fillRect(0, 0, w, h); });
+    const ringHalo = mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshBasicMaterial({ map: keep(haloTex), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), { cast: false, receive: false }); ringHalo.position.set(0, 3.3, -0.7); booth.add(ringHalo);
     // the sun on the deck: after the rain its streak runs toward you, the homepage hero's sun path, in neon
-    { const gp = glitterPath(ctx, { at: [0, -12.15], low: 0.4, top: 6.2, width: 1.4, color: 0xff6a9a, strength: 0.55, reach: 20, grain: 4 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }
+    { const gp = glitterPath(ctx, { at: [0, -12.15], low: 0.4, top: 6.2, width: 1.4, color: 0xff6a9a, strength: 0.5, reach: 20, grain: 14 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }
     for (const dx of [-3.4, 3.4]) { const leg = mesh(new THREE.BoxGeometry(0.18, 3.4, 0.18), steel); leg.position.set(dx, 1.7, -0.4); booth.add(leg); }
     // speakers either side: a raea model (ww/3d/models/src/rooftop-speaker.ts), cabinet, drivers in their recesses, steel trim
     const spMats = { cabinet: std({ color: 0x0c0b10, roughness: 0.8 }), driver: std({ color: 0x2c2a34, roughness: 0.6 }), trim: steel };
-    [-4.3, 4.3].forEach(dx => {   // outside the ring, so they don't chop the sun's lower edge
+    [-5.6, 5.6].forEach(dx => {   // outside the ring, so they don't chop the sun's lower edge
       const sm = kit.model(ctx, ctx.models['rooftop-speaker'].clone(), spMats); /* (always a clone: model() replaces the geometry it is given) */ disposables.push(...sm.geos); sm.group.position.set(dx, 0, 0.2); booth.add(sm.group); });
     // the club's backlight: high behind the booth, shining out across the floor toward you, so the booth, the speakers and
     // the ring's legs throw long shadows over the dance floor (the second shadow-casting light; the moon is the first)
@@ -528,7 +531,7 @@ export function build(ctx) {
   for (const f of tickers) f(0, 0);   // the first picture, also under reduced motion
   update(0, 0);
   return {
-    root: place, background, fog, environment, camera: { near: 0.1, far: 2000, portrait: { vfov: 66, eye: 1.7, pitch: 9 } }, spots, start: 'start', paths, things, lights, passages: {},
+    root: place, background, fog, environment, camera: { near: 0.1, far: 2000, portrait: { vfov: 66, eye: 1.7, pitch: 12 } }, spots, start: 'start', paths, things, lights, passages: {},
     update,
     status: () => `searchlights ${beams.length} · 124 bpm · wind ${wind.toFixed(2)}`,
     dispose() {
