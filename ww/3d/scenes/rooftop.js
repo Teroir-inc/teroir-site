@@ -252,10 +252,11 @@ export function build(ctx) {
     const lz = new THREE.Group(); lz.position.set(0, 3.3, -11.9); root.add(lz);
     const L = [];
     for (let i = 0; i < 10; i++) {
-      const b = new THREE.Mesh(keep(beamGeo(ctx, 260, 0.02, 0.6, 6)), beamMaterial(ctx, i % 2 ? 0x3bff9e : 0xff2bd6, { strength: 0.7, fall: 0.5 }));
+      const b = new THREE.Mesh(keep(beamGeo(ctx, 260, 0.02, 0.6, 6)), beamMaterial(ctx, i % 2 ? 0x3bff9e : 0xff2bd6, { strength: 0.35, fall: 0.5 }));
       disposables.push(b.material); const p = new THREE.Group(); p.add(b); lz.add(p); L.push(p);
     }
-    tickers.push((dt, t) => L.forEach((p, i) => { const s = (i - 4.5) / 4.5; p.rotation.set(-1.32 + 0.12 * Math.sin(t * 1.1 + i), 0, s * 0.9 + 0.25 * Math.sin(t * 0.6)); }));
+    // up into the sky: flat, they ruled lines across the neon wall
+    tickers.push((dt, t) => L.forEach((p, i) => { const s = (i - 4.5) / 4.5; p.rotation.set(-1.05 + 0.12 * Math.sin(t * 1.1 + i), 0, s * 0.6 + 0.2 * Math.sin(t * 0.6)); }));
   }
   // haze over the club: dust and confetti in the light
   const dust = motes(ctx, Math.round(700 * q), [-6, 0.2, -13, 6, 5, -3], { color: 0xffc8f0, size: 0.03, drift: [0.05, 0.1, 0.02], seed: 12 });
@@ -332,10 +333,10 @@ export function build(ctx) {
       for (const [x, z, top, c] of NEONWALL) {
         const u = Math.atan2(z + 15, x) / (Math.PI * 2) + 0.5, dist = Math.hypot(x, z + 15), vt = Math.acos(top / Math.hypot(dist, top)) / Math.PI;
         g.fillStyle = '#' + new THREE.Color(c).getHexString(); const bw = Math.max(3, 30 / dist / (Math.PI * 2) * w);
-        g.fillRect(u * w - bw / 2, vt * h, 3, h / 2 - vt * h); g.fillRect(u * w + bw / 2 - 3, vt * h, 3, h / 2 - vt * h); g.fillRect(u * w - bw / 2, vt * h, bw, 3);
+        g.fillRect(u * w - bw / 2, vt * h, 8, h / 2 - vt * h); g.fillRect(u * w + bw / 2 - 8, vt * h, 8, h / 2 - vt * h); g.fillRect(u * w - bw / 2, vt * h, bw, 8);
       }
     });
-    const water = waterMaterial(ctx, { env: poolSky, box: [X0, Z0, X1, Z1], depth: 1.4, lamp: [0.12, 0.85, 1.0], lampPower: 2.4 });
+    const water = waterMaterial(ctx, { env: poolSky, box: [X0, Z0, X1, Z1], depth: 1.4, lamp: [0.12, 0.85, 1.0], lampPower: 0.8 });   // low, so the water shows the neon wall, not a cyan slab
     disposables.push(water);
     const surf = mesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0), water, { cast: false, receive: false });
     surf.rotation.x = -Math.PI / 2; surf.position.set((X0 + X1) / 2, LIP - 0.03, (Z0 + Z1) / 2); root.add(surf);
@@ -515,7 +516,7 @@ export function build(ctx) {
   // the first view is a designed still (orchestrator 12-07): you stand behind the infinity pool, the neon wall of towers
   // dead ahead past its edge, the water carrying the wall's streaks. The club, the lounge and the helipad are behind and
   // to the right, for walking in to find.
-  spots.start = { pos: [-9.0, 1.65, -5.2], look: [-10, 36, -330], yaw: [-75, 75], pitch: [-30, 45], fov: 72, portrait: { vfov: 66, eye: 1.7, pitch: 0 } };
+  spots.start = { pos: [-7.6, 1.65, -6.2], look: [-9, 36, -330], yaw: [-75, 75], pitch: [-30, 45], fov: 72, portrait: { vfov: 66, eye: 1.7, pitch: 0 } };
   spots.club = { pos: [0, 1.65, -4.6], look: [0, 4, -30], yaw: [-60, 60], pitch: [-25, 45] };
   spots.edge = { pos: [3.2, 1.65, -11.4], look: [20, 30, -300], yaw: [-70, 70], pitch: [-50, 50] };
   spots.helipad = { pos: [3.0, 1.7, 1.2], look: [9.6, 1.6, -6.5], yaw: [-50, 50], pitch: [-25, 35] };
