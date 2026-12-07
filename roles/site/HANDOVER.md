@@ -1,7 +1,7 @@
 # Handover: site (teroir-site)
 
 Edited in place; under 150 lines. Old notes go to roles/site/archive/ (never delete; 11-19 version archived there).
-roles/ and CLAUDE.md are in .vercelignore, so nothing here is published. Last updated 2026-12-07 (hub drag; WebKit walks + the first-frame fix; the W world; /privacy v1.5; footer address job; Vercel deleted). Session-level detail and runbooks: /root/.local/share/site-95/CHECKPOINT.md (server, not in git).
+roles/ and CLAUDE.md are in .vercelignore, so nothing here is published. Last updated 2026-12-07 (hub drag; room sheet dialog, open-room padlock, beach sign, a11y audit; WebKit walks + the first-frame fix; the W world; /privacy v1.5; footer address job; Vercel deleted). Session-level detail and runbooks: /root/.local/share/site-95/CHECKPOINT.md (server, not in git).
 
 ## Mission (11-29: goal 3 of the first-client brief)
 Run Teroir-inc/teroir-site: teroir.com and www.wyattworldwide.com (one Cloudflare Pages project, teroir-site, since 12-04).
@@ -58,17 +58,16 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   Page shell ww/room.css + ww/room.js (shared, for every room page): `<section class="portal room" data-scene>`, a list
   of things (`#things`, built from the cards; keyboard and screen readers), `<main class="sheet">`. A thing is a hotspot
   with `pick: true`; the page maps it to `data-open` (a part of the sheet) or a link. The address keeps step: #g=<id>,
-  #news, #start, #buy, #read=<id>; back closes the sheet. /d/free-street only leads into the shop (?l= opens the note).
-- The door's light is carried between pages: the leaving page writes sessionStorage `ww-arrive` {c, p, t}; the next
-  page's first inline script paints dots in that colour (`html.arriving`); boot.js hands it to the renderer, which opens
-  out of it. Reduced motion: a cut. boot.js always clears the key, so the light is for the very next page only.
+  #news, #start, #buy, #read=<id>; back closes the sheet (history.state.sheet counts steps, also after a reload). An open
+  sheet is a modal dialog; the plain page (html.no-room at 7 s) never is. /d/free-street leads into the shop (?l= note).
+- The door's light is carried between pages: sessionStorage `ww-arrive` {c, p, t}; the next page's first inline script
+  paints it (`html.arriving`), boot.js hands it to the renderer and clears the key. Reduced motion: a cut.
 - Part (b): /d/the-lab, /d/the-studio, /d/rooftop-hq are rooms too (scenes/rooms.js: l1.. = lessons, g1.. = deep guides,
   lock = the terminal with the price, up/down = ladder, dish, hatch). ww/district.js asks the server, then names and
-  lights the things; locked = dark, every thing opens the buy form. UP: shop, lab, studio, rooftop, /#sky. The strip
-  is retired. The lock is server-side and was not touched. Previews: on a pages.dev host a step from a W page stays under /ww/ (worker.js 0b).
-- Proof: cloudflare/test_street.mjs (deploy step; sections 5 and 6), scripts/shop_e2e.py and rooms_e2e.py (browser walks;
-  rooms `--pass <token>`; on a Pages preview give `<address>/ww`). New scene? `scripts/street_still.py ... room`.
-- Lesson text: written-out addresses come back as links (api/_linkify.js). The start page read: localStorage ww-walk.
+  lights the things; locked = dark, every thing opens the buy form; open = no padlock (lights lock, lock-pad, lock-key off).
+  UP: shop, lab, studio, rooftop, /#sky. The lock is server-side. Pages previews: a W step stays under /ww/ (worker.js 0b).
+- Proof: test_street.mjs (deploy), shop_e2e.py, rooms_e2e.py (`--pass <token>`; preview: `<address>/ww`). New scene stills:
+  `street_still.py ... room`. Lesson text: addresses become links (api/_linkify.js). Start page read: localStorage ww-walk.
 
 ## The W world (12-06; brief /root/orchestration/briefs/2026-12-06-ww-world.md; reports to the orchestrator)
 - ONE renderer, two backends: ww/dots/gl.js (WebGL2, one point per dot, at most 8 layers; refuses a software GPU) and
@@ -81,12 +80,12 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   climb, pull up = come down, pull left = go right); one settle rule every way; walk: world_e2e.py section 10. WebKit says
   "lost capture" late, inside the NEXT touch: only a capture this touch took (ptr.cap) ends it. A finger tap on a chevron is
   pressed in up() (WebKit sends no click after a wobble); the browser's click after it is swallowed (never a key's).
+  Exit sign (beach, left, points LEFT/up-left, owner): text `small: true` (3x5) on a `plate` with `posts`, ~30% of an iPhone.
 - ONE FRAME (phase 3): ww/realm.css = night page, dark bar, cream sheet, dot letters (ww/dotfont.css, written by
   scripts/ww_read/dotfont.py), no web fonts: the look of ww/read.css. (The engine's strip mode is unused now.)
   Weight budget: cloudflare/test_budget.mjs (deploy; `--print` for the table). Raise a budget only with a reason.
-- Prices at the doors come from the list in ww/index.html; scripts/guide_counts.py keeps them equal to api/_districts.js.
-- Proof: cloudflare/test_world.mjs + test_street.mjs (deploy), scripts/world_e2e.py and shop_e2e.py (browser walks,
-  `--gl` for WebGL), scripts/ww_perf/{perf,compare,shot}.py (frame rates at a CPU throttle). Stills: street_still.py.
+- Door prices: the list in ww/index.html (scripts/guide_counts.py keeps it equal to api/_districts.js). Proof: test_world
+  + test_street (deploy), world_e2e.py, shop_e2e.py (`--gl`), scripts/ww_perf/{perf,compare,shot}.py. Stills: street_still.py.
 - THIS SERVER HAS NO GPU: every fps number is the fallback renderer; WebGL is checked for correctness only (swiftshader
   flags AND an env without DISPLAY). Nothing is measured on a real phone. Numbers: roles/site/perf/2026-12-06-*.json.
 - Local preview: `cloudflare/build.py --tree`, `wrangler pages dev cloudflare/.work/dist`, header `x-ww-preview: 1`.
@@ -97,19 +96,20 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 
 ## WebKit walks (12-06; brief 2026-12-06-ww-webkit-qa.md)
 - ONE COMMAND, no session: `scripts/ww_webkit.sh` (production; or give an address; `--only hub,finger,shop,rooms,read,trip`;
-  `--engine chromium`; `WW_PASS=<pass token>` walks the open rooms too). One PASS/FAIL line per walk, then
-  `WEBKIT WALK: PASS` or `FAIL`; exit 1 on a miss. About 30 min. Logs, shots, the trip's recording: /mnt/data/ww-webkit/.
+  `--engine chromium`; `WW_PASS=<pass token>` walks the open rooms too; `--only a11y` = axe audit, on demand). One line per
+  walk, then `WEBKIT WALK: PASS`/`FAIL`, exit 1 on a miss. About 30 min. Logs: /mnt/data/ww-webkit/ (a running run's folder
+  is never cleared; `WW_OUT=` for your own). Runner self-test, no browser: `scripts/ww_webkit_selftest.sh`.
 - IS: Playwright's WebKit build (/mnt/data/pw-browsers), headless, as an iPhone (390x844, touch, Safari's name), WebGL on
   the CPU. IS NOT iOS Safari on a phone: no sliding toolbar, rubber band, iOS gesture arbitration, in-app browser or
   Apple GPU; frame rates mean nothing; a finger scroll of a page cannot be tested. One real-phone look still closes a fix.
-- scripts/ww_engine.py: every walk takes `--engine webkit`; REAL fingers on both engines (`E.drag`, `E.swipe`, `E.flick`,
-  `E.finger`). WebKit's touch command is added to Playwright's driver by scripts/ww_touch.cjs (written for 1.64; a
-  self-test stops the walk if it no longer answers). One walk holds 600-900 MB of the 1.2 GB heavy-job pool.
-- scripts/ww_journey.py records the trip plus a plain open and reload of every page, and judges EVERY frame: it fails on
-  a black, flat or white one (`--opens N`: only the plain opens, N rounds; a first paint is a race).
+- scripts/ww_engine.py: `--engine webkit`; REAL fingers on both engines (`E.drag/swipe/flick/finger`); WebKit touch via
+  scripts/ww_touch.cjs (Playwright 1.64; a self-test stops the walk if it fails). One walk: 600-900 MB of the 1.2 GB pool.
+- scripts/ww_journey.py records the trip plus a plain open and reload of every page, judging EVERY frame: fails on a
+  black, flat or white one (`--opens N`: only the plain opens, N rounds; a first paint is a race).
 - First frame (12-06): the WebGL canvas is see-through until it has drawn (`dots:drawn`); boot.js keeps the door's light
   (html.arriving: dots as full as the scene's, world_e2e section 11) or the still until then; first paint = the still's
-  colours as a CSS gradient (`scripts/still_tiny.py --write` after remaking a still).
+  colours as a CSS gradient (new still: old size and weight, then `scripts/still_tiny.py --write`).
+- Walks read scripts from the tree (switching branches? run a `git archive` copy). A request held back for seconds wedges WebKit.
 
 ## Footer address job (12-06; owner: home address never shown, a mailbox address replaces it; brief 2026-12-06-site-footer-postal)
 - `cloudflare/footer_postal.py` (installed copy site-95/footer_postal.py, root crontab every 15 min, no model) sets the
