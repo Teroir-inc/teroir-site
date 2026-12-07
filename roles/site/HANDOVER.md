@@ -71,6 +71,24 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 - Proof: test_street.mjs (deploy), shop_e2e.py, rooms_e2e.py (`--pass <token>`; preview: `<address>/ww`). New scene stills:
   `street_still.py ... room`. Lesson text: addresses become links (api/_linkify.js). Start page read: localStorage ww-walk.
 
+## W in real 3D (12-07; brief /root/orchestration/briefs/2026-12-07-ww-3d.md; owner: walk INTO places, fine dots, raea ALWAYS)
+- Live is still 2D. 3D runs only on ?3d=1 or a *.pages.dev preview (data-3d on the section, WebGL2); ?3d=0 forces 2D.
+  Flip the default only when the judge rates 3D at least equal to the old dusk hero (git show dc5b826:ww/dusk/tall.jpg).
+- Contract ww/3d/SCENE-API.md (not published). three 0.187 + GLTFLoader vendored (scripts/three_vendor.sh). Engine
+  ww/3d/engine.js (HDR, bloom, round-dot pass, walks, curtains, page API = the 2D portal's). Kit ww/3d/kit.js. Test
+  cloudflare/test_3d.mjs (chained from test_world). Scenes ww/3d/scenes/<id>.js; shop = FREE / BACKROOM / THE DEN (mine);
+  rooftop, studio, lab = site-qa-e7 (branch 3d-rooms, rooms-kit.js). Props = raea solids ww/3d/models/src/*.ts ->
+  `node scripts/raea_models.mjs NAME` -> ww/3d/models/NAME.glb (<= 200 kB), listed in the scene's `models`.
+- raea loop: workspace ~/Documents/raea/teroir, project ww-shop (brief.ts, NOTES.md, judge.md). `review4.sh N` renders
+  each room's hero + corner in colour and clay (raea, via <Three program> on the live module; 3 GB cap, 2.5 GB is
+  OOM-killed silently; skips tiles already there) and the browser dot frames (local server scratch w3/serve.py :8743);
+  output in review/ -> /mnt/data/ww-3d/site-0b. Judge = a fresh agent on judge.md (raea's prompt + the owner's bar),
+  verdict saved as review/rN/verdict.json. No paid judge (clef-omni) without an OK. `node models.gen.mjs` after any model change.
+- Shop loop STOPPED at r4 (3 revision rounds, §12): means 4.43 -> 5.07 -> 5.29, bar 'worse' each round. Not shippable.
+  Next loop's first fixes: start spot back to r3's (pos z -0.3; r4's z -1.0 crops FREE), pendant shade out of the frame,
+  den sconce blooms, then the grade (small fixed palette, no clipping) and one bright subject per frame.
+- Engine: camera.portrait / spot.portrait { vfov, eye, pitch } for tall phones (site-qa-e7 uses vfov 66, eye 1.7).
+
 ## The W world (12-06; brief /root/orchestration/briefs/2026-12-06-ww-world.md; reports to the orchestrator)
 - ONE renderer, two backends: ww/dots/gl.js (WebGL2, one point per dot, at most 8 layers; refuses a software GPU) and
   ww/dots/flat.js (one canvas pixel per dot under a mask of round holes). ww/portal/portal.js draws through either
@@ -121,13 +139,9 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   JOB"). After changing the source, install the copy again. server-hardening updates the vault copy after an apply.
 
 ## Reading rooms (12-06; brief 2026-12-06-ww-reading)
-- The log, the guide reader (`/g/<id>`), a locked guide, confirm, unsubscribe, a dead download link and the W 404 share
-  one look, `ww/read.css`: a band of lit dots, one line of ways out, a cream sheet. No script, no web fonts.
-- The stylesheet rides inside each page: `cloudflare/build.py` for static pages, `api/_room.js` for the worker's pages
-  (allowed by hash in the page's policy). Numbers: `roles/site/perf/2026-12-06-reading-*.json`; probe `scripts/ww_read/perf.py`.
-- Dot letters = our font "WW Dots" (in read.css): edit `scripts/ww_read/dotfont.py`, run it with PYTHONPATH=site-95/pdfpkgs.
-  `cloudflare/test_reading.mjs` (deploy) fails on a missing letter and holds read.css's colours equal to tokens.css.
-- The log's template is `scripts/blog_build.js`; the server publisher (`site-95/blog/publish.js`) calls it.
+- Log, guide reader, locked guide, confirm, unsubscribe, dead link and 404 share ww/read.css (dots band, ways out, cream
+  sheet; inlined by cloudflare/build.py and api/_room.js). Dot font: scripts/ww_read/dotfont.py; test_reading.mjs guards it.
+  Log template scripts/blog_build.js (server publisher site-95/blog/publish.js calls it).
 
 ## In progress / holds
 - THE LOOP (teroir.com/world), PR #104, branch loop-world, worktree /root/scratch-site/loop/wt. HELD for merge. Wyatt

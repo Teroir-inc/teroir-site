@@ -23,7 +23,7 @@ animation code, like the 2D scenes were.
 ```js
 // ww/3d/scenes/rooftop.js
 export const meta = { id: 'rooftop', name: 'rooftop.hq' };   // name = the status line's first word
-export function build(ctx) {
+export async function build(ctx) {   // (build may be async: it can await ctx.load)
   const { THREE, kit, tier, reduced } = ctx;
   const root = new THREE.Group();
   // ... meshes, lights, materials ...
@@ -38,14 +38,24 @@ export function build(ctx) {
 - `reduced`: true under prefers-reduced-motion. Keep the place lit and still: no flicker, no sweeping.
 - `rand(seed)`: a seeded random in [0, 1). Use it instead of Math.random so stills and tests repeat.
 - `canvas(w, h)`: a 2D canvas for drawn textures (works in node tests too). Use it instead of document.createElement.
+- `load(name)`: a modelled prop, `ww/3d/models/<name>.glb` (name: a-z, 0-9, -), resolves to its THREE.Group. Models carry geometry and mesh names only; the scene gives them its own materials by name. At most 200 kB a file. The engine fetches it with the build's version; the tests read it from disk.
 
-Units: **metres, y up, the floor at y = 0.** A person's eye is at y = 1.6. The engine keeps the horizontal field of view at least 56 degrees, so a portrait phone sees about as wide as a desktop. Lay a place out along **-z** (forward), from z = 0 at
+`build` may be async. The engine and the tests await it.
+
+Units: **metres, y up, the floor at y = 0.** A person's eye is at y = 1.6. The engine keeps the horizontal field of view at least 50 degrees, so a portrait phone sees about as wide as a desktop. Lay a place out along **-z** (forward), from z = 0 at
 the entrance.
 
 ### What `build` returns
 
 - `root` (THREE.Group): everything in the place. The engine adds it to its scene.
 - `background`: optional THREE.Color or Texture. `fog`: optional THREE.Fog or FogExp2.
+- `camera`: optional `{ near, far }` in metres (default 0.05 and 200). Set it only for a scene that sees far (a skyline).
+  It may also carry `portrait: { vfov, eye, pitch }`, used only when the screen is taller than wide. `vfov` is the
+  vertical fov in degrees: it replaces the default (at least 50° across, which is about 91° tall on a phone, a third of it
+  floor). `eye` is the camera height in metres at every spot and on every walk. `pitch` is added to each spot's look in
+  degrees (up is positive), and the spot's pitch limits still clamp it. Any spot may carry its own `portrait` to override
+  the scene's, key by key. Landscape is unchanged. The contract test checks the engine's `framing()` at 390x844.
+- `environment`: what metal and glass reflect, an equirect texture (`kit.envMap(ctx, {...})` paints one from the place's own light). Without one, gold and chrome render black.
 - `spots`: where you can stand. `{ [id]: { pos: [x, y, z], look: [x, y, z], yaw: [-40, 40], pitch: [-20, 15], fov: 60 } }`.
   - `look` is the centre of view. `yaw` and `pitch` are how far a drag may turn, in degrees from that centre (defaults ±35 and ±15).
   - The start spot's view is the place's first picture, so compose it well: it is also the still.

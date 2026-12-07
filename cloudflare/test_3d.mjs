@@ -14,13 +14,28 @@ const ok = (cond, what) => { n++; if (!cond) { bad++; console.error('FAIL', what
 ok(THREE.REVISION === '187', `three.js is the pinned 0.187 (${THREE.REVISION})`);
 const KINDS = new Set(['lesson', 'files', 'list', 'buy', 'up', 'down', 'guide', 'pick', 'news', 'note', 'door', 'link', 'out']);
 const NEEDS = { rooftop: ['lock', 'up', 'down', 'l1', 'g1'], studio: ['lock', 'up', 'down', 'l1', 'g1', 'g2', 'g3'], lab: ['lock', 'up', 'down', 'list', 'l1', 'l16', 'g1', 'g2', 'g3'], shop: ['bundle'] };
-const ctxFor = (tier, reduced) => ({ THREE, kit, tier, reduced, rand: kit.seeded, canvas: kit.stubCanvas, shadowSlots: { n: 0 } });
+const { GLTFLoader } = await import(pathToFileURL(path.join(ROOT, 'ww/3d/vendor/gltf.min.js')).href);
+const load = name => { const f = path.join(ROOT, 'ww/3d/models', `${name}.glb`); if (!/^[a-z0-9-]+$/.test(name) || !fs.existsSync(f)) return Promise.reject(new Error(`no model ${name}`)); const b = fs.readFileSync(f); return new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '').then(g => g.scene); };
+{ // the engine's framing: 50 degrees across by default, a portrait override only on a portrait screen
+  const { framing } = await import(pathToFileURL(path.join(ROOT, 'ww/3d/engine.js')).href);
+  const S0 = { spots: { a: {} } }, S1 = { camera: { portrait: { vfov: 66, eye: 1.7, pitch: 6 } }, spots: { a: {}, b: { portrait: { vfov: 70 } } } };
+  const hfov = (v, asp) => 2 * Math.atan(Math.tan(v * Math.PI / 360) * asp) * 180 / Math.PI;
+  ok(Math.abs(hfov(framing(S0, 'a', 390 / 844).fov, 390 / 844) - 50) < 0.01, 'framing: portrait default keeps 50 degrees across');
+  ok(framing(S1, 'a', 390 / 844).fov === 66 && framing(S1, 'a', 390 / 844).eye === 1.7 && framing(S1, 'a', 390 / 844).pitch === 6, 'framing: scene portrait override at 390x844');
+  ok(framing(S1, 'b', 390 / 844).fov === 70 && framing(S1, 'b', 390 / 844).eye === 1.7, 'framing: a spot overrides the scene');
+  const L = framing(S1, 'a', 16 / 9); ok(hfov(L.fov, 16 / 9) >= 50 - 1e-6 && L.eye === null && L.pitch === 0, 'framing: landscape unchanged');
+}
+const withModels = async (mod, ctx) => {   // a scene's listed models, read from disk as the engine fetches them
+  if (Array.isArray(mod.models)) { ctx.models = {}; for (const n of mod.models) ctx.models[n] = await load(n); }
+  return ctx;
+};
+const ctxFor = (tier, reduced) => ({ THREE, kit, tier, reduced, rand: kit.seeded, canvas: kit.stubCanvas, shadowSlots: { n: 0 }, load });
 
 const dir = path.join(ROOT, 'ww/3d/scenes'), files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort() : [];
 for (const f of files) {
   const id = f.replace(/\.js$/, ''), mod = await import(pathToFileURL(path.join(dir, f)).href);
   ok(mod.meta && mod.meta.id === id && typeof mod.meta.name === 'string' && typeof mod.build === 'function', `${id}: exports meta { id: '${id}', name } and build(ctx)`);
-  let S; try { S = mod.build(ctxFor(2, false)); } catch (e) { ok(false, `${id}: build() throws (${e.message})`); continue; }
+  let S; try { S = await mod.build(await withModels(mod, ctxFor(2, false))); } catch (e) { ok(false, `${id}: build() throws (${e.message})`); continue; }
   ok(S.root && S.root.isObject3D, `${id}: build returns a root Object3D`);
   const spots = S.spots || {}, ids = Object.keys(spots);
   ok(ids.length >= 1 && spots[S.start], `${id}: a start spot that exists (${S.start})`);
@@ -57,13 +72,14 @@ for (const f of files) {
   ok(tris <= 150e3, `${id}: ${Math.round(tris / 1e3)}k triangles (budget 150k)`);
   ok(lights <= 8 + (S.extraLights || 0) && (S.extraLights || 0) <= 4, `${id}: ${lights} lights (budget 8)`);
   ok(texs.size <= 24, `${id}: ${texs.size} textures (budget 24)`);
+  ok(!S.environment || S.environment.isTexture, `${id}: its environment (what metal reflects) is a texture`);
   ok(casters <= 2, `${id}: ${casters} shadow-casting lights at tier 2 (at most 2)`);
   { const big = [...texs].filter(t => t.image && (t.image.width > 1024 || t.image.height > 1024)); ok(!big.length, `${id}: no texture over 1024 px (${big.map(t => t.image.width + 'x' + t.image.height)})`); }
-  { const T1 = mod.build(ctxFor(1, false)); let c1 = 0; T1.root.traverse(o => { if (o.isLight && o.castShadow) c1++; }); ok(c1 <= 1, `${id}: ${c1} shadow-casting lights at tier 1 (at most 1)`); T1.dispose && T1.dispose(); }
+  { const T1 = await mod.build(await withModels(mod, ctxFor(1, false))); let c1 = 0; T1.root.traverse(o => { if (o.isLight && o.castShadow) c1++; }); ok(c1 <= 1, `${id}: ${c1} shadow-casting lights at tier 1 (at most 1)`); T1.dispose && T1.dispose(); }
   // it runs, and under reduced motion it is still
   try { for (let i = 0; i < 100; i++) S.update && S.update(1 / 30, i / 30); ok(true, `${id}: update runs`); } catch (e) { ok(false, `${id}: update throws (${e.message})`); }
   ok(typeof S.status === 'function' && typeof S.status() === 'string', `${id}: status() is a string`);
-  { const R = mod.build(ctxFor(1, true)), snap = () => {   // everything that could move or change: matrices, vertices, colours, opacity, light
+  { const R = await mod.build(await withModels(mod, ctxFor(1, true))), snap = () => {   // everything that could move or change: matrices, vertices, colours, opacity, light
       const a = []; R.root.updateMatrixWorld(true);
       R.root.traverse(o => {
         a.push(...o.matrixWorld.elements);
@@ -81,5 +97,8 @@ for (const f of files) {
 { const ctx = ctxFor(2, false), c = kit.curtain(ctx, { width: 2, height: 2.6 }), g = c.halves[1].g.attributes.position.array;
   c.open(0); const shutX = Math.min(...[...g].filter((_, i) => i % 3 === 0)); c.open(1); const openX = Math.min(...[...g].filter((_, i) => i % 3 === 0));
   ok(shutX < 0.01 && openX > 0.5, `kit: a curtain's right half reaches the middle when shut and is drawn to the side when open (${shutX.toFixed(2)} -> ${openX.toFixed(2)})`); }
+// every model on disk is small, and loads
+{ const mdir = path.join(ROOT, 'ww/3d/models'), glbs = fs.existsSync(mdir) ? fs.readdirSync(mdir).filter(f => f.endsWith('.glb')) : [];
+  for (const f of glbs) { const sz = fs.statSync(path.join(mdir, f)).size; ok(sz <= 200e3, `model ${f} is ${(sz / 1e3).toFixed(0)} kB (at most 200)`); try { const sc = await load(f.replace(/\.glb$/, '')); let m = 0; sc.traverse(o => { if (o.isMesh) m++; }); ok(m > 0, `model ${f} loads and holds meshes (${m})`); } catch (e) { ok(false, `model ${f} loads (${e.message})`); } } }
 console.log(bad ? `${bad} of ${n} 3d checks FAILED` : `3d: ${n} checks pass (${files.length} scenes)`);
 if (bad) process.exitCode = 1;
