@@ -135,14 +135,14 @@ export function world() {
 
   // ---- near: the beach palms, close to the eye
   const near = [];
-  beachPalm(near, 0.13, 1.0, 0.32, 0.12, -0.025, 8); beachPalm(near, -0.27, 0.95, 0.5, 0.16, 0.06, 3);   // the small palm stands clear of the exit sign
+  beachPalm(near, 0.3, 1.0, 0.32, 0.12, -0.025, 8); beachPalm(near, -0.27, 0.95, 0.5, 0.16, 0.06, 3);   // the small palm stands clear of the exit sign and of the sun (12-07: at 0.13 its fronds crossed the sun)
   beachPalm(near, -1.25, 0.97, 0.44, 0.15, -0.05, 5); beachPalm(near, 1.7, 0.99, 0.4, 0.14, 0.05, 2);
 
   // the way to teroir.com: a freeway exit sign at the roadside, on the LEFT of the beach and in front of the tall palm,
   // its arrow up and to the left (owner 12-06: on the right it read as a second way to Free Street). Green panel, pale
   // edge, the name in dot letters (the panel is measured in those dots, so it fits them on every screen); two posts.
-  for (const px of [SIGN_X + 0.03, SIGN_X + 0.25]) near.push({ t: 'rect', x: px, y: SIGN_Y + 0.05, w: 0.016, h: 1.1 - SIGN_Y, c: [84, 80, 104] });
-  near.push({ t: 'text', x: SIGN_X, y: SIGN_Y, align: 'l', s: 'TEROIR\n\u2196', c: [224, 244, 226], plate: { c: [18, 96, 62], edge: [214, 236, 216], pad: 2 }, light: light('teroir', [150, 255, 190], true, { fixed: true, pulse: 0.1, bloom: 0.05 }) });
+  // In the small dot letters (12-07): about 30% of a phone's width; the panel places its own two posts under it.
+  near.push({ t: 'text', x: SIGN_X, y: SIGN_Y, align: 'l', small: true, s: 'TEROIR\n\u2196', c: [224, 244, 226], plate: { c: [18, 96, 62], edge: [214, 236, 216], pad: 2, posts: [0.2, 0.8], post: [84, 80, 104], to: 1.1 }, light: light('teroir', [150, 255, 190], true, { fixed: true, pulse: 0.1, bloom: 0.05 }) });
 
   const spot = (id, place, label, lightId, flash, x, y, w, h, o = {}) => ({ id, place, label, light: lightId, flash, at: [x + w / 2, y - 0.045], x, y, w, h, ...o });
   return {
@@ -170,7 +170,7 @@ export function world() {
     hotspots: [
       spot('guides', 'free-street', 'guides', 'shop', DOOR, XS - 0.175, 0.585, 0.15, 0.215, { href: '/free?src=hub' }),
       spot('log', 'free-street', 'log', 'news', CREAM, XS - 0.3, 0.69, 0.095, 0.11, { href: '/blog' }),
-      spot('teroir', 'home', 'teroir.com', 'teroir', [150, 255, 190], SIGN_X - 0.03, SIGN_Y - 0.03, 0.5, 0.3, { href: 'https://teroir.com/?src=wyattworldwide' }),
+      spot('teroir', 'home', 'teroir.com', 'teroir', [150, 255, 190], SIGN_X - 0.035, SIGN_Y - 0.03, 0.46, 0.32, { href: 'https://teroir.com/?src=wyattworldwide', at: [SIGN_X + 0.12, SIGN_Y - 0.045] }),   // (the panel's size in the world changes with the screen: the tap area holds it from a phone to a short wide desktop)
       spot('lab', 'lab', 'the lab', 'lab', [120, 255, 214], XS - 0.2, -0.66, 0.34, 0.27, { href: '/d/the-lab' }),
       spot('studio', 'studio', 'the studio', 'studio', PINK, XS - 0.1, -1.68, 0.18, 0.26, { href: '/d/the-studio' }),
       spot('rooftop', 'rooftop', 'rooftop', 'roofdoor', DOOR, XS - 0.2, -2.67, 0.15, 0.21, { href: '/d/rooftop-hq' }),

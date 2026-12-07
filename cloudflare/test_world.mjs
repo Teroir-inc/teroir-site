@@ -68,14 +68,26 @@ ok(door('log').href === '/blog' && door('teroir').href === 'https://teroir.com/?
   ok(t.place === 'home' && t.x >= -0.4 && t.x + t.w <= 0.12 && t.x + t.w / 2 < -0.1 && t.w / 0.8 * 360 >= 44 && t.h / 0.8 * 360 >= 44, `the teroir.com sign is on the left half of the home screen, and finger-sized (${t.x} to ${(t.x + t.w).toFixed(2)})`);
   ok(sign && sign.s === 'TEROIR\n\u2196' && sign.align === 'l' && sign.plate && sign.plate.c[1] > sign.plate.c[0] * 2 && sign.plate.c[1] > sign.plate.c[2] && Math.min(...sign.plate.edge) > 200, 'it is drawn as an exit sign: a green panel with a pale edge, the name in dot letters, the arrow up and to the left');
   ok(sign.x >= t.x && sign.x < t.x + 0.1 && sign.y >= t.y && sign.y < t.y + t.h, 'the place you tap is the sign itself');
-  for (const U of [80, 86, 112]) {   // dots per unit: a desktop, a phone, a phone with small dots. The panel is 35 dots of words by 17, plus its margin
-    const p = sign.plate.pad, l = sign.x - p / U, r = sign.x + (35 + p) / U, top = sign.y - p / U, bot = sign.y + (17 + p) / U;
-    ok(t.x <= l && t.x + t.w >= r && t.y <= top && t.y + t.h >= bot, `at ${U} dots a unit the whole panel can be tapped (review 12-06: ${l.toFixed(3)} to ${r.toFixed(3)} inside ${t.x} to ${(t.x + t.w).toFixed(3)})`);
-    ok((r - l) / 0.8 * 360 >= 120 && (bot - top) / 0.8 * 360 >= 60, `at ${U} dots a unit the drawn panel is large on a 360 px phone (${Math.round((r - l) / 0.8 * 360)} by ${Math.round((bot - top) / 0.8 * 360)} px)`);
+  // the panel as the renderer draws it (12-07: the small dot letters), at the dots per unit of a short wide desktop, a desktop,
+  // a phone and a phone with small dots; on an iPhone (WebGL, 90 dots across at 112 a unit) it is about 30% of the width
+  const ids = Object.keys(W.lights), LI = Object.fromEntries(ids.map((k, i) => [k, i])), SUN = 0.09, HOR = 0.58;
+  const drawn = U => { const g = raster(near, U, -0.7, 0.7, LI, 0.2, 1.05, 1.5), key = c => c.join(), pl = new Set([key(sign.plate.c), key(sign.plate.edge)]); let l = 1e9, r = -1e9, top = 1e9, bot = -1e9, palm = 0, sun = 0;
+    const post = key(sign.plate.post || [84, 80, 104]);   // (the posts were plain rects before 12-07)
+    for (let j = 0; j < g.rows; j++) for (let i = 0; i < g.cols; i++) { const m = j * g.cols + i; if (!g.a[m]) continue; const c = key([g.rgb[m * 3], g.rgb[m * 3 + 1], g.rgb[m * 3 + 2]]), x = g.x0 + (i + 0.5) / U, y = g.y0 + (j + 0.5) / U;
+      if (pl.has(c)) { l = Math.min(l, i); r = Math.max(r, i); top = Math.min(top, j); bot = Math.max(bot, j); }
+      else if (c !== post && x > -0.1 && Math.hypot(x - SUN, y - HOR) < 0.078 + 0.03) sun++; }   // anything of the near layer (a palm) over the sun's disc, with a margin for the wind
+    for (let j = top; j <= bot; j++) for (let i = l; i <= r; i++) { const m = j * g.cols + i, c = key([g.rgb[m * 3], g.rgb[m * 3 + 1], g.rgb[m * 3 + 2]]); if (!pl.has(c) && c !== key(sign.c) && !(j === top || j === bot || i === l || i === r)) palm++; }   // inside the panel: only the panel and its letters
+    return { w: r - l + 1, h: bot - top + 1, L: g.x0 + l / U, R: g.x0 + (r + 1) / U, T: g.y0 + top / U, B: g.y0 + (bot + 1) / U, palm, sun }; };
+  for (const U of [60, 80, 86, 112]) {
+    const d = drawn(U);
+    ok(d.w === 27 && d.h === 18, `at ${U} dots a unit the panel is 27 by 18 dots: TEROIR in the 3 by 5 letters and the 7 by 7 arrow under it (${d.w} by ${d.h})`);
+    ok(t.x <= d.L && t.x + t.w >= d.R && t.y <= d.T && t.y + t.h >= d.B, `at ${U} dots a unit the whole panel can be tapped (${d.L.toFixed(3)} to ${d.R.toFixed(3)} inside ${t.x} to ${(t.x + t.w).toFixed(3)}; ${d.T.toFixed(3)} to ${d.B.toFixed(3)} inside ${t.y} to ${(t.y + t.h).toFixed(3)})`);
+    ok(d.palm === 0 && d.sun === 0, `at ${U} dots a unit nothing stands in front of the sign, and no palm in front of the sun (${d.palm} dots on the sign, ${d.sun} on the sun)`);
   }
+  { const d = drawn(112); ok(d.w / 90 >= 0.26 && d.w / 90 <= 0.34 && d.w * 390 / 90 >= 100, `on an iPhone (90 dots across) the sign is about 30% of the width (${Math.round(100 * d.w / 90)}%, ${Math.round(d.w * 390 / 90)} px of 390)`); }
   ok(!W.hotspots.some(h => h.place === 'home' && h.id !== 'teroir' && h.x + h.w / 2 < 0.15), 'nothing else to tap stands on the left of the beach');
   const eng0 = fs.readFileSync(path.join(ROOT, 'ww/portal/portal.js'), 'utf8');
-  ok(/'\\u2196': \[0, 30, 24, 20, 18, 1, 0\]/.test(eng0) && /if \(it\.plate\) \{/.test(eng0), 'the renderer knows the exit arrow, and sizes a sign\'s panel in the dots of its words'); }
+  ok(/'\\u2196': \[7, 120, 96, 80, 72, 4, 2, 1\] \};/.test(eng0) && /if \(it\.plate\) \{/.test(eng0) && /if \(it\.plate\.posts\)/.test(eng0) && sign.small === true, 'the renderer knows the small face and its exit arrow, sizes a sign\'s panel in the dots of its words and stands its posts under it'); }
 ok(['instagram', 'tiktok', 'youtube', 'x', 'video'].every(id => K.hotspots.some(h => h.id === id && /^https:\/\//.test(h.href))), 'the sky holds Instagram, TikTok, YouTube, X and the latest video');
 const words = [...W.layers, ...K.layers].flatMap(l => l.items).filter(it => it.t === 'text').map(it => it.s);
 ok(JSON.stringify(words) === '["WYATT\\nWORLDWIDE","FREE","TEROIR\\n\u2196"]', `the only words drawn in dots are the title, the shop's sign and the exit sign to teroir.com (${JSON.stringify(words)})`);
