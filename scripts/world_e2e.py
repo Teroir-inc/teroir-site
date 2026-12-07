@@ -154,6 +154,18 @@ async def main():
             try: await pg.wait_for_url('**instagram.com/**', timeout=WAIT); went = True
             except Exception: went = False
             ok(went and any('instagram.com/_wyattworldwide_' in u for u in out), f'a tap on a star opens that channel ({pg.url})')
+        # 12-07: the first picture comes as AVIF to a browser that takes it (about 60% of the JPEG), and the JPEG is not asked for too
+        STILLS = "performance.getEntriesByType('resource').map(e => e.name.split('?')[0].split('/').pop()).filter(n => /^[a-z]+-(tall|wide)\\.(avif|jpg)$/.test(n))"
+        # and the still is held under the scene until its first frame is drawn (boot.js: is-held; review 12-07): what the screen shows then
+        await pg.add_init_script("addEventListener('DOMContentLoaded', () => { const r = document.querySelector('.portal[data-scene]'); if (r) new MutationObserver(() => { if (r.classList.contains('is-held') && !window.__held) window.__held = getComputedStyle(r.querySelector('.portal-screen')).backgroundImage.slice(0, 300); }).observe(r, { attributes: true, attributeFilter: ['class'] }); })")
+        for page, still in (('/', 'world-tall'), ('/free', 'shop-tall')):
+            await pg.goto(BASE + page, wait_until='load'); await pg.wait_for_timeout(400); got = await pg.evaluate(STILLS)
+            held = await pg.evaluate("window.__held || ''")
+            try: await pg.wait_for_function("!document.querySelector('.portal[data-scene]').classList.contains('is-held')", timeout=WAIT); free = True
+            except Exception: free = False
+            ok(still in held and free, f"{page}: until the scene's first frame the still is held under it, then let go ({held[:110]})")
+            dec = await pg.evaluate("(u => new Promise(r => { const i = new Image(); i.onload = () => r(i.naturalWidth); i.onerror = () => r(0); i.src = u; }))", '/ww/portal/' + still + '.avif')   # the stylesheets name /ww/portal/ on every host
+            ok(still + '.avif' in got and still + '.jpg' not in got and dec > 300, f"{page}: the first picture is the AVIF, the JPEG is not asked for, and it decodes ({got}, {dec} px wide)")
         # the exit sign to teroir.com: on the LEFT of the beach (owner 12-06: on the right it read as a second way to Free Street)
         await pg.goto(BASE + '/', wait_until='load'); await ready(pg); await pg.wait_for_timeout(700)
         sign = await pg.evaluate("""(async () => { const m = await import('/ww/portal/scenes/world.js'), W = m.rooms.world(), h = W.hotspots.find(x => x.id === 'teroir'), go = W.hotspots.find(x => x.id === 'guides');

@@ -12,7 +12,7 @@ the page), so imports inside scripts are stamped too, and check_dist refuses a s
 import os, re
 
 CODE = r'(?:js|mjs|css|json)'
-PICS = r'(?:jpe?g|png|webp|gif|svg)'
+PICS = r'(?:jpe?g|png|webp|avif|gif|svg)'
 def _local(u):
     """same-site: not another site, not data:, not a fragment"""
     return not re.match(r'(?:[a-z][a-z0-9+.-]*:|//|#)', u, re.I)

@@ -108,7 +108,7 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   black, flat or white one (`--opens N`: only the plain opens, N rounds; a first paint is a race).
 - First frame (12-06): the WebGL canvas is see-through until it has drawn (`dots:drawn`); boot.js keeps the door's light
   (html.arriving: dots as full as the scene's, world_e2e section 11) or the still until then; first paint = the still's
-  colours as a CSS gradient (new still: old size and weight, then `scripts/still_tiny.py --write`).
+  colours as a CSS gradient (new still: old size and weight, then `scripts/still_tiny.py --write`: AVIFs too).
 - Walks read scripts from the tree (switching branches? run a `git archive` copy). A request held back for seconds wedges WebKit.
 
 ## Footer address job (12-06; owner: home address never shown, a mailbox address replaces it; brief 2026-12-06-site-footer-postal)

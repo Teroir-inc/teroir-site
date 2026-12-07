@@ -8,6 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 let n = 0, bad = 0;
@@ -52,8 +53,26 @@ for (const [page, [codeMax, picMax]] of Object.entries(PAGES)) {
   ok(pick && fs.existsSync(file(pick)), `${page}: its first picture exists (${pick})`);
   const pic = pick && fs.existsSync(file(pick)) ? fs.statSync(file(pick)).size : 0;
   ok(pic > 0 && pic <= picMax, `${page}: its first picture is ${(pic / 1e3).toFixed(0)} kB (budget ${picMax / 1e3})`);
-  rows.push([page, css.length, js.size, code, pic]);
+  const av = pick && fs.existsSync(file(pick.replace(/\.jpg$/, '.avif'))) ? fs.statSync(file(pick.replace(/\.jpg$/, '.avif'))).size : 0;
+  rows.push([page, css.length, js.size, code, pic, av]);
 }
+// 12-07: every still also comes as AVIF (about 60% of the bytes) to the browsers that take it, through an @supports line that
+// scripts/still_tiny.py writes with the JPEG's hash: a still remade without running it fails here, not as an old picture
+let stills = 0;
+for (const name of ['ww/room.css', 'ww/world.css']) {
+  const css = fs.readFileSync(path.join(ROOT, name), 'utf8');
+  for (const m of css.matchAll(/^(\.portal\[[^{]+)\{--portal-tall:url\((\/ww\/portal\/[a-z-]+)\.jpg\);--portal-wide:url\((\/ww\/portal\/[a-z-]+)\.jpg\)\}/gm)) {
+    const [, sel, tall, wide] = m, sha = u => crypto.createHash('sha1').update(fs.readFileSync(file(u + '.jpg'))).digest('hex').slice(0, 12); stills++;
+    const set = u => `image-set(url(${u}.avif) type("image/avif"),url(${u}.jpg) type("image/jpeg"))`;
+    const want = `@supports (background-image:image-set("x.avif" type("image/avif"))){${sel}{--portal-tall:${set(tall)};--portal-wide:${set(wide)}}}/* jpg ${sha(tall)} ${sha(wide)} */`;
+    ok(css.split('\n').includes(want), `${name} ${sel}: the AVIF line is there and was made from these very JPEGs (else: scripts/still_tiny.py --write)`);
+    for (const u of new Set([tall, wide])) {
+      const a = fs.existsSync(file(u + '.avif')) ? fs.statSync(file(u + '.avif')).size : 0, j = fs.statSync(file(u + '.jpg')).size;
+      ok(a > 0 && a < j, `${u}.avif exists and is lighter than its JPEG (${(a / 1e3).toFixed(0)} kB against ${(j / 1e3).toFixed(0)})`);
+    }
+  }
+}
+ok(stills === 5, `the four rooms and the hub each have their still (${stills})`);
 // no single heavy file, and the whole folder stays small (the share images are fetched by other sites, not by visitors)
 const all = []; (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else all.push(f); } })(path.join(ROOT, 'ww'));
 const SHARE = new Set(['og.png', 'og.jpg', 'emblem.png']);
@@ -64,6 +83,6 @@ ok(total <= 2.2e6, `ww/ holds ${(total / 1e6).toFixed(2)} MB without the share i
 const eng = fs.readFileSync(path.join(ROOT, 'ww/portal/portal.js'), 'utf8');
 ok(/gov \? 1 : 1\.5/.test(eng), 'pixel ratio capped at 1.5');
 ok(/coarse \? 9600 : 16000/.test(eng), 'the plain renderer draws at most about 9,600 dots on a phone');
-if (process.argv.includes('--print')) { console.log('page                        css  js   code kB(gz)  first picture kB'); for (const r of rows) console.log(r[0].padEnd(27), String(r[1]).padEnd(4), String(r[2]).padEnd(4), (r[3] / 1e3).toFixed(1).padEnd(12), (r[4] / 1e3).toFixed(0)); }
+if (process.argv.includes('--print')) { console.log('page                        css  js   code kB(gz)  first picture kB (AVIF)'); for (const r of rows) console.log(r[0].padEnd(27), String(r[1]).padEnd(4), String(r[2]).padEnd(4), (r[3] / 1e3).toFixed(1).padEnd(12), (r[4] / 1e3).toFixed(0), `(${(r[5] / 1e3).toFixed(0)})`); }
 console.log(bad ? `${bad} of ${n} budget checks FAILED` : `budget: ${n} checks pass`);
 process.exit(bad ? 1 : 0);

@@ -53,7 +53,7 @@ if os.path.isdir(DIST) and os.path.exists(REFF):
     seen = miss = 0
     for p, rel in V._served(DIST):
         s = open(p, encoding='utf-8').read()
-        for u in re.findall(r'''["'`(]((?:\.{1,2}/|/)?[^"'`()\s<>]*?\.(?:js|mjs|css|json|jpe?g|png|webp|svg))\?v=%s''' % ref, s):
+        for u in re.findall(r'''["'`(]((?:\.{1,2}/|/)?[^"'`()\s<>]*?\.(?:js|mjs|css|json|jpe?g|png|webp|avif|svg))\?v=%s''' % ref, s):
             if '${' in u: continue
             seen += 1
             t = os.path.normpath(os.path.join(DIST, u.lstrip('/')) if u.startswith('/') else os.path.join(os.path.dirname(p), u))
