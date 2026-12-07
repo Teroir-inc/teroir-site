@@ -212,7 +212,7 @@ export function build(ctx) {
 
   // lock: the ticket booth at the head of the aisle, a little to your right
   {
-    const g = new THREE.Group(); g.position.set(1.7, 0, -5.0); g.rotation.y = -0.5; root.add(g);
+    const g = new THREE.Group(); g.position.set(1.9, 0, -2.6); g.rotation.y = -0.5; root.add(g);   // behind the first view: its lamp flared at the edge
     const base = mesh(new THREE.CylinderGeometry(0.7, 0.75, 1.1, 32, 1, false, -Math.PI / 2, Math.PI), std({ color: 0x5a0e1c, roughness: 0.5 })); base.position.y = 0.55; g.add(base);
     const back = mesh(new THREE.BoxGeometry(1.4, 2.5, 0.12), std({ color: 0x2a0a14, roughness: 0.6 })); back.position.set(0, 1.25, -0.02); g.add(back);
     const band = mesh(new THREE.TorusGeometry(0.72, 0.03, 6, 32, Math.PI), gold); band.rotation.x = Math.PI / 2; band.rotation.z = Math.PI; band.position.y = 1.1; g.add(band);
@@ -233,7 +233,7 @@ export function build(ctx) {
     lights['lock-key'] = switchable(ctx, 'lock-key', { objs: [key], on: true });
     const wp = g.localToWorld(new THREE.Vector3(0, 3.2, 0));
     thing('lock', 'buy', hitBox(ctx, g, 1.7, 3.0, 1.6, 0, 1.5, 0.2), { label: '', at: [wp.x, wp.y, wp.z], flash: GOLDC });
-    spots.lock = { pos: [0.5, 1.65, -2.7], look: [1.7, 1.5, -5.0] };
+    spots.lock = { pos: [0.3, 1.65, -5.0], look: [1.9, 1.5, -2.6] };
   }
   // l1: the cine camera on its tripod below the stage, left of the aisle, facing the screen
   {

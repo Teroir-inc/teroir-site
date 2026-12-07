@@ -212,7 +212,14 @@ export function build(ctx) {
     disposables.push(...dm.geos); dm.group.position.set(0, 1.05, 0); booth.add(dm.group);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.14, 8, 72), basic({ color: 0xff2bd6, toneMapped: false })); ring.position.set(0, 3.3, -0.4); booth.add(ring);
     const ring2 = new THREE.Mesh(new THREE.TorusGeometry(3.0, 0.08, 8, 72), basic({ color: 0x2be8ff, toneMapped: false })); ring2.position.set(0, 3.3, -0.4); booth.add(ring2);
-    const backdrop = mesh(new THREE.CircleGeometry(2.95, 48), basic({ color: 0x0c0818 }), { cast: false, receive: false }); backdrop.position.set(0, 3.3, -0.55); booth.add(backdrop);   // a dark disc inside the ring, so the ring reads against it, not the windows behind
+    // inside the ring, the club's LED wall: a low sun, magenta to gold, cut by bars across its lower half: one bold bright
+    // shape for the eye to land on, the way the homepage's sun holds its frame
+    const sunTex = canvasTex(ctx, 256, 256, (g, w, h) => {
+      g.fillStyle = '#0c0818'; g.fillRect(0, 0, w, h);
+      g.fillStyle = gradient(g, 0, 0, 0, h, [[0, '#ff2bd6'], [0.5, '#ff5a8e'], [1, '#ffb02b']]); g.fillRect(0, 0, w, h);
+      g.fillStyle = '#0c0818'; for (let k = 0; k < 6; k++) { const y = h * (0.52 + k * 0.08), t = 3 + k * 2.2; g.fillRect(0, y, w, t); }
+    });
+    const backdrop = mesh(new THREE.CircleGeometry(2.95, 48), basic({ map: keep(sunTex), color: new THREE.Color(0.85, 0.85, 0.85), toneMapped: false }), { cast: false, receive: false }); backdrop.position.set(0, 3.3, -0.55); booth.add(backdrop);
     for (const dx of [-3.4, 3.4]) { const leg = mesh(new THREE.BoxGeometry(0.18, 3.4, 0.18), steel); leg.position.set(dx, 1.7, -0.4); booth.add(leg); }
     // speakers either side: a raea model (ww/3d/models/src/rooftop-speaker.ts), cabinet, drivers in their recesses, steel trim
     const spMats = { cabinet: std({ color: 0x0c0b10, roughness: 0.8 }), driver: std({ color: 0x2c2a34, roughness: 0.6 }), trim: steel };

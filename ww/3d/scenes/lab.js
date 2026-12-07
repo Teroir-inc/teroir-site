@@ -87,7 +87,7 @@ export function build(ctx) {
     const helix = new THREE.Group(); helix.position.y = 0.7; g.add(helix);
     // its teal on the gloss floor: a streak toward you, like the sun's path on the sea (the homepage's hero)
     { const gp = glitterPath(ctx, { at: [HX, HZ], low: 0.5, top: 3.6, width: 1.3, color: col(LABC), strength: 0.45, reach: 12, grain: 4 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }
-    { const gp = glitterPath(ctx, { at: [1.5, -10.0], low: 1.5, top: 2.8, width: 0.9, color: col(CYAN), strength: 0.35, reach: 12, grain: 4 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }   // and the hologram's cyan
+    { const gp = glitterPath(ctx, { at: [0.9, -10.0], low: 1.5, top: 2.8, width: 0.9, color: col(CYAN), strength: 0.35, reach: 12, grain: 4 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }   // and the hologram's cyan
     const N = 64, rise = 3.6 / N;
     const ballG = keep(new THREE.SphereGeometry(0.09, 12, 8));
     const strandA = new THREE.InstancedMesh(ballG, std({ color: 0x103830, emissive: col(LABC), emissiveIntensity: 1.1, roughness: 0.3 }), N);
@@ -112,7 +112,7 @@ export function build(ctx) {
 
   // ---------------------------------------------------------------- the hologram table: a cell floating over its projector
   {
-    const g = new THREE.Group(); g.position.set(1.5, 0, -10.0); root.add(g);
+    const g = new THREE.Group(); g.position.set(0.9, 0, -10.0); root.add(g);
     const ped = mesh(new THREE.CylinderGeometry(0.5, 0.65, 0.9, 32), white); ped.position.y = 0.45; g.add(ped);
     const lens = mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.04, 32), basic({ color: col(CYAN).multiplyScalar(1.6), toneMapped: false }), { cast: false }); lens.position.y = 0.92; g.add(lens);
     // the cell: a soft membrane (a light shell, brighter at its rim), rings of latitude, a nucleus and organelles inside
@@ -335,7 +335,7 @@ export function build(ctx) {
   function thing(tid, kind, m, o = {}) { things.push({ id: tid, kind, mesh: m, light: tid, ...o }); }
 
   // where you stand: inside the door, the helix on your left, the bench on your right, the screens ahead
-  spots.start = { pos: [-0.8, 1.65, -3.0], look: [-0.8, 1.0, -12], yaw: [-80, 80], pitch: [-30, 45], fov: 72 };
+  spots.start = { pos: [-1.2, 1.65, -3.0], look: [-1.2, 1.0, -12], yaw: [-80, 80], pitch: [-30, 45], fov: 72 };
   spots.middle = { pos: [0.2, 1.65, -6.0], look: [0, 2.2, -15], yaw: [-75, 75], pitch: [-25, 45] };
   for (const k of ['g1', 'list', 'lock', 'up', 'down']) Object.assign(spots[k], { yaw: [-40, 40], pitch: [-30, 30], ...spots[k] });
   const paths = {
