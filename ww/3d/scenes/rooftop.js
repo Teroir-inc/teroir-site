@@ -150,7 +150,7 @@ export function build(ctx) {
 
   // ---------------------------------------------------------------- our roof: the deck and its edge
   const wood = planks(ctx, { tone: [96, 66, 52], seed: 7 }); wood.repeat.set(10, 10); keep(wood);
-  const deck = mesh(new THREE.PlaneGeometry(30, 28), std({ map: wood, roughness: 0.42, metalness: 0.0, color: 0x2e2632 }), { cast: false });   // semi-gloss: it carries the neon
+  const deck = mesh(new THREE.PlaneGeometry(30, 28), std({ map: wood, roughness: 0.8, metalness: 0.0, color: 0x2e2632 }), { cast: false });   // semi-gloss: it carries the neon
   deck.rotation.x = -Math.PI / 2; deck.position.set(0, 0, -0.5); root.add(deck);
   const concrete = std({ color: 0x4a4458, roughness: 0.9 }), steel = std({ color: 0x9a9aac, roughness: 0.3, metalness: 0.8 });
   // the edge: a low concrete wall, glass, and a steel rail on posts (front and both sides), with a neon line along the wall's foot

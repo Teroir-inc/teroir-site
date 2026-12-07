@@ -64,8 +64,8 @@ export function build(ctx) {
   {
     const bars = [];
     // square panels in a grid (long strips read as floating sticks through the dots: judges r5)
-    for (const x of [-4.5, -1.5, 1.5, 4.5]) for (let z = -2.5; z > -L + 1; z -= 3) bars.push(put(new THREE.BoxGeometry(0.9, 0.04, 0.9), x, H - 0.03, z));
-    root.add(mesh(merge(ctx, bars), basic({ color: new THREE.Color(0xe8fff8).multiplyScalar(0.35), toneMapped: false }), { cast: false, receive: false }));
+    for (const x of [-4.5, -1.5, 1.5, 4.5]) for (let z = -2.5; z > -L + 1; z -= 3) bars.push(put(new THREE.BoxGeometry(0.5, 0.04, 0.5), x, H - 0.03, z));
+    root.add(mesh(merge(ctx, bars), basic({ color: new THREE.Color(0xbff0e4).multiplyScalar(0.22), toneMapped: false }), { cast: false, receive: false }));
     const foot = [put(new THREE.BoxGeometry(0.03, 0.03, L), -W / 2 + 0.02, 0.06, -L / 2), put(new THREE.BoxGeometry(0.03, 0.03, L), W / 2 - 0.02, 0.06, -L / 2)];
     root.add(mesh(merge(ctx, foot), basic({ color: col(LABC).multiplyScalar(1.8), toneMapped: false }), { cast: false, receive: false }));
   }
@@ -336,7 +336,7 @@ export function build(ctx) {
   function thing(tid, kind, m, o = {}) { things.push({ id: tid, kind, mesh: m, light: tid, ...o }); }
 
   // where you stand: inside the door, the helix on your left, the bench on your right, the screens ahead
-  spots.start = { pos: [-1.5, 1.65, -0.8], look: [-2.2, 1.2, -12], yaw: [-80, 80], pitch: [-30, 45], fov: 72 };
+  spots.start = { pos: [-1.5, 1.65, -0.8], look: [-1.9, 1.2, -12], yaw: [-80, 80], pitch: [-30, 45], fov: 72 };
   spots.middle = { pos: [0.2, 1.65, -6.0], look: [0, 2.2, -15], yaw: [-75, 75], pitch: [-25, 45] };
   for (const k of ['g1', 'list', 'lock', 'up', 'down']) Object.assign(spots[k], { yaw: [-40, 40], pitch: [-30, 30], ...spots[k] });
   const paths = {
