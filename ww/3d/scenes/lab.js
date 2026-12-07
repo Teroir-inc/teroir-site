@@ -47,7 +47,7 @@ export function build(ctx) {
     }
   }, { repeat: true });
   hexTex.repeat.set(W / 2.4, L / 2.1);
-  const floor = mesh(new THREE.PlaneGeometry(W, L), std({ map: hexTex, roughness: 0.32, metalness: 0.1 }), { cast: false });
+  const floor = mesh(new THREE.PlaneGeometry(W, L), std({ map: hexTex, roughness: 0.32, metalness: 0.1, color: 0x8a9298 }), { cast: false });
   floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, -L / 2); root.add(floor);
   const panelTex = canvasTex(ctx, 256, 256, (g, w, h) => {
     g.fillStyle = '#b4c0c6'; g.fillRect(0, 0, w, h);
@@ -86,8 +86,8 @@ export function build(ctx) {
     const glassCol = mesh(new THREE.CylinderGeometry(0.8, 0.8, H - 0.8, 40, 1, true), (() => { const m = kit.glass(ctx, 0xbff8ec); m.opacity = 0.07; return m; })(), { cast: false, receive: false }); glassCol.position.y = H / 2 + 0.1; g.add(glassCol);
     const helix = new THREE.Group(); helix.position.y = 0.7; g.add(helix);
     // its teal on the gloss floor: a streak toward you, like the sun's path on the sea (the homepage's hero)
-    { const gp = glitterPath(ctx, { at: [HX, HZ], low: 0.5, top: 3.6, width: 1.3, color: col(LABC), strength: 0.45, reach: 12, grain: 4 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }
-    { const gp = glitterPath(ctx, { at: [0.9, -10.0], low: 1.5, top: 2.8, width: 0.9, color: col(CYAN), strength: 0.35, reach: 12, grain: 4 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }   // and the hologram's cyan
+    { const gp = glitterPath(ctx, { at: [HX, HZ], low: 0.5, top: 3.6, width: 0.9, color: col(LABC), strength: 0.3, reach: 12, grain: 4 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }
+    { const gp = glitterPath(ctx, { at: [0.9, -10.0], low: 1.5, top: 2.8, width: 0.7, color: col(CYAN), strength: 0.25, reach: 12, grain: 4 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }   // and the hologram's cyan
     const N = 64, rise = 3.6 / N;
     const ballG = keep(new THREE.SphereGeometry(0.09, 12, 8));
     const strandA = new THREE.InstancedMesh(ballG, std({ color: 0x103830, emissive: col(LABC), emissiveIntensity: 1.1, roughness: 0.3 }), N);
