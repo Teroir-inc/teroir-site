@@ -57,6 +57,16 @@ async def frames(pg, n, gap, name):
         except Exception: pass
         await pg.wait_for_timeout(gap)
     return got, hi, lo
+TERM = """async () => { const p = document.querySelector('.portal.room'), f = p.dataset.scene, m = await import(`/ww/portal/scenes/${f}.js`), h = m.rooms[p.portal.room]().hotspots.find(x => x.id === 'lock'), s = p.portal._state(), r = p.querySelector('canvas').getBoundingClientRect(), d = r.width / s.cols;
+  const X = wx => (wx - s.cam + s.cols / s.unit / 2) * s.unit, Y = wy => (wy - s.camY - (1 - s.rows / s.unit)) * s.unit, out = [];   // the terminal's screen sits 0.02 in and 0.03 down from its tap area, 0.146 by 0.112 (scenes/rooms.js lock())
+  for (let j = Math.ceil(Y(h.y + 0.03)) + 1; j < Math.floor(Y(h.y + 0.142)) - 1; j++) for (let i = Math.ceil(X(h.x + 0.02)) + 1; i < Math.floor(X(h.x + 0.166)) - 1; i++) out.push([r.left + (i + 0.5) * d, r.top + (j + 0.5) * d]);
+  return out; }"""
+async def terminal(pg):
+    """the terminal's screen, dot by dot: -> (the brightest dot, the darkest dot, how many dots), each the mean of the 3 by 3 px at the dot's middle"""
+    pts = await pg.evaluate(TERM); im = Image.open(io.BytesIO(await pg.screenshot(**E.css()))).convert('L'); vals = []
+    for x, y in pts:
+        if 1 <= x < im.width - 1 and 1 <= y < im.height - 1: vals.append(sum(im.getpixel((int(x) + dx, int(y) + dy)) for dx in (-1, 0, 1) for dy in (-1, 0, 1)) / 9)
+    return (max(vals), min(vals), len(vals)) if vals else (0, 0, 0)
 async def wall(pg):
     """how bright the lab's wall of screens is (mean of 0..255)"""
     im = Image.open(io.BytesIO(await pg.screenshot(**E.css()))).convert('L'); px = im.crop((20, 245, 215, 445)).tobytes(); return sum(px) / len(px)
@@ -91,6 +101,8 @@ async def main():
             s = await pg.evaluate(SHEET); ok(not s['open'] and not s['seen'], 'no sheet until a thing is tapped')
             await shot(pg, name + '-locked')
             if name == 'lab': dim = await wall(pg)
+            hi, lo, nd = await terminal(pg)
+            ok(nd >= 40 and hi > 120 and lo < hi * 0.5, f'locked {name}: the terminal is lit and its padlock is on it (the keyhole is a dark dot: {lo:.0f} against {hi:.0f}, {nd} dots)')
             for th in ('l1', 'g1', 'lock'):
                 await tap(pg, th); await up_sheet(pg); s = await pg.evaluate(SHEET)
                 form = await pg.evaluate(VIS, '#d-buy'); btn = ' '.join((await pg.inner_text('#d-buy button')).split())
@@ -141,6 +153,8 @@ async def main():
             ok(len(names) == 16 and not any(c.startswith('unlock') for c in chips) and 'k=' not in pg.url, f'a pass opens the lab: sixteen lessons by name in the list, no price in the room, the pass out of the address ({len(names)}, {chips})')
             ok(lit > dim * 1.6, f'the room lights up: the wall of screens is {lit / dim:.1f} times as bright as in the locked lab')
             await shot(pg, 'lab-open')
+            hi, lo, nd = await terminal(pg)
+            ok(nd >= 40 and hi < 120 and lo > hi * 0.66, f'in the open lab the terminal is a dark screen with no padlock on it: every dot of it is one colour ({lo:.0f} to {hi:.0f}, {nd} dots)')
             await tap(pg, 'l3'); await up_sheet(pg); await pg.wait_for_function("document.querySelector('.d-title').textContent.length > 3", timeout=WAIT)
             s = await pg.evaluate(SHEET); t3 = await pg.inner_text('.d-title')
             ok(s['show'] == 'lesson' and f"l={names[2][1]}" in s['search'] and t3.strip().lower() == names[2][2].strip().lower() and await pg.evaluate(VIS, '.d-read') and not await pg.evaluate(VIS, '.d-reads'), f'the third screen is the third lesson, alone in the sheet ("{t3}")')
