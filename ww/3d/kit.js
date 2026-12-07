@@ -131,8 +131,17 @@ export function curtain(ctx, { width = 2, height = 2.6, color = 0x7a0f1c, folds 
 
 // ---- a glass display case on a lit base, with room for a thing inside. glow(on) lights its base and a little lamp.
 // lamp: a real point light inside (counts against the place's 8 lights; off by default: the lit base and the glass glow without it)
-export function caseBox(ctx, { w = 0.5, h = 0.6, d = 0.4, base = 0.9, color = [255, 214, 150], lamp: withLamp = false } = {}) {
-  const { THREE } = ctx, group = new THREE.Group();
+export function caseBox(ctx, { w = 0.5, h = 0.6, d = 0.4, base = 0.9, color = [255, 214, 150], lamp: withLamp = false, model: mdl = null, wood = null } = {}) {
+  const { THREE } = ctx;
+  if (mdl) {   // a modelled case (models/src/shop-case.ts: parts stand, frame, glass, strip; the glass stands at 0.95 m)
+    const stripM = new THREE.MeshBasicMaterial({ color: new THREE.Color(rgb(color)).multiplyScalar(0.2), toneMapped: false });
+    model(ctx, mdl, { stand: wood || mat(ctx, { color: 0x2a1622, rough: 0.45 }), frame: mat(ctx, { color: 0xc8a050, rough: 0.3, metal: 1 }), glass: glass(ctx), strip: stripM });
+    mdl.traverse(o => { if (o.name === 'glass' || o.name === 'strip') o.castShadow = false; });
+    const inner = new THREE.Group(); inner.position.y = 0.95; mdl.add(inner);
+    let on = 0, k = 0;
+    return { group: mdl, inner, top: 1.45, glow(v) { on = v ? 1 : 0; }, update(dt) { k = ease(k, on, dt, 5); stripM.color.set(rgb(color)).multiplyScalar(0.2 + 2.6 * k); } };
+  }
+  const group = new THREE.Group();
   const stand = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, base, d + 0.06), mat(ctx, { color: 0x15121a, rough: 0.5 }));
   stand.position.y = base / 2; stand.castShadow = stand.receiveShadow = true; group.add(stand);
   const strip = new THREE.Mesh(new THREE.BoxGeometry(w + 0.07, 0.015, d + 0.07), new THREE.MeshBasicMaterial({ color: new THREE.Color(rgb(color)).multiplyScalar(0.2), toneMapped: false }));
