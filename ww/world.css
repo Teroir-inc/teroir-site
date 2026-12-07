@@ -6,7 +6,7 @@
 .portal.world{position:relative;margin:0}
 .portal[data-scene=world]{--portal-tall:url(/ww/portal/world-tall.jpg);--portal-wide:url(/ww/portal/world-wide.jpg)}
 /* the first paint: the still's colours from top to bottom, as a gradient (made by scripts/still_tiny.py; the why is in ww/room.css) */
-.portal[data-scene=world]{--portal-tiny:linear-gradient(#110d23,#141029,#181332,#4d3257,#522c57,#733a47,#7a543c,#385352,#334848,#433b33);--portal-tiny-wide:linear-gradient(#312444,#614162,#502c53,#794e5d,#80584e,#6c5442,#365055,#29464d,#434648,#403a2e)}
+.portal[data-scene=world]{--portal-tiny:linear-gradient(#110e23,#141029,#181332,#4d3257,#522c57,#733a47,#7a543c,#3d5452,#37494c,#453b33);--portal-tiny-wide:linear-gradient(#312444,#614162,#502c53,#794e5d,#80584e,#6c5442,#385155,#2c474f,#46474a,#413a2e)}
 html:not(.arriving) .portal.world:not(.is-live) .portal-screen{background-image:var(--portal-tall),var(--portal-tiny)}
 @media (min-width:760px){html:not(.arriving) .portal.world:not(.is-live) .portal-screen{background-image:var(--portal-wide),var(--portal-tiny-wide)}}
 .world-list{max-width:34rem;margin:18px auto 28px;padding:0 20px;font:500 1rem/1.5 var(--font-body);color:var(--ink, #2a1f44)}
