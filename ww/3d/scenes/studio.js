@@ -116,7 +116,7 @@ export function build(ctx) {
     const rays = [];
     for (let i = 0; i <= 18; i++) { const a = Math.PI * (i / 18), len = i % 2 ? 1.4 : 2.2; rays.push(put(new THREE.BoxGeometry(0.1, len, 0.06), Math.cos(a) * (0.6 + len / 2), STAGE_H + OH + 1.55 + Math.sin(a) * (0.6 + len / 2), STAGE_Z + 0.08, { rz: a - Math.PI / 2 })); }
     root.add(mesh(merge(ctx, rays), gold, { cast: false }));
-    const sun = mesh(new THREE.CircleGeometry(0.55, 32, 0, Math.PI), std({ color: 0xffe0a0, emissive: 0xffb050, emissiveIntensity: 2.6 }), { cast: false }); sun.position.set(0, STAGE_H + OH + 1.55, STAGE_Z + 0.1); root.add(sun);
+    const sun = mesh(new THREE.CircleGeometry(0.55, 32, 0, Math.PI), std({ color: 0xffe0a0, emissive: 0xffb050, emissiveIntensity: 1.2 }), { cast: false }); sun.position.set(0, STAGE_H + OH + 1.55, STAGE_Z + 0.1); root.add(sun);
     // the screen, with the film leader counting down on it
     const leader = ctx.canvas(256, 160), lg = leader.getContext('2d');
     const screenTex = new THREE.CanvasTexture(leader); screenTex.colorSpace = THREE.SRGBColorSpace; keep(screenTex);
@@ -188,7 +188,7 @@ export function build(ctx) {
     const sm = kit.model(ctx, seatModel, {}), velvetGeo = sm.parts.velvet.geometry, frameGeo = sm.parts.frame.geometry;
     disposables.push(...sm.geos);
     const rows = 11, per = 7, n = rows * per * 2;
-    const im = new THREE.InstancedMesh(velvetGeo, kit.velvet(ctx, 0xc8203a), n); im.castShadow = true; im.receiveShadow = true;
+    const im = new THREE.InstancedMesh(velvetGeo, kit.velvet(ctx, 0x9a1428), n); im.castShadow = true; im.receiveShadow = true;
     const fm = new THREE.InstancedMesh(frameGeo, std({ color: 0xc89a48, roughness: 0.35, metalness: 0.85 }), n + rows * 2); fm.castShadow = true; fm.receiveShadow = true;
     const m = new THREE.Matrix4(); let i = 0, j = 0;
     for (let row = 0; row < rows; row++) for (const sx of [-1, 1]) {
@@ -197,14 +197,18 @@ export function build(ctx) {
       m.makeTranslation(sx < 0 ? -(1.6 + per * 0.58) : 1.6 - 0.58, 0, z); fm.setMatrixAt(j++, m);   // each block's other end standard
     }
     root.add(im, fm);
+    // a thin lit gold rail along the top of each row's backs: through the dots each row reads as its own stripe (judges r2-r4: the rows merged into one red slab)
+    const rails = [];
+    for (let row = 0; row < rows; row++) for (const sx of [-1, 1]) rails.push(put(new THREE.BoxGeometry(per * 0.58, 0.035, 0.04), sx * (1.6 + (per - 1) * 0.29), 1.04, -7 - row * 1.4 + 0.24));
+    root.add(mesh(merge(ctx, rails), basic({ color: new THREE.Color(0xffc070).multiplyScalar(0.75), toneMapped: false }), { cast: false, receive: false }));
     // row-end lights along the aisle, low on the seat ends
     // (large and warm: through the dots the rows read by these, two lines of lights running away down the aisle)
-    const ends = new THREE.InstancedMesh(keep(new THREE.BoxGeometry(0.06, 0.14, 0.22)), basic({ color: new THREE.Color(0xffb860).multiplyScalar(2.2), toneMapped: false }), rows * 2);
+    const ends = new THREE.InstancedMesh(keep(new THREE.BoxGeometry(0.06, 0.14, 0.22)), basic({ color: new THREE.Color(0xffb860).multiplyScalar(1.3), toneMapped: false }), rows * 2);
     for (let row = 0; row < rows; row++) for (const sx of [-1, 1]) ends.setMatrixAt(row * 2 + (sx > 0 ? 1 : 0), new THREE.Matrix4().makeTranslation(sx * 1.32, 0.28, -7 - row * 1.4));
     root.add(ends);
     // the aisle's floor lights: a low gold line along each edge of the carpet runner, to the stage
     const runner = [put(new THREE.BoxGeometry(0.03, 0.012, 16), -1.24, 0.006, -14.5), put(new THREE.BoxGeometry(0.03, 0.012, 16), 1.24, 0.006, -14.5)];
-    root.add(mesh(merge(ctx, runner), basic({ color: new THREE.Color(0xffc070).multiplyScalar(0.8), toneMapped: false }), { cast: false, receive: false }));
+    root.add(mesh(merge(ctx, runner), basic({ color: new THREE.Color(0xffc070).multiplyScalar(0.4), toneMapped: false }), { cast: false, receive: false }));
   }
 
   // ---------------------------------------------------------------- the things you tap

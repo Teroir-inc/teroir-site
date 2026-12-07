@@ -55,13 +55,13 @@ export function build(ctx) {
   const winTex = canvasTex(ctx, 256, 512, (g, w, h) => {   // 8 windows across, 32 floors: the lit ones warm or cool
     g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
     const cw = w / 8, ch = h / 32;   // (the lit ones come in runs along a floor: offices, not confetti)
+    // whole floors lit in bands (offices on late), one colour to a floor: through the dots a lit floor reads as a stripe,
+    // where scattered windows read as speckle (judges r3, r4)
     for (let y = 0; y < 32; y++) {
-      if (r() > 0.42) continue;
-      const a = (r() * 8) | 0, b = Math.min(8, a + 2 + ((r() * 6) | 0));
-      for (let x = a; x < b; x++) {
-        const k = r(), c = k < 0.55 ? [255, 196, 120] : k < 0.8 ? [190, 220, 255] : k < 0.9 ? [255, 120, 210] : [130, 255, 240], b = 0.5 + r() * 0.5;
-        g.fillStyle = `rgb(${c.map(v => v * b | 0)})`; g.fillRect(x * cw + 3, y * ch + 3, cw - 6, ch - 5);
-      }
+      if (r() > 0.34) continue;
+      const k = r(), c = k < 0.55 ? [255, 196, 120] : k < 0.8 ? [190, 220, 255] : k < 0.9 ? [255, 120, 210] : [130, 255, 240], br = 0.55 + r() * 0.45;
+      g.fillStyle = `rgb(${c.map(v => v * br | 0)})`;
+      for (let x = 0; x < 8; x++) g.fillRect(x * cw + 2, y * ch + 3, cw - 3, ch - 5);
     }
   }, { repeat: true });
   const faceTex = canvasTex(ctx, 64, 64, (g, w, h) => { g.fillStyle = '#2a2638'; g.fillRect(0, 0, w, h); g.fillStyle = '#161420'; for (let x = 0; x < 8; x++) g.fillRect(x * 8 + 2, 0, 4, h); }, { repeat: true });
@@ -178,7 +178,7 @@ export function build(ctx) {
 
   // ---------------------------------------------------------------- the club: a dance floor, the DJ booth, the lasers
   const floorIM = (() => {
-    const n = 7, s = 0.9, tile = keep(new THREE.BoxGeometry(s - 0.06, 0.06, s - 0.06));
+    const n = 7, s = 0.9, tile = keep(new THREE.BoxGeometry(s - 0.14, 0.06, s - 0.14));   // wide dark grout: tiles, not a mat
     // lit tiles: unlit, each its own colour (instance colour), so no shader patch: the same in every renderer
     const mat = keep(new THREE.MeshBasicMaterial({ color: 0xffffff }));
     const im = new THREE.InstancedMesh(tile, mat, n * n); im.receiveShadow = true;
@@ -187,7 +187,7 @@ export function build(ctx) {
       const beat = Math.floor(t * 124 / 60);
       for (let i = 0; i < n * n; i++) {
         const x = i % n, y = Math.floor(i / n), w = Math.sin(x * 0.9 + y * 0.6 - t * 3) + Math.sin(beat * 1.7 + x * y);
-        c.set(NEON[(beat + x + y) % 4]).multiplyScalar(w > 0.6 ? 0.7 : w > -0.2 ? 0.16 : 0.035);
+        c.set(NEON[(beat + x + y) % 4]).multiplyScalar(w > 0.6 ? 0.42 : w > -0.2 ? 0.1 : 0.03);
         im.setColorAt(i, c);
       }
       im.instanceColor.needsUpdate = true;
@@ -489,7 +489,7 @@ export function build(ctx) {
 
   // where you stand. The stairs come up behind you at z = 0 (SCENE-API: a place starts at z = 0 and runs along -z), so
   // everything above, laid out round the club's middle, moves back by Z0. yaw and pitch: degrees each way from `look`.
-  spots.start = { pos: [0, 1.65, -1.5], look: [0, 2.2, -14], yaw: [-75, 75], pitch: [-30, 45], fov: 72 };
+  spots.start = { pos: [0, 1.65, 0.5], look: [0, 2.4, -14], yaw: [-75, 75], pitch: [-30, 45], fov: 72 };
   spots.club = { pos: [0, 1.65, -4.6], look: [0, 4, -30], yaw: [-60, 60], pitch: [-25, 45] };
   spots.edge = { pos: [3.2, 1.65, -11.4], look: [20, 30, -300], yaw: [-70, 70], pitch: [-50, 50] };
   spots.helipad = { pos: [3.0, 1.7, 1.2], look: [9.6, 1.6, -6.5], yaw: [-50, 50], pitch: [-25, 35] };
