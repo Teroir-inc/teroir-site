@@ -168,10 +168,10 @@ async def main():
             ok(still + '.avif' in got and still + '.jpg' not in got and dec > 300, f"{page}: the first picture is the AVIF, the JPEG is not asked for, and it decodes ({got}, {dec} px wide)")
         # the exit sign to teroir.com: on the LEFT of the beach (owner 12-06: on the right it read as a second way to Free Street)
         await pg.goto(BASE + '/', wait_until='load'); await ready(pg); await pg.wait_for_timeout(700)
-        sign = await pg.evaluate("""(async () => { const m = await import('/ww/portal/scenes/world.js'), W = m.rooms.world(), h = W.hotspots.find(x => x.id === 'teroir'), go = W.hotspots.find(x => x.id === 'guides');
-          const p = document.getElementById('world'), s = p.portal._state(), r = p.querySelector('canvas').getBoundingClientRect(), d = r.width / s.cols, X = wx => r.left + (wx - s.cam + s.cols / s.unit / 2) * s.unit * d, Y = wy => r.top + (wy - s.camY - (1 - s.rows / s.unit)) * s.unit * d;
+        SIGN = """(async () => { const p = document.getElementById('world'), s = p.portal._state(), h = s.hot.find(x => x.id === 'teroir'), r = p.querySelector('canvas').getBoundingClientRect(), d = r.width / s.cols, X = wx => r.left + (wx - (s.cam + s.look) * h.d + s.cols / s.unit / 2) * s.unit * d, Y = wy => r.top + (wy - s.camY * h.dY - (1 - s.rows / s.unit)) * s.unit * d;
           const el = [...p.querySelectorAll('.portal-label')].find(e => e.textContent.trim() === 'teroir.com'), lr = el.getBoundingClientRect(), chev = p.querySelector('.world-go [data-go=left]');
-          return { l: X(h.x), r: X(h.x + h.w), t: Y(h.y), b: Y(h.y + h.h), vw: innerWidth, bottom: r.bottom, label: [lr.left, lr.right, el.style.visibility], chevLeft: !!chev && !chev.hidden }; })()""")
+          return { l: X(h.x), r: X(h.x + h.w), t: Y(h.y), b: Y(h.y + h.h), d, vw: innerWidth, bottom: r.bottom, label: [lr.left, lr.right, el.style.visibility], chevLeft: !!chev && !chev.hidden }; })()"""   # the tap area as the page has it now: the drawn panel, at its layer's depth
+        sign = await pg.evaluate(SIGN)
         ok(sign['r'] <= sign['vw'] * 0.66 and (max(sign['l'], 0) + sign['r']) / 2 < sign['vw'] * 0.4 and sign['l'] < sign['vw'] * 0.1 and sign['label'][2] == 'visible' and sign['label'][1] < sign['vw'] * 0.6, f"the teroir.com sign stands on the left of the beach ({sign['l']:.0f} to {sign['r']:.0f} of {sign['vw']} px)")
         ok(min(sign['r'], sign['vw']) - max(sign['l'], 0) >= 44 and min(sign['b'], sign['bottom']) - sign['t'] >= 44 and not sign['chevLeft'], 'it is big enough for a finger, and no chevron sits on it')
         # 12-07: the sign is small on a phone (27 dots: about 30% of an iPhone's 90 dots across) and nothing stands in front of the sun
@@ -187,6 +187,9 @@ async def main():
                 if g_ > 2.5 * r_ and g_ > 1.2 * b_ and g_ > 50: xs.append(x)   # the panel's green (its letters are paler, its edge near white)
         wide = (max(xs) - min(xs) + geo['d']) / geo['vw'] if xs else 0
         want = 27 / geo['cols']   # 27 dots of 90 with WebGL (an iPhone); the plain canvas uses fewer, larger dots
+        lo, hi = (min(xs), max(xs) + geo['d']) if xs else (0, 0)
+        ok(xs and abs(lo - max(sign['l'], 0)) <= 1.5 * sign['d'] and abs(hi - sign['r']) <= 1.5 * sign['d'], f"the tap area is the drawn panel, to a dot ({sign['l']:.0f}-{sign['r']:.0f} px vs the green {lo:.0f}-{hi:.0f})")
+        ok(abs((sign['label'][0] + sign['label'][1]) / 2 - (lo + hi) / 2) <= 2 * sign['d'], f"the teroir.com label sits centred over the panel ({(sign['label'][0] + sign['label'][1]) / 2:.0f} vs {(lo + hi) / 2:.0f} px)")
         ok(abs(wide - want) < 0.04 and (geo['backend'] != 'gl' or 0.25 <= wide <= 0.35), f"the sign is {wide:.0%} of the phone's width ({geo['backend']}, {geo['cols']} dots across: {want:.0%} drawn as 27 dots)")
         dark = [p_ for p_ in geo['sun'] if 0 <= p_[0] < im.width and 0 <= p_[1] < im.height and sum(im.getpixel((int(p_[0]), int(p_[1])))) / 3 < 150]
         ok(len(geo['sun']) >= 6 and not dark, f"no palm in front of the sun: every dot of its disc is bright ({len(dark)} dark of {len(geo['sun'])})")
@@ -194,6 +197,19 @@ async def main():
         try: await pg.wait_for_url('**teroir.com/**', timeout=WAIT); went = True
         except Exception: went = False
         ok(went and any('teroir.com/?src=wyattworldwide' in u for u in out), f'a tap on the sign leaves for teroir.com ({pg.url})')
+        # held sideways (12-07, Worker B: below about 58 dots a unit the panel stuck out of the fixed tap area): the panel is still the tap area
+        await pg.set_viewport_size({'width': 844, 'height': 390}); await pg.goto(BASE + '/', wait_until='load'); await ready(pg); await pg.wait_for_timeout(700)
+        side = await pg.evaluate(SIGN); unit = (await pg.evaluate("document.getElementById('world').portal._state().unit"))
+        im = Image.open(io.BytesIO(await pg.screenshot(**E.css()))).convert('RGB'); gx = []
+        for y in range(max(0, int(side['t'])), int(min(side['b'], side['bottom'], im.height - 1))):
+            for x in range(0, int(min(side['r'] + 20, im.width - 1))):
+                r_, g_, b_ = im.getpixel((x, y))
+                if g_ > 2.5 * r_ and g_ > 1.2 * b_ and g_ > 50: gx.append(x)
+        ok(gx and min(gx) >= max(side['l'], 0) - 1.5 * side['d'] and max(gx) + side['d'] <= side['r'] + 1.5 * side['d'], f"held sideways ({unit} dots a unit) the panel is inside its tap area ({side['l']:.0f}-{side['r']:.0f} px, green {min(gx) if gx else 0:.0f}-{max(gx) + side['d'] if gx else 0:.0f})")
+        out.clear(); await pg.touchscreen.tap((max(side['l'], 0) + side['r']) / 2, (side['t'] + min(side['b'], side['bottom'])) / 2)
+        try: await pg.wait_for_url('**teroir.com/**', timeout=WAIT); went = True
+        except Exception: went = False
+        ok(went, f'held sideways, a tap on the panel leaves for teroir.com ({pg.url})')
         ok(not errs, f'no script errors at the doors ({errs[:2]})')
         await ctx.close()
 

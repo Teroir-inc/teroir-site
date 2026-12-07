@@ -28,7 +28,7 @@ export function hash(i, j, s) {
   return (h >>> 0) / 4294967296;
 }
 // a 5 by 7 dot face for the few words a scene writes (the `text` shape). One number per row, the left dot is bit 4.
-const FONT = { A: [14, 17, 17, 31, 17, 17, 17], B: [30, 17, 17, 30, 17, 17, 30], C: [14, 17, 16, 16, 16, 17, 14], D: [30, 17, 17, 17, 17, 17, 30], E: [31, 16, 16, 30, 16, 16, 31],
+export const FONT = { A: [14, 17, 17, 31, 17, 17, 17], B: [30, 17, 17, 30, 17, 17, 30], C: [14, 17, 16, 16, 16, 17, 14], D: [30, 17, 17, 17, 17, 17, 30], E: [31, 16, 16, 30, 16, 16, 31],
   F: [31, 16, 16, 30, 16, 16, 16], G: [14, 17, 16, 23, 17, 17, 15], H: [17, 17, 17, 31, 17, 17, 17], I: [14, 4, 4, 4, 4, 4, 14], J: [7, 2, 2, 2, 2, 18, 12], K: [17, 18, 20, 24, 20, 18, 17],
   L: [16, 16, 16, 16, 16, 16, 31], M: [17, 27, 21, 21, 17, 17, 17], N: [17, 25, 21, 19, 17, 17, 17], O: [14, 17, 17, 17, 17, 17, 14], P: [30, 17, 17, 30, 16, 16, 16], Q: [14, 17, 17, 17, 21, 18, 13],
   R: [30, 17, 17, 30, 20, 18, 17], S: [15, 16, 16, 14, 1, 1, 30], T: [31, 4, 4, 4, 4, 4, 4], U: [17, 17, 17, 17, 17, 17, 14], V: [17, 17, 17, 17, 17, 10, 4], W: [17, 17, 17, 21, 21, 27, 17],
@@ -38,7 +38,7 @@ const FONT = { A: [14, 17, 17, 31, 17, 17, 17], B: [30, 17, 17, 30, 17, 17, 30],
 // the small face (`small: true`): 3 by 5 letters, for a sign that must stay small on a phone (12-07: the exit sign is
 // about 30% of a phone's width). Each entry: its width, then one number per row (the left dot is the top bit of that
 // width). The exit arrow is 7 by 7, up and to the left: a head with two legs of four and a shaft of seven.
-const SMALL = { A: [3, 2, 5, 7, 5, 5], B: [3, 6, 5, 6, 5, 6], C: [3, 3, 4, 4, 4, 3], D: [3, 6, 5, 5, 5, 6], E: [3, 7, 4, 6, 4, 7], F: [3, 7, 4, 6, 4, 4],
+export const SMALL = { A: [3, 2, 5, 7, 5, 5], B: [3, 6, 5, 6, 5, 6], C: [3, 3, 4, 4, 4, 3], D: [3, 6, 5, 5, 5, 6], E: [3, 7, 4, 6, 4, 7], F: [3, 7, 4, 6, 4, 4],
   G: [3, 3, 4, 5, 5, 3], H: [3, 5, 5, 7, 5, 5], I: [3, 7, 2, 2, 2, 7], J: [3, 1, 1, 1, 5, 2], K: [3, 5, 5, 6, 5, 5], L: [3, 4, 4, 4, 4, 7], M: [3, 5, 7, 7, 5, 5],
   N: [3, 6, 5, 5, 5, 5], O: [3, 2, 5, 5, 5, 2], P: [3, 6, 5, 6, 4, 4], Q: [3, 2, 5, 5, 6, 3], R: [3, 6, 5, 6, 5, 5], S: [3, 3, 4, 2, 1, 6], T: [3, 7, 2, 2, 2, 2],
   U: [3, 5, 5, 5, 5, 7], V: [3, 5, 5, 5, 5, 2], W: [3, 5, 5, 7, 7, 5], X: [3, 5, 5, 2, 5, 5], Y: [3, 5, 5, 2, 2, 2], Z: [3, 7, 1, 2, 4, 7],
@@ -65,12 +65,13 @@ function ramp(stops, t, out) {
 
 // ---- scene data -> one grid of dots per layer. x0..x1 (and y0..y1) is the stretch of the world this layer can ever
 // show. `unit` = dots per world unit. A layer with `clouds` or `wrap` (a period in units) repeats sideways for ever.
+const loud = msg => { const e = new Error(msg); if (typeof globalThis.reportError === 'function') globalThis.reportError(e); else console.error(e.message); };   // fails a walk, never the page
 export function raster(layer, unit, x0, x1, lightIndex, y0 = 0, y1 = 1, aspect = 1) {
   const C = layer.clouds, period = C ? C.period : layer.wrap || 0;
   const cols = period ? Math.round(period * unit) : Math.max(2, Math.ceil((x1 - x0) * unit)), rows = Math.max(1, Math.round((y1 - y0) * unit)), n = cols * rows;
   const g = { id: layer.id, cols, rows, x0: period ? 0 : x0, y0, depth: layer.depth, drift: layer.drift || 0, wrap: !!period,
     rgb: new Uint8ClampedArray(n * 3), a: new Uint8Array(n), fx: new Uint8Array(n), ph: new Uint8Array(n), ex: new Uint8Array(n), tag: new Uint16Array(n),
-    wr: null, wa: null, ghosts: [], cells: new Map(), at: new Map(), sig: NaN, anim: false, sway: false };
+    wr: null, wa: null, ghosts: [], cells: new Map(), at: new Map(), boxes: [], sig: NaN, anim: false, sway: false };
   const { rgb, a: al, fx, ph, ex, tag } = g;
   const X = i => g.x0 + (i + 0.5) / unit, Y = j => y0 + (j + 0.5) / unit;
   const ci = x => Math.round((x - g.x0) * unit), cj = y => Math.round((y - y0) * unit);
@@ -169,14 +170,18 @@ export function raster(layer, unit, x0, x1, lightIndex, y0 = 0, y1 = 1, aspect =
     } else if (it.t === 'text') {   // words in dots (5 by 7, or 3 by 5 with `small`; `k` dots per font dot). x: the middle (the left edge with align 'l'); y: the top. A new line: \n
       // `fit`: as large as fits in that share of the screen's width (of at most `max` world units), in whole dots
       const face = it.small ? SMALL : FONT, gap = it.small ? 2 : 3, blank = { w: it.small ? 3 : 5, r: [] };   // gap: the dots between two lines
+      const miss = [...new Set([...it.s.replace(/[ \n]/g, '')].filter(ch => !face[ch]))];   // a letter the face lacks would draw as a gap: say so (the walks fail on a page error), still draw the rest
+      if (miss.length) loud(`portal: the ${it.small ? 'small 3x5' : '5x7'} face has no ${miss.map(ch => JSON.stringify(ch)).join(', ')} (in ${JSON.stringify(it.s)}): drawn as a gap`);
       const rowsOf = it.s.split('\n').map(str => { const gs = [...str].map(ch => !face[ch] ? blank : it.small ? { w: face[ch][0], r: face[ch].slice(1) } : { w: 5, r: face[ch] });
         return { gs, w: gs.reduce((n, g) => n + g.w + 1, 0) - 1, h: Math.max(it.small ? 5 : 7, ...gs.map(g => g.r.length)) }; });
       const fw = Math.max(...rowsOf.map(l => l.w)), k = it.fit ? Math.max(1, Math.floor(it.fit * Math.min(aspect, it.max || 1.5) * unit / fw)) : it.k || 1, j0 = cj(it.y);
       if (it.plate) {   // a sign's panel behind the words, measured in the words' own dots so it fits them on every screen: `pad` dots of margin, an edge one dot wide, the corners cut
         const W = fw * k, H = (rowsOf.reduce((n, l) => n + l.h + gap, 0) - gap) * k, p = it.plate.pad || 2, iL = ci(it.x) - (it.align === 'l' ? 0 : Math.round(W / 2)), a0 = iL - p, a1 = iL + W + p - 1, b0 = j0 - p, b1 = j0 + H + p - 1;
         for (let j = b0; j <= b1; j++) for (let i = a0; i <= a1; i++) { const ex = i === a0 || i === a1, ey = j === b0 || j === b1; if (!(ex && ey)) put(i, j, ex || ey ? it.plate.edge : it.plate.c, it.plate); }
+        if (it.hot) g.boxes.push({ hot: it.hot, x: X(a0) - 0.5 / unit, y: Y(b0) - 0.5 / unit, w: (a1 - a0 + 1) / unit, h: (b1 - b0 + 1) / unit });   // `hot`: this panel IS that door's tap area, in its own dots on every screen
         // `posts`: where the panel's posts stand, as shares of its width (so they stay under it on every screen), down to world y `to`
-        if (it.plate.posts) { const pw = Math.max(1, Math.round(0.016 * unit)), post = { c: it.plate.post }; for (const f of it.plate.posts) { const pi = a0 + Math.round(f * (a1 - a0)) - (pw >> 1); for (let j = b1 + 1; j < cj(it.plate.to); j++) for (let q = 0; q < pw; q++) put(pi + q, j, post.c, post); } }
+        if (it.plate.posts && !it.plate.post) loud(`portal: a sign's plate has posts but no post colour (in ${JSON.stringify(it.s)}): drawn in its edge colour`);
+        if (it.plate.posts) { const pw = Math.max(1, Math.round(0.016 * unit)), post = { c: it.plate.post || it.plate.edge }; for (const f of it.plate.posts) { const pi = a0 + Math.round(f * (a1 - a0)) - (pw >> 1); for (let j = b1 + 1; j < cj(it.plate.to); j++) for (let q = 0; q < pw; q++) put(pi + q, j, post.c, post); } }
       }
       let jl = j0;
       for (const l of rowsOf) {
@@ -387,6 +392,7 @@ export function mount(root, rooms, opts = {}) {
       jit = new Float32Array(cols * rows);
       for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const vx = (i + 0.5) / cols - 0.5, vy = (j + 0.5) / rows - 0.5; jit[j * cols + i] = (0.9 + 0.14 * hash(i, j, 99)) * (1 - 0.3 * (vx * vx + vy * vy)); }
     }
+    for (const g of grids) for (const b of g.boxes) { const h = hot.find(x => x.id === b.hot); if (h) Object.assign(h, { x: b.x, y: b.y, w: b.w, h: b.h, d: g.depth, dY: g.dY, at: [b.x + b.w / 2, b.y - 0.015] }); }   // a door drawn as a panel: its tap area and label are the panel, at its layer's depth
     blooms = [];   // where light spills past its dots
     for (const g of grids) for (const [li, at] of g.at) if (L[li].bloom) blooms.push({ li, x: at[0], y: at[1], depth: g.depth, dY: g.dY });
     cam = clamp(cam, S.cam.min, S.cam.max); camTo = clamp(camTo, S.cam.min, S.cam.max); if (PL) along(sPos);
@@ -622,7 +628,7 @@ export function mount(root, rooms, opts = {}) {
       labelSig = sig;
       for (let k = 0; k < hot.length; k++) {
         const h = hot[k], el = labelEls[k], nextUp = k === step;
-        toDot(h.at[0], h.at[1], DEPTH0);
+        toDot(h.at[0], h.at[1], h.d || DEPTH0, h.dY || h.d || DEPTH0);
         const x = pos[0] * V.pc, y = pos[1] * V.pc, off = x < 0 ? -1 : x > V.cssW ? 1 : 0;
         const cls = !nextUp ? '' : off < 0 ? ' is-next is-left' : ' is-next';
         if (el._cls !== cls) { el.className = `portal-label${cls}`; el._cls = cls; el._w = 0; }
@@ -708,7 +714,7 @@ export function mount(root, rooms, opts = {}) {
     if (anim) return;
     const a = V.a, cxw = h.x + h.w / 2, cyw = h.y + h.h * 0.55;
     if (!PL) camTo = cam = clamp(cam, cxw - a / 2 + 0.06, cxw + a / 2 - 0.06);   // on screen before the zoom
-    focus[0] = cxw - (cam + look) * DEPTH0; focus[1] = cyw - camY - V.top; flash = h.flash;
+    focus[0] = cxw - (cam + look) * (h.d || DEPTH0); focus[1] = cyw - camY * (h.dY || h.d || DEPTH0) - V.top; flash = h.flash;
     const c = V.unit * (focus[0] + a / 2), r = V.unit * focus[1];
     ripples.push({ x: c, y: r, t0: t }); burst(c, r, h.flash, 22);
     if (h.pick) { busy(2); anim = { kind: 'pick', t0: now(), dur: 0.36, id, done: hit }; kick(); return; }
@@ -743,7 +749,7 @@ export function mount(root, rooms, opts = {}) {
   }
   // the pointer in dots. The canvas's place on the page is read once per scroll or resize, not per move.
   const cell = e => { if (rc.dirty) { const r = canvas.getBoundingClientRect(); rc.l = r.left; rc.t = r.top; rc.dirty = false; } ptr.x = (e.clientX - rc.l) / V.pc; ptr.y = (e.clientY - rc.t) / V.pc; };
-  const hotAt = (c, r) => { const wx = c / V.unit - V.a / 2 + (cam + look) * DEPTH0, wy = r / V.unit + camY + V.top, pad = 0.035; return hot.find(h => wx > h.x - pad && wx < h.x + h.w + pad && wy > h.y - pad && wy < h.y + h.h + pad); };
+  const hotAt = (c, r) => { const pad = 0.035; return hot.find(h => { const d = h.d || DEPTH0, wx = c / V.unit - V.a / 2 + (cam + look) * d, wy = r / V.unit + camY * (h.dY || d) + V.top; return wx > h.x - pad && wx < h.x + h.w + pad && wy > h.y - pad && wy < h.y + h.h + pad; }); };
   const colOf = (g, c) => Math.round(c - 0.5 + ((cam + look) * g.depth + g.drift * t - g.x0 - V.a / 2) * V.unit);
   const rowOf = (g, r) => Math.floor(r) + Math.round((camY * g.dY + V.top - g.y0) * V.unit);
   function lightAt(c, r) {   // the nearest light under a tap, front layer first
@@ -912,7 +918,7 @@ export function mount(root, rooms, opts = {}) {
   const setLight = (id, on) => { const l = lightOf(id); if (!l || l.on === !!on) return; l.on = !!on; l.kickT = t; busy(1.5); kick(); if (calm()) still(); };
   const api = { enter, setRoom, setStep, look: lookAt, go, move, stepBy, setLock, setLight, get room() { return room; }, get step() { return step; }, get place() { return PL ? S.places[placeAt].id : ''; },
     places: () => (PL ? S.places.map(p => ({ id: p.id, x: p.x, y: p.y, name: p.name })) : []), hotspots: () => hot.map(h => h.id), _be: () => be, _bare: v => { bare = !!v; labelSig = NaN; status.style.visibility = bare ? 'hidden' : ''; still(); },
-    _state: () => ({ cam, camY, place: PL ? S.places[placeAt].id : '', unit: V && V.unit, Z, white, lightsOn, lightsAll, cols: V && V.cols, rows: V && V.rows, running: !!(raf || timer), idle: idle(), backend: be && be.kind, gov, dpr: V && V.W / V.cssW, sound, stars: stars.length, ms: cost, frames }) };
+    _state: () => ({ hot: hot.map(h => ({ id: h.id, x: h.x, y: h.y, w: h.w, h: h.h, d: h.d || DEPTH0, dY: h.dY || h.d || DEPTH0 })), look, cam, camY, place: PL ? S.places[placeAt].id : '', unit: V && V.unit, Z, white, lightsOn, lightsAll, cols: V && V.cols, rows: V && V.rows, running: !!(raf || timer), idle: idle(), backend: be && be.kind, gov, dpr: V && V.W / V.cssW, sound, stars: stars.length, ms: cost, frames }) };
   root.portal = api;
   root.dispatchEvent(new CustomEvent('portal:ready', { bubbles: true }));
   return api;

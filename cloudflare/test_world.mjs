@@ -10,7 +10,7 @@ const ok = (cond, what) => { n++; if (!cond) { bad++; console.error('FAIL', what
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 const { rooms, PLACES, XS } = await import('../ww/portal/scenes/world.js');
-const { raster } = await import('../ww/portal/portal.js');
+const { raster, FONT, SMALL } = await import('../ww/portal/portal.js');
 const hub = read('ww/index.html'), glue = read('ww/world.js'), css = read('ww/world.css'), eng = read('ww/portal/portal.js'), gl = read('ww/dots/gl.js');
 const SHAPES = new Set(['rect', 'arch', 'disc', 'ring', 'poly', 'line', 'sky', 'glow', 'stars', 'water', 'noise', 'sand', 'text']);
 const KMAX = Number((gl.match(/const KMAX = (\d+)/) || [])[1]);
@@ -27,6 +27,12 @@ for (const [name, make] of Object.entries(rooms)) {
   const items = S.layers.flatMap(l => l.items);
   ok(items.every(it => SHAPES.has(it.t)), `${name}: only shapes the renderer knows (${[...new Set(items.map(it => it.t).filter(t => !SHAPES.has(t)))]})`);
   ok(items.every(it => !it.light || it.light in S.lights), `${name}: every shape's light exists`);
+  for (const it of items.filter(it => it.t === 'text')) {   // the renderer says so out loud, but a sign is checked here before any browser
+    const face = it.small ? SMALL : FONT, miss = [...new Set([...it.s.replace(/[ \n]/g, '')].filter(ch => !face[ch]))];
+    ok(!miss.length, `${name}: every letter of ${JSON.stringify(it.s)} is in its ${it.small ? 'small' : '5x7'} face (missing ${JSON.stringify(miss)})`);
+    ok(!it.plate || !it.plate.posts || it.plate.post, `${name}: a sign plate with posts names their colour`);
+    ok(!it.hot || S.hotspots.some(h => h.id === it.hot), `${name}: a panel that is a door's tap area names a door that exists (${it.hot})`);
+  }
   ok(S.hotspots.length >= 1 && S.hotspots.every(h => /^[a-z]+([ .][a-z]+)?$/.test(h.label) && h.label.length <= 12 && h.light in S.lights && h.flash && h.at && h.w > 0 && h.h > 0), `${name}: every door has one or two words and a light`);
   ok(S.hotspots.every(h => h.href || h.room), `${name}: every door leads somewhere`);
   ok(S.hotspots.every(h => !h.room || h.room in rooms), `${name}: a door into a room names a room that exists`);
@@ -77,11 +83,12 @@ ok(door('log').href === '/blog' && door('teroir').href === 'https://teroir.com/?
       if (pl.has(c)) { l = Math.min(l, i); r = Math.max(r, i); top = Math.min(top, j); bot = Math.max(bot, j); }
       else if (c !== post && x > -0.1 && Math.hypot(x - SUN, y - HOR) < 0.078 + 0.03) sun++; }   // anything of the near layer (a palm) over the sun's disc, with a margin for the wind
     for (let j = top; j <= bot; j++) for (let i = l; i <= r; i++) { const m = j * g.cols + i, c = key([g.rgb[m * 3], g.rgb[m * 3 + 1], g.rgb[m * 3 + 2]]); if (!pl.has(c) && c !== key(sign.c) && !(j === top || j === bot || i === l || i === r)) palm++; }   // inside the panel: only the panel and its letters
-    return { w: r - l + 1, h: bot - top + 1, L: g.x0 + l / U, R: g.x0 + (r + 1) / U, T: g.y0 + top / U, B: g.y0 + (bot + 1) / U, palm, sun }; };
-  for (const U of [60, 80, 86, 112]) {
+    return { w: r - l + 1, h: bot - top + 1, L: g.x0 + l / U, R: g.x0 + (r + 1) / U, T: g.y0 + top / U, B: g.y0 + (bot + 1) / U, palm, sun, box: g.boxes.find(b => b.hot === 'teroir') }; };
+  for (const U of [50, 60, 80, 86, 112]) {   // 50: below the 58 a unit where the old fixed tap area lost the panel
     const d = drawn(U);
     ok(d.w === 27 && d.h === 18, `at ${U} dots a unit the panel is 27 by 18 dots: TEROIR in the 3 by 5 letters and the 7 by 7 arrow under it (${d.w} by ${d.h})`);
-    ok(t.x <= d.L && t.x + t.w >= d.R && t.y <= d.T && t.y + t.h >= d.B, `at ${U} dots a unit the whole panel can be tapped (${d.L.toFixed(3)} to ${d.R.toFixed(3)} inside ${t.x} to ${(t.x + t.w).toFixed(3)}; ${d.T.toFixed(3)} to ${d.B.toFixed(3)} inside ${t.y} to ${(t.y + t.h).toFixed(3)})`);
+    const bx = d.box, e = 1e-9;   // the tap area is the panel the renderer drew (12-07: a fixed area missed it below about 58 dots a unit and took empty water above it)
+    ok(bx && Math.abs(bx.x - d.L) < e && Math.abs(bx.x + bx.w - d.R) < e && Math.abs(bx.y - d.T) < e && Math.abs(bx.y + bx.h - d.B) < e, `at ${U} dots a unit the tap area is exactly the drawn panel (${bx ? [bx.x, bx.y, bx.w, bx.h].map(v => v.toFixed(3)) : 'none'} vs ${[d.L, d.T, d.R - d.L, d.B - d.T].map(v => v.toFixed(3))})`);
     ok(d.palm === 0 && d.sun === 0, `at ${U} dots a unit nothing stands in front of the sign, and no palm in front of the sun (${d.palm} dots on the sign, ${d.sun} on the sun)`);
   }
   for (const U of [66, 89, 112]) {   // the far headland's mast stands at x 0.3 above the horizon: no palm crown may rise up under it (review 12-07: it read as a spike out of the palm)

@@ -142,7 +142,7 @@ export function world() {
   // its arrow up and to the left (owner 12-06: on the right it read as a second way to Free Street). Green panel, pale
   // edge, the name in dot letters (the panel is measured in those dots, so it fits them on every screen); two posts.
   // In the small dot letters (12-07): about 30% of a phone's width; the panel places its own two posts under it.
-  near.push({ t: 'text', x: SIGN_X, y: SIGN_Y, align: 'l', small: true, s: 'TEROIR\n\u2196', c: [224, 244, 226], plate: { c: [18, 96, 62], edge: [214, 236, 216], pad: 2, posts: [0.2, 0.8], post: [84, 80, 104], to: 1.1 }, light: light('teroir', [150, 255, 190], true, { fixed: true, pulse: 0.1, bloom: 0.05 }) });
+  near.push({ t: 'text', x: SIGN_X, y: SIGN_Y, align: 'l', small: true, hot: 'teroir', s: 'TEROIR\n\u2196', c: [224, 244, 226], plate: { c: [18, 96, 62], edge: [214, 236, 216], pad: 2, posts: [0.2, 0.8], post: [84, 80, 104], to: 1.1 }, light: light('teroir', [150, 255, 190], true, { fixed: true, pulse: 0.1, bloom: 0.05 }) });
 
   const spot = (id, place, label, lightId, flash, x, y, w, h, o = {}) => ({ id, place, label, light: lightId, flash, at: [x + w / 2, y - 0.045], x, y, w, h, ...o });
   return {
@@ -170,7 +170,7 @@ export function world() {
     hotspots: [
       spot('guides', 'free-street', 'guides', 'shop', DOOR, XS - 0.175, 0.585, 0.15, 0.215, { href: '/free?src=hub' }),
       spot('log', 'free-street', 'log', 'news', CREAM, XS - 0.3, 0.69, 0.095, 0.11, { href: '/blog' }),
-      spot('teroir', 'home', 'teroir.com', 'teroir', [150, 255, 190], SIGN_X - 0.035, SIGN_Y - 0.03, 0.46, 0.32, { href: 'https://teroir.com/?src=wyattworldwide', at: [SIGN_X + 0.12, SIGN_Y - 0.045] }),   // (the panel's size in the world changes with the screen: the tap area holds it from a phone to a short wide desktop)
+      spot('teroir', 'home', 'teroir.com', 'teroir', [150, 255, 190], SIGN_X - 0.035, SIGN_Y - 0.03, 0.46, 0.32, { href: 'https://teroir.com/?src=wyattworldwide', at: [SIGN_X + 0.12, SIGN_Y - 0.045] }),   // (a first guess only: the drawn panel, `hot: 'teroir'` above, becomes the tap area and the label's place on every screen)
       spot('lab', 'lab', 'the lab', 'lab', [120, 255, 214], XS - 0.2, -0.66, 0.34, 0.27, { href: '/d/the-lab' }),
       spot('studio', 'studio', 'the studio', 'studio', PINK, XS - 0.1, -1.68, 0.18, 0.26, { href: '/d/the-studio' }),
       spot('rooftop', 'rooftop', 'rooftop', 'roofdoor', DOOR, XS - 0.2, -2.67, 0.15, 0.21, { href: '/d/rooftop-hq' }),
