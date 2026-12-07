@@ -12,7 +12,7 @@ export function mat(ctx, { color = 0x808080, rough = 0.7, metal = 0, emissive = 
   const { THREE } = ctx;
   const m = new THREE.MeshStandardMaterial({ color: rgb(color), roughness: rough, metalness: metal, map });
   if (emissive) { m.emissive = new THREE.Color(rgb(emissive)); m.emissiveIntensity = power; }
-  if (side === 'double') m.side = THREE.DoubleSide;
+  if (side === 'double') m.side = THREE.DoubleSide; else if (side === 'back') m.side = THREE.BackSide;
   return m;
 }
 // velvet: soft sheen at grazing angles, deep in its folds
@@ -131,8 +131,20 @@ export function curtain(ctx, { width = 2, height = 2.6, color = 0x7a0f1c, folds 
 
 // ---- a glass display case on a lit base, with room for a thing inside. glow(on) lights its base and a little lamp.
 // lamp: a real point light inside (counts against the place's 8 lights; off by default: the lit base and the glass glow without it)
-export function caseBox(ctx, { w = 0.5, h = 0.6, d = 0.4, base = 0.9, color = [255, 214, 150], lamp: withLamp = false } = {}) {
-  const { THREE } = ctx, group = new THREE.Group();
+export function caseBox(ctx, { w = 0.5, h = 0.6, d = 0.4, base = 0.9, color = [255, 214, 150], lamp: withLamp = false, model: mdl = null, wood = null } = {}) {
+  const { THREE } = ctx;
+  if (mdl) {   // a modelled case (models/src/shop-case.ts: parts stand, frame, glass, strip; the glass stands at 0.95 m)
+    const stripM = new THREE.MeshBasicMaterial({ color: new THREE.Color(rgb(color)).multiplyScalar(0.2), toneMapped: false });
+    model(ctx, mdl, { stand: wood || mat(ctx, { color: 0x2a1622, rough: 0.45 }), frame: mat(ctx, { color: 0xc8a050, rough: 0.3, metal: 1 }), glass: glass(ctx), strip: stripM });
+    mdl.traverse(o => { if (o.name === 'glass' || o.name === 'strip') o.castShadow = false; });
+    const inner = new THREE.Group(); inner.position.y = 0.95; mdl.add(inner);
+    const felt = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.02, 0.38), velvet(ctx, 0x3a0c1c)); felt.position.y = 0.96; felt.receiveShadow = true; mdl.add(felt);
+    const panelM = new THREE.MeshBasicMaterial({ color: new THREE.Color(rgb(color)).multiplyScalar(0.9), toneMapped: false });
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.34), panelM); panel.rotation.x = Math.PI / 2; panel.position.y = 1.435; mdl.add(panel);   // the case's own light, in its lid
+    let on = 0, k = 0;
+    return { group: mdl, inner, top: 1.45, glow(v) { on = v ? 1 : 0; }, update(dt) { k = ease(k, on, dt, 5); stripM.color.set(rgb(color)).multiplyScalar(0.2 + 2.6 * k); panelM.color.set(rgb(color)).multiplyScalar(0.9 + 1.4 * k); } };
+  }
+  const group = new THREE.Group();
   const stand = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, base, d + 0.06), mat(ctx, { color: 0x15121a, rough: 0.5 }));
   stand.position.y = base / 2; stand.castShadow = stand.receiveShadow = true; group.add(stand);
   const strip = new THREE.Mesh(new THREE.BoxGeometry(w + 0.07, 0.015, d + 0.07), new THREE.MeshBasicMaterial({ color: new THREE.Color(rgb(color)).multiplyScalar(0.2), toneMapped: false }));
@@ -222,12 +234,12 @@ export function model(ctx, group, mats, { deg = 35, cast = true, receive = true 
 // neonModel(ctx, group, { color, buzz, word }): a modelled neon sign (a raea solid with parts `tube` and `board`, see
 // models/src/shop-neon-*.ts) lit as neon: the tube glows in its colour (the bloom carries it), the board stays dark, a
 // small light spills the colour on the wall. Same api as neonText: { group, light, set(on), update(dt, t) }.
-export function neonModel(ctx, group, { color = [255, 64, 112], buzz = 0, word = 'neon', power = 3.2 } = {}) {
+export function neonModel(ctx, group, { color = [255, 64, 112], buzz = 0, word = 'neon', power = 1.8, spill = 0 } = {}) {
   const { THREE } = ctx, col = new THREE.Color(rgb(color));
   const tube = new THREE.MeshStandardMaterial({ color: col.clone().multiplyScalar(0.35), emissive: col, emissiveIntensity: power, roughness: 0.35 });
   const board = mat(ctx, { color: 0x0c0a10, rough: 0.7, metal: 0.3 });
   model(ctx, group, { tube, board }, { cast: false });
-  const light = new THREE.PointLight(col, 1.2, 3.5, 2); light.position.set(0, 0, 0.3); group.add(light);
+  const light = spill ? new THREE.PointLight(col, spill, 3.5, 2) : null; if (light) { light.position.set(0, 0, 0.3); group.add(light); }   // a spill on the wall only if asked (it washes the letters out in the dots)
   let on = 1, k = 1;
   return {
     group, light,
@@ -236,7 +248,7 @@ export function neonModel(ctx, group, { color = [255, 64, 112], buzz = 0, word =
       k = ease(k, on, dt, 10);
       let e = k;
       if (buzz && !ctx.reduced && on) { const s = Math.floor(time * 16), q = hashf(s, word.length); if (q < buzz) e *= 0.15 + 2 * q; }
-      tube.emissiveIntensity = power * (0.08 + 0.92 * e); light.intensity = 1.2 * e;
+      tube.emissiveIntensity = power * (0.08 + 0.92 * e); if (light) light.intensity = spill * e;
     },
   };
 }

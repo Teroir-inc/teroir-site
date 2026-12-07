@@ -16,6 +16,15 @@ const KINDS = new Set(['lesson', 'files', 'list', 'buy', 'up', 'down', 'guide', 
 const NEEDS = { rooftop: ['lock', 'up', 'down', 'l1', 'g1'], studio: ['lock', 'up', 'down', 'l1', 'g1', 'g2', 'g3'], lab: ['lock', 'up', 'down', 'list', 'l1', 'l16', 'g1', 'g2', 'g3'], shop: ['bundle'] };
 const { GLTFLoader } = await import(pathToFileURL(path.join(ROOT, 'ww/3d/vendor/gltf.min.js')).href);
 const load = name => { const f = path.join(ROOT, 'ww/3d/models', `${name}.glb`); if (!/^[a-z0-9-]+$/.test(name) || !fs.existsSync(f)) return Promise.reject(new Error(`no model ${name}`)); const b = fs.readFileSync(f); return new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '').then(g => g.scene); };
+{ // the engine's framing: 50 degrees across by default, a portrait override only on a portrait screen
+  const { framing } = await import(pathToFileURL(path.join(ROOT, 'ww/3d/engine.js')).href);
+  const S0 = { spots: { a: {} } }, S1 = { camera: { portrait: { vfov: 66, eye: 1.7, pitch: 6 } }, spots: { a: {}, b: { portrait: { vfov: 70 } } } };
+  const hfov = (v, asp) => 2 * Math.atan(Math.tan(v * Math.PI / 360) * asp) * 180 / Math.PI;
+  ok(Math.abs(hfov(framing(S0, 'a', 390 / 844).fov, 390 / 844) - 50) < 0.01, 'framing: portrait default keeps 50 degrees across');
+  ok(framing(S1, 'a', 390 / 844).fov === 66 && framing(S1, 'a', 390 / 844).eye === 1.7 && framing(S1, 'a', 390 / 844).pitch === 6, 'framing: scene portrait override at 390x844');
+  ok(framing(S1, 'b', 390 / 844).fov === 70 && framing(S1, 'b', 390 / 844).eye === 1.7, 'framing: a spot overrides the scene');
+  const L = framing(S1, 'a', 16 / 9); ok(hfov(L.fov, 16 / 9) >= 50 - 1e-6 && L.eye === null && L.pitch === 0, 'framing: landscape unchanged');
+}
 const withModels = async (mod, ctx) => {   // a scene's listed models, read from disk as the engine fetches them
   if (Array.isArray(mod.models)) { ctx.models = {}; for (const n of mod.models) ctx.models[n] = await load(n); }
   return ctx;
