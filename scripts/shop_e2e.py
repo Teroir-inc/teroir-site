@@ -53,6 +53,14 @@ async def tap(pg, id, touch=True):
     x, y = await pg.evaluate(SPOT, id)
     if touch: await pg.touchscreen.tap(x, y)
     else: await pg.mouse.click(x, y)
+LIT = "document.querySelector('.portal.room').portal._state().lit"
+CAM = "document.querySelector('.portal.room').portal._state().cam"
+async def through(pg, id, to):
+    """a tap on a curtain (or a way back): the camera glides to that part of the room; -> where it came to rest"""
+    await tap(pg, id)
+    try: await pg.wait_for_function(f"(() => {{ const s = document.querySelector('.portal.room').portal._state(); return Math.abs(s.cam - {to}) < 0.003; }})()", timeout=WAIT)
+    except Exception: pass
+    await pg.wait_for_timeout(250); return await pg.evaluate(CAM)
 async def room(pg):
     await pg.wait_for_function(ROOM, timeout=WAIT); await pg.wait_for_function(SETTLED, timeout=WAIT); await pg.wait_for_timeout(250)
 async def frames(pg, n, gap, name):
@@ -115,6 +123,12 @@ async def main():
         if SHOTS: await pg.screenshot(path=os.path.join(SHOTS, 'book.png'))
         await pg.go_back(); await pg.wait_for_timeout(700); s = await pg.evaluate(SHEET)
         ok(not s['open'] and not s['seen'] and s['hash'] == '' and '/free' in pg.url, 'the back button closes the sheet: you are in the room again')
+        # 12-07, the guides suite: a red velvet curtain under a buzzing BACKROOM sign leads to the upgrades in their cases;
+        # a black curtain with a gold chain across it, THE DEN, to the all-access pass. Each has its way back.
+        lit0 = set(await pg.evaluate(LIT))
+        ok('chain' in lit0 and 'chain-down' not in lit0 and not [x for x in lit0 if x.startswith('g-')], f'a first visit: the chain hangs across THE DEN, no guide glows yet ({sorted(x for x in lit0 if x.startswith(("g-", "chain")))})')
+        at = await through(pg, 'backroom', 1.1); ok(abs(at - 1.1) < 0.01, f'a tap on the red curtain goes through to the backroom (camera at {at:.3f})')
+        if SHOTS: await pg.screenshot(path=os.path.join(SHOTS, 'backroom.png'))
         await tap(pg, 'prompting-101'); await pg.wait_for_function("document.documentElement.classList.contains('sheet-open')", timeout=WAIT); await pg.wait_for_timeout(700)
         card = await pg.evaluate("(() => { const s = document.querySelector('.gc-slide[data-guide=\"prompting-101\"]'); return { price: s.querySelector('.gd-price').textContent, form: !!s.querySelector('form[action=\"/api/checkout\"]') }; })()")
         ok(await pg.evaluate(ACTIVE) == 'prompting-101' and card['price'].startswith('$') and card['form'], f"an upgrade shows its price on the thing you tapped, and its buy form opens from it ({card['price']})")
@@ -122,9 +136,17 @@ async def main():
         ok(code == 403, f'the lock is where it was: the server gives nothing of a paid guide ({code})')
         await pg.locator('.sheet-close').click(); await pg.wait_for_timeout(600); s = await pg.evaluate(SHEET)
         ok(not s['open'] and s['hash'] == '', 'the close button puts it back')
+        at = await through(pg, 'den', 2.3); ok(abs(at - 2.3) < 0.01, f'a tap on THE DEN\'s curtain goes through to the den (camera at {at:.3f})')
+        if SHOTS: await pg.screenshot(path=os.path.join(SHOTS, 'den.png'))
         await tap(pg, 'bundle'); await pg.wait_for_function("document.documentElement.classList.contains('sheet-open')", timeout=WAIT); await pg.wait_for_timeout(600)
-        ok(await pg.evaluate(ACTIVE) == 'bundle', 'the gold ticket on the counter is the all-access pass')
+        ok(await pg.evaluate(ACTIVE) == 'bundle', 'the gold ticket in the den is the all-access pass')
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(600); ok(not (await pg.evaluate(SHEET))['open'], 'Escape closes the sheet')
+        a1 = await through(pg, 'back', 1.1); a0 = await through(pg, 'front', 0)
+        ok(abs(a1 - 1.1) < 0.01 and abs(a0) < 0.01, f'the ways back: the den to the backroom, the backroom to the free room ({a1:.3f}, {a0:.3f})')
+        await room(pg)
+        c0 = await pg.evaluate(CAM); await E.drag(pg, [(320 - 22 * k, 560) for k in range(12)], ms=20); await pg.wait_for_timeout(900)   # a finger, as a phone sends it (the browser must not take the swipe)
+        c1 = await pg.evaluate(CAM); ok(c1 > c0 + 0.2, f'a finger drag walks you along the room toward the backroom (camera {c0:.2f} -> {c1:.2f})')
+        await pg.evaluate("document.querySelector('.portal.room').portal.enter('front')"); await pg.wait_for_function(f"Math.abs({CAM}) < 0.003", timeout=WAIT); await pg.wait_for_timeout(300)
         await tap(pg, 'news'); await pg.wait_for_function("document.documentElement.classList.contains('sheet-open')", timeout=WAIT); await pg.wait_for_timeout(600); s = await pg.evaluate(SHEET)
         ok(s['show'] == 'news' and s['hash'] == '#news' and await pg.locator('#nw-email').is_visible() and await pg.evaluate("getComputedStyle(document.getElementById('guides')).display") == 'none', 'the bell is "new guides first": its form, alone')
         await pg.mouse.click(195, 90); await pg.wait_for_timeout(600); ok(not (await pg.evaluate(SHEET))['open'], 'a tap on the room above the sheet closes it')
@@ -151,6 +173,16 @@ async def main():
             await pg.wait_for_function("document.getElementById('world') && document.getElementById('world').portal", timeout=WAIT); await pg.wait_for_function(SETTLED, timeout=WAIT)
             ok(await pg.evaluate("document.getElementById('world').portal.place") == 'free-street' and 'arriving' in (await pg.evaluate('window.__cls0') or ''), "the world opens out of the door's light, on Free Street")
         ok(not errs, f'no script errors on the way ({errs[:2]})')
+        # ---- the device remembers (no accounts): a guide it opened (ww-opened) or holds (the server's library answer) glows, and the chain is down once the pass is held here
+        cm = await ww(await b.new_context(**phone))
+        await cm.add_init_script("try { localStorage.setItem('ww-opened', '[\"get-paid\"]'); } catch (e) {}")   # opened here before
+        await cm.route('**/api/library*', lambda r: r.fulfill(status=200, content_type='application/json', body='{"ok":true,"open":["computer-use"],"passes":["rooftop-hq"],"kept":[]}'))   # the server's answer for a device that bought one upgrade and the pass (a walk cannot buy)
+        pm = await cm.new_page(); merr = []; pm.on('pageerror', lambda e: merr.append(str(e)))
+        await pm.goto(BASE + '/free', wait_until='load'); await room(pm); await pm.wait_for_timeout(900)
+        lm = set(await pm.evaluate(LIT))
+        ok({'g-get-paid', 'g-computer-use', 'b-computer-use', 'chain-down'} <= lm and 'chain' not in lm and 'g-repeat-task' not in lm and not merr, f"on this device: the guide it opened and the one it holds glow, the chain across THE DEN is down ({sorted(x for x in lm if x.startswith(('g-', 'chain', 'b-computer')))}{', ' + merr[0] if merr else ''})")
+        if SHOTS: await pm.evaluate("document.querySelector('.portal.room').portal.enter('backroom')"); await pm.wait_for_timeout(1500); await pm.screenshot(path=os.path.join(SHOTS, 'remembered.png'))
+        await cm.close()
         ok(not [u for u in asked if 'cloudflareinsights' not in u], f"nothing is asked of another site ({[u for u in asked if 'cloudflareinsights' not in u][:2]})")
         await ctx.close()
 
@@ -211,6 +243,7 @@ async def main():
             await pg.wait_for_function("!document.getElementById('gr').hidden && document.getElementById('gr-h').textContent.length > 3", timeout=WAIT); read = True
         except Exception: read = False
         ok(read and pg.url.endswith('/free#read=repeat-task'), f'a free guide opens over its sheet from its card ({pg.url})')
+        ok('g-repeat-task' in await pg.evaluate(LIT), 'and in the room behind it, that guide now glows')
         if read:
             await pg.reload(wait_until='load'); await room(pg)
             try: await pg.wait_for_function("!document.getElementById('gr').hidden && document.getElementById('gr-h').textContent.length > 3", timeout=WAIT); read = True

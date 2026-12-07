@@ -362,6 +362,7 @@ export function mount(root, rooms, opts = {}) {
     if (be.kind === '2d') cols = Math.min(Math.round(cols * 0.84), Math.max(48, Math.floor(Math.sqrt((coarse ? 9600 : 16000) * r.width / r.height))));   // and never more than about 9,600 of them on a phone: a tall screen gets larger dots
     if (opts.span) cols = Math.max(cols, Math.ceil(34 * r.width / r.height));   // a short wide strip: enough rows to read the scene
     if (gov > 1) cols = Math.round(cols * 0.8);
+    if (S.fine && be.kind === 'gl' && !gov) cols = Math.round(cols * S.fine);   // a room with fine detail (a chain, a curtain's folds) asks for smaller dots, only where the GPU draws them and frames come on time
     const dpr = Math.min(window.devicePixelRatio || 1, gov ? 1 : 1.5);
     V = grid(r.width, r.height, cols, S.status !== false);
     V.cssW = r.width; V.cssH = V.rows * V.pc; V.W = Math.round(r.width * dpr); V.H = Math.round(V.cssH * dpr); V.p = V.W / cols;
@@ -431,6 +432,7 @@ export function mount(root, rooms, opts = {}) {
       if (t - l.kickT < 0.22 && hash(i, Math.floor(t * 40), 5) < 0.4) e *= 0.3;                       // a new light flickers once
       if (l.pulse) e *= 1 + (l.id === target || l.id === em ? 0.34 : l.pulse) * Math.sin(t * (l.id === target ? 3.4 : 2.1) + i);
       if (l.blink) e *= frac(t * l.blink / 10) < 0.22 ? 1 : 0.1;
+      if (l.buzz) { const q = hash(i, Math.floor(t * 16), 9); if (q < l.buzz) e *= 0.2 + 3 * q; }   // a neon tube: now and then it drops for a beat
       if (step >= 0 && l.id !== target && l.fixed && l.pulse && hot.length > 1 && l.id !== em) e *= 0.62;          // the next step is the bright one
       l.e = still ? to * (step >= 0 && l.id !== target && l.fixed && l.pulse && hot.length > 1 ? 0.62 : 1) : e;
       if (!l.fixed && l.on && l.seen) lightsOn++;
@@ -710,6 +712,14 @@ export function mount(root, rooms, opts = {}) {
   const hit = id => { const h = hot.find(x => x.id === id); root.dispatchEvent(new CustomEvent('portal:hit', { detail: { id, room, href: h && h.href, to: h && h.room, place: h && h.place, kind: h && h.kind, flash: h && h.flash }, bubbles: true })); };
   function enter(id) {
     const h = hot.find(x => x.id === id);
+    if (h && h.pan !== undefined) {   // a way through to another part of the same room (a curtain): the camera goes there, nothing is entered
+      if (!V || anim) return;
+      camTo = clamp(h.pan, S.cam.min, S.cam.max); ptr.vx = 0;
+      if (calm() || !onScreen || document.hidden) { cam = camTo; still(); }
+      else { const c = V.unit * (h.x + h.w / 2 - (cam + look) * (h.d || DEPTH0) + V.a / 2), r = V.unit * (h.y + h.h * 0.3 - camY - V.top); ripples.push({ x: c, y: r, t0: t }); burst(c, r, h.flash, 14); busy(2); kick(); }
+      root.dispatchEvent(new CustomEvent('portal:pan', { detail: { id, to: camTo } }));
+      return;
+    }
     if (!h || !V || calm() || !onScreen || document.hidden) { hit(id); return; }
     if (anim) return;
     const a = V.a, cxw = h.x + h.w / 2, cyw = h.y + h.h * 0.55;

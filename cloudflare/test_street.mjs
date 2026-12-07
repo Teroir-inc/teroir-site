@@ -96,7 +96,7 @@ const css = fs.readFileSync(path.join(ROOT, 'ww/portal/portal.css'), 'utf8');
 ok(!/^[^@]*\banimation:/m.test(css.replace(/@media \(prefers-reduced-motion:no-preference\)\{[\s\S]*?\n\}/g, '').replace(/@keyframes[^\n]*/g, '')), 'nothing in the scene\'s stylesheet moves unless motion is welcome');
 
 // ---- 4. the scene data, and the renderer's first step (data -> dots), in Node
-const { rooms: shopRooms, FREE: SHOP_FREE, PAID: SHOP_PAID } = await import('../ww/portal/scenes/shop.js');
+const { rooms: shopRooms, FREE: SHOP_FREE, PAID: SHOP_PAID, BACK: SHOP_BACK, DEN: SHOP_DEN } = await import('../ww/portal/scenes/shop.js');
 const { rooms: placeRooms, COUNTS } = await import('../ww/portal/scenes/rooms.js');   // the lab, the studio, the rooftop
 const streetRooms = { ...shopRooms, ...placeRooms };
 const { rooms: gulfRooms } = await import('../ww/portal/scenes/gulf.js');   // the hub's beach: scenery only, nothing to tap
@@ -112,7 +112,7 @@ for (const [name, make] of Object.entries(rooms)) {
   ok(items.every(it => SHAPES.has(it.t)), `${name}: only shapes the renderer knows (${[...new Set(items.map(it => it.t).filter(t => !SHAPES.has(t)))]})`);
   ok(items.every(it => !it.light || it.light in S.lights), `${name}: every shape's light exists`);
   ok(items.every(it => !it.ghost || it.light), `${name}: a ghost shape belongs to a light`);
-  ok((SCENERY.has(name) ? S.hotspots.length === 0 : S.hotspots.length >= 1) && S.hotspots.every(h => (h.label === undefined ? h.pick === true : h.label.length <= 12) && h.light in S.lights && h.flash && h.at && h.w > 0 && h.h > 0), `${name}: every hotspot has a light, and a short label unless it is a thing you pick up`);
+  ok((SCENERY.has(name) ? S.hotspots.length === 0 : S.hotspots.length >= 1) && S.hotspots.every(h => (h.label === undefined ? h.pick === true || (h.kind === 'pan' && h.pan >= S.cam.min && h.pan <= S.cam.max) : h.label.length <= 12) && h.light in S.lights && h.flash && h.at && h.w > 0 && h.h > 0), `${name}: every hotspot has a light, and a short label unless it is a thing you pick up`);
   ok(S.trail.length === 0 || S.trail.length === S.hotspots.length, `${name}: one lit trail per hotspot`);
   ok(S.hotspots.every(h => h.x + h.w / 2 > S.cam.min - 0.5 && h.x + h.w / 2 < S.cam.max + 0.5), `${name}: every hotspot can be reached by the camera`);
   for (const [W, H, cols] of S.minWidth ? [[780, 1500, 72], [720, 1150, 64]] : [[780, 975, 90], [1920, 800, 192]]) {   // a phone and a wide screen; a room (it has a least width) is a tall room on every screen: a tall phone and a short one
@@ -141,14 +141,27 @@ for (const [name, make] of Object.entries(rooms)) {
   ok(slidesOn.length === C.FREE.length + C.UPGRADES.length + 1 && slidesOn.filter(x => x.free).map(x => x.id).join() === C.FREE.map(g => g.id).join(), 'the page holds a card for every guide in the catalog, the free ones first');
   ok(SHOP_FREE.join() === C.FREE.map(g => g.id).join() && SHOP_PAID.join() === C.UPGRADES.map(g => g.id).join(), 'the books on the shelves are the catalog: the free guides, then the upgrades, in its order');
   ok(slidesOn.every(x => by[x.id] && by[x.id].kind === 'guide' && by[x.id].pick) && slidesOn.find(x => x.pass).id === 'bundle', 'every card on the page is a thing in the room (a book, or the gold ticket for the pass)');
-  ok(ids.length === new Set(ids).size && ids.filter(id => !slidesOn.some(x => x.id === id)).sort().join() === 'news,note,out,up', 'besides the guides the room has the bell, the note, the door out and the ladder up, and nothing else');
+  ok(ids.length === new Set(ids).size && ids.filter(id => !slidesOn.some(x => x.id === id)).sort().join() === 'back,backroom,den,front,news,note,out,up', 'besides the guides the room has the bell, the note, the door out, the ladder up, and the curtains between its three parts (and their ways back), and nothing else');
   for (const id of SHOP_FREE) ok(S.lights[by[id].light].on === true, `the free guide ${id} is lit on its shelf`);
   ok(SHOP_PAID.every(id => S.lights[by[id].light].on === false), 'an upgrade is dark until it is yours');
-  ok(S.minWidth === 0.86 && S.hotspots.every(h => h.x + h.w / 2 > -0.43 && h.x + h.w / 2 < 0.43 && h.y + h.h / 2 > -0.3 && h.y + h.h / 2 < 1), 'everything you can tap is on a phone screen (the room is 0.86 wide; a short phone shows it from -0.3 down)');
+  // 12-07, the guides suite: three parts in a row (the free room, the BACKROOM, THE DEN); the camera stands at one of them
+  const VIEWS = [0, SHOP_BACK, SHOP_DEN], viewOf = h => VIEWS.find(c => h.x + h.w / 2 > c - 0.43 && h.x + h.w / 2 < c + 0.43);
+  ok(S.minWidth === 0.86 && S.hotspots.every(h => viewOf(h) !== undefined && h.y + h.h / 2 > -0.3 && h.y + h.h / 2 < 1), 'everything you can tap is on a phone screen when the camera stands in its part of the room (each part is 0.86 wide; a short phone shows it from -0.3 down)');
+  ok(SHOP_FREE.every(id => viewOf(by[id]) === 0) && SHOP_PAID.every(id => viewOf(by[id]) === SHOP_BACK) && viewOf(by.bundle) === SHOP_DEN && ['out', 'up', 'news', 'note', 'backroom'].every(id => viewOf(by[id]) === 0), 'the free guides are in the free room, the ten upgrades in the backroom, the pass in the den');
+  ok(by.backroom.pan === SHOP_BACK && by.den.pan === SHOP_DEN && by.front.pan === 0 && by.back.pan === SHOP_BACK && viewOf(by.den) === SHOP_BACK && viewOf(by.front) === SHOP_BACK && viewOf(by.back) === SHOP_DEN && S.cam.min === 0 && S.cam.max === SHOP_DEN && S.cam.start === 0, 'a curtain takes you through to the next part, and each part has its way back; the camera starts in the free room');
+  { const texts = S.layers.flatMap(l => l.items).filter(it => it.t === 'text').map(it => it.s);
+    ok(texts.includes('FREE') && texts.includes('BACKROOM') && texts.includes('THE DEN') && texts.length === 3, `the signs say FREE, BACKROOM and THE DEN, exactly (${texts.join(' / ')})`);
+    const sign = id => S.layers.flatMap(l => l.items).find(it => it.t === 'text' && it.s === id);
+    ok(S.lights[sign('BACKROOM').light].buzz > 0 && S.lights[sign('BACKROOM').light].bloom > 0 && S.lights[sign('THE DEN').light].bloom > 0, 'BACKROOM is a buzzing neon (and THE DEN glows)'); }
+  ok(S.lights.chain && S.lights.chain.on === true && S.lights['chain-down'] && S.lights['chain-down'].on === false && S.layers.flatMap(l => l.items).filter(it => it.light === 'chain').length >= 10, 'the gold chain hangs across THE DEN until the pass is held here (then it drops)');
+  ok([...SHOP_FREE, ...SHOP_PAID].every(id => S.lights[`g-${id}`] && S.lights[`g-${id}`].on === false && S.lights[`g-${id}`].bloom > 0), 'every guide has a glow, off until this device opens or buys it');
+  ok(S.layers.length >= 3 && S.layers.some(l => l.depth < 1) && S.layers.some(l => l.depth > 1) && S.fine > 1 && S.fine <= 1.25, 'depth: a back wall that slides slower and things near you that slide faster; finer dots where the GPU draws them');
+  { const fj = fs.readFileSync(path.join(ROOT, 'ww/free.js'), 'utf8');
+    ok(/withRoom\(p => p\.setLight\(`g-\$\{id\}`, on\)\)/.test(fj) && /p\.setLight\('chain', false\); p\.setLight\('chain-down', true\)/.test(fj) && /own\(j\.open \|\| \[\], \(j\.passes \|\| \[\]\)\.includes\('rooftop-hq'\)\)/.test(fj) && /for \(const id of opened\) glow\(id\)/.test(fj) && !/localStorage\.setItem\('ww-(?!opened|walk|passes)/.test(fj), 'the page lights a guide it opened (ww-opened) or holds (the server\'s library answer), and drops the chain once the pass is held; no new stored keys (privacy lists every one)'); }
   ok(S.hotspots.every(h => h.w / S.minWidth * 360 >= 36 && h.h / S.minWidth * 360 >= 36), `every thing is big enough for a finger on a 360 px phone (smallest ${Math.round(Math.min(...S.hotspots.map(h => Math.min(h.w, h.h))) / S.minWidth * 360)} px)`);
   { let over = 0; for (const a of S.hotspots) for (const b of S.hotspots) if (a !== b && a.x < b.x + b.w - 1e-9 && b.x < a.x + a.w - 1e-9 && a.y < b.y + b.h - 1e-9 && b.y < a.y + a.h - 1e-9) over++; ok(over === 0, `no two things share a spot (${over / 2} overlaps)`); }
   ok(by.out.label && by.up.label && by.note.label && !by.out.pick && !by.up.pick, 'the door out and the ladder up are ways (the scene goes through them); they and the note are the only words in the room besides the sign');
-  ok(S.cam.min === S.cam.max && S.steps === false && S.trail.length === 0, 'the room does not walk and has no step tiles: it is one setting');
+  ok(S.steps === false && S.trail.length === 0, 'the room has no step tiles: it is one setting you move through');
   // the page: its list of things says what each one does
   const thing = id => (new RegExp(`<a data-thing="${id}"( data-open="([a-z]+)")? href="([^"]*)"`).exec(shopPage) || []);
   ok(thing('note')[2] === 'note' && thing('news')[2] === 'news' && thing('up')[3] === `/d/${D.OPEN[D.OPEN.indexOf('free-street') + 1]}` && !thing('up')[2] && thing('out')[3] === '/#free-street' && !thing('out')[2], 'the note and the bell bring the sheet up; the ladder goes up to the next open district; the door goes back to Free Street in the world');

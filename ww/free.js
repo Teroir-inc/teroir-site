@@ -74,7 +74,18 @@
   // ---- the cards this device has opened before (only a memory of taps: the server still decides what a card may show)
   const KEY = 'ww-opened';
   const opened = new Set((() => { try { return JSON.parse(localStorage.getItem(KEY) || '[]').filter(x => typeof x === 'string'); } catch { return []; } })());
-  const remember = (id, yes = true) => { yes ? opened.add(id) : opened.delete(id); try { localStorage.setItem(KEY, JSON.stringify([...opened].slice(-40))); } catch {} };
+  const remember = (id, yes = true) => { yes ? opened.add(id) : opened.delete(id); try { localStorage.setItem(KEY, JSON.stringify([...opened].slice(-40))); } catch {} glow(id, yes); };
+
+  // ---- in the room (12-07): a guide glows once this device has opened it (free; ww-opened above) or holds it (bought;
+  // the server's answer from this device's library cookie), and the chain across THE DEN drops once the pass is held
+  // here. No accounts and no new stored keys: the device remembers through what it already keeps.
+  const roomEl = document.getElementById('room');
+  const withRoom = f => { if (!roomEl) return; if (roomEl.portal) f(roomEl.portal); else roomEl.addEventListener('portal:ready', () => f(roomEl.portal), { once: true }); };
+  function glow(id, on = true) { withRoom(p => p.setLight(`g-${id}`, on)); }
+  function own(ids, pass) {
+    withRoom(p => { for (const id of ids) { const s = slideOf(id); if (s && isFree(s)) continue; p.setLight(`b-${id}`, true); p.setLight(`g-${id}`, true); } if (pass) { p.setLight('chain', false); p.setLight('chain-down', true); } });
+  }
+  for (const id of opened) glow(id);
 
   // ---- a card's front: its state, its one button, its status line
   // state: 'locked' (as generated) | 'yours' (paid for, not opened here yet) | 'open'
@@ -287,6 +298,7 @@
       if (!j.ok) return;
       { const room = document.getElementById('room'), lit = p => { for (const id of j.open || []) p.setLight(`b-${id}`, true); };   // in the room, a book that is yours is lit like the free ones
         if (room && room.portal) lit(room.portal); else if (room) room.addEventListener('portal:ready', () => lit(room.portal), { once: true }); }
+      own(j.open || [], (j.passes || []).includes('rooftop-hq'));   // and it glows, now and on the next visit
       for (const id of j.open || []) {
         const s = slideOf(id);
         if (!s || isFree(s) || stateOf(s) !== 'locked') continue;
