@@ -132,15 +132,17 @@ export async function mount(root, id, opts = {}) {
   const tint = c => new THREE.Vector3(...c.map(v => v / 255));
   U.uShadow.value = tint(SG.shadow || GRADE.shadow); U.uHigh.value = tint(SG.high || GRADE.high); U.uSplit.value = gradeOn ? GRADE.split : 0;
   const rtProbe = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
-  let probeBuf = new Uint8Array(4), probeN = 0, graded = false;
+  let probeBuf = new Uint8Array(4), probeN = 0, graded = false, probing = false;
   function probe() {   // the dot grid's own brightnesses (one texel a dot, before the grade) -> the knots, eased in
     if (rtProbe.width !== cols || rtProbe.height !== rows) { rtProbe.setSize(cols, rows); probeBuf = new Uint8Array(cols * rows * 4); }
     U.uProbe.value = 1; const pitch = U.uPitch.value; U.uPitch.value = 1; pass(dotsMat, rtProbe); U.uPitch.value = pitch; U.uProbe.value = 0;
-    renderer.readRenderTargetPixels(rtProbe, 0, 0, cols, rows, probeBuf);
-    const L = []; for (let i = 0; i < probeBuf.length; i += 8) L.push((0.2126 * probeBuf[i] + 0.7152 * probeBuf[i + 1] + 0.0722 * probeBuf[i + 2]) / 255);
-    L.sort((a, b) => a - b); const [kin, kout] = gradeKnots(L), k = graded && !opts.still ? 0.35 : 1;
-    for (let i = 0; i < 7; i++) { U.uIn.value[i] += (kin[i] - U.uIn.value[i]) * k; U.uOut.value[i] += (kout[i] - U.uOut.value[i]) * k; }
-    U.uMatch.value = GRADE.match; graded = true;
+    const buf = probeBuf; probing = true;   // read back without stalling the GPU (the knots arrive a frame or two later)
+    renderer.readRenderTargetPixelsAsync(rtProbe, 0, 0, cols, rows, buf).then(() => {
+      const L = []; for (let i = 0; i < buf.length; i += 8) L.push((0.2126 * buf[i] + 0.7152 * buf[i + 1] + 0.0722 * buf[i + 2]) / 255);
+      L.sort((a, b) => a - b); const [kin, kout] = gradeKnots(L), k = graded && !opts.still ? 0.35 : 1;
+      for (let i = 0; i < 7; i++) { U.uIn.value[i] += (kin[i] - U.uIn.value[i]) * k; U.uOut.value[i] += (kout[i] - U.uOut.value[i]) * k; }
+      U.uMatch.value = GRADE.match; graded = true;
+    }).catch(() => {}).finally(() => { probing = false; });
   }
 
   // ---- size: the dot pitch (CSS px) sets the grid; the scene is drawn at 2 texels a dot (1 when the phone struggles)
@@ -286,7 +288,7 @@ export async function mount(root, id, opts = {}) {
       blurMat.uniforms.tIn.value = rtA.texture; blurMat.uniforms.uDir.value.set(1 / rtA.width, 0); pass(blurMat, rtB);
       blurMat.uniforms.tIn.value = rtB.texture; blurMat.uniforms.uDir.value.set(0, 1 / rtA.height); pass(blurMat, rtA);
     }
-    if (gradeOn && probeN++ % (walk ? 4 : 12) === 0) probe();   // (a read-back every few frames; oftener on a walk, where the picture changes)
+    if (gradeOn && !probing && probeN++ % (walk ? 4 : 12) === 0) probe();   // (a read-back every few frames; oftener on a walk, where the picture changes)
     pass(dotsMat, null);
     placeChips();
     if (!firstDrawn) { firstDrawn = true; root.dispatchEvent(new CustomEvent('dots:drawn')); }
