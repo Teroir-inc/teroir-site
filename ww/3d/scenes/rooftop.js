@@ -8,14 +8,15 @@
 //   down  kind 'down'    the open hatch in the deck: down, to the studio (pink light comes up through it)
 // Units are metres. The deck is y = 0; the city's streets are 180 m below. The camera starts at the hatch, looking out
 // over the club to the skyline. No three.js import: the engine passes it in (ctx.THREE).
-import { canvasTex, gradient, merge, put, beamMaterial, beamGeo, switchable, planks, stringLights, motes, skyDome, boxM, hitBox, envGlow } from '../rooms-kit.js';
+import { canvasTex, gradient, merge, put, beamMaterial, beamGeo, switchable, planks, stringLights, motes, skyDome, boxM, hitBox, envGlow, waterMaterial, model } from '../rooms-kit.js';
 
 export const meta = { id: 'rooftop', name: 'rooftop.hq' };
 
 const NEON = [0xff2bd6, 0x2be8ff, 0x9d4bff, 0xffb02b, 0x3bff9e, 0xff4b6e];
 const DROP = 180;   // how far below the deck the streets are
 
-export function build(ctx) {
+export async function build(ctx) {
+  const heliModel = await ctx.load('rooftop-heli');
   const { THREE, kit, tier = 1, reduced = false } = ctx, q = [0.45, 0.7, 1][tier] ?? 1, r = ctx.rand(23);
   const root = new THREE.Group(); root.name = 'rooftop';
   const lights = {}, things = [], spots = {}, tickers = [], states = [], disposables = [];
@@ -146,7 +147,7 @@ export function build(ctx) {
 
   // ---------------------------------------------------------------- our roof: the deck and its edge
   const wood = planks(ctx, { tone: [96, 66, 52], seed: 7 }); wood.repeat.set(10, 10); keep(wood);
-  const deck = mesh(new THREE.PlaneGeometry(30, 28), std({ map: wood, roughness: 0.88, metalness: 0.0, color: 0xc8b0b8 }), { cast: false });
+  const deck = mesh(new THREE.PlaneGeometry(30, 28), std({ map: wood, roughness: 0.88, metalness: 0.0, color: 0x9a8890 }), { cast: false });
   deck.rotation.x = -Math.PI / 2; deck.position.set(0, 0, -0.5); root.add(deck);
   const concrete = std({ color: 0x4a4458, roughness: 0.9 }), steel = std({ color: 0x9a9aac, roughness: 0.3, metalness: 0.8 });
   // the edge: a low concrete wall, glass, and a steel rail on posts (front and both sides), with a neon line along the wall's foot
@@ -160,11 +161,11 @@ export function build(ctx) {
       const n = Math.round(len / 1.4);
       for (let i = 0; i <= n; i++) { const t = i / n; posts.push(put(new THREE.BoxGeometry(0.06, 0.68, 0.06), x0 + (x1 - x0) * t, 0.84, z0 + (z1 - z0) * t)); }
     };
-    run(-14.5, -13, 14.5, -13); run(-14.5, -13, -14.5, 12.5); run(14.5, -13, 14.5, 12.5);
+    run(-4.4, -13, 14.5, -13); run(-14.5, -9.4, -14.5, 12.5);   // (no rail along the pool: its far edge is the infinity edge) run(14.5, -13, 14.5, 12.5);
     root.add(mesh(merge(ctx, wall), concrete), mesh(merge(ctx, posts), steel), mesh(merge(ctx, rails), steel));
     root.add(mesh(merge(ctx, glass), std({ color: 0x8fb6d8, transparent: true, opacity: 0.12, roughness: 0.05, metalness: 0.2, side: THREE.DoubleSide, depthWrite: false }), { cast: false, receive: false }));
-    const foot = mesh(new THREE.BoxGeometry(29, 0.04, 0.04), basic({ color: 0xff2bd6, toneMapped: false }), { cast: false, receive: false });
-    foot.position.set(0, 0.52, -12.8); root.add(foot);
+    const foot = mesh(new THREE.BoxGeometry(18.9, 0.04, 0.04), basic({ color: 0xff2bd6, toneMapped: false }), { cast: false, receive: false });
+    foot.position.set(5.05, 0.52, -12.8); root.add(foot);
   }
   // the back of the roof: the stair tower and lift housing behind you, with the club's sign on top
   {
@@ -213,9 +214,9 @@ export function build(ctx) {
     }
     // the club's backlight: high behind the booth, shining out across the floor toward you, so the booth, the speakers and
     // the ring's legs throw long shadows over the dance floor (the second shadow-casting light; the moon is the first)
-    const djLamp = new THREE.SpotLight(0xff5ad8, 320, 30, 0.75, 0.6, 1.3); djLamp.position.set(0, 6.2, -13.6); djLamp.target.position.set(0, 0, -1.5);
+    const djLamp = new THREE.SpotLight(0xff5ad8, 150, 26, 0.55, 0.6, 1.4); djLamp.position.set(0, 6.2, -13.6); djLamp.target.position.set(0, 0, -1.5);
     kit.shadowCaster(ctx, djLamp); root.add(djLamp, djLamp.target);
-    tickers.push((dt, t) => { djLamp.color.setHSL((0.86 + 0.08 * Math.sin(t * 0.8)) % 1, 1, 0.62); djLamp.intensity = 260 + 90 * Math.max(0, Math.sin(t * 124 / 60 * Math.PI * 2)); });
+    tickers.push((dt, t) => { djLamp.color.setHSL((0.86 + 0.08 * Math.sin(t * 0.8)) % 1, 1, 0.62); djLamp.intensity = 120 + 50 * Math.max(0, Math.sin(t * 124 / 60 * Math.PI * 2)); });
   }
   // the lasers: a fan of thin green and pink beams from the booth, out over the city
   {
@@ -234,20 +235,20 @@ export function build(ctx) {
   // ---------------------------------------------------------------- the sky lounge (left): bar, sofas, fire table, string lights
   {
     // the bar along the left rail, with a lit shelf of bottles behind it
-    const bar = mesh(boxM(ctx, 0.8, 1.1, 7, 1), std({ color: 0x2a1c24, roughness: 0.35, metalness: 0.3 })); bar.position.set(-11.4, 0.55, -6); root.add(bar);
-    const top = mesh(new THREE.BoxGeometry(1.0, 0.06, 7.2), std({ color: 0xd8d0c0, roughness: 0.15, metalness: 0.1 })); top.position.set(-11.4, 1.13, -6); root.add(top);
-    const glow = mesh(new THREE.BoxGeometry(0.04, 0.04, 7.0), basic({ color: 0xffb02b, toneMapped: false }), { cast: false }); glow.position.set(-10.98, 1.05, -6); root.add(glow);
-    const shelf = mesh(boxM(ctx, 0.4, 2.4, 7, 1), std({ color: 0x1a1218, emissive: 0xff9a40, emissiveIntensity: 0.25 })); shelf.position.set(-13.9, 1.2, -6); root.add(shelf);
+    const bar = mesh(boxM(ctx, 0.8, 1.1, 7, 1), std({ color: 0x2a1c24, roughness: 0.35, metalness: 0.3 })); bar.position.set(-11.4, 0.55, -4.6); root.add(bar);
+    const top = mesh(new THREE.BoxGeometry(1.0, 0.06, 7.2), std({ color: 0xd8d0c0, roughness: 0.15, metalness: 0.1 })); top.position.set(-11.4, 1.13, -4.6); root.add(top);
+    const glow = mesh(new THREE.BoxGeometry(0.04, 0.04, 7.0), basic({ color: 0xffb02b, toneMapped: false }), { cast: false }); glow.position.set(-10.98, 1.05, -4.6); root.add(glow);
+    const shelf = mesh(boxM(ctx, 0.4, 2.4, 7, 1), std({ color: 0x1a1218, emissive: 0xff9a40, emissiveIntensity: 0.25 })); shelf.position.set(-13.9, 1.2, -4.6); root.add(shelf);
     const bottles = [], bc = new THREE.Color();
     for (let k = 0; k < 3; k++) for (let i = 0; i < 22; i++) {
       bc.setHSL(r(), 0.7, 0.45); const h = 0.24 + r() * 0.12;
-      bottles.push(put(new THREE.CylinderGeometry(0.035, 0.05, h, 7), -13.62, 0.55 + k * 0.7 + h / 2, -9.3 + i * 0.31 + r() * 0.05, { tint: [bc.r * 2, bc.g * 2, bc.b * 2] }));
+      bottles.push(put(new THREE.CylinderGeometry(0.035, 0.05, h, 7), -13.62, 0.55 + k * 0.7 + h / 2, -7.9 + i * 0.31 + r() * 0.05, { tint: [bc.r * 2, bc.g * 2, bc.b * 2] }));
     }
     root.add(mesh(merge(ctx, bottles), std({ vertexColors: true, emissive: 0xffffff, emissiveIntensity: 0.0, roughness: 0.1, transparent: true, opacity: 0.9 }), { cast: false }));
-    for (let k = 0; k < 3; k++) { const s = mesh(new THREE.BoxGeometry(0.3, 0.03, 7), basic({ color: 0xffc070, toneMapped: false }), { cast: false }); s.position.set(-13.62, 0.53 + k * 0.7, -6); root.add(s); }
+    for (let k = 0; k < 3; k++) { const s = mesh(new THREE.BoxGeometry(0.3, 0.03, 7), basic({ color: 0xffc070, toneMapped: false }), { cast: false }); s.position.set(-13.62, 0.53 + k * 0.7, -4.6); root.add(s); }
     // (no lamp of its own: the shelf glows, and the fire table lights the lounge; a place has 8 lights)
     // stools
-    for (let i = 0; i < 5; i++) { const st = mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.08, 16), std({ color: 0xc0a080 })); st.position.set(-10.5, 0.78, -8.6 + i * 1.3); root.add(st); const leg = mesh(new THREE.CylinderGeometry(0.03, 0.12, 0.76, 8), steel); leg.position.set(-10.5, 0.38, -8.6 + i * 1.3); root.add(leg); }
+    for (let i = 0; i < 5; i++) { const st = mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.08, 16), std({ color: 0xc0a080 })); st.position.set(-10.5, 0.78, -7.2 + i * 1.3); root.add(st); const leg = mesh(new THREE.CylinderGeometry(0.03, 0.12, 0.76, 8), steel); leg.position.set(-10.5, 0.38, -7.2 + i * 1.3); root.add(leg); }
     // sofas: two L-shapes around a fire table
     const fabric = std({ color: 0x3a2a5a, roughness: 0.95 }), cushion = std({ color: 0x6a4a8a, roughness: 1 });
     const sofa = (x, z, len, ry) => {
@@ -266,18 +267,58 @@ export function build(ctx) {
     tickers.push((dt, t) => { fire.intensity = 8 + 2.5 * Math.sin(t * 13) * Math.sin(t * 7.3); flames.forEach((f, i) => f.scale.set(1, 0.7 + 0.5 * Math.abs(Math.sin(t * (6 + i) + i)), 1)); });
     // planters with small trees by the rail
     const pot = std({ color: 0x2a2830, roughness: 0.7 }), leaf = std({ color: 0x1f4a3a, roughness: 0.9 });
-    for (const [x, z] of [[-13.4, -11.6], [-13.4, -1.6], [-3.4, -11.9], [5.0, -11.9]]) {
+    for (const [x, z] of [[-13.4, 0.6], [-3.4, -11.9], [5.0, -11.9]]) {
       const p = mesh(new THREE.BoxGeometry(1, 0.8, 1), pot); p.position.set(x, 0.4, z); root.add(p);
       const trunk = mesh(new THREE.CylinderGeometry(0.06, 0.09, 1.4, 6), std({ color: 0x4a3426 })); trunk.position.set(x, 1.4, z); root.add(trunk);
       for (let k = 0; k < 4; k++) { const b = mesh(new THREE.IcosahedronGeometry(0.55 - k * 0.07, 1), leaf); b.position.set(x + (r() - 0.5) * 0.5, 2.0 + k * 0.3, z + (r() - 0.5) * 0.5); root.add(b); }
     }
     // string lights over the lounge, pole to pole
-    const poles = [[-13.6, 3.4, -12.4], [-4.2, 3.0, -12.4], [-4.2, 3.0, -2.2], [-13.6, 3.4, -2.2]];
+    const poles = [[-13.6, 3.4, -9.2], [-4.2, 3.0, -9.2], [-4.2, 3.0, -2.2], [-13.6, 3.4, -2.2]];
     for (const [x, h, z] of poles) { const p = mesh(new THREE.CylinderGeometry(0.05, 0.06, h, 8), steel); p.position.set(x, h / 2, z); root.add(p); }
     const sl = stringLights(ctx, [poles[0], poles[2], poles[1], poles[3], poles[0]], { per: 12, sag: 0.4, r: 0.08 });
     root.add(sl.group);
     disposables.push(sl.bulbs.material);
     const glowLounge = new THREE.PointLight(0xffb070, 16, 13, 1.5); glowLounge.position.set(-8.4, 2.9, -6.6); root.add(glowLounge);   // what the string lights throw on the sofas
+  }
+
+  // ---------------------------------------------------------------- the infinity pool (front left): its far edge is the roof's edge
+  // The water is raea's recipe (rooms-kit waterMaterial; raea 3d/water.md): Gerstner normals, water's Fresnel, the floor
+  // traced through it with absorption and caustics, lamps along its walls. What it mirrors is its own picture of this
+  // sky: the dark top, the moon where the moon is, the magenta haze and the skyline's lit band at the horizon.
+  {
+    const X0 = -14.3, X1 = -4.6, Z0 = -12.95, Z1 = -9.7, LIP = 0.45;
+    const poolSky = canvasTex(ctx, 1024, 512, (g, w, h) => {
+      g.fillStyle = gradient(g, 0, 0, 0, h / 2, [[0, '#04030c'], [0.55, '#1a0c34'], [0.85, '#5a2266'], [1, '#c04a8a']]); g.fillRect(0, 0, w, h / 2);
+      g.fillStyle = '#12081a'; g.fillRect(0, h / 2, w, h / 2);
+      // the skyline all round: towers against the haze, their windows and neon crowns
+      let x = 0; while (x < w) { const bw = 6 + r() * 18, bh = 6 + Math.pow(r(), 2.2) * 70; g.fillStyle = '#160a24'; g.fillRect(x, h / 2 - bh, bw, bh);
+        for (let k = 0; k < bh / 5; k++) if (r() < 0.35) { g.fillStyle = r() < 0.6 ? '#ffc27a' : r() < 0.5 ? '#9ad8ff' : '#ff6ad0'; g.fillRect(x + 1 + r() * (bw - 3), h / 2 - bh + 2 + k * 5, 2, 2); }
+        if (r() < 0.3) { g.fillStyle = ['#ff2bd6', '#2be8ff', '#9d4bff', '#ffb02b'][(r() * 4) | 0]; g.fillRect(x, h / 2 - bh, bw, 2); }
+        x += bw + r() * 4; }
+      // searchlight streaks, and the moon (u from its azimuth, v from its height)
+      g.globalAlpha = 0.25; for (const u of [0.12, 0.22, 0.31, 0.4]) { g.fillStyle = '#c8d4ff'; g.fillRect(u * w, h * 0.08, 6, h * 0.42); } g.globalAlpha = 1;
+      const mu = Math.atan2(-640, 150) / (Math.PI * 2) + 0.5, mv = Math.acos(290 / Math.hypot(150, 290, 640)) / Math.PI;
+      g.fillStyle = '#fff6e0'; if (g.beginPath) { g.beginPath(); g.arc(mu * w, mv * h, 7, 0, 6.3); g.fill(); }
+    });
+    const water = waterMaterial(ctx, { env: poolSky, box: [X0, Z0, X1, Z1], depth: 1.4, lamp: [0.12, 0.85, 1.0], lampPower: 2.4 });
+    disposables.push(water);
+    const surf = mesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0), water, { cast: false, receive: false });
+    surf.rotation.x = -Math.PI / 2; surf.position.set((X0 + X1) / 2, LIP - 0.03, (Z0 + Z1) / 2); root.add(surf);
+    tickers.push((dt, t) => { water.uniforms.uT.value = t; });
+    // the basin: pale stone coping on three sides, standing a knee high off the deck; a dark catch lip under the far edge
+    const stone = std({ color: 0xd8d2c8, roughness: 0.6 });
+    const cope = [put(new THREE.BoxGeometry(X1 - X0 + 0.7, LIP, 0.35), (X0 + X1) / 2, LIP / 2, Z1 + 0.175),
+      put(new THREE.BoxGeometry(0.35, LIP, Z1 - Z0 + 0.35), X0 - 0.175, LIP / 2, (Z0 + Z1) / 2), put(new THREE.BoxGeometry(0.35, LIP, Z1 - Z0 + 0.35), X1 + 0.175, LIP / 2, (Z0 + Z1) / 2)];
+    root.add(mesh(merge(ctx, cope), stone));
+    const lip = mesh(new THREE.BoxGeometry(X1 - X0 + 0.7, 0.3, 0.25), std({ color: 0x1a1620, roughness: 0.4 })); lip.position.set((X0 + X1) / 2, LIP - 0.2, Z0 - 0.14); root.add(lip);
+    // two loungers along its back, a towel on one
+    for (const lx of [-12.2, -9.6]) {
+      const g = new THREE.Group(); g.position.set(lx, 0, -8.7); g.rotation.y = Math.PI / 2; root.add(g);
+      const frame = mesh(new THREE.BoxGeometry(1.9, 0.08, 0.66), std({ color: 0xece6dc, roughness: 0.5 })); frame.position.y = 0.34; g.add(frame);
+      const back = mesh(new THREE.BoxGeometry(0.7, 0.06, 0.62), std({ color: 0xece6dc, roughness: 0.5 })); back.position.set(-0.75, 0.6, 0); back.rotation.z = -0.7; g.add(back);
+      for (const fx of [-0.85, 0.85]) for (const fz of [-0.28, 0.28]) { const leg = mesh(new THREE.BoxGeometry(0.05, 0.3, 0.05), steel); leg.position.set(fx, 0.15, fz); g.add(leg); }
+      if (lx < -10) { const towel = mesh(new THREE.BoxGeometry(0.9, 0.03, 0.55), std({ color: 0xff5aa8, roughness: 1 })); towel.position.set(0.3, 0.4, 0); g.add(towel); }
+    }
   }
 
   // ---------------------------------------------------------------- the helipad (right): a raised deck, the H, edge lights, a helicopter
@@ -301,21 +342,14 @@ export function build(ctx) {
     // the helicopter
     const heli = new THREE.Group(); heli.position.set(0.3, 0.6, 0.2); heli.rotation.y = -0.7; pad.add(heli);
     const paint = std({ color: 0x14131a, roughness: 0.35, metalness: 0.6 }), trim = std({ color: 0xd8b060, roughness: 0.3, metalness: 0.9 });
-    const body = mesh(new THREE.SphereGeometry(1, 28, 18), paint); body.scale.set(1.9, 0.95, 0.95); body.position.set(0, 1.4, 0); heli.add(body);
-    const canopy = mesh(new THREE.SphereGeometry(0.78, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2), std({ color: 0x1a2a40, roughness: 0.05, metalness: 0.9, emissive: 0x2be8ff, emissiveIntensity: 0.06 })); canopy.scale.set(1.25, 0.95, 1.05); canopy.rotation.z = -1.25; canopy.position.set(1.05, 1.45, 0); heli.add(canopy);
-    const stripe = mesh(new THREE.TorusGeometry(0.97, 0.03, 6, 40), trim); stripe.scale.set(1.9, 0.95, 1); stripe.position.set(0, 1.35, 0); heli.add(stripe);
-    const boom = mesh(new THREE.CylinderGeometry(0.1, 0.32, 3.6, 12), paint); boom.rotation.z = Math.PI / 2; boom.position.set(-3.3, 1.65, 0); heli.add(boom);
-    const fin = mesh(new THREE.BoxGeometry(0.55, 1.0, 0.06), paint); fin.position.set(-5.0, 2.1, 0); fin.rotation.z = -0.35; heli.add(fin);
-    const tailRotor = new THREE.Group(); tailRotor.position.set(-5.05, 2.15, 0.12); heli.add(tailRotor);
-    for (let i = 0; i < 2; i++) { const b = mesh(new THREE.BoxGeometry(0.08, 1.0, 0.02), steel); b.rotation.z = i * Math.PI / 2; tailRotor.add(b); }
-    for (const dz of [-0.75, 0.75]) {
-      const skid = mesh(new THREE.CylinderGeometry(0.05, 0.05, 3.4, 8), steel); skid.rotation.z = Math.PI / 2; skid.position.set(0.1, 0.06, dz); heli.add(skid);
-      for (const dx of [-0.8, 0.9]) { const st = mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.8, 6), steel); st.position.set(dx, 0.45, dz * 0.85); st.rotation.x = dz > 0 ? -0.3 : 0.3; heli.add(st); }
-    }
-    const mast = mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.5, 10), steel); mast.position.set(0, 2.55, 0); heli.add(mast);
-    const rotor = new THREE.Group(); rotor.position.set(0, 2.8, 0); heli.add(rotor);
-    for (let i = 0; i < 4; i++) { const b = mesh(new THREE.BoxGeometry(5.6, 0.04, 0.28), paint); b.position.x = 2.8; const arm = new THREE.Group(); arm.rotation.y = i * Math.PI / 2; arm.add(b); rotor.add(arm); }
-    const nav = [[1.9, 1.3, 0.5, 0x40ff60], [1.9, 1.3, -0.5, 0xff3030], [-5.1, 2.6, 0, 0xffffff]].map(([x, y, z, c]) => { const m = new THREE.Mesh(keep(new THREE.SphereGeometry(0.06, 8, 6)), basic({ color: c, toneMapped: false })); m.position.set(x, y, z); heli.add(m); return m; });
+    // the airframe is a raea model (ww/3d/models/src/rooftop-heli.ts): body, canopy, skids and hub, rotor, tail rotor
+    const glass = std({ color: 0x1a2a40, roughness: 0.05, metalness: 0.9, emissive: 0x2be8ff, emissiveIntensity: 0.06 });
+    const hm = model(ctx, heliModel, { body: paint, canopy: glass, skids: steel, rotor: paint, tail: steel });
+    disposables.push(...hm.geos); heli.add(heliModel);
+    const rotor = hm.parts.rotor; rotor.position.set(0, 2.74, 0);
+    const tailRotor = hm.parts.tail; tailRotor.position.set(-5.2, 2.15, 0.14);
+    const stripe = mesh(new THREE.TorusGeometry(0.97, 0.03, 6, 40), trim); stripe.scale.set(1.62, 0.9, 0.99); stripe.position.set(0.35, 1.3, 0); heli.add(stripe);
+    const nav = [[0.5, 1.0, 0.92, 0x40ff60], [0.5, 1.0, -0.92, 0xff3030], [-5.33, 2.76, 0, 0xffffff]].map(([x, y, z, c]) => { const m = new THREE.Mesh(keep(new THREE.SphereGeometry(0.06, 8, 6)), basic({ color: c, toneMapped: false })); m.position.set(x, y, z); heli.add(m); return m; });
     tickers.push((dt, t) => { rotor.rotation.y += dt * 0.9; tailRotor.rotation.z += dt * 3; nav[2].visible = (t % 1.4) < 0.15; });
     // the floodlight on a pole: the second shadow-casting light, so the helicopter throws its shadow across the pad
     const flood = new THREE.SpotLight(0xdfe8ff, 140, 26, 0.55, 0.5, 1.5);
@@ -372,7 +406,7 @@ export function build(ctx) {
   }
   // g1: the steamer trunk by the bar: gold light from under its lid
   {
-    const g = new THREE.Group(); g.position.set(-11.0, 0, -0.9); g.rotation.y = 0.5; root.add(g);
+    const g = new THREE.Group(); g.position.set(-10.0, 0, 0.9); g.rotation.y = 0.5; root.add(g);
     const leather = std({ color: 0x5a2e22, roughness: 0.7 }), brass = std({ color: 0xc89a40, metalness: 0.9, roughness: 0.35 });
     const box = mesh(new THREE.BoxGeometry(1.2, 0.6, 0.7), leather); box.position.y = 0.32; g.add(box);
     for (const x of [-0.42, 0.42]) { const band = mesh(new THREE.BoxGeometry(0.07, 0.62, 0.72), brass); band.position.set(x, 0.32, 0); g.add(band); }
@@ -387,7 +421,7 @@ export function build(ctx) {
     lights.g1 = switchable(ctx, 'g1', { mats: [insideMat], lamps: [lamp], objs: [shaft], pulse: 0.1 });
     states.push(() => { lidP.rotation.x = -0.08 - 0.32 * lights.g1.k; });
     thing('g1', 'files', hitBox(ctx, g, 1.7, 1.4, 1.3), { flash: [255, 200, 96] });
-    spots.g1 = { pos: [-8.9, 1.7, 1.4], look: [-11.0, 0.45, -0.9] };
+    spots.g1 = { pos: [-7.9, 1.7, 3.0], look: [-10.0, 0.45, 0.9] };
   }
   // lock: the terminal by the hatch: lit gold with a padlock on its screen while the room is locked
   {
@@ -446,6 +480,7 @@ export function build(ctx) {
   spots.club = { pos: [0, 1.65, -4.6], look: [0, 4, -30], yaw: [-60, 60], pitch: [-25, 45] };
   spots.edge = { pos: [3.2, 1.65, -11.4], look: [20, 30, -300], yaw: [-70, 70], pitch: [-50, 50] };
   spots.helipad = { pos: [5.0, 1.7, -1.6], look: [9.6, 1.6, -6.5], yaw: [-50, 50], pitch: [-25, 35] };
+  spots.pool = { pos: [-3.9, 1.65, -8.0], look: [-12, 0.2, -13.5], yaw: [-60, 60], pitch: [-35, 40] };   // the water, and the city past its edge
   spots.up.pos = [6.4, 1.7, -0.6];   // on the deck, the helicopter between you and the dish
   for (const k of ['l1', 'g1', 'lock', 'up', 'down']) Object.assign(spots[k], { yaw: [-40, 40], pitch: [-30, 30], ...spots[k] });
   const Z0 = 9.9, back = v => [v[0], v[1], v[2] - Z0];
@@ -458,6 +493,7 @@ export function build(ctx) {
     'start>g1': [back([-1.6, 1.65, 5.6]), back([-6.0, 1.7, 3.0])],
     'start>up': [back([2.6, 1.65, 4.6]), back([5.2, 1.7, 1.4])],
     'start>helipad': [back([2.6, 1.65, 4.6])],
+    'start>pool': [back([-1.0, 1.65, 4.6]), back([-2.6, 1.65, -3.0])],
     'start>edge': [back([3.6, 1.65, 2.0]), back([4.4, 1.65, -6.0])],
   };
 
@@ -476,7 +512,7 @@ export function build(ctx) {
   for (const f of tickers) f(0, 0);   // the first picture, also under reduced motion
   update(0, 0);
   return {
-    root: place, background, fog, spots, start: 'start', paths, things, lights, passages: {},
+    root: place, background, fog, environment, camera: { near: 0.1, far: 2000 }, spots, start: 'start', paths, things, lights, passages: {},
     update,
     status: () => `searchlights ${beams.length} · 124 bpm · wind ${wind.toFixed(2)}`,
     dispose() {

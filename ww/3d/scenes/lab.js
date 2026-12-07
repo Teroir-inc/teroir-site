@@ -32,8 +32,8 @@ export function build(ctx) {
   // ---------------------------------------------------------------- the room: hex floor, white panelled walls, light strips
   const fog = new THREE.Fog(0x0c1a22, 16, 46), background = new THREE.Color(0x08141a);
   // what steel and glass reflect: a white room, bright strips overhead, teal from the helix and the screens
-  const environment = envGlow(ctx, [[0, '#f4fbff'], [0.15, '#c8d6dc'], [0.5, '#8aa4ac'], [0.55, '#5a6a70'], [1, '#2a3438']],
-    [[0.25, 0.0, 0.2, '#ffffff'], [0.75, 0.0, 0.2, '#ffffff'], [0.5, 0.45, 0.1, '#60ffd8'], [0.1, 0.45, 0.06, '#ff60c0']]);
+  const environment = envGlow(ctx, [[0, '#5a666c'], [0.2, '#38444a'], [0.5, '#1e2a30'], [0.55, '#141c20'], [1, '#0c1214']],
+    [[0.25, 0.02, 0.08, '#e8f8ff'], [0.75, 0.02, 0.08, '#e8f8ff'], [0.5, 0.45, 0.07, '#40c8a8'], [0.1, 0.45, 0.04, '#c04898']]);
   const hexTex = canvasTex(ctx, 256, 222, (g, w, h) => {
     g.fillStyle = '#8e9ca4'; g.fillRect(0, 0, w, h);
     const s = 32, hh = Math.sqrt(3) * s / 2;
@@ -66,10 +66,10 @@ export function build(ctx) {
     root.add(mesh(merge(ctx, foot), basic({ color: col(LABC).multiplyScalar(1.8), toneMapped: false }), { cast: false, receive: false }));
   }
   // light: a cool sky through the strips (hemisphere), and the key: a ceiling spot on the helix (the one that throws shadows)
-  root.add(new THREE.HemisphereLight(0xd0e8f4, 0x2a3a42, 0.85));
-  const key = new THREE.SpotLight(0xf0fbff, 110, 18, 0.85, 0.6, 1.3); key.position.set(1.2, H - 0.1, -5.2); key.target.position.set(-2.0, 0, -8.6);
+  root.add(new THREE.HemisphereLight(0xd0e8f4, 0x1a262c, 0.55));
+  const key = new THREE.SpotLight(0xf0fbff, 55, 18, 0.85, 0.6, 1.3); key.position.set(1.2, H - 0.1, -5.2); key.target.position.set(-2.0, 0, -8.6);
   kit.shadowCaster(ctx, key); root.add(key, key.target);
-  const benchKey = new THREE.SpotLight(0xffffff, 60, 12, 0.7, 0.6, 1.4); benchKey.position.set(4.0, H - 0.1, -5.6); benchKey.target.position.set(5.0, 0.9, -7);
+  const benchKey = new THREE.SpotLight(0xffffff, 35, 12, 0.7, 0.6, 1.4); benchKey.position.set(4.0, H - 0.1, -5.6); benchKey.target.position.set(5.0, 0.9, -7);
   kit.shadowCaster(ctx, benchKey); root.add(benchKey, benchKey.target);
 
   // ---------------------------------------------------------------- the helix: DNA turning in a tall glass column
@@ -83,10 +83,10 @@ export function build(ctx) {
     const helix = new THREE.Group(); helix.position.y = 0.7; g.add(helix);
     const N = 64, rise = 3.6 / N;
     const ballG = keep(new THREE.SphereGeometry(0.07, 12, 8));
-    const strandA = new THREE.InstancedMesh(ballG, std({ color: 0x103830, emissive: col(LABC), emissiveIntensity: 2.2, roughness: 0.3 }), N);
-    const strandB = new THREE.InstancedMesh(ballG, std({ color: 0x0e2838, emissive: col(CYAN), emissiveIntensity: 2.2, roughness: 0.3 }), N);
+    const strandA = new THREE.InstancedMesh(ballG, std({ color: 0x103830, emissive: col(LABC), emissiveIntensity: 1.1, roughness: 0.3 }), N);
+    const strandB = new THREE.InstancedMesh(ballG, std({ color: 0x0e2838, emissive: col(CYAN), emissiveIntensity: 1.1, roughness: 0.3 }), N);
     const rungG = keep(new THREE.CylinderGeometry(0.018, 0.018, 1, 6)); rungG.rotateZ(Math.PI / 2);
-    const rungs = new THREE.InstancedMesh(rungG, std({ color: 0xd8fff4, emissive: 0xa0ffe0, emissiveIntensity: 0.7, roughness: 0.4 }), N / 2);
+    const rungs = new THREE.InstancedMesh(rungG, std({ color: 0xd8fff4, emissive: 0xa0ffe0, emissiveIntensity: 0.35, roughness: 0.4 }), N / 2);
     const m = new THREE.Matrix4(), qq = new THREE.Quaternion(), s = new THREE.Vector3();
     for (let i = 0; i < N; i++) {
       const a = i * 0.36, y = i * rise, rr = 0.42;
@@ -95,8 +95,8 @@ export function build(ctx) {
       if (i % 2 === 0) { qq.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -a); s.set(rr * 2, 1, 1); rungs.setMatrixAt(i / 2, m.compose(new THREE.Vector3(0, y, 0), qq, s)); }
     }
     helix.add(strandA, strandB, rungs);
-    const glow = new THREE.PointLight(col(LABC), 10, 7, 1.6); glow.position.set(0, 2.4, 0); g.add(glow);
-    const shaft = new THREE.Mesh(keep(beamGeo(ctx, H - 1, 0.75, 0.75, 32)), beamMaterial(ctx, col(LABC), { strength: 0.12, fall: 0.3 })); shaft.position.y = 0.5; g.add(shaft); disposables.push(shaft.material);
+    const glow = new THREE.PointLight(col(LABC), 5, 7, 1.6); glow.position.set(0, 2.4, 0); g.add(glow);
+    const shaft = new THREE.Mesh(keep(beamGeo(ctx, H - 1, 0.75, 0.75, 32)), beamMaterial(ctx, col(LABC), { strength: 0.035, fall: 0.3 })); shaft.position.y = 0.5; g.add(shaft); disposables.push(shaft.material);
     tickers.push((dt, t) => { helix.rotation.y = t * 0.25; });
     // the particles rising in the column
     const bub = motes(ctx, Math.round(140 * q), [HX - 0.6, 0.6, HZ - 0.6, HX + 0.6, H - 0.4, HZ + 0.6], { color: 0xb0ffe8, size: 0.02, drift: [0, 0.35, 0], seed: 21, twinkle: 4 });
