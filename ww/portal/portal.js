@@ -713,7 +713,7 @@ export function mount(root, rooms, opts = {}) {
   function enter(id) {
     const h = hot.find(x => x.id === id);
     if (h && h.pan !== undefined) {   // a way through to another part of the same room (a curtain): the camera goes there, nothing is entered
-      if (!V) return;
+      if (!V || anim) return;
       camTo = clamp(h.pan, S.cam.min, S.cam.max); ptr.vx = 0;
       if (calm() || !onScreen || document.hidden) { cam = camTo; still(); }
       else { const c = V.unit * (h.x + h.w / 2 - (cam + look) * (h.d || DEPTH0) + V.a / 2), r = V.unit * (h.y + h.h * 0.3 - camY - V.top); ripples.push({ x: c, y: r, t0: t }); burst(c, r, h.flash, 14); busy(2); kick(); }

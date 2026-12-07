@@ -33,6 +33,7 @@ html.js:not(.no-room) .is-room .hud{flex:none}
 html.js:not(.no-room) .is-room .portal.room{flex:1 1 auto;min-height:0;display:flex;justify-content:center}
 html.js:not(.no-room) .is-room .room .portal-screen{aspect-ratio:auto;max-height:none;height:100%;width:100%;max-width:calc((100svh - 52px)*.62);margin:0;border-bottom:0;background-position:50% 100%}
 .portal.room.is-live .portal-screen{touch-action:manipulation}
+.portal.room.is-live[data-scene=shop] .portal-screen{touch-action:pan-y pinch-zoom}   /* 12-07: the guide rooms are walked sideways by the finger; the browser keeps only up and down */
 html.js:not(.no-room) .is-room .room-list{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 html.js:not(.no-room) .is-room .room-list:target,html.js:not(.no-room) .is-room .room-list:focus-within{left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;width:min(92vw,30rem);height:auto;max-height:76svh;overflow:auto;
   margin:0;padding:18px 20px;clip-path:none;white-space:normal;color:var(--ink,#2a1f44);background:#fff3e3;border:var(--edge,3px) solid var(--ink,#2a1f44);border-radius:18px}

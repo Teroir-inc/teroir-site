@@ -83,7 +83,7 @@
   const withRoom = f => { if (!roomEl) return; if (roomEl.portal) f(roomEl.portal); else roomEl.addEventListener('portal:ready', () => f(roomEl.portal), { once: true }); };
   function glow(id, on = true) { withRoom(p => p.setLight(`g-${id}`, on)); }
   function own(ids, pass) {
-    withRoom(p => { for (const id of ids) { p.setLight(`b-${id}`, true); p.setLight(`g-${id}`, true); } if (pass) { p.setLight('chain', false); p.setLight('chain-down', true); } });
+    withRoom(p => { for (const id of ids) { const s = slideOf(id); if (s && isFree(s)) continue; p.setLight(`b-${id}`, true); p.setLight(`g-${id}`, true); } if (pass) { p.setLight('chain', false); p.setLight('chain-down', true); } });
   }
   for (const id of opened) glow(id);
 

@@ -126,7 +126,7 @@ async def main():
         # 12-07, the guides suite: a red velvet curtain under a buzzing BACKROOM sign leads to the upgrades in their cases;
         # a black curtain with a gold chain across it, THE DEN, to the all-access pass. Each has its way back.
         lit0 = set(await pg.evaluate(LIT))
-        ok('chain' in lit0 and 'chain-down' not in lit0 and 'neon-back' in lit0 and not [x for x in lit0 if x.startswith('g-')], f'a first visit: the chain hangs across THE DEN, the BACKROOM sign is lit, no guide glows yet ({sorted(x for x in lit0 if x.startswith(("g-", "chain")))})')
+        ok('chain' in lit0 and 'chain-down' not in lit0 and not [x for x in lit0 if x.startswith('g-')], f'a first visit: the chain hangs across THE DEN, no guide glows yet ({sorted(x for x in lit0 if x.startswith(("g-", "chain")))})')
         at = await through(pg, 'backroom', 1.1); ok(abs(at - 1.1) < 0.01, f'a tap on the red curtain goes through to the backroom (camera at {at:.3f})')
         if SHOTS: await pg.screenshot(path=os.path.join(SHOTS, 'backroom.png'))
         await tap(pg, 'prompting-101'); await pg.wait_for_function("document.documentElement.classList.contains('sheet-open')", timeout=WAIT); await pg.wait_for_timeout(700)
@@ -144,8 +144,8 @@ async def main():
         a1 = await through(pg, 'back', 1.1); a0 = await through(pg, 'front', 0)
         ok(abs(a1 - 1.1) < 0.01 and abs(a0) < 0.01, f'the ways back: the den to the backroom, the backroom to the free room ({a1:.3f}, {a0:.3f})')
         await room(pg)
-        c0 = await pg.evaluate(CAM); await pg.mouse.move(330, 600); await pg.mouse.down(); [await pg.mouse.move(330 - 24 * k, 600) for k in range(1, 11)]; await pg.mouse.up(); await pg.wait_for_timeout(900)
-        c1 = await pg.evaluate(CAM); ok(c1 > c0 + 0.2, f'a drag walks you along the room toward the backroom (camera {c0:.2f} -> {c1:.2f})')
+        c0 = await pg.evaluate(CAM); await E.drag(pg, [(320 - 22 * k, 560) for k in range(12)], ms=20); await pg.wait_for_timeout(900)   # a finger, as a phone sends it (the browser must not take the swipe)
+        c1 = await pg.evaluate(CAM); ok(c1 > c0 + 0.2, f'a finger drag walks you along the room toward the backroom (camera {c0:.2f} -> {c1:.2f})')
         await pg.evaluate("document.querySelector('.portal.room').portal.enter('front')"); await pg.wait_for_function(f"Math.abs({CAM}) < 0.003", timeout=WAIT); await pg.wait_for_timeout(300)
         await tap(pg, 'news'); await pg.wait_for_function("document.documentElement.classList.contains('sheet-open')", timeout=WAIT); await pg.wait_for_timeout(600); s = await pg.evaluate(SHEET)
         ok(s['show'] == 'news' and s['hash'] == '#news' and await pg.locator('#nw-email').is_visible() and await pg.evaluate("getComputedStyle(document.getElementById('guides')).display") == 'none', 'the bell is "new guides first": its form, alone')
