@@ -86,8 +86,8 @@ export function build(ctx) {
     // base read as a hole in the floor); it casts no shadow of its own (that one fell off to the side, unexplained)
     const base = mesh(new THREE.CylinderGeometry(0.95, 1.05, 0.5, 40), std({ color: 0x6a7a80, roughness: 0.3, metalness: 0.7 }), { cast: false }); base.position.y = 0.25; g.add(base);
     { const band = mesh(new THREE.TorusGeometry(1.01, 0.035, 6, 64), basic({ color: col(LABC).multiplyScalar(0.8), toneMapped: false }), { cast: false, receive: false }); band.rotation.x = Math.PI / 2; band.position.y = 0.26; g.add(band);
-      const bevel = mesh(new THREE.TorusGeometry(0.955, 0.025, 6, 64), basic({ color: new THREE.Color(0xd8f0ec).multiplyScalar(0.6), toneMapped: false }), { cast: false, receive: false }); bevel.rotation.x = Math.PI / 2; bevel.position.y = 0.5; g.add(bevel); }
-    const ring = mesh(new THREE.TorusGeometry(0.82, 0.03, 8, 48), basic({ color: col(LABC).multiplyScalar(1.1), toneMapped: false }), { cast: false }); ring.rotation.x = Math.PI / 2; ring.position.y = 0.5; g.add(ring);
+      // a soft dark contact shadow on the floor round it (judges c1: the base touched nothing)
+      const sh = mesh(new THREE.CircleGeometry(1.5, 40), basic({ color: 0x000000, transparent: true, opacity: 0.55, depthWrite: false }), { cast: false, receive: false }); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.006; g.add(sh); }
     const cap = mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.3, 40), std({ color: 0x6a7a80, roughness: 0.3, metalness: 0.7 })); cap.position.y = H - 0.15; g.add(cap);
     // its underside a dim lit disc: from below, a dark one read as an open hole (judges u3)
     { const under = mesh(new THREE.CircleGeometry(0.8, 40), basic({ color: col(LABC).multiplyScalar(0.3), toneMapped: false }), { cast: false, receive: false }); under.rotation.x = Math.PI / 2; under.position.y = H - 0.31; g.add(under); }
@@ -113,10 +113,10 @@ export function build(ctx) {
     helix.add(strandA, strandB, rungs);
     // caps on the strands' ends, so they don't stop as if cut
     for (const [sm, ph] of [[strandA, 0], [strandB, Math.PI]]) for (const t of [0, 1]) { const a = t * TURNS * Math.PI * 2 + ph, c = new THREE.Mesh(keep(new THREE.SphereGeometry(0.08, 10, 8)), sm.material); c.position.set(Math.cos(a) * RR, t * HH, Math.sin(a) * RR); helix.add(c); }
-    // the glass's two edges as seen from the start (its rim, judges u1), and an LED ring where the base meets the floor
+    // the glass's two edges as seen from the start (its rim, judges u1)
     { const edge = basic({ color: col(LABC).multiplyScalar(0.9), toneMapped: false }), dx = 0.968 * 0.8, dz = 0.249 * 0.8;
       for (const k of [-1, 1]) { const e = mesh(new THREE.CylinderGeometry(0.035, 0.035, H - 0.8, 6), edge, { cast: false, receive: false }); e.position.set(k * dx, 0.5 + (H - 0.8) / 2, k * dz); g.add(e); }
-      const foot = mesh(new THREE.TorusGeometry(1.07, 0.03, 6, 64), edge, { cast: false, receive: false }); foot.rotation.x = Math.PI / 2; foot.position.y = 0.04; g.add(foot); }
+    }
     const glow = new THREE.PointLight(col(LABC), 1.5, 7, 1.6); glow.position.set(0, 2.4, 0); g.add(glow);
     const shaft = new THREE.Mesh(keep(beamGeo(ctx, H - 1, 0.75, 0.75, 32)), beamMaterial(ctx, col(LABC), { strength: 0.004, fall: 0.3 })); shaft.position.y = 0.5; g.add(shaft); disposables.push(shaft.material);
     tickers.push((dt, t) => { helix.rotation.y = t * 0.25; });
@@ -352,23 +352,10 @@ export function build(ctx) {
 
   function thing(tid, kind, m, o = {}) { things.push({ id: tid, kind, mesh: m, light: tid, ...o }); }
 
-  // behind the helix from the start: a backlit panel on the back wall, teal above and a magenta glow low down (the bar's
-  // sky behind its sun; judges u1: the room round the column was dead. A ceiling strip read as a blade, so none)
-  {
-    const tex = canvasTex(ctx, 128, 256, (g, w, h) => {
-      g.fillStyle = gradient(g, 0, 0, 0, h, [[0, '#061418'], [0.45, '#0f3036'], [0.8, '#4a2450'], [1, '#160a18']]); g.fillRect(0, 0, w, h);
-      g.fillStyle = 'rgba(120,255,214,0.10)'; for (let x = 16; x < w; x += 32) g.fillRect(x, 0, 2, h); for (let y = 16; y < h; y += 32) g.fillRect(0, y, w, 2);
-    });
-    const wall = mesh(new THREE.PlaneGeometry(3.2, 3.4), basic({ map: tex, color: new THREE.Color(0.6, 0.6, 0.6), toneMapped: false }), { cast: false, receive: false });
-    wall.position.set(-4.2, 1.85, -L + 0.04); root.add(wall); disposables.push(wall.material);
-    { const bz = [put(new THREE.BoxGeometry(3.3, 0.06, 0.05), -4.2, 1.85 + 1.73, -L + 0.06), put(new THREE.BoxGeometry(3.3, 0.06, 0.05), -4.2, 1.85 - 1.73, -L + 0.06),
-        put(new THREE.BoxGeometry(0.06, 3.5, 0.05), -4.2 - 1.63, 1.85, -L + 0.06), put(new THREE.BoxGeometry(0.06, 3.5, 0.05), -4.2 + 1.63, 1.85, -L + 0.06)];
-      const bezel = mesh(merge(ctx, bz), basic({ color: col(LABC).multiplyScalar(0.45), toneMapped: false }), { cast: false, receive: false }); root.add(bezel); disposables.push(bezel.material); }
-  }
   // where you stand: the first view is a designed still (orchestrator 12-07): the helix's glass column, floor to ceiling,
   // a little right of centre, its teal streak on the gloss floor leading in (the bar's sun over the sea, standing up). The
   // hologram, the bench and the screens are off to the right, for walking in to find.
-  spots.start = { pos: [-4.9, 1.65, -1.4], look: [-3.1, 1.55, -8.17], yaw: [-80, 80], pitch: [-30, 45], fov: 72, portrait: { vfov: 47, eye: 1.7, pitch: 0 } };
+  spots.start = { pos: [-4.9, 1.65, -1.4], look: [-2.85, 1.5, -8.17], yaw: [-80, 80], pitch: [-30, 45], fov: 72, portrait: { vfov: 48, eye: 1.7, pitch: 0 } };
   spots.middle = { pos: [0.2, 1.65, -6.0], look: [0, 2.2, -15], yaw: [-75, 75], pitch: [-25, 45] };
   for (const k of ['g1', 'list', 'lock', 'up', 'down']) Object.assign(spots[k], { yaw: [-40, 40], pitch: [-30, 30], ...spots[k] });
   const paths = {
