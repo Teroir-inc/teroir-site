@@ -1,0 +1,19 @@
+{
+  "shop-front": { "note": "FREE, the first view: the doorway to BACKROOM", "objects": {
+    "neon sign": ["neon", "sign", "backroom"], "curtain": ["curtain", "drape"], "doorway": ["doorway", "door", "arch", "entrance"],
+    "bookcase": ["bookcase", "bookshelf", "shelf", "shelves"], "books": ["book"], "counter": ["counter", "desk", "till"],
+    "bell": ["bell"], "pendant lamp": ["pendant", "lamp", "light fixture", "chandelier"], "rug": ["rug", "carpet", "mat"],
+    "floor": ["floor", "boards", "planks"], "wall": ["wall"], "ceiling": ["ceiling"], "case": ["case", "cabinet", "vitrine"],
+    "light through the gap": ["light through", "gap", "slit", "parting"] } },
+  "shop-backroom": { "note": "BACKROOM: the curtained way to THE DEN", "objects": {
+    "neon sign": ["neon", "sign", "the den"], "curtain": ["curtain", "drape"], "doorway": ["doorway", "door", "arch", "entrance"],
+    "stanchions": ["stanchion", "post", "bollard"], "rope or chain": ["rope", "chain", "cord"], "runner": ["runner", "carpet", "rug"],
+    "floor": ["floor"], "wall": ["wall"], "ceiling": ["ceiling"], "lamp": ["lamp", "light", "pendant", "sconce"],
+    "gold trim": ["trim", "frame", "moulding", "molding", "border"], "wallpaper": ["wallpaper", "damask", "pattern"] } },
+  "shop-den": { "note": "THE DEN: the vault in a lounge wall", "objects": {
+    "vault door": ["vault", "safe"], "wheel": ["wheel", "handle", "dial"], "bolts": ["bolt", "rivet", "stud"],
+    "sunburst": ["sunburst", "rays", "fan", "burst"], "pass": ["card", "pass", "ticket", "bill", "plaque"],
+    "plinth": ["plinth", "pedestal", "stand", "column"], "chair": ["chair", "armchair"], "sconce": ["sconce", "lamp", "light"],
+    "spotlight": ["spotlight", "spot light", "beam"], "floor": ["floor"], "wall": ["wall", "panel"], "ceiling": ["ceiling"],
+    "table": ["table"], "gold lines": ["inlay", "gold line", "trim"] } }
+}
