@@ -10,9 +10,13 @@ A room ships only when all five pass AND the scoring judge calls its look "same 
   (c) a cast-shadow pattern readable on the floor        } from a BLIND describer: a fresh judge that has seen no names,
   (d) three depth layers named (near, middle, far)       } no reference and no brief, only the frame (prompt below);
   (e) at least 8 objects named correctly                 } (e) matches its words against the room's list in ww3d_rooms.json
+  (f) alive: 4 frames 1 s apart (?still=1&live=1): 3-15% of dots change frame to frame (median), and a blind describer of
+      the 4 frames names 4+ moving things from the room's `moving` list, its `hero` among them (owner 12-07)
 
   python3 scripts/ww3d_gate.py prompt FRAME.png [FRAME.png ...]           the blind describer's prompt, to stdout
   python3 scripts/ww3d_gate.py check ROOM FRAME.png [BLIND.json]          all five (a, b without BLIND.json; c-e need it)
+  python3 scripts/ww3d_gate.py motion-prompt F0.png F1.png F2.png F3.png     gate (f)'s blind motion prompt
+  python3 scripts/ww3d_gate.py motion ROOM F0.png F1.png F2.png F3.png [MOTION.json]   gate (f)
   python3 scripts/ww3d_gate.py selftest                                   the instrument on cases that must pass and fail
 Exit status 0 only when every gate run passed. Needs Pillow (the browser venv has it).
 """
@@ -49,13 +53,22 @@ def period(im):
     return W / f
 
 
+def phase(prof, p):
+    """the offset (0..p) of the dot centres along a profile: where brightness at every p-th pixel sums highest"""
+    return max(range(int(p)), key=lambda o: sum(prof[int(o + k * p)] for k in range(int((len(prof) - o) / p))))
+
+
 def dots(im, cols, top=0.0):
-    W, H = im.size; im = im.convert('RGB'); y0 = int(H * top); px = im.load(); c = W / cols; out = []
-    for j in range(int((H - y0) / c)):
-        for i in range(cols):
-            b = 0
-            for y in range(y0 + int(j * c), y0 + int((j + 1) * c), 2):
-                for x in range(int(i * c), int((i + 1) * c), 2):
+    """each dot's value: the brightest pixel within the cell centred on it (cells found from the profiles)"""
+    W, H = im.size; im = im.convert('RGB'); px = im.load(); g = im.convert('L').load(); c = W / cols; y0 = int(H * top)
+    colp = [sum(g[x, y] for y in range(y0, H, 7)) for x in range(W)]; rowp = [sum(g[x, y] for x in range(0, W, 7)) for y in range(H)]
+    ox, oy = phase(colp, c), phase(rowp[y0:], c) + y0
+    out = []
+    for j in range(int((H - oy) / c)):
+        for i in range(int((W - ox) / c)):
+            cx, cy = ox + i * c, oy + j * c; b = 0
+            for y in range(max(0, int(cy - c / 2)), min(H, int(cy + c / 2)), 2):
+                for x in range(max(0, int(cx - c / 2)), min(W, int(cx + c / 2)), 2):
                     v = luma(px[x, y])
                     if v > b: b = v
             out.append(b)
@@ -71,25 +84,90 @@ def gate_a(frame):
     return ok, why, cols
 
 
+def pixel_mean(im, top=HEADER):
+    im = im.convert('L'); W, H = im.size; px = im.load(); ys = range(int(H * top), H, 3); xs = range(0, W, 3)
+    return sum(px[x, y] for y in ys for x in xs) / (len(ys) * len(xs))
+
+
 def gate_b(frame, cols):
-    D = dots(Image.open(frame), round(cols), HEADER); n = len(D)
+    im = Image.open(frame); D = dots(im, round(cols), HEADER); n = len(D)
     mean = sum(D) / n; dark = sum(1 for v in D if v < 0.15 * 255) / n
-    return LIGHT[0] <= mean <= LIGHT[1] and dark < LIGHT[2], f'per dot: mean {mean:.0f}/255 (want {LIGHT[0]}-{LIGHT[1]}), {dark:.0%} below .15 (want under {LIGHT[2]:.0%})'
+    return LIGHT[0] <= mean <= LIGHT[1] and dark < LIGHT[2], (f'per dot: mean {mean:.0f}/255 (want {LIGHT[0]}-{LIGHT[1]}, aim 130+), {dark:.0%} below .15 '
+        f'(want under {LIGHT[2]:.0%}); per pixel {pixel_mean(im):.0f}/255 (shown, not gated)')
+
+
+def word(syn, text):
+    return re.search(r'\b' + re.escape(syn) + r'(s|es)?\b', text) is not None
 
 
 def blind_checks(room, B):
     R = json.load(open(ROOMS))[room]
-    sh = B.get('floor_shadow_pattern') or {}
-    c = bool(sh.get('readable')) and bool(re.search(r'floor|rug|carpet|ground|board|tile|runner', f"{sh.get('where', '')} {sh.get('what', '')}", re.I))
-    L = B.get('layers') or {}
+    if not isinstance(B, dict): B = {}
+    sh = B.get('floor_shadow_pattern'); sh = sh if isinstance(sh, dict) else {}
+    where = str(sh.get('where', '')).lower()
+    c = sh.get('readable') is True and any(word(w, where) for w in ('floor', 'rug', 'carpet', 'ground', 'floorboards', 'tiles', 'runner'))
+    L = B.get('layers'); L = L if isinstance(L, dict) else {}
     names = [str(L.get(k, '')).strip().lower() for k in ('near', 'middle', 'far')]
     d = all(len(x) > 2 for x in names) and len(set(names)) == 3
-    said = [str(o).lower() for o in (B.get('objects') or [])]
-    hit = sorted(k for k, syn in R['objects'].items() if any(any(s in o for s in syn) for o in said))
+    said = [str(o).lower() for o in (B.get('objects') or []) if isinstance(o, (str, int, float))] if isinstance(B.get('objects'), list) else []
+    hit = []
+    for o in said:   # each phrase names at most one of the room's objects, and each object counts once
+        k = next((k for k, syn in R['objects'].items() if k not in hit and any(word(s_, o) for s_ in syn)), None)
+        if k: hit.append(k)
     e = len(hit) >= 8
-    return [('c', c, f"floor shadow pattern: {'readable' if sh.get('readable') else 'not readable'} ({sh.get('where', '-')}: {sh.get('what', '-')})"),
+    return [('c', c, f"floor shadow pattern: {'readable' if sh.get('readable') is True else 'not readable'} ({sh.get('where', '-')}: {sh.get('what', '-')})"),
             ('d', d, 'depth layers: ' + ' / '.join(names)),
-            ('e', e, f"{len(hit)} objects named correctly (want 8+): {', '.join(hit)}")]
+            ('e', e, f"{len(hit)} objects named correctly (want 8+): {', '.join(sorted(hit))}")]
+
+
+def answer_for(path, frame):
+    """the describer's answer for this frame: one JSON object a line (as the prompt asks), a list, or a dict keyed by image"""
+    txt = open(path).read(); base = os.path.basename(frame); items = []
+    try:
+        J = json.loads(txt); items = J if isinstance(J, list) else [dict(v, image=k) for k, v in J.items() if isinstance(v, dict)] if 'objects' not in J else [J]
+    except json.JSONDecodeError:
+        for line in txt.splitlines():
+            line = line.strip()
+            if line.startswith('{'):
+                try: items.append(json.loads(line))
+                except json.JSONDecodeError: pass
+    items = [x for x in items if isinstance(x, dict)]
+    mine = [x for x in items if os.path.basename(str(x.get('image', ''))) == base]
+    if mine: return mine[0]
+    if len(items) == 1 and not items[0].get('image'): return items[0]
+    sys.exit(f'{path}: no answer for {base} (images answered: {[os.path.basename(str(x.get("image", ""))) for x in items]})')
+
+
+CHANGE = (0.03, 0.15)
+
+
+def changed(prev, cur):
+    """the share of dots whose brightness changed visibly between two frames: by 15% of the brighter value and 12/255 or more"""
+    return sum(1 for a_, b_ in zip(prev, cur) if abs(a_ - b_) >= max(12, 0.15 * max(a_, b_))) / max(1, min(len(prev), len(cur)))
+
+
+def gate_f(room, frames, answer=None):
+    cols = round(Image.open(frames[0]).size[0] / period(Image.open(frames[0])))
+    D = [dots(Image.open(f), cols, HEADER) for f in frames]
+    shares = [changed(D[i], D[i + 1]) for i in range(len(D) - 1)]; mid = sorted(shares)[len(shares) // 2]
+    res = [('f', CHANGE[0] <= mid <= CHANGE[1], f"dots changed frame to frame: {', '.join(f'{x:.1%}' for x in shares)} (median {mid:.1%}, want {CHANGE[0]:.0%}-{CHANGE[1]:.0%})")]
+    if answer is None: return res + [('f', False, 'no blind motion answer given')]
+    R = json.load(open(ROOMS))[room]; mv = R.get('moving', {}); hero = R.get('hero')
+    said = [str(o).lower() for o in (answer.get('moving') or []) if isinstance(o, str)] if isinstance(answer, dict) and isinstance(answer.get('moving'), list) else []
+    hit = []
+    for o in said:
+        k = next((k for k, syn in mv.items() if k not in hit and any(word(s_, o) for s_ in syn)), None)
+        if k: hit.append(k)
+    return res + [('f', len(hit) >= 4 and hero in hit, f"{len(hit)} moving things named (want 4+, the hero '{hero}' among them): {', '.join(hit)}")]
+
+
+MOTION_PROMPT = """You are describing images only. Do not read, list or search any file except the images named here, and do not
+guess what the scene is meant to be. These four images are frames of one scene taken one second apart, in order:
+{frames}
+Open each with your Read tool and compare them. Reply with one JSON object and nothing else:
+{{"moving": ["<each distinct thing you can SEE change or move between the frames, one short noun phrase each, e.g. 'flickering sign'>"],
+ "most_eye_catching": "<the one movement that draws the eye most>"}}
+List only changes you can actually see between frames."""
 
 
 PROMPT = """You are describing images only. Do not read, list or search any file except the images named here, and do not
@@ -104,7 +182,17 @@ Name an object only if a stranger would name it the same way. Leave a layer as "
 
 
 def main(a):
-    if not a or a[0] not in ('prompt', 'check', 'selftest'): print(__doc__); return 2
+    if not a or a[0] not in ('prompt', 'check', 'selftest', 'motion-prompt', 'motion'): print(__doc__); return 2
+    if a[0] == 'motion-prompt': print(MOTION_PROMPT.format(frames='\n'.join(os.path.abspath(f) for f in a[1:]))); return 0
+    if a[0] == 'motion':
+        room, fr = a[1], [x for x in a[2:] if not x.endswith('.json')]; js = [x for x in a[2:] if x.endswith('.json')]
+        ans = None
+        if js:
+            try: ans = json.load(open(js[0]))
+            except json.JSONDecodeError: ans = next((json.loads(l) for l in open(js[0]) if l.strip().startswith('{')), {})
+        res = gate_f(room, fr, ans)
+        for k, ok, why in res: print(f"  {'PASS' if ok else 'FAIL'} ({k}) {why}")
+        print(f"{room}: motion {'PASS' if all(ok for _, ok, _ in res) else 'GATE FAILED'}"); return 0 if all(ok for _, ok, _ in res) else 1
     if a[0] == 'prompt': print(PROMPT.format(frames=', '.join(os.path.abspath(f) for f in a[1:]))); return 0
     if a[0] == 'selftest': return selftest()
     room, frame = a[1], a[2]
@@ -112,7 +200,7 @@ def main(a):
     ok, why, cols = gate_a(frame); res.append(('a', ok, why))
     res.append(('b',) + gate_b(frame, cols))
     if len(a) > 3:
-        B = json.load(open(a[3])); B = B.get(os.path.basename(frame), B) if 'objects' not in B else B
+        B = answer_for(a[3], frame)
         res += blind_checks(room, B)
     else:
         res += [(k, False, 'no blind describer answer given') for k in 'cde']
@@ -137,6 +225,7 @@ def selftest():
                         if 0 <= x < W and 0 <= y < H and (x - cx) ** 2 + (y - cy) ** 2 < (p * 0.4) ** 2: px[x, y] = (v, v, v)
         im.save(path)
     lit, dark = os.path.join(t, 'lit.png'), os.path.join(t, 'dark.png')
+    # the lit frame's dots run 60..220 (mean 140); the dark one is mostly 20
     frame(lit, 115, lambda u, w: int(60 + 160 * u)); frame(dark, 115, lambda u, w: 20 if u < 0.7 else 200)
     ok, why, cols = gate_a(lit); (abs(cols - 115) <= 2 and ok) or fails.append(f'(a) should measure 115 across and pass: {why}')
     ok, why = gate_b(lit, cols); ok or fails.append(f'(b) a lit frame should pass: {why}')
@@ -145,9 +234,16 @@ def selftest():
     good = {'objects': objs, 'layers': {'near': 'a rug', 'middle': 'a table', 'far': 'a window'}, 'floor_shadow_pattern': {'readable': True, 'where': 'on the floor', 'what': 'window bars'}}
     all(ok for _, ok, _ in blind_checks(room, good)) or fails.append('(c-e) a full answer should pass')
     (not any(ok for _, ok, _ in blind_checks(room, {}))) or fails.append('(c-e) an empty answer should fail')
+    weak = {'objects': ['bookcase', 'design on the wall', 'ceiling light', 'floor', 'doormat'], 'layers': 'x', 'floor_shadow_pattern': {'readable': 'false', 'where': 'baseboard'}}
+    r = {k: ok for k, ok, _ in blind_checks('shop-front', weak)}; (not r['e'] and not r['c'] and not r['d']) or fails.append(f'(c-e) a weak, malformed answer should fail: {r}')
+    lines = os.path.join(t, 'ans.txt'); open(lines, 'w').write('\n'.join(json.dumps(dict(good, image=f'/x/{n}')) for n in ('a.png', 'b.png')))
+    (answer_for(lines, 'b.png').get('image') == '/x/b.png') or fails.append('answers one a line, by full path, should be found by file name')
     global LAB
     keep = LAB; LAB = LAB[:1] + ['float r = 0.5;']; ok, _, _ = gate_a(lit); LAB = keep
     (not ok) or fails.append('(a) a changed dot shape should fail')
+    still4 = [lit] * 4; r = gate_f(room, still4, {}); (not r[0][1]) or fails.append('(f) four identical frames should fail the change share')
+    moved = os.path.join(t, 'moved.png'); frame(moved, 115, lambda u, w: int(60 + 160 * u) if not (0.3 < u < 0.6 and 0.3 < w < 0.6) else 250)
+    r = gate_f(room, [lit, moved, lit, moved], {}); r[0][1] or fails.append(f'(f) a 9% patch changing should pass the change share: {r[0][2]}')
     for f in fails: print('SELFTEST FAIL', f)
     print('selftest:', 'all cases behave' if not fails else f'{len(fails)} failed')
     return 1 if fails else 0

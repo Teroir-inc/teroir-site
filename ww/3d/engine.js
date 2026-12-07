@@ -33,7 +33,7 @@ void main(){
   vec3 tint = mix(uShadow, uHigh, smoothstep(0.12, 0.7, l1));       // cool darks, warm lights
   col = min(mix(col, col * tint / max(1e-3, dot(tint, vec3(0.2126, 0.7152, 0.0722))), uSplit), vec3(1.0));
   vec2 q = (cell + 0.5) / uGrid;                                    // the vignette: the edges and the bottom darker
-  col *= clamp(1.0 - uVig.x * smoothstep(0.6, 1.45, length((q - 0.5) * 2.0)) - uVig.y * smoothstep(0.3, 0.0, q.y), 0.0, 1.0);
+  col *= clamp(1.0 - uVig.x * smoothstep(0.6, 1.45, length((q - 0.5) * 2.0)) - uVig.y * (1.0 - smoothstep(0.0, 0.3, q.y)), 0.0, 1.0);
   float lum = dot(col, vec3(0.299, 0.587, 0.114));
   float r = mix(0.34, 0.47, clamp(lum * 1.3, 0.0, 1.0));            // a brighter dot is a little bigger
   float m = 1.0 - smoothstep(r - 0.07, r + 0.02, length(f));
@@ -66,7 +66,7 @@ const DEG = Math.PI / 180;
 // warm orange-cream lights. Each frame's own percentiles (a probe of the dot grid, every few frames) are mapped toward the
 // bar's by `match` (half way: matched in full, flat surfaces lit up into flat fields, the judges said), a dot's gain capped at `gain`; `split` tints darks toward `shadow` and lights toward `high`. A scene
 // may nudge the tint only (grade: { shadow, high }); ?grade=0 turns it off, for an A/B. `vignette`: the edges (toward
-// the corners) and the bottom fifth darkened after the grade, in every scene (every judge asked for it); ?vignette=0 for an A/B. `keepDark`: the first knots
+// the corners) and the bottom 30% darkened after the grade, in every scene (every judge asked for it); ?vignette=0 for an A/B. `keepDark`: the first knots
 // (p05, p25) are never lifted, only lowered: two blind A/Bs (shop, rooftop, 12-07) found the lift turned dark masses and
 // gaps into one flat mid-tone.
 export const GRADE = { at: [0.05, 0.25, 0.5, 0.75, 0.95], to: [0.11, 0.31, 0.55, 0.77, 0.97], match: 0, gain: 3, keepDark: 2, vignette: { edge: 0.45, bottom: 0.35 }, shadow: [96, 104, 150], high: [255, 196, 150], split: 0.3 };
@@ -111,7 +111,12 @@ export async function mount(root, id, opts = {}) {
   const gltf = new GLTFLoader(), load = name => { if (!/^[a-z0-9-]+$/.test(name)) throw new Error(`ww 3d: bad model name ${name}`); return gltf.loadAsync(new URL(`./models/${name}.glb${V_ ? `?v=${V_}` : ''}`, import.meta.url).href).then(g => g.scene); };
   const ctx = { THREE, kit, tier, reduced, rand: kit.seeded, load, shadowSlots: { n: 0 }, canvas: (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; } };
   if (Array.isArray(mod.models)) { ctx.models = {}; await Promise.all(mod.models.map(n => load(n).then(g => { ctx.models[n] = g; }))); }   // a scene's listed models, loaded before it builds (so build can stay synchronous)
+  // the motion clock (kit.motion): frozen on one good frame under reduced motion and in a still (?still=1&live=1 runs it on
+  // the wall clock, for gate (f)'s 4-frame capture); a scene may pick its frozen moment with S.freezeAt (seconds)
+  const MO = kit.motion(ctx), live = new URLSearchParams(location.search).get('live') === '1';
   const S = await mod.build(ctx), scene = new THREE.Scene();
+  const frozen = reduced || (!!opts.still && !live), FREEZE = S.freezeAt ?? 7.3, t0 = performance.now();
+  const motionTime = (t, now) => frozen ? FREEZE : opts.still ? (now - t0) / 1000 : t;
 
   // ---- the canvas (in place of the 2D one, which stays hidden), made only once the place is built: a failed model or
   // build leaves the page as it was, and boot falls back to the 2D world
@@ -163,7 +168,7 @@ export async function mount(root, id, opts = {}) {
     const r = screen.getBoundingClientRect(); W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
     dpr = Math.min(devicePixelRatio || 1, 2); renderer.setPixelRatio(dpr); renderer.setSize(W, H, false);
     const pitch = LEVELS[level] * dpr; cols = Math.ceil(W * dpr / pitch); rows = Math.ceil(H * dpr / pitch);
-    rtScene.setSize(cols * ss, rows * ss); rtA.setSize(Math.max(8, cols >> 1), Math.max(8, rows >> 1)); rtB.setSize(Math.max(8, cols >> 1), Math.max(8, rows >> 1));
+    rtScene.setSize(cols * ss, rows * ss); MO.rtH.value = rows * ss; rtA.setSize(Math.max(8, cols >> 1), Math.max(8, rows >> 1)); rtB.setSize(Math.max(8, cols >> 1), Math.max(8, rows >> 1));
     dotsMat.uniforms.uGrid.value.set(cols, rows); dotsMat.uniforms.uPitch.value = pitch;
     camera.aspect = cols / rows; camera.updateProjectionMatrix(); dirty = true;
   }
@@ -311,12 +316,14 @@ export async function mount(root, id, opts = {}) {
       if (!onScreen || document.hidden) return;
       yaw += (yawTo - yaw) * (1 - Math.exp(-10 * dt)); pitch += (pitchTo - pitch) * (1 - Math.exp(-10 * dt));
       step(dt); stepLean(dt);
-      if (S.update) S.update(dt, time);
+      const mt = motionTime(time, now); MO.tick(mt);
+      if (S.update) S.update(dt, mt);
       render();
       frames++; acc += dt; worst = Math.max(worst, dt);
       if (acc >= 2) {
         fps = Math.round(frames / acc);
-        if (!opts.still && fps < 24 && level < LEVELS.length - 1) { level++; fit(); }
+        if (!opts.still && fps < 24 && MO.shed.length && MO.share > 0.25) MO.thin(MO.share / 2);   // particles go first; a hero motion is never on this list
+        else if (!opts.still && fps < 24 && level < LEVELS.length - 1) { level++; fit(); }
         else if (!opts.still && fps < 24 && ss > 1) { ss = 1; fit(); }
         else if (!opts.still && fps < 18 && renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; }); }
         frames = 0; acc = 0; worst = 0;
@@ -328,7 +335,8 @@ export async function mount(root, id, opts = {}) {
 
   // ---- start
   fit(); aim();
-  if (S.update) S.update(0, 0);
+  MO.tick(motionTime(0, performance.now()));
+  if (S.update) S.update(0, motionTime(0, performance.now()));
   render(); loop();
   stVal.textContent = (S.status && S.status()) || ''; stRun.textContent = '● running';
   const api = {
