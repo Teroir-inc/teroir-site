@@ -92,16 +92,16 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 
 ## WebKit walks (12-06; brief 2026-12-06-ww-webkit-qa.md)
 - ONE COMMAND, no session: `scripts/ww_webkit.sh` (production; or give an address; `--only hub,finger,shop,rooms,read,trip`;
-  `--engine chromium`; `WW_PASS=<pass token>` walks the open rooms too). One PASS/FAIL line per walk, then
-  `WEBKIT WALK: PASS` or `FAIL`; exit 1 on a miss. About 30 min. Logs, shots, the trip's recording: /mnt/data/ww-webkit/.
+  `--engine chromium`; `WW_PASS=<pass token>` walks the open rooms too; `--only a11y` = axe audit, on demand). One line per
+  walk, then `WEBKIT WALK: PASS`/`FAIL`, exit 1 on a miss. About 30 min. Logs: /mnt/data/ww-webkit/ (a running run's folder
+  is never cleared; `WW_OUT=` for your own). Runner self-test, no browser: `scripts/ww_webkit_selftest.sh`.
 - IS: Playwright's WebKit build (/mnt/data/pw-browsers), headless, as an iPhone (390x844, touch, Safari's name), WebGL on
   the CPU. IS NOT iOS Safari on a phone: no sliding toolbar, rubber band, iOS gesture arbitration, in-app browser or
   Apple GPU; frame rates mean nothing; a finger scroll of a page cannot be tested. One real-phone look still closes a fix.
-- scripts/ww_engine.py: every walk takes `--engine webkit`; REAL fingers on both engines (`E.drag`, `E.swipe`, `E.flick`,
-  `E.finger`). WebKit's touch command is added to Playwright's driver by scripts/ww_touch.cjs (written for 1.64; a
-  self-test stops the walk if it no longer answers). One walk holds 600-900 MB of the 1.2 GB heavy-job pool.
-- scripts/ww_journey.py records the trip plus a plain open and reload of every page, and judges EVERY frame: it fails on
-  a black, flat or white one (`--opens N`: only the plain opens, N rounds; a first paint is a race).
+- scripts/ww_engine.py: `--engine webkit`; REAL fingers on both engines (`E.drag/swipe/flick/finger`); WebKit touch via
+  scripts/ww_touch.cjs (Playwright 1.64; a self-test stops the walk if it fails). One walk: 600-900 MB of the 1.2 GB pool.
+- scripts/ww_journey.py records the trip plus a plain open and reload of every page, judging EVERY frame: fails on a
+  black, flat or white one (`--opens N`: only the plain opens, N rounds; a first paint is a race).
 - First frame (12-06): the WebGL canvas is see-through until it has drawn (`dots:drawn`); boot.js keeps the door's light
   or the still until then; first paint = the still's colours as a CSS gradient (new still: old size and weight, then
   `scripts/still_tiny.py --write`). Walks read scripts from the tree: run them from a `git archive` copy if you switch
