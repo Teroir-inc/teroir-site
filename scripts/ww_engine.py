@@ -11,7 +11,35 @@ Fingers: on Chromium a touch goes through the DevTools protocol; on WebKit throu
 Playwright does not use (scripts/ww_touch.cjs adds it to Playwright's driver). Both give TRUSTED touch and pointer events
 with every move in between, so a drag is a drag, not a tap or a script calling the page's handlers.
 The WebKit build lives on the data disk: PLAYWRIGHT_BROWSERS_PATH=/mnt/data/pw-browsers (set here unless already set)."""
-import asyncio, os, sys
+import asyncio, os, shutil, sys
+
+# ONE BROWSER JOB AT A TIME, INSIDE THE HEAVY-JOB POOL, for every walk however it is started (server-hardening 12-07: about 70
+# walks in 90 minutes ran without the lock, both engines at once, and the server ran out of memory). Importing this file does it:
+#  1. outside the heavy-job pool (not in an agents slice), the walk starts itself again under `heavy-run -m 1500M`, so a walk
+#     that grows past 1.5 GB stops itself, not a neighbour (the pool is 3 GB for every session together);
+#  2. then it takes the server's browser lock and holds it until it ends (waits up to an hour, then exits 75: never ran).
+# scripts/ww_webkit.sh takes the same lock around each walk and says so (WW_BROWSER_LOCK=held), so a walk under it does not wait
+# for itself. WW_BROWSER_LOCK_PATH names another lock file (the runner's self-test).
+LOCK = os.environ.get('WW_BROWSER_LOCK_PATH', '/run/lock/headless-browser.lock')
+_held = None
+def _guard():
+    global _held
+    try: pooled = '/agents' in open('/proc/self/cgroup').read()
+    except OSError: pooled = True   # not Linux: nothing to join
+    if not pooled and shutil.which('heavy-run'):
+        sys.stdout.flush(); sys.stderr.flush()
+        os.execvp('env', ['env', '-u', 'DISPLAY', '-u', 'WAYLAND_DISPLAY', 'heavy-run', '-m', os.environ.get('WW_WALK_MEM', '1500M'), '--', sys.executable, '-u', *sys.argv])
+    if os.environ.get('WW_BROWSER_LOCK') == 'held' or not os.path.isdir(os.path.dirname(LOCK)): return
+    import fcntl, time
+    fd = os.open(LOCK, os.O_RDWR | os.O_CREAT, 0o666); t0 = time.time(); said = False
+    while True:
+        try: fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB); break
+        except BlockingIOError:
+            if not said: print(f'ww_engine: another browser job holds {LOCK}; this walk waits its turn (up to an hour)', file=sys.stderr, flush=True); said = True
+            if time.time() - t0 > 3600: print('ww_engine: waited an hour for the browser lock: this walk never ran', file=sys.stderr, flush=True); sys.exit(75)
+            time.sleep(2)
+    _held = fd; os.environ['WW_BROWSER_LOCK'] = 'held'   # the browser this walk starts is under the same lock
+_guard()
 
 def _opt(name, default=''):
     a = sys.argv
