@@ -1,7 +1,7 @@
 # Handover: site (teroir-site)
 
 Edited in place; under 150 lines. Old notes go to roles/site/archive/ (never delete; 11-19 version archived there).
-roles/ and CLAUDE.md are in .vercelignore, so nothing here is published. Last updated 2026-12-07 (guides suite: BACKROOM, THE DEN, glow, chain; hub drag; room sheet dialog, open-room padlock, beach sign, a11y audit; WebKit walks + the first-frame fix; the W world; /privacy v1.5; footer address job; Vercel deleted). Session-level detail and runbooks: /root/.local/share/site-95/CHECKPOINT.md (server, not in git).
+roles/ and CLAUDE.md are in .vercelignore, so nothing here is published. Last updated 2026-12-07 (newsstand; lab/studio/rooftop redesigns, one file per room; guides suite: BACKROOM, THE DEN, glow, chain; hub drag; room sheet dialog, open-room padlock, beach sign, a11y audit; WebKit walks + the first-frame fix; the W world; /privacy v1.5; footer address job; Vercel deleted). Session-level detail and runbooks: /root/.local/share/site-95/CHECKPOINT.md (server, not in git).
 
 ## Mission (11-29: goal 3 of the first-client brief)
 Run Teroir-inc/teroir-site: teroir.com and www.wyattworldwide.com (one Cloudflare Pages project, teroir-site, since 12-04).
@@ -64,7 +64,11 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   sheet is a modal dialog; the plain page (html.no-room at 7 s) never is. /d/free-street leads into the shop (?l= note).
 - The door's light is carried between pages: sessionStorage `ww-arrive` {c, p, t}; the next page's first inline script
   paints it (`html.arriving`), boot.js hands it to the renderer and clears the key. Reduced motion: a cut.
-- Part (b): /d/the-lab, /d/the-studio, /d/rooftop-hq are rooms too (scenes/rooms.js: l1.. = lessons, g1.. = deep guides,
+- 12-07 redesigns (owner): Free Street newsstand kiosk (world.js; magazine = /free?src=hub#news, papers = /blog). Rooms,
+  one file each (scenes/room-kit.js + room-lab/-studio/-rooftop.js; boot.js loads room-<data-room>.js; rooms.js gathers them
+  for tests): lab = biotech (hologram tiles, DNA helix); studio = art-deco cinema (screen = l1, reels = g1-3); rooftop =
+  club | sky lounge | VIP helipad (views [0,1.05,2.1], arches = `pan`; api.show(id) moves to a thing's part on a list pick).
+- Part (b): /d/the-lab, /d/the-studio, /d/rooftop-hq are rooms too (scenes/room-*.js: l1.. = lessons, g1.. = deep guides,
   lock = the terminal with the price, up/down = ladder, dish, hatch). ww/district.js asks the server, then names and
   lights the things; locked = dark, every thing opens the buy form; open = no padlock (lights lock, lock-pad, lock-key off).
   UP: shop, lab, studio, rooftop, /#sky. The lock is server-side. Pages previews: a W step stays under /ww/ (worker.js 0b).
@@ -133,12 +137,10 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 - THE LOOP (teroir.com/world), PR #104, branch loop-world, worktree /root/scratch-site/loop/wt. HELD for merge. Wyatt
   (11-29): the monitor dive is not immersive enough and the matrix zone is too close. To do: the dive fills the frame;
   the network leg high and wide; the story as one repair; optional `?node=<TAG>.BOS`. Then review, recordings, his OK.
-- HOMEPAGE restructure (after the Loop): (1) the service, Wyatt as your person, outcomes first; (2) proof: 11 -> 29;
-  (3) vision: network, links to /vision and /world. Reviewed PR + screenshots.
+- HOMEPAGE restructure (after the Loop): see roles/site/archive/2026-12-07-moved.md.
 
 ## Build and QA notes
-- Site checks: scripts/check_copy.py (needs a git repo), scripts/check_links.py; builders coliving_build.py, vision_build.py,
-  integrations_build.py (rebuild, never hand-edit). Headless Chromium can't play H.264: check codec/faststart + one phone tap.
+- Site checks, builders, the H.264 note: roles/site/archive/2026-12-07-moved.md.
 
 ## Hard rules
 - /root/.claude/CLAUDE.md guardrails. AGENTS.md (no date or permanence promises; verify; fail loudly; loop guard: builder never judges own work, max 3 rounds).
