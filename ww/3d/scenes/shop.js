@@ -80,7 +80,9 @@ export function build(ctx) {
   doorWall(-13, 6, 3.4, 1.6, 2.5, M.plum, M.gold);
   box(5.2, 3.2, 0.1, M.lacquer, 0, 1.6, -19.55, { cast: false });    // the den's back wall
   box(5.2, 0.035, 0.012, M.goldLine, 0, 0.2, -19.495, { cast: false });   // a gold line at the skirting
-  for (let k = 0; k < 7; k++) { const a = (54 + k * 12) * Math.PI / 180, r = 1.37; const ray = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.07, 0.012), M.goldLine);   // an art-deco sunburst over the vault
+  const beam = kit.tex(ctx, 128, 32, (c, W, H) => { c.fillStyle = '#000'; c.fillRect(0, 0, W, H); for (let x = 0; x < W; x++) { const u = x / (W - 1), v = Math.pow(1 - u, 1.3), h = H / 2 * (1 - 0.75 * u); c.fillStyle = `rgb(${255 * v | 0},${255 * v | 0},${255 * v | 0})`; c.fillRect(x, H / 2 - h, 1, 2 * h); } });
+  const beamM = new THREE.MeshBasicMaterial({ map: beam, color: col([255, 200, 110]).multiplyScalar(1.6), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  for (let k = 0; k < 7; k++) { const a = (54 + k * 12) * Math.PI / 180, r = 1.38; const ray = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.13), beamM);   // an art-deco sunburst over the vault
     ray.position.set(Math.cos(a) * r, 1.55 + Math.sin(a) * r, -19.492); ray.rotation.z = a; ray.name = 'sunburst'; add(ray, { cast: false }); }
   const rugM = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 2.6), kit.mat(ctx, { map: rug, color: 0x9a8e7c, rough: 0.95 })); rugM.rotation.x = -Math.PI / 2; rugM.position.set(0.1, 0.005, -2.3); add(rugM, { cast: false });
   // oak panelling to dado height on the side walls of the free room
@@ -255,17 +257,17 @@ export function build(ctx) {
   // the plinth and on it the pass: a gold card, edged in light, turning slowly in the spotlight
   const PL = new THREE.Vector3(0, 0, -16.9); prop('shop-plinth', { stone: M.lacquer, gold: M.gold }, PL.x, 0, PL.z);
   const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 0.32), kit.velvet(ctx, 0x0e0b10)); cushion.position.set(PL.x, 1.03, PL.z); add(cushion);
-  const pass = new THREE.Group(); pass.position.set(PL.x, 1.6, PL.z); pass.scale.setScalar(1.5); pass.rotation.x = -0.14; pass.name = 'pass'; root.add(pass);   // half as big again, centred on the vault's wheel and hiding it (the wheel's rim above a card read as a padlock)
-  const face = kit.tex(ctx, 256, 160, (c, W, H) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.fillStyle = '#1c1c1c';
-    c.fillRect(14, 14, W - 28, 10); c.fillRect(14, H - 24, W - 28, 10); c.fillRect(14, 14, 10, H - 28); c.fillRect(W - 24, 14, 10, H - 28);   // an engraved border
-    for (let k = 0; k < 5; k++) { const h = 22 + 34 * (1 - Math.abs(k - 2) / 2); c.fillRect(W / 2 - 62 + k * 26, H / 2 + 34 - h, 16, h); }   // a stepped deco mark
-    c.fillStyle = '#ffffff'; for (let k = 0; k < 40; k++) c.fillRect(20 + k * 5, 20 + k * 3, 9, 4); });   // a sheen across it
+  const pass = new THREE.Group(); pass.position.set(PL.x, 1.27, PL.z); pass.scale.setScalar(1.3); pass.rotation.x = -0.38; pass.name = 'pass'; root.add(pass);   // a third bigger than life, tilted up to a viewer above it
+  const face = kit.tex(ctx, 256, 160, (c, W, H) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.fillStyle = '#141414';
+    c.fillRect(10, 10, W - 20, 16); c.fillRect(10, H - 26, W - 20, 16); c.fillRect(10, 10, 16, H - 20); c.fillRect(W - 26, 10, 16, H - 20);   // an engraved border
+    c.font = 'bold 104px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('W', W / 2, H / 2 + 6);   // one bold mark
+  });
   const card = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.21, 0.02), kit.mat(ctx, { map: face, color: 0xd8b04a, rough: 0.22, metal: 1, emissive: [255, 196, 80], power: 0.15 })); card.castShadow = true; pass.add(card);
   const edge = new THREE.Mesh(new THREE.BoxGeometry(0.352, 0.222, 0.006), new THREE.MeshBasicMaterial({ color: col([255, 214, 120]).multiplyScalar(2.2), toneMapped: false })); pass.add(edge); edge.position.z = -0.004;
   hitBox(pass, 0.6, 0.6, 0.5, 0, -0.05, 0);
   let passOn = 0, passK = 0; light('g-bundle', false, v => { passOn = v ? 1 : 0; });
   thing({ id: 'bundle', kind: 'guide', mesh: pass, light: 'g-bundle', flash: [255, 205, 96], spot: 'den-door' });
-  const denSpot = new THREE.SpotLight(col([255, 222, 170]), 32, 7, 0.22, 0.5, 2); denSpot.position.set(PL.x, 3.1, -16.0); denSpot.target.position.set(PL.x, 1.6, PL.z);
+  const denSpot = new THREE.SpotLight(col([255, 222, 170]), 32, 7, 0.22, 0.5, 2); denSpot.position.set(PL.x, 3.1, -16.0); denSpot.target.position.set(PL.x, 1.27, PL.z);
   denSpot.name = 'den-spot'; root.add(denSpot, denSpot.target); kit.shadowCaster(ctx, denSpot);   // on the pass, not the plinth's cap
   const faceLight = new THREE.SpotLight(col([255, 214, 160]), 6, 6, 0.4, 1, 2); faceLight.position.set(0, 2.9, -16.4); faceLight.target.position.set(0, 1.15, -19.49);
   faceLight.name = 'vault-light'; root.add(faceLight, faceLight.target);   // a soft fall of light down the vault's face, so the steel reads as steel
@@ -280,7 +282,7 @@ export function build(ctx) {
     front: { pos: [0, 1.6, -0.2], look: [0, 1.55, -5], yaw: [-62, 62], pitch: [-25, 20], portrait: { pitch: -2 } },
     backroom: { pos: [0, 1.6, -6.0], look: [0, 1.3, -13], yaw: [-165, 165], pitch: [-25, 20], portrait: { pitch: -4 } },   // you can turn round to the way back
     'den-door': { pos: [0, 1.6, -12.15], look: [-0.25, 1.3, -17], yaw: [-30, 30], pitch: [-25, 15] },
-    den: { pos: [0, 1.6, -14.5], look: [0, 1.75, -17.5], yaw: [-65, 65], pitch: [-25, 20], portrait: { vfov: 50 } },
+    den: { pos: [0, 1.6, -14.5], look: [0, 1.75, -17.5], yaw: [-65, 65], pitch: [-25, 20], portrait: { vfov: 50, eye: 2.2, pitch: -9 } },   // from above: the pass on its plinth sits clear below the vault's ring
   };
   const paths = {
     'front>backroom': { via: 'red', pts: [[0, 1.6, -3.6], [0, 1.6, -5.0]] },
@@ -317,7 +319,7 @@ export function build(ctx) {
       for (const u of ups) u(dt, t);
       chainK = kit.ease(chainK, chainTo, dt, reduced ? 1e3 : 2.2); placeChain(chainK);
       passK = kit.ease(passK, passOn, dt, 4); edge.material.color.copy(col([255, 214, 120])).multiplyScalar(0.9 + 1.2 * passK);
-      if (!reduced) { pass.rotation.y = Math.sin(t * 0.6) * 0.5; pass.position.y = 1.6 + Math.sin(t * 1.3) * 0.015; }
+      if (!reduced) { pass.rotation.y = Math.sin(t * 0.6) * 0.5; pass.position.y = 1.27 + Math.sin(t * 1.3) * 0.015; }
       lit = Object.entries(lights).filter(([k, l]) => k.startsWith('g-') && l.on).length;
     },
     status: () => `lit ${lit}/${FREE.length + PAID.length}`,
