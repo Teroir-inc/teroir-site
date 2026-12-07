@@ -30,7 +30,7 @@ const load = name => { const f = path.join(ROOT, 'ww/3d/models', `${name}.glb`);
   { const [ki, ko] = gradeKnots(dark); ok(ki.length === 7 && mono(ki) && mono(ko) && ko[0] === 0 && ko[6] === 1, 'grade: 7 rising knots, black stays black, white stays white');
     ok(ko.slice(1, 6).every((v, i) => v <= Math.max(ki[i + 1], 0.004) * GRADE.gain + 1e-9) && ko[3] > ki[3], 'grade: the mid-tones of a dark frame are lifted toward the bar, each dot by at most the gain'); }
   { const [ki, ko] = gradeKnots(bar); ok(ki.slice(1, 6).every((v, i) => Math.abs(v - ko[i + 1]) < 0.02), "grade: a frame already graded like the bar is left alone"); }
-  ok(GRADE.vignette.edge > 0 && GRADE.vignette.edge < 0.8 && GRADE.vignette.bottom > 0 && GRADE.vignette.bottom < 0.8, 'grade: the vignette darkens, never blacks out');
+  ok(GRADE.vignette.edge > 0 && GRADE.vignette.bottom > 0 && GRADE.vignette.edge + GRADE.vignette.bottom <= 0.8 + 1e-9, 'grade: the vignette darkens, never blacks out (the darkest corner keeps 20% or more)');
   { const [ki, ko] = gradeKnots(dark); ok(ko[1] <= ki[1] + 1e-9 && ko[2] <= ki[2] + 1e-9, 'grade: the darkest share (p05, p25) is never lifted'); }
   { const [ki, ko] = gradeKnots(new Array(500).fill(0)); ok(mono(ki) && ki[6] === 1 && ko.every(v => v >= 0 && v <= 1), 'grade: an all-black frame gives valid knots'); }
   const L = framing(S1, 'a', 16 / 9); ok(hfov(L.fov, 16 / 9) >= 50 - 1e-6 && L.eye === null && L.pitch === 0, 'framing: landscape unchanged');
@@ -42,17 +42,41 @@ const withModels = async (mod, ctx) => {   // a scene's listed models, read from
 const ctxFor = (tier, reduced) => ({ THREE, kit, tier, reduced, rand: kit.seeded, canvas: kit.stubCanvas, shadowSlots: { n: 0 }, load });
 
 const dir = path.join(ROOT, 'ww/3d/scenes'), files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort() : [];
+// the motion kit: in range, out of sync, shed-able, and its shader hooks still where three.js keeps them
+{
+  const nz = kit.noise(3), vs = Array.from({ length: 2000 }, (_, i) => nz(i * 0.37));
+  ok(vs.every(v => v >= 0 && v <= 1) && Math.max(...vs) - Math.min(...vs) > 0.5, 'motion: noise stays in 0..1 and moves');
+  const a = Array.from({ length: 200 }, (_, i) => nz(i * 0.1)), b = Array.from({ length: 200 }, (_, i) => nz(20 + i * 0.1));
+  ok(a.some((v, i) => Math.abs(v - b[i]) > 0.1), 'motion: noise does not repeat after 20 s');
+  const fl = kit.flicker({ seed: 2, depth: 0.3, drop: 0.5 }), fv = Array.from({ length: 4000 }, (_, i) => fl(i * 0.01));
+  ok(fv.every(v => v > 0 && v <= 1) && fv.some(v => v < 0.2) && fv.filter(v => v > 0.69).length > 3000, 'motion: flicker wobbles within depth and now and then drops out');
+  const bl = kit.blink({ seed: 4, on: 0.5, off: 1.5 }), b2 = kit.blink({ seed: 9, on: 0.5, off: 1.5 });
+  const on = Array.from({ length: 20000 }, (_, i) => bl(i * 0.01)), on2 = Array.from({ length: 20000 }, (_, i) => b2(i * 0.01));
+  const duty = on.reduce((x, y) => x + y, 0) / on.length;
+  ok(duty > 0.15 && duty < 0.35 && on.some((v, i) => v !== on2[i]), `motion: blink is on about a quarter of the time (${duty.toFixed(2)}) and two seeds differ`);
+  const c = { THREE, kit, tier: 2, reduced: false, rand: kit.seeded, canvas: kit.stubCanvas, shadowSlots: { n: 0 } };
+  const P = kit.particles(c, { count: 100 }); kit.motion(c).thin(0.5);
+  ok(P.points.isPoints && P.live === 50 && P.points.geometry.drawRange.count === 50, 'motion: the governor halves the particles');
+  const fake = src => ({ uniforms: {}, vertexShader: src.vertexShader, fragmentShader: src.fragmentShader });
+  const m1 = kit.mat(c, { color: 0x804040 }); kit.sway(c, m1, { amp: 0.06 }); kit.glint(c, m1, {});
+  const sh = fake(THREE.ShaderLib.physical); m1.onBeforeCompile(sh, null);
+  ok(/transformed \+= vec3/.test(sh.vertexShader) && /objectNormal = normalize\(objectNormal - ax/.test(sh.vertexShader) && sh.uniforms.uSwayT === kit.motion(c).time,
+    'motion: sway reaches the vertex shader (three.js still has begin_vertex and beginnormal_vertex)');
+  ok(/totalEmissiveRadiance \+= vec3/.test(sh.fragmentShader) && /vGlintW = /.test(sh.vertexShader) && 'uGlint' in sh.uniforms, 'motion: glint reaches the fragment shader (three.js still has emissivemap_fragment)');
+  ok(m1.customProgramCacheKey().includes('sway') && m1.customProgramCacheKey().includes('glint'), 'motion: a swayed, glinting material compiles its own program');
+  kit.motion(c).tick(3.5); ok(kit.motion(c).time.value === 3.5, 'motion: the clock reaches every helper');
+}
 for (const f of files) {
   const id = f.replace(/\.js$/, ''), mod = await import(pathToFileURL(path.join(dir, f)).href);
   ok(mod.meta && mod.meta.id === id && typeof mod.meta.name === 'string' && typeof mod.build === 'function', `${id}: exports meta { id: '${id}', name } and build(ctx)`);
   let S; try { S = await mod.build(await withModels(mod, ctxFor(2, false))); } catch (e) { ok(false, `${id}: build() throws (${e.message})`); continue; }
+  ok(S.root && S.root.isObject3D, `${id}: build returns a root Object3D`);
   // a scene's inventory: the named objects its build must contain, attached and visible (a line of code hidden behind a
   // trailing // comment once dropped a room's curtains without a sound, and the room was judged without them)
-  if (mod.inventory !== undefined) {
+  if (mod.inventory !== undefined && S.root) {
     ok(Array.isArray(mod.inventory) && mod.inventory.length > 0, `${id}: inventory is a non-empty list of names`);
     for (const nm of mod.inventory || []) { const o = S.root.getObjectByName(nm); let vis = !!o; for (let p = o; p; p = p.parent) if (!p.visible) vis = false; ok(!!o && vis, `${id}: inventory '${nm}' is in the built scene and visible`); }
   }
-  ok(S.root && S.root.isObject3D, `${id}: build returns a root Object3D`);
   const spots = S.spots || {}, ids = Object.keys(spots);
   ok(ids.length >= 1 && spots[S.start], `${id}: a start spot that exists (${S.start})`);
   const box = new THREE.Box3().setFromObject(S.root).expandByScalar(0.5);
