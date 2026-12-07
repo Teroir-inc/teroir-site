@@ -9,7 +9,7 @@
 //   up          kind 'up'      the glass lift on the left wall, the studio's pink light in it: up, to the studio
 //   down        kind 'down'    the hatch in the floor, warm light from the guide shop below: down, to the guides
 // Units are metres. You come in at z = 0 and look along -z to the screens.
-import { canvasTex, merge, put, beamMaterial, beamGeo, switchable, motes, boxM, hitBox, envGlow } from '../rooms-kit.js';
+import { canvasTex, merge, put, beamMaterial, beamGeo, switchable, motes, boxM, hitBox, envGlow, glitterPath } from '../rooms-kit.js';
 
 export const meta = { id: 'lab', name: 'the.lab' };
 
@@ -40,7 +40,7 @@ export function build(ctx) {
   const hexTex = canvasTex(ctx, 256, 222, (g, w, h) => {
     g.fillStyle = '#4e5a62'; g.fillRect(0, 0, w, h);
     const s = 32, hh = Math.sqrt(3) * s / 2;
-    g.strokeStyle = '#86b4ba'; g.lineWidth = 4;
+    g.strokeStyle = '#647e86'; g.lineWidth = 4;
     for (let row = -1; row < 5; row++) for (let k = -1; k < 6; k++) {
       const cx = k * s * 1.5, cy = row * hh * 2 + (k % 2 ? hh : 0);
       if (g.beginPath) { g.beginPath(); for (let i = 0; i <= 6; i++) { const a = i / 6 * Math.PI * 2; const x = cx + Math.cos(a) * s, y = cy + Math.sin(a) * s; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
@@ -63,7 +63,7 @@ export function build(ctx) {
   // the light strips: long glowing bars in the ceiling, and a teal line along the foot of each wall
   {
     const bars = [];
-    for (const x of [-4.5, 0, 4.5]) for (let z = -2; z > -L + 1; z -= 5) bars.push(put(new THREE.BoxGeometry(0.12, 0.05, 4.2), x, H - 0.03, z - 2.1));
+    for (const x of [-4.5, 0, 4.5]) for (let z = -2; z > -L + 1; z -= 5) bars.push(put(new THREE.BoxGeometry(0.12, 0.05, 2.2), x, H - 0.03, z - 2.1));
     root.add(mesh(merge(ctx, bars), basic({ color: new THREE.Color(0xe8fff8).multiplyScalar(0.45), toneMapped: false }), { cast: false, receive: false }));
     const foot = [put(new THREE.BoxGeometry(0.03, 0.03, L), -W / 2 + 0.02, 0.06, -L / 2), put(new THREE.BoxGeometry(0.03, 0.03, L), W / 2 - 0.02, 0.06, -L / 2)];
     root.add(mesh(merge(ctx, foot), basic({ color: col(LABC).multiplyScalar(1.8), toneMapped: false }), { cast: false, receive: false }));
@@ -82,8 +82,12 @@ export function build(ctx) {
     const base = mesh(new THREE.CylinderGeometry(0.95, 1.05, 0.5, 40), dark); base.position.y = 0.25; g.add(base);
     const ring = mesh(new THREE.TorusGeometry(0.82, 0.03, 8, 48), basic({ color: col(LABC).multiplyScalar(2), toneMapped: false }), { cast: false }); ring.rotation.x = Math.PI / 2; ring.position.y = 0.5; g.add(ring);
     const cap = mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.3, 40), dark); cap.position.y = H - 0.15; g.add(cap);
+    const capRing = mesh(new THREE.TorusGeometry(0.96, 0.03, 8, 48), basic({ color: col(LABC).multiplyScalar(2), toneMapped: false }), { cast: false }); capRing.rotation.x = Math.PI / 2; capRing.position.y = H - 0.31; g.add(capRing);   // a lit rim, so the cap reads against the dark ceiling
     const glassCol = mesh(new THREE.CylinderGeometry(0.8, 0.8, H - 0.8, 40, 1, true), (() => { const m = kit.glass(ctx, 0xbff8ec); m.opacity = 0.07; return m; })(), { cast: false, receive: false }); glassCol.position.y = H / 2 + 0.1; g.add(glassCol);
     const helix = new THREE.Group(); helix.position.y = 0.7; g.add(helix);
+    // its teal on the gloss floor: a streak toward you, like the sun's path on the sea (the homepage's hero)
+    { const gp = glitterPath(ctx, { at: [HX, HZ], low: 0.5, top: 3.6, width: 1.3, color: col(LABC), strength: 0.45, reach: 12, grain: 4 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }
+    { const gp = glitterPath(ctx, { at: [1.5, -10.0], low: 1.5, top: 2.8, width: 0.9, color: col(CYAN), strength: 0.35, reach: 12, grain: 4 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }   // and the hologram's cyan
     const N = 64, rise = 3.6 / N;
     const ballG = keep(new THREE.SphereGeometry(0.09, 12, 8));
     const strandA = new THREE.InstancedMesh(ballG, std({ color: 0x103830, emissive: col(LABC), emissiveIntensity: 1.1, roughness: 0.3 }), N);
@@ -255,7 +259,7 @@ export function build(ctx) {
       const p = mesh(geo, m, { cast: false }); p.position.set(x, y, z); p.lookAt(0, y, CZ); root.add(p);
       frames.push(put(new THREE.BoxGeometry(PW + 0.08, PH + 0.08, 0.05), x, y, z, { ry: -a }));
       const id = `l${n + 1}`;
-      lights[id] = switchable(ctx, id, { mats: [m], pulse: 0.04, floor: 0.3 });   // off: on standby, dim, not black
+      lights[id] = switchable(ctx, id, { mats: [m], pulse: 0.04, floor: 0.5 });   // off: on standby, dim, not black
       const hb = hitBox(ctx, root, PW + 0.1, PH + 0.1, 0.2, x, y, z + 0.1); hb.rotation.y = -a;
       thing(id, 'lesson', hb, { flash: n % 2 ? CYAN : LABC });
     }
@@ -331,7 +335,7 @@ export function build(ctx) {
   function thing(tid, kind, m, o = {}) { things.push({ id: tid, kind, mesh: m, light: tid, ...o }); }
 
   // where you stand: inside the door, the helix on your left, the bench on your right, the screens ahead
-  spots.start = { pos: [-0.8, 1.65, -2.0], look: [-0.8, 1.6, -12], yaw: [-80, 80], pitch: [-30, 45], fov: 72 };
+  spots.start = { pos: [-0.8, 1.65, -3.0], look: [-0.8, 1.0, -12], yaw: [-80, 80], pitch: [-30, 45], fov: 72 };
   spots.middle = { pos: [0.2, 1.65, -6.0], look: [0, 2.2, -15], yaw: [-75, 75], pitch: [-25, 45] };
   for (const k of ['g1', 'list', 'lock', 'up', 'down']) Object.assign(spots[k], { yaw: [-40, 40], pitch: [-30, 30], ...spots[k] });
   const paths = {

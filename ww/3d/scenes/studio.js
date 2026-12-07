@@ -8,7 +8,7 @@
 //   up          kind 'up'      the lift on the right wall, its dial pointing up: up, to the rooftop
 //   down        kind 'down'    the stairs down on the left, teal light rising: down, to the lab
 // Units are metres. You come in at z = 0 (the back wall, under the balcony) and look down the hall along -z to the stage.
-import { canvasTex, gradient, merge, put, beamMaterial, beamGeo, switchable, motes, boxM, hitBox, envGlow } from '../rooms-kit.js';
+import { canvasTex, gradient, merge, put, beamMaterial, beamGeo, switchable, motes, boxM, hitBox, envGlow, glitterPath } from '../rooms-kit.js';
 
 export const meta = { id: 'studio', name: 'the.studio' };
 
@@ -69,13 +69,13 @@ export function build(ctx) {
   }
   // the chandelier: tiers of glowing glass rings on gold, hanging over the middle of the hall
   {
-    const ch = new THREE.Group(); ch.position.set(0, H - 1.6, -13); root.add(ch);   // high, above the projector's cone: its light turned the tiers white
+    const ch = new THREE.Group(); ch.position.set(0, H - 2.4, -13); root.add(ch);   // high, mostly above the projector's cone (its light turned the tiers white)
     const glowMat = std({ color: 0x5a4a38, emissive: 0xffd590, emissiveIntensity: 0.1, roughness: 0.2 });   // low: through the dots its tiers must hold, not bloom
     [[1.6, 0.0], [1.15, -0.55], [0.7, -1.05], [0.3, -1.45]].forEach(([rad, y]) => {
       const t = mesh(new THREE.TorusGeometry(rad, 0.06, 8, 48), gold, { cast: false }); t.rotation.x = Math.PI / 2; t.position.y = y; ch.add(t);
       const band = mesh(new THREE.CylinderGeometry(rad, rad * 0.92, 0.32, 40, 1, true), glowMat, { cast: false }); band.position.y = y - 0.18; ch.add(band);
     });
-    const rod = mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 6), gold, { cast: false }); rod.position.y = 0.8; ch.add(rod);
+    const rod = mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.4, 6), gold, { cast: false }); rod.position.y = 1.2; ch.add(rod);
     const drop = mesh(new THREE.ConeGeometry(0.22, 0.6, 16), glowMat, { cast: false }); drop.rotation.x = Math.PI; drop.position.y = -1.9; ch.add(drop);
     const lamp = new THREE.PointLight(0xffc880, 20, 26, 1.5); lamp.position.set(0, -3.4, 0); ch.add(lamp);   // below the tiers, so it lights the hall and not its own bands
   }
@@ -134,6 +134,8 @@ export function build(ctx) {
     drawLeader(3, 0);
     const screenMat = std({ color: 0x000000, emissive: 0xffffff, emissiveMap: screenTex, emissiveIntensity: 1.25, roughness: 1 });
     const screen = mesh(new THREE.PlaneGeometry(10.4, 6.5), screenMat, { cast: false }); screen.position.set(0, STAGE_H + 4.4, STAGE_Z - 4.5); root.add(screen);
+    // the screen's light down the polished aisle toward you: the hall's glitter path
+    { const gp = glitterPath(ctx, { at: [0, STAGE_Z - 4.5], low: 1.2, top: 8.6, width: 2.0, color: 0xfff0d8, strength: 0.32, reach: 26, grain: 3 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }
     const screenBorder = mesh(new THREE.PlaneGeometry(11.2, 7.2), black, { cast: false }); screenBorder.position.set(0, STAGE_H + 4.4, STAGE_Z - 4.52); root.add(screenBorder);
     tickers.push((dt, t) => { const s = t % 4.5; drawLeader(3 - Math.floor(s / 1.5) % 3, (s % 1.5) / 1.5); });
     // the great curtain, drawn back to both sides (a kit curtain, held open), and a pelmet swag across the top
@@ -154,7 +156,7 @@ export function build(ctx) {
     const len = booth.distanceTo(aim);
     const beam = new THREE.Mesh(keep(beamGeo(ctx, len, 0.15, 3.4, 28)), beamMaterial(ctx, 0xbfd8ff, { strength: 0.07, fall: 0.8 })); disposables.push(beam.material);
     const piv = new THREE.Group(); piv.position.copy(booth); piv.lookAt(aim); piv.add(beam); beam.rotation.x = Math.PI / 2; root.add(piv);
-    const proj = new THREE.SpotLight(0xdfe8ff, 260, 50, 0.12, 0.25, 1.2); proj.position.copy(booth).add(new THREE.Vector3(0, 0, -0.4)); proj.target.position.copy(aim);
+    const proj = new THREE.SpotLight(0xdfe8ff, 140, 50, 0.12, 0.25, 1.2); proj.position.copy(booth).add(new THREE.Vector3(0, 0, -0.4)); proj.target.position.copy(aim);
     kit.shadowCaster(ctx, proj); root.add(proj, proj.target);
     const dust = motes(ctx, Math.round(700 * q), [-2.4, 4.6, -24, 2.4, 8.2, -1], { color: 0x8890a0, size: 0.016, drift: [0.03, -0.02, -0.05], seed: 14, twinkle: 2 });
     root.add(dust.points); tickers.push((dt, t) => dust.update(t));
@@ -314,7 +316,7 @@ export function build(ctx) {
   }
 
   // where you stand: in from the doors, past the balcony's edge, the aisle running ahead to the stage
-  spots.start = { pos: [0, 1.65, -7.0], look: [0, 1.9, -26], yaw: [-80, 80], pitch: [-30, 45], fov: 72 };
+  spots.start = { pos: [0, 1.65, -5.0], look: [0, 2.4, -26], yaw: [-80, 80], pitch: [-30, 45], fov: 72 };
   spots.aisle = { pos: [0, 1.65, -17.5], look: [0, 4.2, -30], yaw: [-70, 70], pitch: [-25, 50] };
   spots.stage = { pos: [2.4, 1.65, -22.8], look: [-1, 3.4, -29], yaw: [-80, 80], pitch: [-25, 45] };
   for (const k of ['l1', 'g1', 'lock', 'up', 'down']) Object.assign(spots[k], { yaw: [-40, 40], pitch: [-30, 30], ...spots[k] });

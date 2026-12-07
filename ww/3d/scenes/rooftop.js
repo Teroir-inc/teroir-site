@@ -70,7 +70,7 @@ export function build(ctx) {
   const parts = [];
   const tower = (x, z, w, d, top) => {
     const h = top + DROP, g = boxM(ctx, w, h, d, 1), uv = g.attributes.uv, ou = r(), ov = r();
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 28 + ou, uv.getY(i) / 56 + ov);   // a window every 3.5 m
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 50 + ou, uv.getY(i) / 100 + ov);   // a window every 6 m: big enough to survive the dots
     const t = 0.55 + r() * 0.5, tint = r() < 0.2 ? [t * 0.9, t * 0.7, t * 1.2] : [t, t, t * 1.05];
     parts.push(put(g, x, top - h / 2, z, { tint }));
     if (r() < 0.32) crowns.push([x, z, w, d, top, NEON[(r() * NEON.length) | 0]]);
@@ -210,8 +210,9 @@ export function build(ctx) {
     const dm = kit.model(ctx, ctx.models['rooftop-decks'], { gear: std({ color: 0x141418, roughness: 0.55, metalness: 0.3 }), metal: std({ color: 0xb8bcc8, roughness: 0.25, metalness: 0.9 }),
       lit: std({ color: 0x000000, emissive: 0x2be8ff, emissiveIntensity: 1.2 }) });
     disposables.push(...dm.geos); dm.group.position.set(0, 1.05, 0); booth.add(dm.group);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.09, 8, 72), basic({ color: 0xff2bd6, toneMapped: false })); ring.position.set(0, 3.3, -0.4); booth.add(ring);
-    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(3.0, 0.05, 8, 72), basic({ color: 0x2be8ff, toneMapped: false })); ring2.position.set(0, 3.3, -0.4); booth.add(ring2);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.14, 8, 72), basic({ color: 0xff2bd6, toneMapped: false })); ring.position.set(0, 3.3, -0.4); booth.add(ring);
+    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(3.0, 0.08, 8, 72), basic({ color: 0x2be8ff, toneMapped: false })); ring2.position.set(0, 3.3, -0.4); booth.add(ring2);
+    const backdrop = mesh(new THREE.CircleGeometry(2.95, 48), basic({ color: 0x0c0818 }), { cast: false, receive: false }); backdrop.position.set(0, 3.3, -0.55); booth.add(backdrop);   // a dark disc inside the ring, so the ring reads against it, not the windows behind
     for (const dx of [-3.4, 3.4]) { const leg = mesh(new THREE.BoxGeometry(0.18, 3.4, 0.18), steel); leg.position.set(dx, 1.7, -0.4); booth.add(leg); }
     // speakers either side: a raea model (ww/3d/models/src/rooftop-speaker.ts), cabinet, drivers in their recesses, steel trim
     const spMats = { cabinet: std({ color: 0x0c0b10, roughness: 0.8 }), driver: std({ color: 0x2c2a34, roughness: 0.6 }), trim: steel };
@@ -481,7 +482,7 @@ export function build(ctx) {
 
   // where you stand. The stairs come up behind you at z = 0 (SCENE-API: a place starts at z = 0 and runs along -z), so
   // everything above, laid out round the club's middle, moves back by Z0. yaw and pitch: degrees each way from `look`.
-  spots.start = { pos: [0, 1.65, 1.0], look: [0, 2.2, -14], yaw: [-75, 75], pitch: [-30, 45], fov: 72 };
+  spots.start = { pos: [0, 1.65, -1.5], look: [0, 2.2, -14], yaw: [-75, 75], pitch: [-30, 45], fov: 72 };
   spots.club = { pos: [0, 1.65, -4.6], look: [0, 4, -30], yaw: [-60, 60], pitch: [-25, 45] };
   spots.edge = { pos: [3.2, 1.65, -11.4], look: [20, 30, -300], yaw: [-70, 70], pitch: [-50, 50] };
   spots.helipad = { pos: [3.0, 1.7, 1.2], look: [9.6, 1.6, -6.5], yaw: [-50, 50], pitch: [-25, 35] };

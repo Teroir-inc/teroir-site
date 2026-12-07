@@ -293,4 +293,44 @@ export function waterMaterial(ctx, { env, box, depth = 1.4, lamp = [0.1, 0.9, 1.
   });
 }
 
+// glitterPath: the broken streak a bright thing leaves on a polished or wet floor, running from its foot toward you, the
+// way the sun lays a path on the sea. A flat additive plane; the shader reads three's built-in cameraPosition, so the
+// streak follows the viewer with no per-frame code (reduced motion: nothing changes unless you move). `at` is the
+// thing's foot [x, z] in the parent's coordinates; `low` and `top` are the heights its glowing part spans; the streak
+// runs from where `low` reflects to where `top` does. `reach` bounds the plane (metres from the foot).
+export function glitterPath(ctx, { at = [0, 0], y = 0.006, low = 0, top = 3, width = 1, color = 0xffffff, strength = 0.6, reach = 16, grain = 5 } = {}) {
+  const THREE = ctx.THREE;
+  const geo = new THREE.PlaneGeometry(reach * 2, reach * 2); geo.rotateX(-Math.PI / 2);
+  const mat = new THREE.ShaderMaterial({
+    fog: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
+    uniforms: { uColor: { value: new THREE.Color(color) }, uLow: { value: low }, uTop: { value: top }, uW: { value: width }, uS: { value: strength }, uGrain: { value: grain } },
+    vertexShader: `varying vec2 vP; varying vec3 vCam; void main(){ vP = position.xz; vCam = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      uniform vec3 uColor; uniform float uLow; uniform float uTop; uniform float uW; uniform float uS; uniform float uGrain;
+      varying vec2 vP; varying vec3 vCam;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      void main() {
+        float hc = max(vCam.y, 0.2), L = length(vCam.xz);
+        if (L < 0.05) discard;
+        vec2 dir = vCam.xz / L;
+        float along = dot(vP, dir), across = dot(vP, vec2(-dir.y, dir.x));
+        // a point at height h at the foot reflects where the line from the eye to its mirror image (depth h) meets the
+        // floor: L * h / (hc + h) from the foot, toward you
+        float a0 = L * uLow / (hc + uLow), a1 = L * uTop / (hc + uTop);
+        float u = (along - a0) / max(a1 - a0, 0.01);
+        float m = smoothstep(-0.06, 0.08, u) * (1.0 - smoothstep(0.7, 1.0, u));
+        float hw = uW * 0.5 * (1.0 + 0.6 * clamp(u, 0.0, 1.0));   // ripples spread it as it nears you
+        m *= 1.0 - smoothstep(hw * 0.5, hw, abs(across));
+        if (m <= 0.002) discard;
+        // the glitter: the surface breaks it into short dashes across the streak
+        float row = floor(along * uGrain);
+        float cell = floor(across * uGrain * 0.5 + hash(vec2(row, 1.0)) * 3.0);
+        float g = step(0.42, hash(vec2(row, cell)));
+        gl_FragColor = vec4(uColor * uS * m * (0.25 + 0.75 * g) * mix(1.0, 0.45, clamp(u, 0.0, 1.0)), 1.0);
+      }`,
+  });
+  const mesh = new THREE.Mesh(geo, mat); mesh.position.set(at[0], y, at[1]); mesh.renderOrder = 1; mesh.frustumCulled = false;
+  return { mesh, geos: [geo], mats: [mat] };
+}
+
 // (creased and model moved to kit.js, 12-07)
