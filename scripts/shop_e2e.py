@@ -190,24 +190,6 @@ async def main():
         ok(not s['open'] and s['hash'] == '' and d3['role'] is None and not d3['under'] and d0['role'] is None, f"closed, it is the room again and the page's plain main part, not a dialog ({d3})")
         await pg.go_back(wait_until='load'); await pg.wait_for_timeout(700)
         ok(pg.url.endswith('/blog'), f'then one "back" leaves the shop for the page before it: no extra step ({pg.url})')
-        # a slow scene: the address asks for a sheet, the scene arrives only after the 7 s fallback. The sheet must come up again
-        # with the room, never a room that cannot be touched under a sheet that is down (review 12-06).
-        ctx_slow = await b.new_context(**phone); await ctx_slow.set_extra_http_headers({'x-ww-preview': '1'}); pg_s = await ctx_slow.new_page()
-        async def late(route):
-            await asyncio.sleep(10); await route.continue_()
-        await pg_s.route('**/ww/portal/scenes/shop.js*', late)
-        await pg_s.goto(BASE + '/free#g=ai-starter-kit', wait_until='commit')   # (not 'load': the page preloads its scene, so 'load' would wait for the late file)
-        try: await pg_s.wait_for_function("document.documentElement.classList.contains('no-room')", timeout=8300)
-        except Exception: pass
-        await pg_s.wait_for_timeout(900)   # the page's own inline script names the plain page first; room.js follows a moment later (its clock started when it loaded)
-        f1 = await pg_s.evaluate("({ plain: document.documentElement.classList.contains('no-room'), role: document.getElementById('main').getAttribute('role'), inert: document.getElementById('room').inert })")
-        try: await pg_s.wait_for_function("document.getElementById('room').portal && !document.documentElement.classList.contains('no-room')", timeout=WAIT); came = True
-        except Exception: came = False
-        await pg_s.wait_for_timeout(500)
-        f2 = await pg_s.evaluate("({ open: document.documentElement.classList.contains('sheet-open'), role: document.getElementById('main').getAttribute('role'), inert: document.getElementById('room').inert, shown: getComputedStyle(document.querySelector('.sheet-close')).visibility })")
-        ok(f1['plain'] and f1['role'] is None and not f1['inert'], f"a scene that is 10 s late: after 7 s the page is plain, the sheet is no dialog and nothing is inert ({f1})")
-        ok(came and f2['open'] and f2['role'] == 'dialog' and f2['inert'] and f2['shown'] == 'visible', f"then the scene arrives: the sheet that was asked for is up again as a dialog, with its close button; the room is not left untouchable under a sheet that is down ({f2})")
-        await ctx_slow.close()
         # the keyboard and a screen reader: the list of things
         await pg.goto(BASE + '/free', wait_until='load'); await room(pg)
         n = await pg.locator('#things a[data-thing]').count()
@@ -263,7 +245,32 @@ async def main():
         ok(s['seen'] and s['hash'] == '#g=get-paid' and await pg.locator('.gc-slide[data-guide="get-paid"] h2').is_visible(), 'a click on a book opens its card')
         if SHOTS: await pg.screenshot(path=os.path.join(SHOTS, 'desk.png'))
         await ctx.close()
-        await b.close()
+
+        await b.close()   # (before the second browser starts: one WebKit at a time in the heavy-job pool)
+        # ---- 8. a slow scene: the address asks for a sheet, the scene arrives only after the 7 s fallback. The sheet must come up again
+        # with the room, never a room that cannot be touched under a sheet that is down (review 12-06). Last, in a browser of its own:
+        # on WebKit a request held back by the walk (the 10 s late scene) can leave that browser stuck for every page after it (12-07,
+        # three runs of four), which is the walk's own tool and not the site.
+        b2 = await E.launch(pw, GL)
+        ctx_slow = await b2.new_context(**phone); await ctx_slow.set_extra_http_headers({'x-ww-preview': '1'}); pg_s = await ctx_slow.new_page()
+        async def late(route):
+            await asyncio.sleep(10); await route.continue_()
+        await pg_s.route('**/ww/portal/scenes/shop.js*', late)
+        await pg_s.goto(BASE + '/free#g=ai-starter-kit', wait_until='commit')   # (not 'load': the page preloads its scene, so 'load' would wait for the late file)
+        try: await pg_s.wait_for_function("document.documentElement.classList.contains('no-room')", timeout=8300)
+        except Exception: pass
+        await pg_s.wait_for_timeout(900)   # the page's own inline script names the plain page first; room.js follows a moment later (its clock started when it loaded)
+        f1 = await pg_s.evaluate("({ plain: document.documentElement.classList.contains('no-room'), role: document.getElementById('main').getAttribute('role'), inert: document.getElementById('room').inert })")
+        try: await pg_s.wait_for_function("document.getElementById('room').portal && !document.documentElement.classList.contains('no-room')", timeout=WAIT); came = True
+        except Exception: came = False
+        await pg_s.wait_for_timeout(500)
+        f2 = await pg_s.evaluate("({ open: document.documentElement.classList.contains('sheet-open'), role: document.getElementById('main').getAttribute('role'), inert: document.getElementById('room').inert, shown: getComputedStyle(document.querySelector('.sheet-close')).visibility })")
+        ok(f1['plain'] and f1['role'] is None and not f1['inert'], f"a scene that is 10 s late: after 7 s the page is plain, the sheet is no dialog and nothing is inert ({f1})")
+        ok(came and f2['open'] and f2['role'] == 'dialog' and f2['inert'] and f2['shown'] == 'visible', f"then the scene arrives: the sheet that was asked for is up again as a dialog, with its close button; the room is not left untouchable under a sheet that is down ({f2})")
+        try: await asyncio.wait_for(pg_s.unroute_all(behavior='ignoreErrors'), 15)
+        except Exception: pass
+        try: await asyncio.wait_for(b2.close(), 30)
+        except Exception: print('note: the second browser did not close in 30 s (the walk goes on)')
     print('all good' if not bad else f'{len(bad)} FAILED')
     sys.exit(1 if bad else 0)
 asyncio.run(main())
