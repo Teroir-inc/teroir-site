@@ -150,7 +150,9 @@ async def main():
         for page, still in (('/', 'world-tall'), ('/free', 'shop-tall')):
             await pg.goto(BASE + page, wait_until='load'); await pg.wait_for_timeout(400); got = await pg.evaluate(STILLS)
             held = await pg.evaluate("window.__held || ''")
-            ok(still in held and await pg.evaluate("!document.querySelector('.portal[data-scene]').classList.contains('is-held')"), f"{page}: until the scene's first frame the still is held under it, then let go ({held[:110]})")
+            try: await pg.wait_for_function("!document.querySelector('.portal[data-scene]').classList.contains('is-held')", timeout=WAIT); free = True
+            except Exception: free = False
+            ok(still in held and free, f"{page}: until the scene's first frame the still is held under it, then let go ({held[:110]})")
             dec = await pg.evaluate("(u => new Promise(r => { const i = new Image(); i.onload = () => r(i.naturalWidth); i.onerror = () => r(0); i.src = u; }))", '/ww/portal/' + still + '.avif')   # the stylesheets name /ww/portal/ on every host
             ok(still + '.avif' in got and still + '.jpg' not in got and dec > 300, f"{page}: the first picture is the AVIF, the JPEG is not asked for, and it decodes ({got}, {dec} px wide)")
         # the exit sign to teroir.com: on the LEFT of the beach (owner 12-06: on the right it read as a second way to Free Street)
