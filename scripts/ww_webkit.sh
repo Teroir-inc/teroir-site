@@ -28,8 +28,11 @@ for w in ${ONLY//,/ }; do case ",$ALL," in *",$w,"*) ;; *) echo "ww_webkit: no w
 case "$ENGINE" in webkit|chromium) ;; *) echo "ww_webkit: --engine is webkit or chromium"; exit 2;; esac
 PY=${WW_PYTHON:-/opt/browser/venv/bin/python}
 ROOT=${WW_OUT:-/mnt/data/ww-webkit}
-OUT=$ROOT/$(date -u +%Y%m%d-%H%M%S)-$ENGINE
-mkdir -p "$OUT" || { echo "ww_webkit: cannot write $OUT"; exit 2; }
+mkdir -p "$ROOT" || { echo "ww_webkit: cannot write $ROOT"; exit 2; }
+for try in 1 2 3 4 5; do   # a folder of its own: two runs started in the same second must not share one (review 12-07)
+  OUT=$ROOT/$(date -u +%Y%m%d-%H%M%S)-$ENGINE; mkdir "$OUT" 2>/dev/null && break; OUT=""; sleep 1
+done
+[ -n "$OUT" ] || { echo "ww_webkit: cannot make a run folder in $ROOT"; exit 2; }
 touch "$OUT/.running"   # 12-07: while this is here (and under 12 hours old) no other run clears this folder; removed at the end
 export PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-/mnt/data/pw-browsers}
 if [ "$ENGINE" = webkit ] && ! ls "$PLAYWRIGHT_BROWSERS_PATH"/webkit-*/pw_run.sh >/dev/null 2>&1; then
