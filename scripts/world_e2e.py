@@ -348,6 +348,17 @@ async def main():
         await drag(pg, 0, 190, x0=chev[0], y0=chev[1]); r = await at(pg, 'studio')
         ok(r, 'a drag that begins on a chevron (under the thumb) moves the world like any other: pulled down, it climbs to the studio; the chevron is not pressed')
         await pg.wait_for_timeout(500); await pg.touchscreen.tap(chev[0], chev[1]); ok(await at(pg, 'lab'), 'a tap on the down chevron still goes down one place')
+        # a thumb's tap is never a still point: it wobbles a few px. That is still one press of the chevron (one place, not two
+        # and not none), whether or not the browser sends a click after a wobble (the finger of ww_engine sends none on WebKit)
+        taps = []
+        for name, wx, wy, to in (('up', 0, 0, 'studio'), ('down', 6, 0, 'lab'), ('up', 0, 6, 'studio'), ('down', 8, -7, 'lab'), ('up', -4, 10, 'studio'), ('down', 3, -3, 'lab')):
+            x, y = chev[0], chev[1] - (52 if name == 'up' else 0)
+            await E.finger(pg, 'start', x, y); await asyncio.sleep(0.03)
+            for f in (0.5, 1): await E.finger(pg, 'move', x + wx * f, y + wy * f); await asyncio.sleep(0.03)
+            await E.finger(pg, 'end', x + wx, y + wy); r = await at(pg, to); await pg.wait_for_timeout(600)
+            taps.append((name, wx, wy, r and (await pg.evaluate(CAMS))[3] == to))
+        ok(all(t[3] for t in taps), f'a finger tap on a chevron that wobbles up to 10 px is one press, one place: {[t[:3] for t in taps if not t[3]] or "all six (still, 6 px across, 6 px down, slanted 8 and 10 px)"}')
+        await drag(pg, 0, 30, x0=chev[0], y0=chev[1], n=10, dt=0.03, hold=0.25, wait=700); ok((await pg.evaluate(CAMS))[3] == 'lab' and await at(pg, 'lab'), 'a slow 30 px drag that begins on the down chevron is a nudge of the world, not a press: it stays at the lab')
         # the browser takes the touch away mid-drag (touchcancel): it settles all the same, the way it was going
         await drag(pg, 0, 190, end='cancel'); ok(await at(pg, 'studio'), 'a drag the browser cancels settles on the place it was heading for')
         # a second finger does not take the drag over
@@ -366,6 +377,30 @@ async def main():
         css = await pg.evaluate("[getComputedStyle(document.querySelector('#world .portal-screen')).touchAction, getComputedStyle(document.querySelector('.world-go button')).touchAction, getComputedStyle(document.body).overscrollBehaviorY, window.scrollY, document.scrollingElement.scrollTop]")
         ok(css == ['none', 'none', 'none', 0, 0], f'the browser may not scroll, bounce or refresh the page under a drag: the screen and the chevrons take no browser gesture, the page has no overscroll, and it has not moved ({css})')
         ok(not errs10, f'no script error through all of it ({errs10[:2]})')
+        await ctx.close()
+
+        # ---- 11. a door hop: the next page's light in CSS (shown before its scene runs) is as bright as the scene's own first
+        # frame in that light (WebGL; on WebKit as on an iPhone). It was about half as bright: the light dimmed for a few frames.
+        ctx = await ww(await b.new_context(**phone)); pg = await ctx.new_page()
+        await pg.goto(BASE + '/', wait_until='load'); await ready(pg)
+        pitch, kind = await pg.evaluate("(() => { const r = document.querySelector('#world .portal-screen').getBoundingClientRect(), s = document.getElementById('world').portal._state(); return [r.width / s.cols, s.backend] })()")
+        if kind == 'gl':
+            from PIL import Image
+            import io
+            C, NIGHT = [255, 176, 112], [11, 10, 18]
+            full = lambda rgb: sum((rgb[k] - NIGHT[k]) / (C[k] - NIGHT[k]) for k in range(3)) / 3   # 0 = night, 1 = the light's own colour everywhere
+            arrive = "sessionStorage.setItem('ww-arrive', JSON.stringify({ c: %s, p: %.2f, t: Date.now() }))" % (json.dumps(C), pitch)
+            async def empty(route): await route.fulfill(status=200, content_type='text/javascript', body='export {};')   # this time the scene never starts: the CSS light alone
+            await pg.route('**/portal/boot.js*', empty); await pg.goto(BASE + '/blog', wait_until='load'); await pg.evaluate(arrive); await pg.goto(BASE + '/', wait_until='load'); await pg.wait_for_timeout(1200)
+            box = await pg.evaluate("(() => { const r = document.querySelector('#world .portal-screen').getBoundingClientRect(); return [r.left, r.top, r.width, r.height] })()")
+            im = Image.open(io.BytesIO(await pg.screenshot(timeout=8000, animations='disabled', clip={'x': box[0] + box[2] * 0.2, 'y': box[1] + box[3] * 0.2, 'width': box[2] * 0.6, 'height': box[3] * 0.5}))).convert('RGB')
+            h = im.histogram(); n = im.width * im.height; css = [sum(v * h[256 * k + v] for v in range(256)) / n for k in range(3)]
+            await pg.unroute('**/portal/boot.js*'); await pg.goto(BASE + '/blog', wait_until='load'); await pg.evaluate(arrive)
+            await pg.add_init_script("""document.addEventListener('dots:drawn', e => { const c = e.target, k = document.createElement('canvas'); k.width = c.width; k.height = c.height; const x = k.getContext('2d'); x.fillStyle = '#0b0a12'; x.fillRect(0, 0, k.width, k.height); x.drawImage(c, 0, 0);
+              const d = x.getImageData(Math.floor(k.width * 0.2), Math.floor(k.height * 0.2), Math.floor(k.width * 0.6), Math.floor(k.height * 0.6)).data; let r = 0, g = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; } const m = d.length / 4; window.__first = [r / m, g / m, b / m]; }, true);""")
+            await pg.goto(BASE + '/', wait_until='load'); await ready(pg); await pg.wait_for_timeout(800); gl = await pg.evaluate('window.__first || null')
+            ok(gl is not None and abs(full(css) - full(gl)) < 0.08, f"a door hop: the next page's light in CSS is as full as its scene's first frame in it ({full(css):.2f} vs {full(gl) if gl else 0:.2f}; it was 0.26 vs 0.61)")
+        else: print(f'note section 11 (the light of a door hop) needs WebGL: this run draws with {kind} (use --engine webkit or --gl)')
         await ctx.close(); await b.close()
     print(f"\n{len(bad)} miss(es)" if bad else '\nall good')
     sys.exit(1 if bad else 0)

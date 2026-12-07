@@ -256,7 +256,7 @@ export function mount(root, rooms, opts = {}) {
   let Z = 1, white = 0, flash = [255, 255, 255], anim = null;
   const focus = [0, 0.5], pos = [0, 0];
   let raf = 0, timer = 0, onScreen = true, lastT = 0, t = 0, busyUntil = 0, lastDraw = 0, cost = 0, frames = 0, gov = 0, slow = 0, wasActive = false;
-  const ptr = { x: -99, y: -99, on: false, down: false, drag: false, mouse: false, sx: 0, sy: 0, cam0: 0, t0: 0, vx: 0, lx: 0, lt: 0, axis: 0, s0: 0, ls: 0, vs: 0, id: -1, tool: false, way: 0, ext: 0, endT: -9 };
+  const ptr = { x: -99, y: -99, on: false, down: false, drag: false, mouse: false, sx: 0, sy: 0, cam0: 0, t0: 0, vx: 0, lx: 0, lt: 0, axis: 0, s0: 0, ls: 0, vs: 0, id: -1, tool: false, way: 0, ext: 0, endT: -9, cap: false, btn: null };
   const rc = { l: 0, t: 0, dirty: true };          // where the canvas is on the page, read once per scroll or resize
   const ripples = [], bursts = [], pending = [], stars = [];
   let lightsOn = 0, lightsAll = 0, emph = null, bare = false;
@@ -776,7 +776,7 @@ export function mount(root, rooms, opts = {}) {
     if (!V || anim) return;
     if (ptr.down) { if (e.pointerId !== ptr.id && ptr.drag && now() - ptr.lt < 0.6) return; up({ type: 'pointercancel', pointerId: ptr.id }); }   // a second finger does not take a drag over; a drag whose end never came is closed first
     cell(e);
-    ptr.id = e.pointerId; ptr.tool = !!tool; ptr.on = true; ptr.down = true; ptr.drag = false; ptr.cap = false; ptr.sx = ptr.lx = e.clientX; ptr.sy = e.clientY; ptr.cam0 = camTo; ptr.t0 = ptr.lt = now(); ptr.vx = ptr.vs = 0; ptr.mouse = e.pointerType === 'mouse';
+    ptr.id = e.pointerId; ptr.tool = !!tool; ptr.on = true; ptr.down = true; ptr.drag = false; ptr.cap = false; ptr.btn = tool && e.pointerType !== 'mouse' ? e.target.closest('button') : null; ptr.sx = ptr.lx = e.clientX; ptr.sy = e.clientY; ptr.cam0 = camTo; ptr.t0 = ptr.lt = now(); ptr.vx = ptr.vs = 0; ptr.mouse = e.pointerType === 'mouse';
     if (!asksTilt && coarse && e.pointerType !== 'mouse' && DOE) startTilt();
     busy(ptr.mouse ? 2.5 : 0.6); kick();   // a finger may be starting a page scroll: full rate only for as long as it stays ours
   };
@@ -788,11 +788,11 @@ export function mount(root, rooms, opts = {}) {
     if (ptr.down && !anim) {
       let dx = e.clientX - ptr.sx, dy = e.clientY - ptr.sy;
       if (!ptr.drag) {
-        const ax = Math.abs(dx), ay = Math.abs(dy); let a = -1;
+        const ax = Math.abs(dx), ay = Math.abs(dy), slop = ptr.tool ? 12 : 8; let a = -1;   // a thumb resting on a button wobbles: it gets a tap's width before it is a drag
         if (!roads()) { if (ax > 8 && ax > ay) a = 0; }
         else {   // the way the finger mostly goes, if the road runs that way from here; else the other way, once the finger has gone that way too
           const first = ax >= ay ? 0 : 1, runs = k => can(sPos, k) || can(sTo, k);
-          if (Math.max(ax, ay) > 8 && runs(first)) a = first; else if (Math.min(ax, ay) > 8 && runs(1 - first)) a = 1 - first;
+          if (Math.max(ax, ay) > slop && runs(first)) a = first; else if (Math.min(ax, ay) > slop && runs(1 - first)) a = 1 - first;
         }
         if (a >= 0) {
           ptr.drag = true; ptr.axis = a; ptr.way = 0; ptr.sx = ptr.lx = e.clientX; ptr.sy = e.clientY; dx = dy = 0;   // from here on the world is under the finger, one to one
@@ -842,19 +842,23 @@ export function mount(root, rooms, opts = {}) {
       }
       sTo = cum[to]; ptr.vs = 0; placeCheck();
     }
-    if (ptr.drag) ptr.endT = now();
+    // a finger that came down on one of the page's buttons and went nowhere pressed it, however it wobbled and whatever the
+    // browser makes of that (some send no click after a wobble): press it here; the browser's own click, if one comes, is swallowed below
+    const btn = !ptr.drag && e.type === 'pointerup' && now() - ptr.t0 < 0.7 && Math.hypot(e.clientX - ptr.sx, e.clientY - ptr.sy) < 17 ? ptr.btn : null; ptr.btn = null;
+    if (ptr.drag || btn) ptr.endT = now();
     ptr.drag = false; if (!ptr.mouse) ptr.on = false;
     if (e.type === 'pointercancel') busyUntil = Math.min(busyUntil, now() + 0.15); else busy(1);   // the browser took the touch (a page scroll): back to the slow tick
-    kick();
+    kick(); if (btn) btn.click();
   };
   screen.addEventListener('pointerup', up, { passive: true }); screen.addEventListener('pointercancel', up, { passive: true });
   // The page's own buttons over a world of places (the chevrons) lie under the thumb: a drag may start on one. A tap on one
-  // stays the button's; the click a browser may send after a drag that began there is not one.
+  // stays the button's (a finger's tap is pressed in up(), above); the click a browser may send after a drag that began
+  // there is not one, and its click after a finger's tap would be a second press.
   const outside = e => roads() && !screen.contains(e.target);
   root.addEventListener('pointerdown', e => { if (outside(e) && onTool(e)) pdown(e, true); }, { passive: true });
   root.addEventListener('pointermove', e => { if (ptr.down && ptr.tool && outside(e)) pmove(e); }, { passive: true });
   for (const ev of ['pointerup', 'pointercancel']) root.addEventListener(ev, e => { if (ptr.down && ptr.tool && outside(e)) up(e); }, { passive: true });
-  root.addEventListener('click', e => { if (now() - ptr.endT < 0.4 && outside(e)) { e.preventDefault(); e.stopPropagation(); } }, true);
+  root.addEventListener('click', e => { if (e.isTrusted && now() - ptr.endT < 0.4 && outside(e)) { e.preventDefault(); e.stopPropagation(); } }, true);
   // a finger let go outside the page, or a window that lost the pointer: the drag is over all the same (else it held the full frame rate until the next touch)
   // the screen's own capture only: taking it from the canvas under the finger also says "lost", there. And only a capture
   // this touch took: after a touch the system cancelled, WebKit says "lost" late, in the middle of the NEXT touch (which has
