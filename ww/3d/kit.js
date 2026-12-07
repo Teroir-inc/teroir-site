@@ -12,7 +12,7 @@ export function mat(ctx, { color = 0x808080, rough = 0.7, metal = 0, emissive = 
   const { THREE } = ctx;
   const m = new THREE.MeshStandardMaterial({ color: rgb(color), roughness: rough, metalness: metal, map });
   if (emissive) { m.emissive = new THREE.Color(rgb(emissive)); m.emissiveIntensity = power; }
-  if (side === 'double') m.side = THREE.DoubleSide;
+  if (side === 'double') m.side = THREE.DoubleSide; else if (side === 'back') m.side = THREE.BackSide;
   return m;
 }
 // velvet: soft sheen at grazing angles, deep in its folds
