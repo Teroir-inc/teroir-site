@@ -1,8 +1,7 @@
 # Handover: site (teroir-site)
 
 Edited in place; under 150 lines. Old notes go to roles/site/archive/ (never delete; 11-19 version archived there).
-roles/ and CLAUDE.md are in .vercelignore, so nothing here is published. Last updated 2026-12-07 (room sheet dialog, open-room padlock, beach sign; 12-06: WebKit walks + the first-frame fix; the W world: phases 1 to 3 + polish #175; /privacy v1.5; footer address job; Free Street's portal; Vercel project and Upstash store deleted).
-Session-level detail and runbooks: /root/.local/share/site-95/CHECKPOINT.md (server, not in git).
+roles/ and CLAUDE.md are in .vercelignore, so nothing here is published. Last updated 2026-12-07 (hub drag; room sheet dialog, open-room padlock, beach sign, a11y audit; WebKit walks + the first-frame fix; the W world; /privacy v1.5; footer address job; Vercel deleted). Session-level detail and runbooks: /root/.local/share/site-95/CHECKPOINT.md (server, not in git).
 
 ## Mission (11-29: goal 3 of the first-client brief)
 Run Teroir-inc/teroir-site: teroir.com and www.wyattworldwide.com (one Cloudflare Pages project, teroir-site, since 12-04).
@@ -35,8 +34,7 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   through the API after one more export (every data key identical in D1). An encrypted copy of that export is on the
   server (place in CHECKPOINT; it holds booking emails: delete it once nobody needs it). vercel.json STAYS: the worker
   reads its redirects, headers and rewrites. Left for the owner: uninstall the Vercel GitHub app from the org.
-- Nurture runs from one place: the server's hourly tick (site-95/nurture_tick.sh). Stripe live webhook: one endpoint on
-  www.wyattworldwide.com/api/stripe-webhook (created 12-04; the Vercel-era one is disabled, not deleted).
+- Nurture: the server's hourly tick (site-95/nurture_tick.sh). Stripe live webhook: www.wyattworldwide.com/api/stripe-webhook.
 - Scripts that call the site must send a named user agent (Cloudflare answers the default Python one with 403). The Cloudflare token cannot read or change zone settings; Cloudflare's email rewriting is handled in build.py.
 - Vercel Web Analytics stopped counting at the cutover; its script tag was removed from every page and builder 12-05.
   Visits: Cloudflare dashboard. /privacy v1.5 (12-06) lists EVERY cookie and stored key (ww_lib, yard_s; ww-passes, ww-opened, ww-walk, lead-ref): a new one goes on the page in the same PR.
@@ -50,8 +48,7 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 - Funnel tracking (#108): every cal.com link carries ref= (lead id passes through as-is,
   else site-<source>); guide email ref=ww-email, /free ref=ww-free. Booking feed: teroir.com/api/booking (ops polls).
 - Monday funnel line: /root/orchestration/jobs/funnel_line.py (root cron Mon 14:00 UTC) ->
-  /root/orchestration/scoreboard/funnel-<sunday>.md. Counts only, test rows excluded. Visits: Cloudflare dashboard.
-- Self-test bookings: ref starting "site-selftest" are skipped by ops' booking_poll (no store, no ping; ops #76).
+  /root/orchestration/scoreboard/funnel-<sunday>.md. Counts only, test rows excluded. Self-test bookings (ref starting "site-selftest") are skipped by ops' booking_poll (ops #76).
 
 ## Rooms: a place is a setting you are INSIDE (12-06, brief 2026-12-06-ww-inside.md; reports to the orchestrator)
 - Owner's rule: a door tap goes IN (the zoom continues into a full-screen room, never a blank frame), then UP (ladder,
@@ -79,7 +76,10 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 - The hub IS the world: ww/portal/scenes/world.js (DATA ONLY: rooms `world` and `sky`; `places` = the camera's road:
   home, free-street, lab, studio, rooftop, socials; doors = hotspots with `href` or `room`). Page ww/index.html (scene +
   a plain list of every place, always in the page), ww/world.js (address #lab etc., chevrons, dot map, keys, doors,
-  door prices), ww/world.css. A finger swipe goes the way it points (up = climb); a mouse drags the world like a map.
+  door prices), ww/world.css. DRAG (owner 12-06, #188): the world goes with the finger, touch and mouse alike (pull down =
+  climb, pull up = come down, pull left = go right); one settle rule every way; walk: world_e2e.py section 10. WebKit says
+  "lost capture" late, inside the NEXT touch: only a capture this touch took (ptr.cap) ends it. A finger tap on a chevron is
+  pressed in up() (WebKit sends no click after a wobble); the browser's click after it is swallowed (never a key's).
   Exit sign (beach, left, points LEFT/up-left, owner): text `small: true` (3x5) on a `plate` with `posts`, ~30% of an iPhone.
 - ONE FRAME (phase 3): ww/realm.css = night page, dark bar, cream sheet, dot letters (ww/dotfont.css, written by
   scripts/ww_read/dotfont.py), no web fonts: the look of ww/read.css. (The engine's strip mode is unused now.)
@@ -88,7 +88,11 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   + test_street (deploy), world_e2e.py, shop_e2e.py (`--gl`), scripts/ww_perf/{perf,compare,shot}.py. Stills: street_still.py.
 - THIS SERVER HAS NO GPU: every fps number is the fallback renderer; WebGL is checked for correctness only (swiftshader
   flags AND an env without DISPLAY). Nothing is measured on a real phone. Numbers: roles/site/perf/2026-12-06-*.json.
-  Local preview: `cloudflare/build.py --tree`, `wrangler pages dev cloudflare/.work/dist`, header `x-ww-preview: 1`.
+- Local preview: `cloudflare/build.py --tree`, `wrangler pages dev cloudflare/.work/dist`, header `x-ww-preview: 1`.
+- VERSIONS (12-06, #184): the build stamps ?v=<build> on every same-site script, stylesheet, import and stylesheet
+  picture (cloudflare/versions.py; the build fails on a plain one); worker 4c: versioned = immutable, plain = max-age=0.
+  Both Cloudflare zones must keep Browser Cache TTL = "Respect Existing Headers" (0; orchestrator set it 12-06): a
+  plain script answering max-age=14400 on a real domain means someone changed it back.
 
 ## WebKit walks (12-06; brief 2026-12-06-ww-webkit-qa.md)
 - ONE COMMAND, no session: `scripts/ww_webkit.sh` (production; or give an address; `--only hub,finger,shop,rooms,read,trip`;
@@ -103,9 +107,9 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 - scripts/ww_journey.py records the trip plus a plain open and reload of every page, judging EVERY frame: fails on a
   black, flat or white one (`--opens N`: only the plain opens, N rounds; a first paint is a race).
 - First frame (12-06): the WebGL canvas is see-through until it has drawn (`dots:drawn`); boot.js keeps the door's light
-  or the still until then; first paint = the still's colours as a CSS gradient (new still: old size and weight, then
-  `scripts/still_tiny.py --write`). Walks read scripts from the tree: run them from a `git archive` copy if you switch
-  branches. A request held back for seconds wedges WebKit's shared browser: such a step runs last, in its own browser.
+  (html.arriving: dots as full as the scene's, world_e2e section 11) or the still until then; first paint = the still's
+  colours as a CSS gradient (new still: old size and weight, then `scripts/still_tiny.py --write`).
+- Walks read scripts from the tree (switching branches? run a `git archive` copy). A request held back for seconds wedges WebKit.
 
 ## Footer address job (12-06; owner: home address never shown, a mailbox address replaces it; brief 2026-12-06-site-footer-postal)
 - `cloudflare/footer_postal.py` (installed copy site-95/footer_postal.py, root crontab every 15 min, no model) sets the
@@ -127,24 +131,20 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 - THE LOOP (teroir.com/world), PR #104, branch loop-world, worktree /root/scratch-site/loop/wt. HELD for merge. Wyatt
   (11-29): the monitor dive is not immersive enough and the matrix zone is too close. To do: the dive fills the frame;
   the network leg high and wide; the story as one repair; optional `?node=<TAG>.BOS`. Then review, recordings, his OK.
-- HOMEPAGE restructure (next after the Loop): three parts: (1) the service, Wyatt as your person, outcomes first;
-  (2) proof: case study 11 -> 29; (3) vision: network, links to /vision and /world. Reviewed PR + screenshots.
-- Demo video re-cut (lead-dev): new files -> swap demo/repair-media/talk-*.mp4 (720x1280 H.264 High@3.1). Weekly tune:
-  the step the first Monday funnel line shows weakest.
+- HOMEPAGE restructure (after the Loop): (1) the service, Wyatt as your person, outcomes first; (2) proof: 11 -> 29;
+  (3) vision: network, links to /vision and /world. Reviewed PR + screenshots.
+- Demo video re-cut (lead-dev): new files -> swap demo/repair-media/talk-*.mp4 (720x1280 H.264 High@3.1). Weekly tune: the weakest funnel step.
 
 ## Build and QA notes
 - Loop: source world-src/ (vercelignored), build to world/ (committed): `cd world-src && heavy-run -- node
   node_modules/vite/bin/vite.js build`. Stills/recordings: scripts in /root/scratch-site/loop (headless WebGL flags as in
   the W world section; flock /run/lock/headless-browser.lock; heavy-run). ?o=<offset> renders one frame; ?capture records.
-- Site checks: scripts/check_copy.py (needs a git repo), scripts/check_links.py; builders coliving_build.py,
-  vision_build.py, integrations_build.py (rebuild, never hand-edit generated pages). Headless Chromium can't play
-  H.264: check video by codec/profile/faststart and ask for one real-phone tap.
+- Site checks: scripts/check_copy.py (needs a git repo), scripts/check_links.py; builders coliving_build.py, vision_build.py,
+  integrations_build.py (rebuild, never hand-edit). Headless Chromium can't play H.264: check codec/faststart + one phone tap.
 
 ## Hard rules
-- /root/.claude/CLAUDE.md guardrails. AGENTS.md (no date or permanence promises; verify; fail loudly; loop guard:
-  builder never judges own work, max 3 rounds).
-- VAULT: read only DIRECTORY Keys paths: teroir-finance/stripe, personal/gemini, teroir/yard,
-  teroir/booking, teroir/cloudflare-site, teroir/cloudflare-deploy, teroir/site-runtime, teroir/resend. Never browse the vault. SEARCH: no secret/key sweeps across /root, /etc, /srv.
+- /root/.claude/CLAUDE.md guardrails. AGENTS.md (no date or permanence promises; verify; fail loudly; loop guard: builder never judges own work, max 3 rounds).
+- VAULT: read only DIRECTORY Keys paths: teroir-finance/stripe, personal/gemini, teroir/yard, teroir/booking, teroir/cloudflare-site, teroir/cloudflare-deploy, teroir/site-runtime, teroir/resend. Never browse the vault. SEARCH: no secret/key sweeps across /root, /etc, /srv.
 - Never print or commit secrets. Never copy pmbos data (property registry) anywhere public. Publish as Wyatt Horton via teroir-gh, the REQUIRED wrapper for every gh action on Teroir-inc repos (orchestrator, 12-04);
   main is PR-only; force pushes blocked (new branch name instead). Never read the GitHub token from the vault yourself.
 - Reviewers get `git archive` copies, never the live worktree. Log DONE/FYI lines to /root/orchestration/LOG.md.
