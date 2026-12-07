@@ -37,8 +37,8 @@ export function build(ctx) {
     [[0.75, 0.45, 0.09, '#fff8ec'], [0.5, 0.05, 0.12, '#ffd890'], [0.25, 0.42, 0.06, '#ffb060'], [0.0, 0.42, 0.06, '#ffb060'], [0.5, 0.42, 0.06, '#ffb060']]);
   root.add(new THREE.HemisphereLight(0xffc89a, 0x3a0c14, 1.3));   // the hall's own glow, so the seats read red, not black
   const carpetTex = canvasTex(ctx, 256, 256, (g, w, h) => {   // a deco carpet: dark red with gold fans in a lattice
-    g.fillStyle = '#4a0c18'; g.fillRect(0, 0, w, h);
-    g.strokeStyle = '#a8782c'; g.lineWidth = 3;
+    g.fillStyle = '#1c0408'; g.fillRect(0, 0, w, h);   // near black-red: the velvet rows must stand out from it through the dots
+    g.strokeStyle = '#7a5420'; g.lineWidth = 3;
     for (const [cx, cy] of [[0, 0], [w / 2, h / 2], [w, 0], [0, h], [w, h]]) for (let k = 1; k <= 3; k++) { g.beginPath(); g.arc(cx, cy, k * 22, 0, Math.PI * 2); g.stroke(); }
     g.strokeStyle = '#2a0610'; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2);
   }, { repeat: true });
@@ -70,14 +70,14 @@ export function build(ctx) {
   // the chandelier: tiers of glowing glass rings on gold, hanging over the middle of the hall
   {
     const ch = new THREE.Group(); ch.position.set(0, H - 3.2, -13); root.add(ch);
-    const glowMat = std({ color: 0xfff0d0, emissive: 0xffd590, emissiveIntensity: 0.55, roughness: 0.2 });   // low: through the dots its tiers must hold, not bloom
+    const glowMat = std({ color: 0x5a4a38, emissive: 0xffd590, emissiveIntensity: 0.4, roughness: 0.2 });   // low: through the dots its tiers must hold, not bloom
     [[1.6, 0.0], [1.15, -0.55], [0.7, -1.05], [0.3, -1.45]].forEach(([rad, y]) => {
       const t = mesh(new THREE.TorusGeometry(rad, 0.06, 8, 48), gold, { cast: false }); t.rotation.x = Math.PI / 2; t.position.y = y; ch.add(t);
       const band = mesh(new THREE.CylinderGeometry(rad, rad * 0.92, 0.32, 40, 1, true), glowMat, { cast: false }); band.position.y = y - 0.18; ch.add(band);
     });
     const rod = mesh(new THREE.CylinderGeometry(0.03, 0.03, 3, 6), gold, { cast: false }); rod.position.y = 1.6; ch.add(rod);
     const drop = mesh(new THREE.ConeGeometry(0.22, 0.6, 16), glowMat, { cast: false }); drop.rotation.x = Math.PI; drop.position.y = -1.9; ch.add(drop);
-    const lamp = new THREE.PointLight(0xffc880, 40, 26, 1.5); lamp.position.set(0, -1.2, 0); ch.add(lamp);
+    const lamp = new THREE.PointLight(0xffc880, 40, 26, 1.5); lamp.position.set(0, -2.6, 0); ch.add(lamp);   // below the tiers, so it lights the hall and not its own bands
   }
 
   // ---------------------------------------------------------------- the walls: fluted gold pilasters and fan uplights
@@ -186,7 +186,7 @@ export function build(ctx) {
     const sm = kit.model(ctx, seatModel, {}), velvetGeo = sm.parts.velvet.geometry, frameGeo = sm.parts.frame.geometry;
     disposables.push(...sm.geos);
     const rows = 11, per = 7, n = rows * per * 2;
-    const im = new THREE.InstancedMesh(velvetGeo, kit.velvet(ctx, 0xa0142a), n); im.castShadow = true; im.receiveShadow = true;
+    const im = new THREE.InstancedMesh(velvetGeo, kit.velvet(ctx, 0xc8203a), n); im.castShadow = true; im.receiveShadow = true;
     const fm = new THREE.InstancedMesh(frameGeo, std({ color: 0xc89a48, roughness: 0.35, metalness: 0.85 }), n + rows * 2); fm.castShadow = true; fm.receiveShadow = true;
     const m = new THREE.Matrix4(); let i = 0, j = 0;
     for (let row = 0; row < rows; row++) for (const sx of [-1, 1]) {
@@ -196,9 +196,13 @@ export function build(ctx) {
     }
     root.add(im, fm);
     // row-end lights along the aisle, low on the seat ends
-    const ends = new THREE.InstancedMesh(keep(new THREE.BoxGeometry(0.04, 0.08, 0.14)), basic({ color: 0xffb860, toneMapped: false }), rows * 2);
+    // (large and warm: through the dots the rows read by these, two lines of lights running away down the aisle)
+    const ends = new THREE.InstancedMesh(keep(new THREE.BoxGeometry(0.06, 0.14, 0.22)), basic({ color: new THREE.Color(0xffb860).multiplyScalar(2.2), toneMapped: false }), rows * 2);
     for (let row = 0; row < rows; row++) for (const sx of [-1, 1]) ends.setMatrixAt(row * 2 + (sx > 0 ? 1 : 0), new THREE.Matrix4().makeTranslation(sx * 1.32, 0.28, -7 - row * 1.4));
     root.add(ends);
+    // the aisle's floor lights: a low gold line along each edge of the carpet runner, to the stage
+    const runner = [put(new THREE.BoxGeometry(0.03, 0.012, 16), -1.24, 0.006, -14.5), put(new THREE.BoxGeometry(0.03, 0.012, 16), 1.24, 0.006, -14.5)];
+    root.add(mesh(merge(ctx, runner), basic({ color: new THREE.Color(0xffc070).multiplyScalar(0.8), toneMapped: false }), { cast: false, receive: false }));
   }
 
   // ---------------------------------------------------------------- the things you tap
@@ -212,7 +216,7 @@ export function build(ctx) {
     const band = mesh(new THREE.TorusGeometry(0.72, 0.03, 6, 32, Math.PI), gold); band.rotation.x = Math.PI / 2; band.rotation.z = Math.PI; band.position.y = 1.1; g.add(band);
     const top = mesh(new THREE.CylinderGeometry(0.78, 0.78, 0.12, 32, 1, false, -Math.PI / 2, Math.PI), gold); top.position.y = 2.5; g.add(top);
     for (let k = 0; k < 3; k++) { const step = mesh(new THREE.BoxGeometry(0.9 - k * 0.25, 0.14, 0.14), gold); step.position.set(0, 2.62 + k * 0.14, 0.02); g.add(step); }
-    const glassMat = std({ color: 0x140c04, emissive: 0xffcd60, emissiveIntensity: 1.1, roughness: 0.1, transparent: true, opacity: 0.9 });
+    const glassMat = std({ color: 0x140c04, emissive: 0xffcd60, emissiveIntensity: 0.5, roughness: 0.1, transparent: true, opacity: 0.9 });
     const glass = mesh(new THREE.CylinderGeometry(0.66, 0.66, 1.3, 32, 1, true, -Math.PI / 2, Math.PI), glassMat, { cast: false }); glass.position.y = 1.78; g.add(glass);
     for (const a of [-0.9, -0.3, 0.3, 0.9]) { const bar = mesh(new THREE.BoxGeometry(0.025, 1.3, 0.025), gold); bar.position.set(Math.sin(a) * 0.68, 1.78, Math.cos(a) * 0.68); g.add(bar); }
     // the padlock on the glass, and its keyhole
@@ -310,7 +314,7 @@ export function build(ctx) {
   }
 
   // where you stand: in from the doors, past the balcony's edge, the aisle running ahead to the stage
-  spots.start = { pos: [0, 1.65, -2.4], look: [0, 2.5, -26], yaw: [-80, 80], pitch: [-30, 45], fov: 72 };
+  spots.start = { pos: [0, 1.65, -2.4], look: [0, 1.9, -26], yaw: [-80, 80], pitch: [-30, 45], fov: 72 };
   spots.aisle = { pos: [0, 1.65, -17.5], look: [0, 4.2, -30], yaw: [-70, 70], pitch: [-25, 50] };
   spots.stage = { pos: [2.4, 1.65, -22.8], look: [-1, 3.4, -29], yaw: [-80, 80], pitch: [-25, 45] };
   for (const k of ['l1', 'g1', 'lock', 'up', 'down']) Object.assign(spots[k], { yaw: [-40, 40], pitch: [-30, 30], ...spots[k] });

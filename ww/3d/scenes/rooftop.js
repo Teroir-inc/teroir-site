@@ -28,7 +28,8 @@ export function build(ctx) {
   const mesh = (geo, mat, { cast = true, receive = true } = {}) => { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = receive; return m; };
 
   // ---------------------------------------------------------------- the air: sky, fog, moon
-  root.add(skyDome(ctx, [[0, '#ff4f8a'], [0.05, '#b2307a'], [0.14, '#4a1a5e'], [0.32, '#180c34'], [0.6, '#08061a'], [1, '#03030b']], { stars: 0.004, starsFrom: 0.12 }));
+  // the sky: the city's glow climbs high (magenta to violet), then deep blue-violet overhead: a gradient that holds through the dots
+  root.add(skyDome(ctx, [[0, '#ff5a8e'], [0.07, '#c8408c'], [0.2, '#6e2a8e'], [0.42, '#2e1860'], [0.7, '#130b34'], [1, '#08061c']], { stars: 0.004, starsFrom: 0.3 }));
   const fog = new THREE.FogExp2(0x3a1a52, 0.0024), background = new THREE.Color(0x05040e);
   // what metal reflects: the night sky above, the lit city all round the horizon, the moon, the club's pink and cyan
   const environment = envGlow(ctx, [[0, '#0a0820'], [0.42, '#3a1a5a'], [0.5, '#c05a8a'], [0.56, '#40204a'], [1, '#120a16']],
@@ -217,9 +218,9 @@ export function build(ctx) {
     }
     // the club's backlight: high behind the booth, shining out across the floor toward you, so the booth, the speakers and
     // the ring's legs throw long shadows over the dance floor (the second shadow-casting light; the moon is the first)
-    const djLamp = new THREE.SpotLight(0xff5ad8, 150, 26, 0.55, 0.6, 1.4); djLamp.position.set(0, 6.2, -13.6); djLamp.target.position.set(0, 0, -1.5);
+    const djLamp = new THREE.SpotLight(0xff5ad8, 70, 22, 0.38, 0.7, 1.4); djLamp.position.set(0, 6.2, -13.6); djLamp.target.position.set(0, 0, -6.4);   // on the dance floor, not across the deck at you
     kit.shadowCaster(ctx, djLamp); root.add(djLamp, djLamp.target);
-    tickers.push((dt, t) => { djLamp.color.setHSL((0.86 + 0.08 * Math.sin(t * 0.8)) % 1, 1, 0.62); djLamp.intensity = 120 + 50 * Math.max(0, Math.sin(t * 124 / 60 * Math.PI * 2)); });
+    tickers.push((dt, t) => { djLamp.color.setHSL((0.86 + 0.08 * Math.sin(t * 0.8)) % 1, 1, 0.62); djLamp.intensity = 55 + 25 * Math.max(0, Math.sin(t * 124 / 60 * Math.PI * 2)); });
   }
   // the lasers: a fan of thin green and pink beams from the booth, out over the city
   {
@@ -368,7 +369,7 @@ export function build(ctx) {
 
   // a bistro table just ahead of you, between the hatch and the terminal: two coupes and a candle
   {
-    const g = new THREE.Group(); g.position.set(-0.15, 0, 3.9); root.add(g);
+    const g = new THREE.Group(); g.position.set(-2.4, 0, 2.6); root.add(g);   // off the line of sight to the booth
     const prof = [[0, 0], [0.26, 0], [0.26, 0.03], [0.05, 0.06], [0.035, 0.7], [0.05, 0.74], [0.36, 0.74], [0.36, 0.78], [0, 0.78]].map(([x, y]) => new THREE.Vector2(x, y));
     g.add(mesh(new THREE.LatheGeometry(prof, 32), std({ color: 0x1a1820, roughness: 0.25, metalness: 0.9 })));
     const top = mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.02, 32), std({ color: 0xe8e0d8, roughness: 0.2, metalness: 0.1 })); top.position.y = 0.785; g.add(top);

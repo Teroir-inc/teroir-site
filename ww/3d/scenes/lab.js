@@ -38,7 +38,7 @@ export function build(ctx) {
   const environment = envGlow(ctx, [[0, '#5a666c'], [0.2, '#38444a'], [0.5, '#1e2a30'], [0.55, '#141c20'], [1, '#0c1214']],
     [[0.25, 0.02, 0.08, '#e8f8ff'], [0.75, 0.02, 0.08, '#e8f8ff'], [0.5, 0.45, 0.07, '#40c8a8'], [0.1, 0.45, 0.04, '#c04898']]);
   const hexTex = canvasTex(ctx, 256, 222, (g, w, h) => {
-    g.fillStyle = '#8e9ca4'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#4e5a62'; g.fillRect(0, 0, w, h);
     const s = 32, hh = Math.sqrt(3) * s / 2;
     g.strokeStyle = '#5e6e78'; g.lineWidth = 3;
     for (let row = -1; row < 5; row++) for (let k = -1; k < 6; k++) {
@@ -47,7 +47,7 @@ export function build(ctx) {
     }
   }, { repeat: true });
   hexTex.repeat.set(W / 2.4, L / 2.1);
-  const floor = mesh(new THREE.PlaneGeometry(W, L), std({ map: hexTex, roughness: 0.32, metalness: 0.1 }), { cast: false });
+  const floor = mesh(new THREE.PlaneGeometry(W, L), std({ map: hexTex, roughness: 0.18, metalness: 0.1 }), { cast: false });
   floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, -L / 2); root.add(floor);
   const panelTex = canvasTex(ctx, 256, 256, (g, w, h) => {
     g.fillStyle = '#b4c0c6'; g.fillRect(0, 0, w, h);
@@ -64,7 +64,7 @@ export function build(ctx) {
   {
     const bars = [];
     for (const x of [-4.5, 0, 4.5]) for (let z = -2; z > -L + 1; z -= 5) bars.push(put(new THREE.BoxGeometry(0.22, 0.05, 4.2), x, H - 0.03, z - 2.1));
-    root.add(mesh(merge(ctx, bars), basic({ color: new THREE.Color(0xe8fff8).multiplyScalar(1.4), toneMapped: false }), { cast: false, receive: false }));
+    root.add(mesh(merge(ctx, bars), basic({ color: new THREE.Color(0xe8fff8).multiplyScalar(0.9), toneMapped: false }), { cast: false, receive: false }));
     const foot = [put(new THREE.BoxGeometry(0.03, 0.03, L), -W / 2 + 0.02, 0.06, -L / 2), put(new THREE.BoxGeometry(0.03, 0.03, L), W / 2 - 0.02, 0.06, -L / 2)];
     root.add(mesh(merge(ctx, foot), basic({ color: col(LABC).multiplyScalar(1.8), toneMapped: false }), { cast: false, receive: false }));
   }
@@ -281,11 +281,11 @@ export function build(ctx) {
   }
   // lock: the terminal by the door, right
   {
-    const g = new THREE.Group(); g.position.set(1.55, 0, -3.3); g.rotation.y = -0.4; root.add(g);
+    const g = new THREE.Group(); g.position.set(2.9, 0, -1.4); g.rotation.y = -1.25; root.add(g);   // beside the door, out of the first view
     const ped = mesh(new THREE.BoxGeometry(0.46, 1.0, 0.34), white); ped.position.y = 0.5; g.add(ped);
     const band = mesh(new THREE.BoxGeometry(0.47, 0.03, 0.35), basic({ color: col(LABC).multiplyScalar(1.6), toneMapped: false }), { cast: false }); band.position.y = 0.92; g.add(band);
     const head = mesh(new THREE.BoxGeometry(0.74, 0.52, 0.08), dark); head.position.set(0, 1.26, 0); head.rotation.x = -0.3; g.add(head);
-    const screenMat = std({ color: 0x050403, emissive: 0xffcd60, emissiveIntensity: 0.9, roughness: 0.2 });
+    const screenMat = std({ color: 0x050403, emissive: 0xffcd60, emissiveIntensity: 0.45, roughness: 0.2 });
     const screen = mesh(new THREE.PlaneGeometry(0.64, 0.42), screenMat, { cast: false }); screen.position.z = 0.042; head.add(screen);
     const padMat = std({ color: 0x050403, emissive: 0x2a1a06, emissiveIntensity: 1, roughness: 0.3 });
     const pad = new THREE.Group(); pad.position.set(0, -0.02, 0.05); head.add(pad);
@@ -297,7 +297,7 @@ export function build(ctx) {
     lights['lock-pad'] = switchable(ctx, 'lock-pad', { objs: [pad], on: true });
     lights['lock-key'] = switchable(ctx, 'lock-key', { objs: [keyhole], on: true });
     thing('lock', 'buy', hitBox(ctx, g, 1.1, 1.9, 0.9), { label: '', at: [g.position.x, 1.95, g.position.z], flash: GOLDC });
-    spots.lock = { pos: [0.9, 1.65, -1.3], look: [1.55, 1.15, -3.3] };
+    spots.lock = { pos: [0.9, 1.65, -1.0], look: [2.9, 1.15, -1.4] };
   }
   // up: the glass lift on the left wall, the studio's pink light in its shaft
   {
