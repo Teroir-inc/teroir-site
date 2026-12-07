@@ -24,14 +24,18 @@ function start() {
 }
 // a thing you pick up: its hotspot, at least a finger wide
 const thing = (R, id, kind, x, y, w, h, light, flash, o = {}) => R.hotspots.push({ id, kind, pick: true, x, y, w, h, at: [x + w / 2, y - 0.02], light, flash, ...o });
-// the terminal with the padlock: lit while the room is locked (the page puts the price beside it)
+// the terminal with the padlock: lit while the room is locked (the page puts the price beside it). The padlock and its
+// keyhole are drawn in the screen's own colour and have lights of their own (`lock-pad`; `lock-key`, whose "light" is
+// the keyhole's dark), so they are there only while those are on: for a pass the page switches all three off, and the
+// terminal of an open room is a plain dark screen with no padlock on it (owner 12-07).
 function lock(R, x, y) {
-  const l = R.light('lock', GOLD, true, { fixed: true, pulse: 0.16, bloom: 0.12 });
+  const l = R.light('lock', GOLD, true, { fixed: true, pulse: 0.16, bloom: 0.12 }), SCREEN = mul(GOLD, 0.34);
+  const pad = R.light('lock-pad', GOLD, true, { fixed: true }), key = R.light('lock-key', [60, 44, 30], true, { fixed: true });
   R.wall.push({ t: 'rect', x: x + 0.062, y: y + 0.118, w: 0.022, h: 0.03, c: [40, 34, 60] }, { t: 'rect', x: x + 0.03, y: y + 0.146, w: 0.09, h: 0.012, c: [58, 48, 80] });
   R.wall.push({ t: 'rect', x: x - 0.008, y: y - 0.008, w: 0.162, h: 0.128, c: [26, 22, 44] });
-  R.things.push({ t: 'rect', x, y, w: 0.146, h: 0.112, c: mul(GOLD, 0.34), light: l });
-  R.things.push({ t: 'arch', x: x + 0.05, y: y + 0.016, w: 0.046, h: 0.05, c: mul(GOLD, 0.8), light: l }, { t: 'arch', x: x + 0.061, y: y + 0.028, w: 0.024, h: 0.04, c: mul(GOLD, 0.34), light: l });
-  R.things.push({ t: 'rect', x: x + 0.039, y: y + 0.05, w: 0.068, h: 0.05, c: mul(GOLD, 0.8), light: l }, { t: 'rect', x: x + 0.067, y: y + 0.064, w: 0.012, h: 0.022, c: [60, 44, 30], keep: true });
+  R.things.push({ t: 'rect', x, y, w: 0.146, h: 0.112, c: SCREEN, light: l });
+  R.things.push({ t: 'arch', x: x + 0.05, y: y + 0.016, w: 0.046, h: 0.05, c: SCREEN, light: pad }, { t: 'arch', x: x + 0.061, y: y + 0.028, w: 0.024, h: 0.04, c: SCREEN, light: l });
+  R.things.push({ t: 'rect', x: x + 0.039, y: y + 0.05, w: 0.068, h: 0.05, c: SCREEN, light: pad }, { t: 'rect', x: x + 0.067, y: y + 0.064, w: 0.012, h: 0.022, c: SCREEN, light: key });
   thing(R, 'lock', 'buy', x - 0.02, y - 0.03, 0.19, 0.2, l, GOLD, { label: '' });
 }
 // the ladder UP, on the right, running out of the top of the screen; the next place's light comes down it
