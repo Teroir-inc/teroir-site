@@ -101,7 +101,7 @@ export function build(ctx) {
   // the neon wall: five towers past the pool, the first view's subject (orchestrator 12-07). Solid lit masses, violet
   // to magenta, a few warm windows, a magenta crown each; the tallest one crowned in cream is the one bright thing (the bar:
   // one compact bright subject, big flat shapes, no one-dot outlines).
-  const NEONWALL = [[-100, -330, 110], [-58, -300, 160], [-8, -380, 230], [38, -305, 145], [82, -345, 105]], HERO = 2;
+  const NEONWALL = [[-100, -330, 110], [-58, -300, 160], [-8, -380, 230], [24, -305, 145], [82, -345, 105]], HERO = 2;
   const wallLit = [], wallMats = [];
   NEONWALL.forEach(([x, z, top], i) => {
     const hh = top + DROP, tex = canvasTex(ctx, 64, 256, (g, w, h) => {
@@ -258,7 +258,7 @@ export function build(ctx) {
   }
   // the lasers: a fan of thin green and pink beams from the booth, out over the city
   {
-    const lz = new THREE.Group(); lz.position.set(0, 3.3, -11.9); lz.rotation.y = -0.7; root.add(lz);   /* fanned off to the club's side, clear of the pool's view */
+    const lz = new THREE.Group(); lz.position.set(0, 3.3, -11.9); lz.rotation.y = -1.4; root.add(lz);   /* fanned off to the club's side, clear of the pool's view */
     const L = [];
     for (let i = 0; i < 10; i++) {
       const b = new THREE.Mesh(keep(beamGeo(ctx, 260, 0.02, 0.6, 6)), beamMaterial(ctx, i % 2 ? 0x3bff9e : 0xff2bd6, { strength: 0.22, fall: 0.5 }));
@@ -329,16 +329,16 @@ export function build(ctx) {
     // what the water mirrors: a smooth banded sky and only the neon wall's bright bands, so the pool reads as a calm
     // gradient mirror through the dots (judges t1: the full skyline made it camouflage)
     const poolSky = canvasTex(ctx, 1024, 512, (g, w, h) => {
-      g.fillStyle = gradient(g, 0, 0, 0, h / 2, [[0, '#04030c'], [0.6, '#160a30'], [0.9, '#4a1a52'], [1, '#7a2a66']]); g.fillRect(0, 0, w, h / 2);
+      g.fillStyle = gradient(g, 0, 0, 0, h / 2, [[0, '#04030c'], [0.6, '#0a0f2a'], [0.9, '#1a1440'], [1, '#3a1a50']]); g.fillRect(0, 0, w, h / 2);
       g.fillStyle = '#12081a'; g.fillRect(0, h / 2, w, h / 2);
       NEONWALL.forEach(([x, z, top], i) => {
         const u = Math.atan2(z, x + 7.6) / (Math.PI * 2) + 0.5, dist = Math.hypot(x + 7.6, z), vt = Math.acos(top / Math.hypot(dist, top)) / Math.PI;
         const bw = 30 / dist / (Math.PI * 2) * w;
-        g.fillStyle = '#5a2460'; g.fillRect(u * w - bw / 2, vt * h, bw, h / 2 - vt * h);
+        g.fillStyle = '#4a2460'; g.fillRect(u * w - bw / 2, vt * h, bw, h / 2 - vt * h);
         g.fillStyle = i === HERO ? '#fff0d0' : '#ff2bd6'; g.fillRect(u * w - bw / 2, vt * h, bw, i === HERO ? 10 : 6);
       });
     });
-    const water = waterMaterial(ctx, { env: poolSky, box: [X0, Z0, X1, Z1], depth: 1.4, lamp: [0.12, 0.85, 1.0], lampPower: 0.3, calm: 0.25, mirror: 0.7 });   // low, so the water shows the neon wall, not a cyan slab
+    const water = waterMaterial(ctx, { env: poolSky, box: [X0, Z0, X1, Z1], depth: 1.4, lamp: [0.02, 0.04, 0.1], lampPower: 0, calm: 0.25, mirror: 0.85 });   // low, so the water shows the neon wall, not a cyan slab
     disposables.push(water);
     const surf = mesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0), water, { cast: false, receive: false });
     surf.rotation.x = -Math.PI / 2; surf.position.set((X0 + X1) / 2, LIP - 0.03, (Z0 + Z1) / 2); root.add(surf);
