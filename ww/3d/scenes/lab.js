@@ -82,10 +82,10 @@ export function build(ctx) {
     const base = mesh(new THREE.CylinderGeometry(0.95, 1.05, 0.5, 40), dark); base.position.y = 0.25; g.add(base);
     const ring = mesh(new THREE.TorusGeometry(0.82, 0.03, 8, 48), basic({ color: col(LABC).multiplyScalar(2), toneMapped: false }), { cast: false }); ring.rotation.x = Math.PI / 2; ring.position.y = 0.5; g.add(ring);
     const cap = mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.3, 40), dark); cap.position.y = H - 0.15; g.add(cap);
-    const glassCol = mesh(new THREE.CylinderGeometry(0.8, 0.8, H - 0.8, 40, 1, true), kit.glass(ctx, 0xbff8ec), { cast: false, receive: false }); glassCol.position.y = H / 2 + 0.1; g.add(glassCol);
+    const glassCol = mesh(new THREE.CylinderGeometry(0.8, 0.8, H - 0.8, 40, 1, true), (() => { const m = kit.glass(ctx, 0xbff8ec); m.opacity = 0.07; return m; })(), { cast: false, receive: false }); glassCol.position.y = H / 2 + 0.1; g.add(glassCol);
     const helix = new THREE.Group(); helix.position.y = 0.7; g.add(helix);
     const N = 64, rise = 3.6 / N;
-    const ballG = keep(new THREE.SphereGeometry(0.07, 12, 8));
+    const ballG = keep(new THREE.SphereGeometry(0.09, 12, 8));
     const strandA = new THREE.InstancedMesh(ballG, std({ color: 0x103830, emissive: col(LABC), emissiveIntensity: 1.1, roughness: 0.3 }), N);
     const strandB = new THREE.InstancedMesh(ballG, std({ color: 0x0e2838, emissive: col(CYAN), emissiveIntensity: 1.1, roughness: 0.3 }), N);
     const rungG = keep(new THREE.CylinderGeometry(0.018, 0.018, 1, 6)); rungG.rotateZ(Math.PI / 2);
@@ -99,7 +99,7 @@ export function build(ctx) {
     }
     helix.add(strandA, strandB, rungs);
     const glow = new THREE.PointLight(col(LABC), 5, 7, 1.6); glow.position.set(0, 2.4, 0); g.add(glow);
-    const shaft = new THREE.Mesh(keep(beamGeo(ctx, H - 1, 0.75, 0.75, 32)), beamMaterial(ctx, col(LABC), { strength: 0.035, fall: 0.3 })); shaft.position.y = 0.5; g.add(shaft); disposables.push(shaft.material);
+    const shaft = new THREE.Mesh(keep(beamGeo(ctx, H - 1, 0.75, 0.75, 32)), beamMaterial(ctx, col(LABC), { strength: 0.012, fall: 0.3 })); shaft.position.y = 0.5; g.add(shaft); disposables.push(shaft.material);
     tickers.push((dt, t) => { helix.rotation.y = t * 0.25; });
     // the particles rising in the column
     const bub = motes(ctx, Math.round(140 * q), [HX - 0.6, 0.6, HZ - 0.6, HX + 0.6, H - 0.4, HZ + 0.6], { color: 0xb0ffe8, size: 0.02, drift: [0, 0.35, 0], seed: 21, twinkle: 4 });
@@ -111,10 +111,17 @@ export function build(ctx) {
     const g = new THREE.Group(); g.position.set(1.5, 0, -10.0); root.add(g);
     const ped = mesh(new THREE.CylinderGeometry(0.5, 0.65, 0.9, 32), white); ped.position.y = 0.45; g.add(ped);
     const lens = mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.04, 32), basic({ color: col(CYAN).multiplyScalar(1.6), toneMapped: false }), { cast: false }); lens.position.y = 0.92; g.add(lens);
-    const holoMat = std({ color: 0x000000, emissive: col(CYAN), emissiveIntensity: 1.6, transparent: true, opacity: 0.5, wireframe: true, depthWrite: false });
-    const cell = new THREE.Mesh(keep(new THREE.IcosahedronGeometry(0.42, 2)), holoMat); cell.position.y = 1.75; g.add(cell);
-    const nucleus = new THREE.Mesh(keep(new THREE.IcosahedronGeometry(0.15, 1)), std({ color: 0x000000, emissive: col(PINK), emissiveIntensity: 2, transparent: true, opacity: 0.8 })); nucleus.position.y = 1.75; g.add(nucleus);
-    const cone = new THREE.Mesh(keep(beamGeo(ctx, 0.8, 0.4, 0.5, 24)), beamMaterial(ctx, col(CYAN), { strength: 0.25, fall: 1.2 })); cone.position.y = 0.94; g.add(cone); disposables.push(cone.material);
+    // the cell: a soft membrane (a light shell, brighter at its rim), rings of latitude, a nucleus and organelles inside
+    const cell = new THREE.Group(); cell.position.y = 1.75; g.add(cell);
+    const add = o => keep(new THREE.MeshBasicMaterial({ color: o, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const membrane = add(col(CYAN).multiplyScalar(0.16)); membrane.side = THREE.DoubleSide;
+    cell.add(new THREE.Mesh(keep(new THREE.SphereGeometry(0.44, 32, 20)), membrane));
+    const ringMat = add(col(CYAN).multiplyScalar(0.55));
+    for (let k = -2; k <= 2; k++) { const rr = 0.44 * Math.cos(k * 0.5); const ring = new THREE.Mesh(keep(new THREE.TorusGeometry(rr, 0.004, 4, 48)), ringMat); ring.rotation.x = Math.PI / 2; ring.position.y = 0.44 * Math.sin(k * 0.5); cell.add(ring); }
+    const orgMat = add(col(LABC).multiplyScalar(0.7)), orgG = keep(new THREE.SphereGeometry(0.035, 10, 8));
+    for (let k = 0; k < 9; k++) { const o = new THREE.Mesh(orgG, orgMat), a = k * 2.4, rr = 0.18 + 0.12 * ((k * 7) % 3) / 2; o.position.set(Math.cos(a) * rr, ((k * 5) % 7) / 7 * 0.4 - 0.2, Math.sin(a) * rr); o.scale.set(1.6, 0.8, 1); cell.add(o); }
+    const nucleus = new THREE.Mesh(keep(new THREE.SphereGeometry(0.15, 24, 16)), std({ color: 0x000000, emissive: col(PINK), emissiveIntensity: 1.4, transparent: true, opacity: 0.85 })); nucleus.position.y = 1.75; g.add(nucleus);
+    const cone = new THREE.Mesh(keep(beamGeo(ctx, 0.8, 0.4, 0.5, 24)), beamMaterial(ctx, col(CYAN), { strength: 0.12, fall: 1.2 })); cone.position.y = 0.94; g.add(cone); disposables.push(cone.material);
     tickers.push((dt, t) => { cell.rotation.set(t * 0.2, t * 0.31, 0); nucleus.rotation.y = -t * 0.5; cell.position.y = nucleus.position.y = 1.75 + 0.05 * Math.sin(t * 1.3); });
   }
 
@@ -215,14 +222,14 @@ export function build(ctx) {
       const p = mesh(geo, m, { cast: false }); p.position.set(x, y, z); p.lookAt(0, y, CZ); root.add(p);
       frames.push(put(new THREE.BoxGeometry(PW + 0.08, PH + 0.08, 0.05), x, y, z, { ry: -a }));
       const id = `l${n + 1}`;
-      lights[id] = switchable(ctx, id, { mats: [m], pulse: 0.04 });
+      lights[id] = switchable(ctx, id, { mats: [m], pulse: 0.04, floor: 0.12 });   // off: on standby, dim, not black
       const hb = hitBox(ctx, root, PW + 0.1, PH + 0.1, 0.2, x, y, z + 0.1); hb.rotation.y = -a;
       thing(id, 'lesson', hb, { flash: n % 2 ? CYAN : LABC });
     }
     const fr = mesh(merge(ctx, frames), dark); fr.position.z = -0.03; root.add(fr);
     // the wall's own light: one cool fill that brightens as screens wake
     const wallLamp = new THREE.PointLight(0x7affe0, 0, 9, 1.6); wallLamp.position.set(0, 3, CZ - R + 1.8); root.add(wallLamp);
-    states.push(() => { let k = 0; for (let n = 1; n <= LESSONS; n++) k += lights[`l${n}`].k; wallLamp.intensity = 1.2 * k; });
+    states.push(() => { let k = 0; for (let n = 1; n <= LESSONS; n++) k += lights[`l${n}`].k; wallLamp.intensity = 0.8 + 1.2 * k; });
     spots.l1 = { pos: [0, 1.65, -10.6], look: [0, 2.4, CZ - R], yaw: [-55, 55], pitch: [-20, 40] };
     for (let n = 2; n <= LESSONS; n++) spots[`l${n}`] = spots.l1;
   }
@@ -252,7 +259,7 @@ export function build(ctx) {
     pad.add(mesh(new THREE.BoxGeometry(0.16, 0.13, 0.015), padMat, { cast: false }));
     const shackle = mesh(new THREE.TorusGeometry(0.052, 0.014, 8, 20, Math.PI), padMat, { cast: false }); shackle.position.y = 0.065; pad.add(shackle);
     const keyhole = mesh(new THREE.CircleGeometry(0.018, 14), basic({ color: 0xffcd60 }), { cast: false }); keyhole.position.set(0, 0.005, 0.009); pad.add(keyhole);
-    const lamp = new THREE.PointLight(0xffc060, 4, 3.5, 1.8); lamp.position.set(0, 1.4, 0.5); g.add(lamp);
+    const lamp = new THREE.PointLight(0xffc060, 1.5, 2.5, 1.8); lamp.position.set(0, 1.4, 0.5); g.add(lamp);
     lights.lock = switchable(ctx, 'lock', { mats: [screenMat], lamps: [lamp], on: true, pulse: 0.12 });
     lights['lock-pad'] = switchable(ctx, 'lock-pad', { objs: [pad], on: true });
     lights['lock-key'] = switchable(ctx, 'lock-key', { objs: [keyhole], on: true });
@@ -290,7 +297,7 @@ export function build(ctx) {
   function thing(tid, kind, m, o = {}) { things.push({ id: tid, kind, mesh: m, light: tid, ...o }); }
 
   // where you stand: inside the door, the helix on your left, the bench on your right, the screens ahead
-  spots.start = { pos: [0, 1.65, -0.5], look: [0, 1.9, -15], yaw: [-80, 80], pitch: [-30, 45], fov: 72 };
+  spots.start = { pos: [0, 1.65, -0.5], look: [1.8, 1.5, -12], yaw: [-80, 80], pitch: [-30, 45], fov: 72 };
   spots.middle = { pos: [0.2, 1.65, -6.0], look: [0, 2.2, -15], yaw: [-75, 75], pitch: [-25, 45] };
   for (const k of ['g1', 'list', 'lock', 'up', 'down']) Object.assign(spots[k], { yaw: [-40, 40], pitch: [-30, 30], ...spots[k] });
   const paths = {

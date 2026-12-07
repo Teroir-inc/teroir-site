@@ -84,13 +84,14 @@ export function beamGeo(ctx, len, r0, r1, seg = 24) {
 // a light the page can switch by id (district.js: setLight('l1', true) and the rest). `mats` glow while on; `objs` are
 // shown only while on; `lamps` are real lights whose intensity follows. `level` is how bright "on" is.
 // Under reduced motion it eases but never pulses.
-export function switchable(ctx, id, { mats = [], objs = [], lamps = [], on = false, pulse = 0, glow = 1 } = {}) {
+// floor: how much glow is left when off (a screen on standby), 0..1
+export function switchable(ctx, id, { mats = [], objs = [], lamps = [], on = false, pulse = 0, glow = 1, floor = 0 } = {}) {
   const base = mats.map(m => m.emissiveIntensity ?? 1), lampBase = lamps.map(l => l.intensity);
   const L = { id, on: !!on, k: on ? 1 : 0, pulse: ctx.reduced ? 0 : pulse, glow,
     set(v) { L.on = !!v; for (const o of objs) o.visible = L.on; },
     step(dt, t) {
       L.k += ((L.on ? 1 : 0) - L.k) * (1 - Math.exp(-7 * dt));   // about 0.4 s
-      const p = L.k * (1 + (L.pulse ? L.pulse * Math.sin(t * 2.4) : 0)) * L.glow;
+      const p = (floor + (1 - floor) * L.k) * (1 + (L.pulse ? L.pulse * L.k * Math.sin(t * 2.4) : 0)) * L.glow;
       mats.forEach((m, i) => { m.emissiveIntensity = base[i] * p; });
       lamps.forEach((l, i) => { l.intensity = lampBase[i] * p; });
     } };

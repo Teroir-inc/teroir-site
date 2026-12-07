@@ -149,7 +149,7 @@ export function build(ctx) {
 
   // ---------------------------------------------------------------- our roof: the deck and its edge
   const wood = planks(ctx, { tone: [96, 66, 52], seed: 7 }); wood.repeat.set(10, 10); keep(wood);
-  const deck = mesh(new THREE.PlaneGeometry(30, 28), std({ map: wood, roughness: 0.88, metalness: 0.0, color: 0x9a8890 }), { cast: false });
+  const deck = mesh(new THREE.PlaneGeometry(30, 28), std({ map: wood, roughness: 0.42, metalness: 0.0, color: 0x9a8890 }), { cast: false });   // semi-gloss: it carries the neon
   deck.rotation.x = -Math.PI / 2; deck.position.set(0, 0, -0.5); root.add(deck);
   const concrete = std({ color: 0x4a4458, roughness: 0.9 }), steel = std({ color: 0x9a9aac, roughness: 0.3, metalness: 0.8 });
   // the edge: a low concrete wall, glass, and a steel rail on posts (front and both sides), with a neon line along the wall's foot
@@ -178,22 +178,23 @@ export function build(ctx) {
   // ---------------------------------------------------------------- the club: a dance floor, the DJ booth, the lasers
   const floorIM = (() => {
     const n = 7, s = 0.9, tile = keep(new THREE.BoxGeometry(s - 0.06, 0.06, s - 0.06));
-    const mat = std({ color: 0x111018, emissive: 0xffffff, roughness: 0.6, metalness: 0.1 });
+    // lit tiles: unlit, each its own colour (instance colour), so no shader patch: the same in every renderer
+    const mat = keep(new THREE.MeshBasicMaterial({ color: 0xffffff }));
     const im = new THREE.InstancedMesh(tile, mat, n * n); im.receiveShadow = true;
     const m = new THREE.Matrix4(), c = new THREE.Color();
-    for (let i = 0; i < n * n; i++) { m.makeTranslation(-((n - 1) * s) / 2 + (i % n) * s, 0.03, -6.4 + Math.floor(i / n) * s - ((n - 1) * s) / 2); im.setMatrixAt(i, m); im.setColorAt(i, c.set(0)); }
-    // the emissive colour of each tile comes from its instance colour: patch the shader so instanceColor drives emissive, not albedo
-    mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\n totalEmissiveRadiance *= vColor.rgb; diffuseColor.rgb = vec3(0.04);\n#endif'); };
-    root.add(im);
-    tickers.push((dt, t) => {
+    const paint = t => {   // the pattern at time t: a wave across the floor, stepping colour on the beat
       const beat = Math.floor(t * 124 / 60);
       for (let i = 0; i < n * n; i++) {
         const x = i % n, y = Math.floor(i / n), w = Math.sin(x * 0.9 + y * 0.6 - t * 3) + Math.sin(beat * 1.7 + x * y);
-        c.set(NEON[(beat + x + y) % 4]).multiplyScalar(w > 0.6 ? 0.85 : w > -0.2 ? 0.22 : 0.03);
+        c.set(NEON[(beat + x + y) % 4]).multiplyScalar(w > 0.6 ? 0.7 : w > -0.2 ? 0.16 : 0.035);
         im.setColorAt(i, c);
       }
       im.instanceColor.needsUpdate = true;
-    });
+    };
+    for (let i = 0; i < n * n; i++) { m.makeTranslation(-((n - 1) * s) / 2 + (i % n) * s, 0.03, -6.4 + Math.floor(i / n) * s - ((n - 1) * s) / 2); im.setMatrixAt(i, m); }
+    paint(0.4);   // still (reduced motion, the stills): one lit frame of it, never black
+    root.add(im);
+    tickers.push((dt, t) => paint(t));
     return im;
   })();
   // the DJ booth, against the front rail, under a ring of light
@@ -427,11 +428,11 @@ export function build(ctx) {
   }
   // lock: the terminal by the hatch: lit gold with a padlock on its screen while the room is locked
   {
-    const g = new THREE.Group(); g.position.set(1.3, 0, 5.4); g.rotation.y = -0.4; root.add(g);
+    const g = new THREE.Group(); g.position.set(3.4, 0, 6.4); g.rotation.y = -0.95; root.add(g);
     const body = std({ color: 0x1c1a26, roughness: 0.35, metalness: 0.7 });
     const ped = mesh(new THREE.BoxGeometry(0.5, 1.0, 0.36), body); ped.position.y = 0.5; g.add(ped);
     const head = mesh(new THREE.BoxGeometry(0.78, 0.56, 0.1), body); head.position.set(0, 1.28, 0); head.rotation.x = -0.28; g.add(head);
-    const screenMat = std({ color: 0x050403, emissive: 0xffcd60, emissiveIntensity: 0.9, roughness: 0.2 });
+    const screenMat = std({ color: 0x050403, emissive: 0xffcd60, emissiveIntensity: 0.55, roughness: 0.2 });
     const screen = mesh(new THREE.PlaneGeometry(0.66, 0.44), screenMat, { cast: false }); screen.position.set(0, 0, 0.052); head.add(screen);
     const padMat = std({ color: 0x050403, emissive: 0x2a1a06, emissiveIntensity: 1, roughness: 0.3 });
     const pad = new THREE.Group(); pad.position.set(0, -0.02, 0.06); head.add(pad);
@@ -439,12 +440,12 @@ export function build(ctx) {
     const shackle = mesh(new THREE.TorusGeometry(0.052, 0.014, 8, 20, Math.PI), padMat, { cast: false }); shackle.position.y = 0.065; pad.add(shackle);
     const key = mesh(new THREE.CircleGeometry(0.018, 14), basic({ color: 0xffcd60 }), { cast: false }); key.position.set(0, 0.005, 0.009); pad.add(key);
     const trim = mesh(new THREE.BoxGeometry(0.8, 0.02, 0.12), basic({ color: 0xffb02b, toneMapped: false }), { cast: false }); trim.position.set(0, 1.0, 0); g.add(trim);
-    const lamp = new THREE.PointLight(0xffc060, 4, 3.5, 1.8); lamp.position.set(0, 1.4, 0.5); g.add(lamp);
+    const lamp = new THREE.PointLight(0xffc060, 2, 3.5, 1.8); lamp.position.set(0, 1.4, 0.5); g.add(lamp);
     lights.lock = switchable(ctx, 'lock', { mats: [screenMat], lamps: [lamp], on: true, pulse: 0.12 });
     lights['lock-pad'] = switchable(ctx, 'lock-pad', { objs: [pad], on: true });
     lights['lock-key'] = switchable(ctx, 'lock-key', { objs: [key], on: true });
     thing('lock', 'buy', hitBox(ctx, g, 1.1, 1.9, 0.9), { label: '', at: [g.position.x, 1.95, g.position.z], flash: [255, 205, 96] });
-    spots.lock = { pos: [0.7, 1.65, 7.4], look: [1.3, 1.15, 5.4] };
+    spots.lock = { pos: [1.6, 1.65, 7.6], look: [3.4, 1.15, 6.4] };
   }
   // up: the dish on its mast by the helipad, pointing at the sky, with a cyan beacon and a faint beam
   {
@@ -463,22 +464,22 @@ export function build(ctx) {
   }
   // down: the open hatch in the deck, the studio's pink light coming up through it, its ladder standing out of it
   {
-    const g = new THREE.Group(); g.position.set(-1.55, 0, 6.5); root.add(g);
+    const g = new THREE.Group(); g.position.set(-2.6, 0, 5.6); root.add(g);
     const rim = mesh(new THREE.BoxGeometry(1.5, 0.08, 1.2), steel); rim.position.y = 0.0; g.add(rim);
-    const holeMat = std({ color: 0x100610, emissive: 0xff4fb0, emissiveIntensity: 1.1 });
+    const holeMat = std({ color: 0x100610, emissive: 0xff4fb0, emissiveIntensity: 0.6 });
     const hole = mesh(new THREE.PlaneGeometry(1.3, 1.0), holeMat, { cast: false }); hole.rotation.x = -Math.PI / 2; hole.position.y = 0.045; g.add(hole);
     const lid = mesh(new THREE.BoxGeometry(1.3, 0.05, 1.0), std({ color: 0x4a4a58, roughness: 0.5, metalness: 0.7 })); lid.position.set(0, 0.5, -0.55); lid.rotation.x = -1.35; g.add(lid);
     for (const x of [-0.3, 0.3]) { const rail = mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.1, 8), steel); rail.position.set(x, 0.55, 0.3); rail.rotation.x = -0.25; g.add(rail); }
-    const glow = new THREE.Mesh(keep(beamGeo(ctx, 2.2, 0.6, 0.85, 16)), beamMaterial(ctx, 0xff4fb0, { strength: 0.16, fall: 1.8 })); g.add(glow); disposables.push(glow.material);
-    const lamp = new THREE.PointLight(0xff4fb0, 6, 5, 1.8); lamp.position.set(0, 0.6, 0); g.add(lamp);
+    const glow = new THREE.Mesh(keep(beamGeo(ctx, 2.2, 0.6, 0.85, 16)), beamMaterial(ctx, 0xff4fb0, { strength: 0.06, fall: 1.8 })); g.add(glow); disposables.push(glow.material);
+    const lamp = new THREE.PointLight(0xff4fb0, 3, 5, 1.8); lamp.position.set(0, 0.6, 0); g.add(lamp);
     lights.down = switchable(ctx, 'down', { mats: [holeMat], lamps: [lamp], on: true, pulse: 0.1 });
     thing('down', 'down', hitBox(ctx, g, 2.0, 1.6, 1.8), { label: '↓ the studio', at: [g.position.x, 1.3, g.position.z], flash: [255, 79, 176] });
-    spots.down = { pos: [-1.0, 1.7, 9.0], look: [-1.55, 0, 6.5] };
+    spots.down = { pos: [-1.8, 1.7, 8.4], look: [-2.6, 0, 5.6] };
   }
 
   // where you stand. The stairs come up behind you at z = 0 (SCENE-API: a place starts at z = 0 and runs along -z), so
   // everything above, laid out round the club's middle, moves back by Z0. yaw and pitch: degrees each way from `look`.
-  spots.start = { pos: [0, 1.65, 9.5], look: [0, 2.0, -14], yaw: [-75, 75], pitch: [-30, 45], fov: 72 };
+  spots.start = { pos: [0, 1.65, 7.6], look: [0, 2.0, -14], yaw: [-75, 75], pitch: [-30, 45], fov: 72 };
   spots.club = { pos: [0, 1.65, -4.6], look: [0, 4, -30], yaw: [-60, 60], pitch: [-25, 45] };
   spots.edge = { pos: [3.2, 1.65, -11.4], look: [20, 30, -300], yaw: [-70, 70], pitch: [-50, 50] };
   spots.helipad = { pos: [3.0, 1.7, 1.2], look: [9.6, 1.6, -6.5], yaw: [-50, 50], pitch: [-25, 35] };
