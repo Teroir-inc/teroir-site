@@ -134,10 +134,10 @@ export function build(ctx) {
     const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.8, 6), M.trim); cord.position.set(x, 2.8, z); root.add(cord);
     const shade = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.2, 28, 1, true), kit.mat(ctx, { color: 0x2b4f8a, rough: 0.6, side: 'double' })); shade.position.set(x, 2.32, z); add(shade, { receive: false });
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), new THREE.MeshBasicMaterial({ color: col([255, 214, 160]).multiplyScalar(4), toneMapped: false })); bulb.position.set(x, 2.22, z); root.add(bulb);
-    const sp = new THREE.SpotLight(col([255, 206, 150]), 26, 9, 1.0, 0.55, 2); sp.position.set(x, 2.2, z); sp.target.position.set(x, 0, z - 0.2); root.add(sp, sp.target);
+    const sp = new THREE.SpotLight(col([255, 206, 150]), 11, 9, 1.15, 0.85, 2); sp.position.set(x, 2.2, z); sp.target.position.set(x, 0, z - 0.2); root.add(sp, sp.target);
     if (cast) kit.shadowCaster(ctx, sp);
   }
-  root.add(new THREE.HemisphereLight(0x8a7a90, 0x2a1a14, 0.35));
+  root.add(new THREE.HemisphereLight(0xb8a090, 0x3a2418, 0.7));
   const dustFree = kit.dust(ctx, { count: 260, box: { x: [-1.8, 0.2], y: [0.2, 2.3], z: [-4.4, -1.4] } }); root.add(dustFree.points); ups.push(dt => dustFree.update(dt));
 
   // ---- the red curtain, under the buzzing BACKROOM neon
@@ -151,7 +151,8 @@ export function build(ctx) {
   // ================= THE BACKROOM =================
   // the ten upgrades in glass cases along both walls, each lit by a warm cone from above
   const CASES = PAID.map((id, k) => ({ id, side: k < 5 ? -1 : 1, z: -6.4 - (k % 5) * 1.35 }));
-  const coneMat = new THREE.MeshBasicMaterial({ color: col([255, 200, 140]).multiplyScalar(0.22), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  const fade = kit.tex(ctx, 8, 128, (c, W, H) => { for (let y = 0; y < H; y++) { const a = Math.pow(1 - y / H, 2.2); c.fillStyle = `rgb(${a * 255},${a * 255},${a * 255})`; c.fillRect(0, y, W, 1); } }, { srgb: false });   // bright at the lamp, gone by the floor
+  const coneMat = new THREE.MeshBasicMaterial({ color: col([255, 200, 140]).multiplyScalar(0.5), alphaMap: fade, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
   const poolTex = kit.tex(ctx, 128, 128, (c, W, H) => { const g = c.createRadialGradient ? c.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W / 2) : null; if (g) { g.addColorStop(0, 'rgba(255,220,170,1)'); g.addColorStop(1, 'rgba(255,220,170,0)'); c.fillStyle = g; } c.fillRect(0, 0, W, H); });
   CASES.forEach((cs, k) => {
     const c = COVERS[(k + 6) % COVERS.length], X = cs.side * 2.25, cb = kit.caseBox(ctx, { w: 0.48, h: 0.5, d: 0.42, base: 0.95, color: [255, 214, 150] });
@@ -243,7 +244,7 @@ export function build(ctx) {
   // ---- where you stand, and the walks between
   const spots = {
     front: { pos: [0, 1.6, 0.9], look: [-0.15, 1.45, -5], yaw: [-62, 62], pitch: [-25, 20] },
-    backroom: { pos: [0, 1.6, -6.0], look: [0, 1.3, -13], yaw: [-75, 75], pitch: [-25, 20] },
+    backroom: { pos: [0, 1.6, -6.0], look: [0, 1.3, -13], yaw: [-165, 165], pitch: [-25, 20] },   // you can turn round to the way back
     'den-door': { pos: [0, 1.6, -12.15], look: [0, 1.25, -17], yaw: [-30, 30], pitch: [-25, 15] },
     den: { pos: [0, 1.6, -14.2], look: [0, 1.2, -17.5], yaw: [-65, 65], pitch: [-25, 20] },
   };
@@ -259,7 +260,8 @@ export function build(ctx) {
   return {
     root, spots, start: 'front', paths, things, lights, passages, extraLights: 4,   // (three rooms in one place: each has its own lamps and neon)
     background: new THREE.Color(0x05040a),
-    environment: kit.envMap(ctx, { sky: [40, 30, 34], horizon: [150, 110, 80], floor: [40, 26, 18], spots: [[0.25, 0.3, 0.08, [255, 214, 160]], [0.6, 0.32, 0.07, [255, 214, 160]], [0.9, 0.45, 0.06, [255, 120, 170]], [0.45, 0.2, 0.05, [120, 255, 214]]] }),   // the lamps, the street door's neon, the hatch
+    environmentIntensity: 1.4,
+    environment: kit.envMap(ctx, { sky: [120, 96, 92], horizon: [220, 170, 120], floor: [90, 58, 36], spots: [[0.25, 0.3, 0.08, [255, 214, 160]], [0.6, 0.32, 0.07, [255, 214, 160]], [0.9, 0.45, 0.06, [255, 120, 170]], [0.45, 0.2, 0.05, [120, 255, 214]]] }),   // the lamps, the street door's neon, the hatch
     update(dt, t) {
       for (const u of ups) u(dt, t);
       chainK = kit.ease(chainK, chainTo, dt, reduced ? 1e3 : 2.2); placeChain(chainK);

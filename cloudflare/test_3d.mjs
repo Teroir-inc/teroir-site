@@ -16,13 +16,17 @@ const KINDS = new Set(['lesson', 'files', 'list', 'buy', 'up', 'down', 'guide', 
 const NEEDS = { rooftop: ['lock', 'up', 'down', 'l1', 'g1'], studio: ['lock', 'up', 'down', 'l1', 'g1', 'g2', 'g3'], lab: ['lock', 'up', 'down', 'list', 'l1', 'l16', 'g1', 'g2', 'g3'], shop: ['bundle'] };
 const { GLTFLoader } = await import(pathToFileURL(path.join(ROOT, 'ww/3d/vendor/gltf.min.js')).href);
 const load = name => { const f = path.join(ROOT, 'ww/3d/models', `${name}.glb`); if (!/^[a-z0-9-]+$/.test(name) || !fs.existsSync(f)) return Promise.reject(new Error(`no model ${name}`)); const b = fs.readFileSync(f); return new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '').then(g => g.scene); };
+const withModels = async (mod, ctx) => {   // a scene's listed models, read from disk as the engine fetches them
+  if (Array.isArray(mod.models)) { ctx.models = {}; for (const n of mod.models) ctx.models[n] = await load(n); }
+  return ctx;
+};
 const ctxFor = (tier, reduced) => ({ THREE, kit, tier, reduced, rand: kit.seeded, canvas: kit.stubCanvas, shadowSlots: { n: 0 }, load });
 
 const dir = path.join(ROOT, 'ww/3d/scenes'), files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort() : [];
 for (const f of files) {
   const id = f.replace(/\.js$/, ''), mod = await import(pathToFileURL(path.join(dir, f)).href);
   ok(mod.meta && mod.meta.id === id && typeof mod.meta.name === 'string' && typeof mod.build === 'function', `${id}: exports meta { id: '${id}', name } and build(ctx)`);
-  let S; try { S = await mod.build(ctxFor(2, false)); } catch (e) { ok(false, `${id}: build() throws (${e.message})`); continue; }
+  let S; try { S = await mod.build(await withModels(mod, ctxFor(2, false))); } catch (e) { ok(false, `${id}: build() throws (${e.message})`); continue; }
   ok(S.root && S.root.isObject3D, `${id}: build returns a root Object3D`);
   const spots = S.spots || {}, ids = Object.keys(spots);
   ok(ids.length >= 1 && spots[S.start], `${id}: a start spot that exists (${S.start})`);
@@ -62,11 +66,11 @@ for (const f of files) {
   ok(!S.environment || S.environment.isTexture, `${id}: its environment (what metal reflects) is a texture`);
   ok(casters <= 2, `${id}: ${casters} shadow-casting lights at tier 2 (at most 2)`);
   { const big = [...texs].filter(t => t.image && (t.image.width > 1024 || t.image.height > 1024)); ok(!big.length, `${id}: no texture over 1024 px (${big.map(t => t.image.width + 'x' + t.image.height)})`); }
-  { const T1 = await mod.build(ctxFor(1, false)); let c1 = 0; T1.root.traverse(o => { if (o.isLight && o.castShadow) c1++; }); ok(c1 <= 1, `${id}: ${c1} shadow-casting lights at tier 1 (at most 1)`); T1.dispose && T1.dispose(); }
+  { const T1 = await mod.build(await withModels(mod, ctxFor(1, false))); let c1 = 0; T1.root.traverse(o => { if (o.isLight && o.castShadow) c1++; }); ok(c1 <= 1, `${id}: ${c1} shadow-casting lights at tier 1 (at most 1)`); T1.dispose && T1.dispose(); }
   // it runs, and under reduced motion it is still
   try { for (let i = 0; i < 100; i++) S.update && S.update(1 / 30, i / 30); ok(true, `${id}: update runs`); } catch (e) { ok(false, `${id}: update throws (${e.message})`); }
   ok(typeof S.status === 'function' && typeof S.status() === 'string', `${id}: status() is a string`);
-  { const R = await mod.build(ctxFor(1, true)), snap = () => {   // everything that could move or change: matrices, vertices, colours, opacity, light
+  { const R = await mod.build(await withModels(mod, ctxFor(1, true))), snap = () => {   // everything that could move or change: matrices, vertices, colours, opacity, light
       const a = []; R.root.updateMatrixWorld(true);
       R.root.traverse(o => {
         a.push(...o.matrixWorld.elements);

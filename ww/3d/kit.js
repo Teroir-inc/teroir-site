@@ -157,12 +157,12 @@ export function plinth(ctx, { r = 0.35, h = 1, material } = {}) {
 }
 
 // ---- dust in the light: points drifting slowly in a box ({ x: [a, b], y: [a, b], z: [a, b] })
-export function dust(ctx, { count = 300, box = { x: [-1, 1], y: [0, 2.5], z: [-1, 1] }, color = 0xfff1d6, size = 0.012 } = {}) {
+export function dust(ctx, { count = 300, box = { x: [-1, 1], y: [0, 2.5], z: [-1, 1] }, color = 0xfff1d6, size = 0.0035, opacity = 0.5 } = {}) {
   const { THREE } = ctx, rand = ctx.rand(11), n = Math.round(count * [0.3, 0.7, 1][kit_tier(ctx.tier)]), p = new Float32Array(n * 3), v = new Float32Array(n * 3);
   const span = k => box[k][1] - box[k][0];
   for (let i = 0; i < n; i++) { p[i * 3] = box.x[0] + rand() * span('x'); p[i * 3 + 1] = box.y[0] + rand() * span('y'); p[i * 3 + 2] = box.z[0] + rand() * span('z'); for (let j = 0; j < 3; j++) v[i * 3 + j] = (rand() - 0.5) * 0.04; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
-  const points = new THREE.Points(g, new THREE.PointsMaterial({ color, size, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const points = new THREE.Points(g, new THREE.PointsMaterial({ color, size, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending }));
   return {
     points, count: n,
     update(dt) {
@@ -189,3 +189,54 @@ export function stubCanvas(w, h) {
   return { width: w, height: h, getContext: () => ctx2d, style: {} };
 }
 export function seeded(seed) { let s = (seed * 2654435761) >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+
+// ---- modelled props (ww/3d/models/<name>.glb, raea solids; by site-qa-e7 in rooms-kit.js, moved here so every scene shares them)
+export function creased(ctx, geo, deg = 35) {
+  const g = geo.index ? geo.toNonIndexed() : geo.clone(); if (g !== geo) geo.dispose();
+  const p = g.attributes.position.array, n = p.length / 9, fn = new Float32Array(n * 3), cos = Math.cos(deg * Math.PI / 180);
+  for (let f = 0; f < n; f++) {
+    const o = f * 9, ax = p[o + 3] - p[o], ay = p[o + 4] - p[o + 1], az = p[o + 5] - p[o + 2], bx = p[o + 6] - p[o], by = p[o + 7] - p[o + 1], bz = p[o + 8] - p[o + 2];
+    let x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx; const l = Math.hypot(x, y, z) || 1; fn[f * 3] = x / l; fn[f * 3 + 1] = y / l; fn[f * 3 + 2] = z / l;
+  }
+  const key = i => `${Math.round(p[i] * 1e4)},${Math.round(p[i + 1] * 1e4)},${Math.round(p[i + 2] * 1e4)}`, at = new Map();
+  for (let v = 0; v < n * 3; v++) { const k = key(v * 3); let a = at.get(k); if (!a) at.set(k, a = []); a.push(v); }
+  const out = new Float32Array(n * 9);
+  for (const vs of at.values()) for (const v of vs) {
+    const f = (v / 3) | 0; let x = 0, y = 0, z = 0;
+    for (const u of vs) { const h = (u / 3) | 0; if (fn[f * 3] * fn[h * 3] + fn[f * 3 + 1] * fn[h * 3 + 1] + fn[f * 3 + 2] * fn[h * 3 + 2] >= cos) { x += fn[h * 3]; y += fn[h * 3 + 1]; z += fn[h * 3 + 2]; } }
+    const l = Math.hypot(x, y, z) || 1; out[v * 3] = x / l; out[v * 3 + 1] = y / l; out[v * 3 + 2] = z / l;
+  }
+  g.setAttribute('normal', new ctx.THREE.BufferAttribute(out, 3));
+  return g;
+}
+
+// model(ctx, group, mats, {deg}): a loaded model's meshes take the scene's materials by name (mats[name], or mats['*']),
+// creased normals, shadows both ways. Returns { group, parts: {name: mesh}, geos: [geometries to dispose] }.
+export function model(ctx, group, mats, { deg = 35, cast = true, receive = true } = {}) {
+  const parts = {}, geos = [];
+  group.traverse(o => { if (!o.isMesh) return; o.geometry = creased(ctx, o.geometry, deg); geos.push(o.geometry);
+    o.material = mats[o.name] || mats['*']; o.castShadow = cast; o.receiveShadow = receive; parts[o.name] = o; });
+  return { group, parts, geos };
+}
+
+// neonModel(ctx, group, { color, buzz, word }): a modelled neon sign (a raea solid with parts `tube` and `board`, see
+// models/src/shop-neon-*.ts) lit as neon: the tube glows in its colour (the bloom carries it), the board stays dark, a
+// small light spills the colour on the wall. Same api as neonText: { group, light, set(on), update(dt, t) }.
+export function neonModel(ctx, group, { color = [255, 64, 112], buzz = 0, word = 'neon', power = 3.2 } = {}) {
+  const { THREE } = ctx, col = new THREE.Color(rgb(color));
+  const tube = new THREE.MeshStandardMaterial({ color: col.clone().multiplyScalar(0.35), emissive: col, emissiveIntensity: power, roughness: 0.35 });
+  const board = mat(ctx, { color: 0x0c0a10, rough: 0.7, metal: 0.3 });
+  model(ctx, group, { tube, board }, { cast: false });
+  const light = new THREE.PointLight(col, 1.2, 3.5, 2); light.position.set(0, 0, 0.3); group.add(light);
+  let on = 1, k = 1;
+  return {
+    group, light,
+    set(v) { on = v ? 1 : 0; },
+    update(dt, time) {
+      k = ease(k, on, dt, 10);
+      let e = k;
+      if (buzz && !ctx.reduced && on) { const s = Math.floor(time * 16), q = hashf(s, word.length); if (q < buzz) e *= 0.15 + 2 * q; }
+      tube.emissiveIntensity = power * (0.08 + 0.92 * e); light.intensity = 1.2 * e;
+    },
+  };
+}

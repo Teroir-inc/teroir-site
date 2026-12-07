@@ -66,10 +66,11 @@ export async function mount(root, id, opts = {}) {
   // ---- the place
   const gltf = new GLTFLoader(), load = name => { if (!/^[a-z0-9-]+$/.test(name)) throw new Error(`ww 3d: bad model name ${name}`); return gltf.loadAsync(new URL(`./models/${name}.glb${V_ ? `?v=${V_}` : ''}`, import.meta.url).href).then(g => g.scene); };
   const ctx = { THREE, kit, tier, reduced, rand: kit.seeded, load, shadowSlots: { n: 0 }, canvas: (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; } };
+  if (Array.isArray(mod.models)) { ctx.models = {}; await Promise.all(mod.models.map(n => load(n).then(g => { ctx.models[n] = g; }))); }   // a scene's listed models, loaded before it builds (so build can stay synchronous)
   const S = await mod.build(ctx), scene = new THREE.Scene();
   scene.add(S.root); scene.background = S.background || new THREE.Color(0x05040a); if (S.fog) scene.fog = S.fog;
-  if (S.environment) scene.environment = S.environment;   // what metal and glass reflect (without one, gold renders black)
-  const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 200);
+  if (S.environment) { scene.environment = S.environment; scene.environmentIntensity = S.environmentIntensity ?? 1; }   // what metal and glass reflect (without one, gold renders black)
+  const camera = new THREE.PerspectiveCamera(60, 1, (S.camera && S.camera.near) || 0.05, (S.camera && S.camera.far) || 200);   // a scene may reach further (the rooftop's skyline)
   const things = S.things || [], byId = Object.fromEntries(things.map(t => [t.id, t])), spots = S.spots;
   const hitMeshes = []; for (const t of things) t.mesh.traverse(o => { if (o.isMesh) { o.userData.thing = t.id; hitMeshes.push(o); } });
 
@@ -194,11 +195,17 @@ export async function mount(root, id, opts = {}) {
   labels.setAttribute('aria-hidden', 'true'); status.setAttribute('aria-hidden', 'true'); status.append(stName, stVal, stRun); screen.append(labels, status);
   stName.textContent = (mod.meta && mod.meta.name) || id;
   const chips = things.filter(t => t.label !== undefined).map(t => { const el = mk('span', 'portal-label'); el.textContent = t.label; el.style.visibility = 'hidden'; el.style.setProperty('--c', `rgb(${(t.flash || [255, 220, 160]).join(',')})`); labels.append(el); return { t, el, p: t.at ? new THREE.Vector3(...t.at) : null }; });
+  const blocker = (from, to, own) => {   // is a solid surface between here and there (not the thing itself, not glass, light or dust)?
+    const d = to.clone().sub(from), len = d.length(); ray.set(from, d.normalize()); ray.far = len - 0.12;
+    for (const h of ray.intersectObject(S.root, true)) { const o = h.object; if (!o.isMesh || !shown(o) || o.userData.thing === own) continue; let x = o; while (x && x !== own.mesh) x = x.parent; if (x) continue; if ([].concat(o.material).every(m => m.transparent && m.opacity < 0.3 || m.blending === THREE.AdditiveBlending)) continue; ray.far = Infinity; return true; }
+    ray.far = Infinity; return false;
+  };
   function placeChips() {
     for (const c of chips) {
       if (!c.p) { const b = new THREE.Box3().setFromObject(c.t.mesh); c.p = new THREE.Vector3((b.min.x + b.max.x) / 2, b.max.y + 0.08, (b.min.z + b.max.z) / 2); }
+      const seen = c.seen || (c.seen = {}); if (!walk && seen[at] === undefined) seen[at] = !blocker(new THREE.Vector3(...spots[at].pos), c.p, c.t);   // a chip shows only from where its thing can be seen
       V.copy(c.p).project(camera);
-      const on = V.z < 1 && Math.abs(V.x) < 0.94 && Math.abs(V.y) < 0.94 && !walk && c.el.textContent;
+      const on = V.z < 1 && Math.abs(V.x) < 0.94 && Math.abs(V.y) < 0.94 && !walk && seen[at] && c.el.textContent;
       c.el.style.visibility = on ? 'visible' : 'hidden';
       if (on) c.el.style.transform = `translate(${((V.x + 1) / 2 * W).toFixed(1)}px, ${((1 - V.y) / 2 * H).toFixed(1)}px) translate(-50%, -100%)`;
     }

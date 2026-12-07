@@ -49,6 +49,7 @@ the entrance.
 
 - `root` (THREE.Group): everything in the place. The engine adds it to its scene.
 - `background`: optional THREE.Color or Texture. `fog`: optional THREE.Fog or FogExp2.
+- `camera`: optional `{ near, far }` in metres (default 0.05 and 200). Set it only for a scene that sees far (a skyline).
 - `environment`: what metal and glass reflect, an equirect texture (`kit.envMap(ctx, {...})` paints one from the place's own light). Without one, gold and chrome render black.
 - `spots`: where you can stand. `{ [id]: { pos: [x, y, z], look: [x, y, z], yaw: [-40, 40], pitch: [-20, 15], fov: 60 } }`.
   - `look` is the centre of view. `yaw` and `pitch` are how far a drag may turn, in degrees from that centre (defaults ±35 and ±15).
