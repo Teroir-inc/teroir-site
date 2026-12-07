@@ -17,34 +17,45 @@ import asyncio, os, shutil, sys
 # walks in 90 minutes ran without the lock, both engines at once, and the server ran out of memory). Importing this file does it:
 #  1. outside the heavy-job pool (not in an agents slice), the walk starts itself again under the server's line,
 #     `env -u DISPLAY -u WAYLAND_DISPLAY heavy-run -m 1500M`, so a walk that grows past 1.5 GB stops itself, not a neighbour;
-#  2. then it holds the server's browser lock until it ends (waits up to an hour, then exits 75: never ran). A lock its
-#     parent already took (`flock <lock> heavy-run ... -- <walk>`, as the server's line and scripts/ww_webkit.sh do) is
-#     handed down as an open file: the walk finds it and does not wait for itself.
+#  2. then it holds the server's browser lock until it ends (waits up to an hour, then exits 75: never ran), unless one of
+#     its own parents holds it (the server's line `flock <lock> heavy-run ... -- <walk>`): the kernel's table of locks
+#     (/proc/locks) says who holds it, so a walk never waits for its own parent and never shares the lock with a stranger.
 # WW_BROWSER_LOCK_PATH names another lock file (scripts/ww_lock_selftest.sh).
 LOCK = os.environ.get('WW_BROWSER_LOCK_PATH', '/run/lock/headless-browser.lock')
 _held = None
+def _parent_holds(path):
+    """does a process this one descends from hold an flock on `path`?"""
+    try:
+        st = os.stat(path); want = (os.major(st.st_dev), os.minor(st.st_dev), st.st_ino); holders = set()
+        for line in open('/proc/locks'):
+            f = line.split()
+            if len(f) > 5 and f[1] == 'FLOCK' and f[0][-1] == ':':   # (a "->" line is a waiter, not a holder)
+                mj, mn, ino = f[5].split(':'); holders.add((int(f[4]), (int(mj, 16), int(mn, 16), int(ino))))
+        pid = os.getppid()
+        while pid > 1:
+            if (pid, want) in holders: return True
+            pid = int(next(l.split()[1] for l in open(f'/proc/{pid}/status') if l.startswith('PPid:')))
+    except (OSError, ValueError, StopIteration): pass
+    return False
 def _guard():
     global _held
     try: pooled = '/agents' in open('/proc/self/cgroup').read()
     except OSError: pooled = True   # not Linux: nothing to join
-    if not pooled and shutil.which('heavy-run'):
-        if os.environ.get('WW_POOL_TRIED'): sys.exit('ww_engine: started again under heavy-run but still not in the heavy-job pool (no /agents in /proc/self/cgroup): not trying a third time')
-        if sys.argv[0] != '-c' and not os.path.isfile(sys.argv[0]): sys.exit('ww_engine: this walk was read from stdin, so it cannot start itself again in the pool: run it as  env -u DISPLAY -u WAYLAND_DISPLAY flock /run/lock/headless-browser.lock heavy-run -m 1500M -- <walk>')
-        os.environ['WW_POOL_TRIED'] = '1'; sys.stdout.flush(); sys.stderr.flush()
-        os.execvp('env', ['env', '-u', 'DISPLAY', '-u', 'WAYLAND_DISPLAY', 'heavy-run', '-m', os.environ.get('WW_WALK_MEM', '1500M'), '--', sys.executable, *sys.orig_argv[1:]])   # the same interpreter flags and arguments
-    if not os.path.isdir(os.path.dirname(LOCK)): return
+    if not pooled:
+        if not shutil.which('heavy-run'): print('ww_engine: no heavy-run on this machine: the walk runs outside a memory pool', file=sys.stderr, flush=True)
+        elif os.environ.get('WW_POOL_TRIED'): sys.exit('FAIL ww_engine: started again under heavy-run but still not in the heavy-job pool (no /agents in /proc/self/cgroup): not trying a third time')
+        elif sys.argv[0] != '-c' and not os.path.isfile(sys.argv[0]): sys.exit('FAIL ww_engine: this walk was read from stdin, so it cannot start itself again in the pool: run it as  env -u DISPLAY -u WAYLAND_DISPLAY flock /run/lock/headless-browser.lock heavy-run -m 1500M -- <walk>')
+        else:
+            os.environ['WW_POOL_TRIED'] = '1'; sys.stdout.flush(); sys.stderr.flush()
+            os.execvp('env', ['env', '-u', 'DISPLAY', '-u', 'WAYLAND_DISPLAY', 'heavy-run', '-m', os.environ.get('WW_WALK_MEM', '1500M'), '--', sys.executable, *sys.orig_argv[1:]])   # the same interpreter flags and arguments
+    if not os.path.isdir(os.path.dirname(LOCK)) or _parent_holds(LOCK): return
     import fcntl, time
-    want = os.path.realpath(LOCK)
-    for n in os.listdir('/proc/self/fd'):   # the lock a parent took and handed down: locking that same open file again succeeds at once
-        try:
-            if os.path.realpath(f'/proc/self/fd/{n}') == want: fcntl.flock(int(n), fcntl.LOCK_EX | fcntl.LOCK_NB); _held = int(n); return
-        except OSError: pass
     fd = os.open(LOCK, os.O_RDWR | os.O_CREAT, 0o666); t0 = time.time(); said = False
     while True:
         try: fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB); break
         except BlockingIOError:
             if not said: print(f'ww_engine: another browser job holds {LOCK}; this walk waits its turn (up to an hour)', file=sys.stderr, flush=True); said = True
-            if time.time() - t0 > 3600: print('ww_engine: waited an hour for the browser lock: this walk never ran', file=sys.stderr, flush=True); sys.exit(75)
+            if time.time() - t0 > 3600: print('FAIL ww_engine: waited an hour for the browser lock: this walk never ran', file=sys.stderr, flush=True); sys.exit(75)
             time.sleep(2)
     _held = fd
 _guard()
