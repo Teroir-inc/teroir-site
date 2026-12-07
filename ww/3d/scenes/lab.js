@@ -47,7 +47,7 @@ export function build(ctx) {
     }
   }, { repeat: true });
   hexTex.repeat.set(W / 2.4, L / 2.1);
-  const floor = mesh(new THREE.PlaneGeometry(W, L), std({ map: hexTex, roughness: 0.18, metalness: 0.1 }), { cast: false });
+  const floor = mesh(new THREE.PlaneGeometry(W, L), std({ map: hexTex, roughness: 0.32, metalness: 0.1 }), { cast: false });
   floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, -L / 2); root.add(floor);
   const panelTex = canvasTex(ctx, 256, 256, (g, w, h) => {
     g.fillStyle = '#b4c0c6'; g.fillRect(0, 0, w, h);
