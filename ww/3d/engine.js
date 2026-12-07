@@ -17,7 +17,7 @@ const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(positi
 const DOTS = `
 precision highp float;
 uniform sampler2D tScene; uniform sampler2D tBloom; uniform vec2 uGrid; uniform float uPitch; uniform float uGlow; uniform vec3 uBg; uniform float uExpo;
-uniform float uIn[7]; uniform float uOut[7]; uniform float uMatch; uniform vec3 uShadow; uniform vec3 uHigh; uniform float uSplit; uniform float uProbe;
+uniform float uIn[7]; uniform float uOut[7]; uniform float uMatch; uniform vec3 uShadow; uniform vec3 uHigh; uniform float uSplit; uniform float uProbe; uniform vec2 uVig;
 varying vec2 vUv;
 vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0.0, 1.0); }
 vec3 srgb(vec3 c){ return mix(c*12.92, 1.055*pow(c, vec3(1.0/2.4))-0.055, step(0.0031308, c)); }
@@ -32,6 +32,8 @@ void main(){
   col = min(col * mix(1.0, l1 / max(l0, 1e-3), uMatch), vec3(1.0));  // toward the bar's (hue kept), then its split tone:
   vec3 tint = mix(uShadow, uHigh, smoothstep(0.12, 0.7, l1));       // cool darks, warm lights
   col = min(mix(col, col * tint / max(1e-3, dot(tint, vec3(0.2126, 0.7152, 0.0722))), uSplit), vec3(1.0));
+  vec2 q = (cell + 0.5) / uGrid;                                    // the vignette: the edges and the bottom darker
+  col *= clamp(1.0 - uVig.x * smoothstep(0.6, 1.45, length((q - 0.5) * 2.0)) - uVig.y * smoothstep(0.3, 0.0, q.y), 0.0, 1.0);
   float lum = dot(col, vec3(0.299, 0.587, 0.114));
   float r = mix(0.34, 0.47, clamp(lum * 1.3, 0.0, 1.0));            // a brighter dot is a little bigger
   float m = 1.0 - smoothstep(r - 0.07, r + 0.02, length(f));
@@ -59,10 +61,11 @@ const DEG = Math.PI / 180;
 // percentiles (p05 .12, p25 .31, p50 .39, p75 .49, p95 .74; 2% near-black) and its split of cool slate-violet darks under
 // warm orange-cream lights. Each frame's own percentiles (a probe of the dot grid, every few frames) are mapped toward the
 // bar's by `match` (half way: matched in full, flat surfaces lit up into flat fields, the judges said), a dot's gain capped at `gain`; `split` tints darks toward `shadow` and lights toward `high`. A scene
-// may nudge the tint only (grade: { shadow, high }); ?grade=0 turns it off, for an A/B. `keepDark`: the first knots
+// may nudge the tint only (grade: { shadow, high }); ?grade=0 turns it off, for an A/B. `vignette`: the edges (toward
+// the corners) and the bottom fifth darkened after the grade, in every scene (every judge asked for it); ?vignette=0 for an A/B. `keepDark`: the first knots
 // (p05, p25) are never lifted, only lowered: two blind A/Bs (shop, rooftop, 12-07) found the lift turned dark masses and
 // gaps into one flat mid-tone.
-export const GRADE = { at: [0.05, 0.25, 0.5, 0.75, 0.95], to: [0.12, 0.31, 0.39, 0.49, 0.74], match: 0.5, gain: 3, keepDark: 2, shadow: [96, 104, 150], high: [255, 196, 150], split: 0.3 };
+export const GRADE = { at: [0.05, 0.25, 0.5, 0.75, 0.95], to: [0.12, 0.31, 0.39, 0.49, 0.74], match: 0.5, gain: 3, keepDark: 2, vignette: { edge: 0.45, bottom: 0.35 }, shadow: [96, 104, 150], high: [255, 196, 150], split: 0.3 };
 export function gradeKnots(lums, g = GRADE) {   // [in, out]: 7 knots each, from this frame's sorted brightnesses
   const n = lums.length, q = p => lums[Math.min(n - 1, Math.floor(p * n))];
   const kin = [0], kout = [0];
@@ -126,7 +129,7 @@ export async function mount(root, id, opts = {}) {
   fsScene.add(FS); FS.frustumCulled = false;
   const rtOpts = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false };
   const rtScene = new THREE.WebGLRenderTarget(4, 4, { ...rtOpts, depthBuffer: true, samples: 0 }), rtA = new THREE.WebGLRenderTarget(4, 4, rtOpts), rtB = new THREE.WebGLRenderTarget(4, 4, rtOpts);
-  const dotsMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: DOTS, uniforms: { tScene: { value: rtScene.texture }, tBloom: { value: rtA.texture }, uGrid: { value: new THREE.Vector2() }, uPitch: { value: 4 }, uGlow: { value: 0.9 }, uBg: { value: new THREE.Vector3(...BG) }, uExpo: { value: 1 }, uIn: { value: [0, 0.2, 0.4, 0.6, 0.8, 0.9, 1] }, uOut: { value: [0, 0.2, 0.4, 0.6, 0.8, 0.9, 1] }, uMatch: { value: 0 }, uShadow: { value: new THREE.Vector3(1, 1, 1) }, uHigh: { value: new THREE.Vector3(1, 1, 1) }, uSplit: { value: 0 }, uProbe: { value: 0 } }, depthTest: false, depthWrite: false });
+  const dotsMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: DOTS, uniforms: { tScene: { value: rtScene.texture }, tBloom: { value: rtA.texture }, uGrid: { value: new THREE.Vector2() }, uPitch: { value: 4 }, uGlow: { value: 0.9 }, uBg: { value: new THREE.Vector3(...BG) }, uExpo: { value: 1 }, uIn: { value: [0, 0.2, 0.4, 0.6, 0.8, 0.9, 1] }, uOut: { value: [0, 0.2, 0.4, 0.6, 0.8, 0.9, 1] }, uMatch: { value: 0 }, uShadow: { value: new THREE.Vector3(1, 1, 1) }, uHigh: { value: new THREE.Vector3(1, 1, 1) }, uSplit: { value: 0 }, uProbe: { value: 0 }, uVig: { value: new THREE.Vector2() } }, depthTest: false, depthWrite: false });
   const brightMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: BRIGHT, uniforms: { tIn: { value: null } }, depthTest: false, depthWrite: false });
   const blurMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: BLUR, uniforms: { tIn: { value: null }, uDir: { value: new THREE.Vector2() } }, depthTest: false, depthWrite: false });
   const pass = (m, target) => { FS.material = m; renderer.setRenderTarget(target); renderer.render(fsScene, fsCam); };
@@ -134,6 +137,7 @@ export async function mount(root, id, opts = {}) {
   const gradeOn = new URLSearchParams(location.search).get('grade') !== '0', SG = S.grade || {}, U = dotsMat.uniforms;
   const tint = c => new THREE.Vector3(...c.map(v => v / 255));
   U.uShadow.value = tint(SG.shadow || GRADE.shadow); U.uHigh.value = tint(SG.high || GRADE.high); U.uSplit.value = gradeOn ? GRADE.split : 0;
+  U.uVig.value = new URLSearchParams(location.search).get('vignette') === '0' ? new THREE.Vector2() : new THREE.Vector2(GRADE.vignette.edge, GRADE.vignette.bottom);
   const rtProbe = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
   let probeBuf = new Uint8Array(4), probeN = 0, graded = false, probing = false;
   function probe() {   // the dot grid's own brightnesses (one texel a dot, before the grade) -> the knots, eased in
