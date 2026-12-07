@@ -7,6 +7,8 @@
 // room.js and district.js are unchanged.
 import * as THREE from './vendor/three.min.js';
 import * as kit from './kit.js';
+import { GLTFLoader } from './vendor/gltf.min.js';
+const V_ = new URL(import.meta.url).searchParams.get('v') || '';   // this build's version: the models are fetched with it, so a new build never meets an old model
 
 const BG = [0.027, 0.024, 0.039];   // the dark between the dots
 
@@ -62,9 +64,11 @@ export async function mount(root, id, opts = {}) {
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;   // the dot pass does both, after the bloom
 
   // ---- the place
-  const ctx = { THREE, kit, tier, reduced, rand: kit.seeded, canvas: (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; } };
-  const S = mod.build(ctx), scene = new THREE.Scene();
+  const gltf = new GLTFLoader(), load = name => { if (!/^[a-z0-9-]+$/.test(name)) throw new Error(`ww 3d: bad model name ${name}`); return gltf.loadAsync(new URL(`./models/${name}.glb${V_ ? `?v=${V_}` : ''}`, import.meta.url).href).then(g => g.scene); };
+  const ctx = { THREE, kit, tier, reduced, rand: kit.seeded, load, shadowSlots: { n: 0 }, canvas: (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; } };
+  const S = await mod.build(ctx), scene = new THREE.Scene();
   scene.add(S.root); scene.background = S.background || new THREE.Color(0x05040a); if (S.fog) scene.fog = S.fog;
+  if (S.environment) scene.environment = S.environment;   // what metal and glass reflect (without one, gold renders black)
   const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 200);
   const things = S.things || [], byId = Object.fromEntries(things.map(t => [t.id, t])), spots = S.spots;
   const hitMeshes = []; for (const t of things) t.mesh.traverse(o => { if (o.isMesh) { o.userData.thing = t.id; hitMeshes.push(o); } });
@@ -100,7 +104,7 @@ export async function mount(root, id, opts = {}) {
     const dir = V.copy(look).sub(pos), base = Math.atan2(dir.x, -dir.z), up = Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
     const a = base + yaw * DEG, b = kit.clamp(up + pitch * DEG, -1.3, 1.3);
     camera.position.copy(pos); camera.lookAt(V2.set(pos.x + Math.sin(a) * Math.cos(b), pos.y + Math.sin(b), pos.z - Math.cos(a) * Math.cos(b)));
-    const v = Math.max(fov, 2 * Math.atan(Math.tan(28 * DEG) / Math.max(0.2, camera.aspect)) / DEG);   // at least 56 degrees across: a portrait phone sees about as wide as a desktop
+    const v = Math.max(fov, 2 * Math.atan(Math.tan(25 * DEG) / Math.max(0.2, camera.aspect)) / DEG);   // at least 50 degrees across: a portrait phone sees about as wide as a desktop
     if (Math.abs(camera.fov - v) > 1e-3) { camera.fov = v; camera.updateProjectionMatrix(); }
   }
 

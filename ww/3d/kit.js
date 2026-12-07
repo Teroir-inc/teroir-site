@@ -30,6 +30,19 @@ export function wood(ctx, tone = [120, 70, 38], { w = 512, h = 512, rough = 0.6 
   return mat(ctx, { color: 0xffffff, rough, map: grain(ctx, tone, w, h) });
 }
 
+// ---- what metal and glass reflect: an equirect picture of the place's own light (return it as `environment`).
+// sky: top colour; horizon; floor; spots: [[u, v, radius, [r, g, b]]] bright patches (lamps, windows, neon), u 0..1 around, v 0 top..1 bottom
+export function envMap(ctx, { sky = [30, 24, 34], horizon = [120, 90, 70], floor = [24, 18, 16], spots = [] } = {}) {
+  const t = tex(ctx, 512, 256, (c, W, H) => {
+    const g = c.createLinearGradient ? c.createLinearGradient(0, 0, 0, H) : null;
+    if (g) { g.addColorStop(0, `rgb(${sky})`); g.addColorStop(0.5, `rgb(${horizon})`); g.addColorStop(0.56, `rgb(${floor})`); g.addColorStop(1, `rgb(${floor})`); c.fillStyle = g; }
+    c.fillRect(0, 0, W, H);
+    for (const [u, v, r, col] of spots) { const rg = c.createRadialGradient ? c.createRadialGradient(u * W, v * H, 0, u * W, v * H, r * W) : null; if (rg) { rg.addColorStop(0, `rgba(${col},1)`); rg.addColorStop(1, `rgba(${col},0)`); c.fillStyle = rg; } c.fillRect(u * W - r * W, v * H - r * W, 2 * r * W, 2 * r * W); }
+  });
+  t.mapping = ctx.THREE.EquirectangularReflectionMapping;
+  return t;
+}
+
 // ---- textures drawn in code
 export function tex(ctx, w, h, draw, { repeat = [1, 1], srgb = true } = {}) {
   const { THREE } = ctx, cv = ctx.canvas(w, h), g = cv.getContext('2d');

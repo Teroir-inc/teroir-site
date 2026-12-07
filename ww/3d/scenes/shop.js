@@ -259,6 +259,7 @@ export function build(ctx) {
   return {
     root, spots, start: 'front', paths, things, lights, passages, extraLights: 4,   // (three rooms in one place: each has its own lamps and neon)
     background: new THREE.Color(0x05040a),
+    environment: kit.envMap(ctx, { sky: [40, 30, 34], horizon: [150, 110, 80], floor: [40, 26, 18], spots: [[0.25, 0.3, 0.08, [255, 214, 160]], [0.6, 0.32, 0.07, [255, 214, 160]], [0.9, 0.45, 0.06, [255, 120, 170]], [0.45, 0.2, 0.05, [120, 255, 214]]] }),   // the lamps, the street door's neon, the hatch
     update(dt, t) {
       for (const u of ups) u(dt, t);
       chainK = kit.ease(chainK, chainTo, dt, reduced ? 1e3 : 2.2); placeChain(chainK);
