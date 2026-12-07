@@ -836,14 +836,14 @@ export function mount(root, rooms, opts = {}) {
         // The world goes with the finger, along the road, for a finger and a mouse alike: pull it down and the camera climbs,
         // pull it left and the camera goes right. The same at every place; where the road ends, it stays.
         const u = V.pc * V.unit, s = walk(ptr.s0, ptr.axis, -(ptr.axis ? dy : dx) / u), tn = et(e);
-        if (tn > ptr.lt) ptr.vs = lerp(ptr.vs, (s - ptr.ls) / (tn - ptr.lt), 0.5);
+        if (tn > ptr.lt) { ptr.vs = lerp(ptr.vs, (s - ptr.ls) / (tn - ptr.lt), 0.5); ptr.ls = s; ptr.lt = tn; }   // two moves with one time: the next speed counts both
         // which way it is going: it has to come back a good 40 px before that counts as turned round
         if (!ptr.way) { ptr.way = Math.sign(s - ptr.s0); ptr.ext = s; } else if ((s - ptr.ext) * ptr.way >= 0) ptr.ext = s; else if (Math.abs(s - ptr.ext) * u > 40) { ptr.way = -ptr.way; ptr.ext = s; }
-        ptr.ls = s; ptr.lt = tn; sPos = sTo = s; along(s); placeCheck();
+        sPos = sTo = s; along(s); placeCheck();
       } else if (ptr.drag) {
         const unit = V.pc * V.unit;   // css px per world unit
         camTo = cam = clamp(ptr.cam0 - dx / unit, S.cam.min, S.cam.max);
-        const tn = et(e); if (tn > ptr.lt) ptr.vx = lerp(ptr.vx, -(e.clientX - ptr.lx) / unit / (tn - ptr.lt), 0.5); ptr.lx = e.clientX; ptr.lt = tn;
+        const tn = et(e); if (tn > ptr.lt) { ptr.vx = lerp(ptr.vx, -(e.clientX - ptr.lx) / unit / (tn - ptr.lt), 0.5); ptr.lx = e.clientX; ptr.lt = tn; }
       }
     }
     if (ptr.mouse) { const cur = ptr.drag ? 'grabbing' : hotAt(ptr.x, ptr.y) ? 'pointer' : ''; if (cur !== cursor) screen.style.cursor = cursor = cur; }

@@ -125,11 +125,15 @@ async def finger(pg, kind, x, y, t=None):
     await c.send('Input.dispatchTouchEvent', {'type': _CDP[kind], 'touchPoints': pts, **({'timestamp': t} if t is not None else {})})
 async def drag(pg, path, ms=16, lift=True):
     """a finger down at path[0], through every point after it (ms between moves), then up (unless lift=False: it stays down).
-    Each event says it came exactly ms after the one before, however late the busy server delivers it."""
+    Each event says it came exactly ms after the one before, however late the busy server delivers it. Returns the last
+    event's time: a caller that lifts the finger itself (lift=False) stamps its end from it (finger(..., t=last + rest)),
+    or the lift reads the load's delay as a rest (review 12-07)."""
     t0 = time.time(); await finger(pg, 'start', *path[0], t=t0)
     for k, (x, y) in enumerate(path[1:], 1):
         await asyncio.sleep(ms / 1000); await finger(pg, 'move', x, y, t=t0 + k * ms / 1000)
-    if lift: await finger(pg, 'end', *path[-1], t=t0 + (len(path) - 1) * ms / 1000)
+    last = t0 + (len(path) - 1) * ms / 1000
+    if lift: await finger(pg, 'end', *path[-1], t=last)
+    return last
 async def swipe(pg, dx, dy, x0=195, y0=470, steps=8, ms=16):
     """a finger swipe by (dx, dy) px in `steps` moves"""
     await drag(pg, [(x0, y0)] + [(x0 + dx * k / steps, y0 + dy * k / steps) for k in range(1, steps + 1)], ms)
