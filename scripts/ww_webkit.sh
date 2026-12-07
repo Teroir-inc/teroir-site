@@ -2,7 +2,8 @@
 # ONE COMMAND: the WebKit walk of wyattworldwide.com. No Claude session needed.
 #   scripts/ww_webkit.sh                         every walk on WebKit (as an iPhone) against production
 #   scripts/ww_webkit.sh https://<branch>.teroir-site.pages.dev/ww      the same against a preview
-#   scripts/ww_webkit.sh --only hub,shop         some of: hub finger shop rooms read trip
+#   scripts/ww_webkit.sh --only hub,shop         some of: hub finger shop rooms read trip (and a11y: the accessibility
+#                                                audit, axe-core; on demand only, not in the default run)
 #   scripts/ww_webkit.sh --engine chromium       the same walks on Chromium (to tell an engine difference from a site fault)
 #   WW_PASS=<all-access pass token> scripts/ww_webkit.sh    also walks the open rooms (lessons in the sheet)
 # Prints one PASS/FAIL line per walk and "WEBKIT WALK: PASS" or "WEBKIT WALK: FAIL" at the end; exit 1 on any miss.
@@ -19,12 +20,12 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --only) ONLY=$2; shift 2;;
     --engine) ENGINE=$2; shift 2;;
-    -h|--help) sed -n 2,13p "$0"; exit 0;;
+    -h|--help) sed -n 2,14p "$0"; exit 0;;
     http*) BASE=${1%/}; shift;;
     *) echo "ww_webkit: what is '$1'? (see --help)"; exit 2;;
   esac
 done
-for w in ${ONLY//,/ }; do case ",$ALL," in *",$w,"*) ;; *) echo "ww_webkit: no walk is called '$w' (${ALL//,/ })"; exit 2;; esac; done
+for w in ${ONLY//,/ }; do case ",$ALL,a11y," in *",$w,"*) ;; *) echo "ww_webkit: no walk is called '$w' (${ALL//,/ } a11y)"; exit 2;; esac; done
 case "$ENGINE" in webkit|chromium) ;; *) echo "ww_webkit: --engine is webkit or chromium"; exit 2;; esac
 PY=${WW_PYTHON:-/opt/browser/venv/bin/python}
 ROOT=${WW_OUT:-/mnt/data/ww-webkit}
@@ -63,6 +64,7 @@ if [ -n "${WW_PASS:-}" ]; then walk rooms "$PY" -u scripts/rooms_e2e.py "$BASE" 
 else walk rooms "$PY" -u scripts/rooms_e2e.py "$BASE" --engine "$ENGINE" --shots "$OUT"; fi
 walk read  "$PY" -u scripts/read_e2e.py  "$BASE" --engine "$ENGINE" --shots "$OUT"
 walk trip  "$PY" -u scripts/ww_journey.py "$BASE" "$OUT" --engine "$ENGINE"
+walk a11y  "$PY" -u scripts/a11y_e2e.py  "$BASE" --engine "$ENGINE"
 rm -f "$OUT/.running"
 # keep the last 6 runs: only folders this script names (<8 digits>-<6 digits>-<engine>), nothing else that may live there, and
 # never a run that is still going (12-07: several sessions share this folder; a run marks itself with .running)
