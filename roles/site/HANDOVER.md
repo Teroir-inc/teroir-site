@@ -1,8 +1,7 @@
 # Handover: site (teroir-site)
 
 Edited in place; under 150 lines. Old notes go to roles/site/archive/ (never delete; 11-19 version archived there).
-roles/ and CLAUDE.md are in .vercelignore, so nothing here is published. Last updated 2026-12-06 (the W world: phases 1 to 3 + polish #175; /privacy v1.5; footer address job; Free Street's portal; Vercel project and Upstash store deleted).
-Session-level detail and runbooks: /root/.local/share/site-95/CHECKPOINT.md (server, not in git).
+roles/ and CLAUDE.md are in .vercelignore, so nothing here is published. Last updated 2026-12-07 (hub drag; WebKit walks + the first-frame fix; the W world; /privacy v1.5; footer address job; Vercel deleted). Session-level detail and runbooks: /root/.local/share/site-95/CHECKPOINT.md (server, not in git).
 
 ## Mission (11-29: goal 3 of the first-client brief)
 Run Teroir-inc/teroir-site: teroir.com and www.wyattworldwide.com (one Cloudflare Pages project, teroir-site, since 12-04).
@@ -31,19 +30,13 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 - Cloudflare Pages project teroir-site serves all four hosts; the store is D1 (teroir-site-db). How it is built and what
   was done: cloudflare/CUTOVER_RUNBOOK.md. Every push to main deploys (.github/workflows/deploy.yml: preview, smoke,
   production, smoke, automatic rollback). By hand from the server: cloudflare/build.py, then `wrangler pages deploy`.
-- Vercel is GONE (12-06, owner asked; brief 2026-12-06-vercel-delete). Deleted through the Vercel API: the Upstash store
-  (upstash-kv-indigo-kite) and its integration, then the project (was prj_OHxdyV2puoTqfbKUmwfIenIBdu41). teroir.vercel.app
-  answers 404 DEPLOYMENT_NOT_FOUND. Before the delete the whole store was exported once more: 14 keys (13 + this run's
-  marker; 6 bookings, 1 share sign-up, the founding counter, a yard counter, 2 old export markers), every data key identical
-  in D1, nothing to copy. An encrypted copy (team sops keys, mode 600, never in git) is on the server with the project's
-  env var NAMES; its place is in CHECKPOINT. It holds booking emails and D1 has the same rows: delete it once nobody needs it.
-  vercel.json STAYS: the Cloudflare worker reads its redirects, headers and rewrites (its `git` and `github` keys do nothing now).
-  Left for the owner: uninstall the Vercel GitHub app from the Teroir-inc org (our GitHub token cannot see app installs).
-  The vault's teroir/vercel token is retired (revoked through the API 12-06).
+- Vercel is GONE (12-06, owner asked; brief 2026-12-06-vercel-delete): the project and its Upstash store were deleted
+  through the API after one more export (every data key identical in D1). An encrypted copy of that export is on the
+  server (place in CHECKPOINT; it holds booking emails: delete it once nobody needs it). vercel.json STAYS: the worker
+  reads its redirects, headers and rewrites. Left for the owner: uninstall the Vercel GitHub app from the org.
 - Nurture runs from one place: the server's hourly tick (site-95/nurture_tick.sh). Stripe live webhook: one endpoint on
   www.wyattworldwide.com/api/stripe-webhook (created 12-04; the Vercel-era one is disabled, not deleted).
-- Scripts that call the site must send a named user agent (Cloudflare answers the default Python one with 403).
-- The Cloudflare token cannot read or change zone settings. Cloudflare's email rewriting is handled in build.py.
+- Scripts that call the site must send a named user agent (Cloudflare answers the default Python one with 403). The Cloudflare token cannot read or change zone settings; Cloudflare's email rewriting is handled in build.py.
 - Vercel Web Analytics stopped counting at the cutover; its script tag was removed from every page and builder 12-05.
   Visits: Cloudflare dashboard. /privacy v1.5 (12-06) lists EVERY cookie and stored key (ww_lib, yard_s; ww-passes, ww-opened, ww-walk, lead-ref): a new one goes on the page in the same PR.
 
@@ -56,8 +49,7 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 - Funnel tracking (#108): every cal.com link carries ref= (lead id passes through as-is,
   else site-<source>); guide email ref=ww-email, /free ref=ww-free. Booking feed: teroir.com/api/booking (ops polls).
 - Monday funnel line: /root/orchestration/jobs/funnel_line.py (root cron Mon 14:00 UTC) ->
-  /root/orchestration/scoreboard/funnel-<sunday>.md. Counts only, test rows excluded. Visits: Cloudflare dashboard.
-- Self-test bookings: ref starting "site-selftest" are skipped by ops' booking_poll (no store, no ping; ops #76).
+  /root/orchestration/scoreboard/funnel-<sunday>.md. Counts only, test rows excluded. Self-test bookings (ref starting "site-selftest") are skipped by ops' booking_poll (ops #76).
 
 ## Rooms: a place is a setting you are INSIDE (12-06, brief 2026-12-06-ww-inside.md; reports to the orchestrator)
 - Owner's rule: a door tap goes IN (the zoom continues into a full-screen room, never a blank frame), then UP (ladder,
@@ -94,23 +86,36 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 - Prices at the doors come from the list in ww/index.html; scripts/guide_counts.py keeps them equal to api/_districts.js.
 - Proof: cloudflare/test_world.mjs + test_street.mjs (deploy), scripts/world_e2e.py and shop_e2e.py (browser walks,
   `--gl` for WebGL), scripts/ww_perf/{perf,compare,shot}.py (frame rates at a CPU throttle). Stills: street_still.py.
-- THIS SERVER HAS NO GPU: every fps number is the fallback renderer; WebGL is checked for correctness only. Nothing is
-  measured on a real phone. WebKit as an iPhone: scripts/ww_webkit.sh, or `--engine webkit` on a walk (ww_engine.py).
+- THIS SERVER HAS NO GPU: every fps number is the fallback renderer; WebGL is checked for correctness only (swiftshader
+  flags AND an env without DISPLAY). Nothing is measured on a real phone. Numbers: roles/site/perf/2026-12-06-*.json.
 - Local preview: `cloudflare/build.py --tree`, `wrangler pages dev cloudflare/.work/dist`, header `x-ww-preview: 1`.
 - VERSIONS (12-06, #184): the build stamps ?v=<build> on every same-site script, stylesheet, import and stylesheet
   picture (cloudflare/versions.py; the build fails on a plain one); worker 4c: versioned = immutable, plain = max-age=0.
   Both Cloudflare zones must keep Browser Cache TTL = "Respect Existing Headers" (0; orchestrator set it 12-06): a
   plain script answering max-age=14400 on a real domain means someone changed it back.
 
+## WebKit walks (12-06; brief 2026-12-06-ww-webkit-qa.md)
+- ONE COMMAND, no session: `scripts/ww_webkit.sh` (production; or give an address; `--only hub,finger,shop,rooms,read,trip`;
+  `--engine chromium`; `WW_PASS=<pass token>` walks the open rooms too). One PASS/FAIL line per walk, then
+  `WEBKIT WALK: PASS` or `FAIL`; exit 1 on a miss. About 30 min. Logs, shots, the trip's recording: /mnt/data/ww-webkit/.
+- IS: Playwright's WebKit build (/mnt/data/pw-browsers), headless, as an iPhone (390x844, touch, Safari's name), WebGL on
+  the CPU. IS NOT iOS Safari on a phone: no sliding toolbar, rubber band, iOS gesture arbitration, in-app browser or
+  Apple GPU; frame rates mean nothing; a finger scroll of a page cannot be tested. One real-phone look still closes a fix.
+- scripts/ww_engine.py: every walk takes `--engine webkit`; REAL fingers on both engines (`E.drag`, `E.swipe`, `E.flick`,
+  `E.finger`). WebKit's touch command is added to Playwright's driver by scripts/ww_touch.cjs (written for 1.64; a
+  self-test stops the walk if it no longer answers). One walk holds 600-900 MB of the 1.2 GB heavy-job pool.
+- scripts/ww_journey.py records the trip plus a plain open and reload of every page, and judges EVERY frame: it fails on
+  a black, flat or white one (`--opens N`: only the plain opens, N rounds; a first paint is a race).
+- First frame (12-06): the WebGL canvas is see-through until it has drawn (`dots:drawn`); boot.js keeps the door's light
+  or the still until then; the first paint is the still's colours as a CSS gradient (after remaking a still:
+  `scripts/still_tiny.py --write`).
+
 ## Footer address job (12-06; owner: home address never shown, a mailbox address replaces it; brief 2026-12-06-site-footer-postal)
-- ops' mailbox trigger queues the new address on the server; `cloudflare/footer_postal.py` (installed copy
-  site-95/footer_postal.py, root crontab every 15 min, no model) sets the FOOTER_POSTAL secret on the Pages project,
-  redeploys the LIVE build (Pages binds secrets at deploy time), smokes it, and proves all three hosts hold it through
-  `/api/footer` (an HMAC keyed with the cron secret; the address is never shown, printed or logged).
-- It waits while the deploy pipeline runs and never rolls back over a newer build. Failure = server-alert p4; three tries.
-- Check by hand: `python3 -I /root/.local/share/site-95/footer_postal.py check` (yes/no per host). Details: CHECKPOINT
-  ("FOOTER ADDRESS JOB"), LIMP-STATE section B. After changing the source, install the copy again.
-- The job does not write the vault; after an apply server-hardening updates org/teroir/site-runtime FOOTER_POSTAL.
+- `cloudflare/footer_postal.py` (installed copy site-95/footer_postal.py, root crontab every 15 min, no model) sets the
+  FOOTER_POSTAL secret on the Pages project when ops queues a new address, redeploys the LIVE build, smokes it and proves
+  all three hosts through `/api/footer` (the address is never shown, printed or logged). Failure = server-alert p4.
+- Check by hand: `python3 -I /root/.local/share/site-95/footer_postal.py check`. Details: CHECKPOINT ("FOOTER ADDRESS
+  JOB"). After changing the source, install the copy again. server-hardening updates the vault copy after an apply.
 
 ## Reading rooms (12-06; brief 2026-12-06-ww-reading)
 - The log, the guide reader (`/g/<id>`), a locked guide, confirm, unsubscribe, a dead download link and the W 404 share
@@ -122,29 +127,24 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 - The log's template is `scripts/blog_build.js`; the server publisher (`site-95/blog/publish.js`) calls it.
 
 ## In progress / holds
-- THE LOOP (teroir.com/world), PR #104, branch loop-world, worktree /root/scratch-site/loop/wt. HELD for merge.
-  Wyatt's notes (11-29) and the fix list are in the PR. Then: independent review, recordings, merge after Wyatt's OK.
+- THE LOOP (teroir.com/world), PR #104, branch loop-world, worktree /root/scratch-site/loop/wt. HELD for merge. Wyatt
+  (11-29): the monitor dive is not immersive enough and the matrix zone is too close. To do: the dive fills the frame;
+  the network leg high and wide; the story as one repair; optional `?node=<TAG>.BOS`. Then review, recordings, his OK.
 - HOMEPAGE restructure (next after the Loop): three parts: (1) the service, Wyatt as your person, outcomes first;
   (2) proof: case study 11 -> 29; (3) vision: network, links to /vision and /world. Reviewed PR + screenshots.
-- Demo video re-cut (lead-dev): when new files arrive, swap demo/repair-media/talk-*.mp4 (phone: 720x1280 H.264 High@3.1).
-- Weekly tune: whichever step the first Monday funnel line shows weakest.
+- Demo video re-cut (lead-dev): when new files arrive, swap demo/repair-media/talk-*.mp4 (phone: 720x1280 H.264 High@3.1). Weekly tune: whichever step the first Monday funnel line shows weakest.
 
 ## Build and QA notes
-- Loop: source world-src/ (vercelignored), build to world/ (committed):
-  `cd world-src && heavy-run -- node node_modules/vite/bin/vite.js build`. Stills/recordings: scripts in
-  /root/scratch-site/loop (headless WebGL: unset DISPLAY, --use-angle=swiftshader --enable-unsafe-swiftshader,
-  PLAYWRIGHT_BROWSERS_PATH=/opt/browser/ms-playwright, flock /run/lock/headless-browser.lock, heavy-run -m 2G).
-  ?o=<offset> renders one frame; ?capture drives recordings.
+- Loop: source world-src/ (vercelignored), build to world/ (committed): `cd world-src && heavy-run -- node
+  node_modules/vite/bin/vite.js build`. Stills/recordings: scripts in /root/scratch-site/loop (headless WebGL flags as in
+  the W world section; flock /run/lock/headless-browser.lock; heavy-run). ?o=<offset> renders one frame; ?capture records.
 - Site checks: scripts/check_copy.py (needs a git repo), scripts/check_links.py; builders coliving_build.py,
   vision_build.py, integrations_build.py (rebuild, never hand-edit generated pages). Headless Chromium can't play
   H.264: check video by codec/profile/faststart and ask for one real-phone tap.
 
 ## Hard rules
-- /root/.claude/CLAUDE.md guardrails. AGENTS.md (no date or permanence promises; verify; fail loudly; loop guard:
-  builder never judges own work, max 3 rounds).
-- VAULT: read only DIRECTORY Keys paths: teroir-finance/stripe, personal/gemini, teroir/yard,
-  teroir/booking, teroir/cloudflare-site, teroir/cloudflare-deploy, teroir/site-runtime, teroir/resend. Never browse the vault. SEARCH: no secret/key sweeps across /root, /etc, /srv.
-- Never print or commit secrets. Never copy pmbos data (property registry) anywhere public.
-- Publish as Wyatt Horton via teroir-gh, the REQUIRED wrapper for every gh action on Teroir-inc repos (orchestrator, 12-04);
+- /root/.claude/CLAUDE.md guardrails. AGENTS.md (no date or permanence promises; verify; fail loudly; loop guard: builder never judges own work, max 3 rounds).
+- VAULT: read only DIRECTORY Keys paths: teroir-finance/stripe, personal/gemini, teroir/yard, teroir/booking, teroir/cloudflare-site, teroir/cloudflare-deploy, teroir/site-runtime, teroir/resend. Never browse the vault. SEARCH: no secret/key sweeps across /root, /etc, /srv.
+- Never print or commit secrets. Never copy pmbos data (property registry) anywhere public. Publish as Wyatt Horton via teroir-gh, the REQUIRED wrapper for every gh action on Teroir-inc repos (orchestrator, 12-04);
   main is PR-only; force pushes blocked (new branch name instead). Never read the GitHub token from the vault yourself.
 - Reviewers get `git archive` copies, never the live worktree. Log DONE/FYI lines to /root/orchestration/LOG.md.

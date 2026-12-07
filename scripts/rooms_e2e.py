@@ -49,7 +49,9 @@ async def frames(pg, n, gap, name):
     hi, lo, got = 0, 255, 0
     for i in range(n):
         try:
-            im = Image.open(io.BytesIO(await pg.screenshot(**E.css()))).convert('L'); px = im.crop((0, 60, im.width, im.height - 60)).tobytes()
+            im = Image.open(io.BytesIO(await pg.screenshot(**E.css()))).convert('L')
+            if E.WEBKIT and im.getextrema()[1] == 0: continue   # every pixel black, the top bar too: WebKit's snapshot of the next page before it has painted anything. Not a frame that was on the screen (the old page still is); scripts/ww_journey.py judges the real frames, from a recording.
+            px = im.crop((0, 60, im.width, im.height - 60)).tobytes()
             hi = max(hi, sum(1 for v in px if v > 250) / len(px)); lo = min(lo, sum(px) / len(px)); got += 1
             if SHOTS: im.save(os.path.join(SHOTS, f'{name}-{i:02d}.png'))
         except Exception: pass
