@@ -58,9 +58,9 @@ const DEG = Math.PI / 180;
 // GRADE: one grade for every scene, taken from the homepage's dusk hero (the bar) by measuring its dots: their brightness
 // percentiles (p05 .12, p25 .31, p50 .39, p75 .49, p95 .74; 2% near-black) and its split of cool slate-violet darks under
 // warm orange-cream lights. Each frame's own percentiles (a probe of the dot grid, every few frames) are mapped toward the
-// bar's by `match`, a dot's gain capped at `gain`; `split` tints darks toward `shadow` and lights toward `high`. A scene
+// bar's by `match` (half way: matched in full, flat surfaces lit up into flat fields, the judges said), a dot's gain capped at `gain`; `split` tints darks toward `shadow` and lights toward `high`. A scene
 // may nudge the tint only (grade: { shadow, high }); ?grade=0 turns it off, for an A/B.
-export const GRADE = { at: [0.05, 0.25, 0.5, 0.75, 0.95], to: [0.12, 0.31, 0.39, 0.49, 0.74], match: 0.75, gain: 3, shadow: [96, 104, 150], high: [255, 196, 150], split: 0.3 };
+export const GRADE = { at: [0.05, 0.25, 0.5, 0.75, 0.95], to: [0.12, 0.31, 0.39, 0.49, 0.74], match: 0.5, gain: 3, shadow: [96, 104, 150], high: [255, 196, 150], split: 0.3 };
 export function gradeKnots(lums, g = GRADE) {   // [in, out]: 7 knots each, from this frame's sorted brightnesses
   const n = lums.length, q = p => lums[Math.min(n - 1, Math.floor(p * n))];
   const kin = [0], kout = [0];
