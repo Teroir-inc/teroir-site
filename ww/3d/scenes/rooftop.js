@@ -96,6 +96,17 @@ export function build(ctx) {
     parts.push(spire); blinks.push([x, top + top * 0.22, z]);
     bigs.push([x, z, top]);
   }
+  // the neon wall: five towers dead ahead of the pool, the first view's bright subject (orchestrator 12-07: an extreme
+  // neon skyline, the pool carrying its reflection). Full-height neon edges and lit crowns: shapes big enough for the dots.
+  const NEONWALL = [[-100, -340, 120, 0xff2bd6], [-55, -300, 165, 0x2be8ff], [-10, -360, 140, 0x9d4bff], [35, -310, 170, 0xff2bd6], [80, -350, 115, 0x2be8ff]];
+  const wallLit = [];
+  for (const [x, z, top, c] of NEONWALL) {
+    tower(x, z, 30, 30, top);
+    const col = new THREE.Color(c), tint = [col.r * 2.6, col.g * 2.6, col.b * 2.6], hh = top + DROP;
+    for (const sx of [-1, 1]) wallLit.push(put(new THREE.BoxGeometry(2.6, hh, 2.6), x + sx * 15, top - hh / 2, z + 15, { tint }));
+    for (const k of [0, 1, 2]) wallLit.push(put(new THREE.BoxGeometry(31, 2.2, 1), x, top - 3 - k * 9, z + 15.2, { tint }));
+  }
+  root.add(mesh(merge(ctx, wallLit), basic({ vertexColors: true, toneMapped: false }), { cast: false, receive: false }));
   const city = mesh(merge(ctx, parts), towerMat, { cast: false, receive: false }); city.matrixAutoUpdate = false; root.add(city);
   // neon crowns: a glowing band around the top of a tower
   {
@@ -317,6 +328,12 @@ export function build(ctx) {
       g.globalAlpha = 0.25; for (const u of [0.12, 0.22, 0.31, 0.4]) { g.fillStyle = '#c8d4ff'; g.fillRect(u * w, h * 0.08, 6, h * 0.42); } g.globalAlpha = 1;
       const mu = Math.atan2(-640, 150) / (Math.PI * 2) + 0.5, mv = Math.acos(290 / Math.hypot(150, 290, 640)) / Math.PI;
       g.fillStyle = '#fff6e0'; if (g.beginPath) { g.beginPath(); g.arc(mu * w, mv * h, 7, 0, 6.3); g.fill(); }
+      // the neon wall's edges and crowns (as in the scene above), so the pool carries their streaks
+      for (const [x, z, top, c] of NEONWALL) {
+        const u = Math.atan2(z + 15, x) / (Math.PI * 2) + 0.5, dist = Math.hypot(x, z + 15), vt = Math.acos(top / Math.hypot(dist, top)) / Math.PI;
+        g.fillStyle = '#' + new THREE.Color(c).getHexString(); const bw = Math.max(3, 30 / dist / (Math.PI * 2) * w);
+        g.fillRect(u * w - bw / 2, vt * h, 3, h / 2 - vt * h); g.fillRect(u * w + bw / 2 - 3, vt * h, 3, h / 2 - vt * h); g.fillRect(u * w - bw / 2, vt * h, bw, 3);
+      }
     });
     const water = waterMaterial(ctx, { env: poolSky, box: [X0, Z0, X1, Z1], depth: 1.4, lamp: [0.12, 0.85, 1.0], lampPower: 2.4 });
     disposables.push(water);
@@ -495,7 +512,10 @@ export function build(ctx) {
 
   // where you stand. The stairs come up behind you at z = 0 (SCENE-API: a place starts at z = 0 and runs along -z), so
   // everything above, laid out round the club's middle, moves back by Z0. yaw and pitch: degrees each way from `look`.
-  spots.start = { pos: [0, 1.65, 4.5], look: [0, 2.4, -14], yaw: [-75, 75], pitch: [-30, 45], fov: 72 };
+  // the first view is a designed still (orchestrator 12-07): you stand behind the infinity pool, the neon wall of towers
+  // dead ahead past its edge, the water carrying the wall's streaks. The club, the lounge and the helipad are behind and
+  // to the right, for walking in to find.
+  spots.start = { pos: [-9.0, 1.65, -5.2], look: [-10, 36, -330], yaw: [-75, 75], pitch: [-30, 45], fov: 72, portrait: { vfov: 66, eye: 1.7, pitch: 0 } };
   spots.club = { pos: [0, 1.65, -4.6], look: [0, 4, -30], yaw: [-60, 60], pitch: [-25, 45] };
   spots.edge = { pos: [3.2, 1.65, -11.4], look: [20, 30, -300], yaw: [-70, 70], pitch: [-50, 50] };
   spots.helipad = { pos: [3.0, 1.7, 1.2], look: [9.6, 1.6, -6.5], yaw: [-50, 50], pitch: [-25, 35] };
@@ -507,13 +527,15 @@ export function build(ctx) {
   for (const t of things) if (t.at) t.at = back(t.at);
   const place = new THREE.Group(); place.name = 'rooftop'; root.name = 'rooftop-z0'; root.position.z = -Z0; place.add(root);
   // walks: round the dance floor, not across it, and up the helipad's side, not through the helicopter
+  // from the pool start, out by the pool's walk to the old start's corner, then round the dance floor as before
+  const out = [back([-3.0, 1.65, -4.0]), back([-2.6, 1.65, -3.0]), back([-1.0, 1.65, 4.6])];
   const paths = {
-    'start>l1': [back([-1.2, 1.65, 5.6]), back([-3.6, 1.7, 2.4])],
-    'start>g1': [back([-1.6, 1.65, 5.6]), back([-6.0, 1.7, 3.0])],
-    'start>up': [back([2.6, 1.65, 4.6]), back([5.2, 1.7, 1.4])],
-    'start>helipad': [back([2.6, 1.65, 4.6])],
-    'start>pool': [back([-1.0, 1.65, 4.6]), back([-2.6, 1.65, -3.0])],
-    'start>edge': [back([3.6, 1.65, 2.0]), back([4.4, 1.65, -6.0])],
+    'start>l1': [...out, back([-1.2, 1.65, 5.6]), back([-3.6, 1.7, 2.4])],
+    'start>g1': [...out, back([-1.6, 1.65, 5.6]), back([-6.0, 1.7, 3.0])],
+    'start>up': [...out, back([2.6, 1.65, 4.6]), back([5.2, 1.7, 1.4])],
+    'start>helipad': [...out, back([2.6, 1.65, 4.6])],
+    'start>pool': [],   // a step along the water
+    'start>edge': [...out, back([3.6, 1.65, 2.0]), back([4.4, 1.65, -6.0])],
   };
 
   // a tap walks you to the thing's own spot first (SCENE-API: `spot`), then leans in
