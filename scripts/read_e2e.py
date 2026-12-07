@@ -76,7 +76,9 @@ async def main():
         hi = 0; lo = 255; got = 0
         for i in range(10):
             try:
-                im = Image.open(io.BytesIO(await pg.screenshot(**E.css()))).convert('L'); px = im.tobytes(); hi = max(hi, sum(1 for v in px if v > 250) / len(px)); lo = min(lo, sum(px) / len(px)); got += 1
+                im = Image.open(io.BytesIO(await pg.screenshot(**E.css()))).convert('L')
+                if E.WEBKIT and im.getextrema()[1] == 0: continue   # WebKit's snapshot of a page that has not painted yet (see shop_e2e.frames): not a frame
+                px = im.tobytes(); hi = max(hi, sum(1 for v in px if v > 250) / len(px)); lo = min(lo, sum(px) / len(px)); got += 1
             except Exception: pass
             await pg.wait_for_timeout(70)
         try: await pg.wait_for_url('**' + post, timeout=WAIT); went = True

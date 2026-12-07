@@ -3,10 +3,28 @@
 import { mount } from './portal.js';
 
 try { sessionStorage.removeItem('ww-arrive'); } catch {}   // a door's light is for the very next page only: a page that does not open in it (no start script) must not leave it for a later one
+// Until the scene's first frame is on the screen, the screen keeps what it had: the door's light (html.arriving) or the
+// still picture. The plain canvas draws its first frame at once, so two animation frames are enough (as before). The
+// WebGL canvas says when it has drawn its first frame (`dots:drawn`, ww/dots/gl.js) and is see-through until then;
+// the light and the still stay three more animation frames, so the frame is on the glass before they go. A scene
+// that never draws (off the screen, say) lets go after 240 animation frames, about four seconds of a page in view
+// (frames, not the clock: a tab opened in the background runs none, and must not let go the moment it is shown).
 const root = document.querySelector('.portal[data-scene]');
 if (root && /^[a-z0-9-]+$/.test(root.dataset.scene)) {
+  const html = document.documentElement, screen = root.querySelector('.portal-screen');
+  let held = false;
+  const hold = () => { if (!screen || html.classList.contains('arriving')) return; const b = getComputedStyle(screen).backgroundImage; if (b && b !== 'none') { screen.style.backgroundImage = b; held = true; } };   // the still stays under the scene (the page's own rule takes it away as soon as the scene starts)
+  const letGo = () => { html.classList.remove('arriving'); if (held) { screen.style.backgroundImage = ''; held = false; } };
   import(`./scenes/${root.dataset.scene}.js`).then(m => {
+    hold();
+    let drawn = false, n = 0, all = 0;
+    root.addEventListener('dots:drawn', () => { drawn = true; n = 0; }, { once: true });
     mount(root, m.rooms, { room: root.dataset.room, step: Number(root.dataset.step) || 0, place: root.dataset.place || (/^#[a-z-]+$/.test(location.hash) ? location.hash.slice(1) : ''), flat: root.hasAttribute('data-flat'), span: Number(root.dataset.span) || 0, lift: Number(root.dataset.lift) || 0, arrive: window.__arrive || null, arriveVia: window.__arriveVia || '' });
-    requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('arriving')));   // the scene has drawn its first frame, in the light it was handed
+    const tick = () => {
+      n++; all++; let kind = ''; try { kind = root.portal ? root.portal._state().backend : ''; } catch {}
+      if ((kind === 'gl' ? drawn && n >= 4 : n >= 2) || all > 240) letGo();   // (n is 1 in the frame that drew: 4 = that frame and three more)   // the scene has drawn its first frame, in the light it was handed
+      else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
   }).catch(() => { document.documentElement.classList.remove('arriving'); });   // no scene: the still picture, not the light
 }
