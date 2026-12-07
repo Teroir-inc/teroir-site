@@ -79,18 +79,18 @@ export function build(ctx) {
   {
     const g = new THREE.Group(); g.position.set(HX, 0, HZ); root.add(g);
     const base = mesh(new THREE.CylinderGeometry(0.95, 1.05, 0.5, 40), dark); base.position.y = 0.25; g.add(base);
-    const ring = mesh(new THREE.TorusGeometry(0.82, 0.03, 8, 48), basic({ color: col(LABC).multiplyScalar(2), toneMapped: false }), { cast: false }); ring.rotation.x = Math.PI / 2; ring.position.y = 0.5; g.add(ring);
+    const ring = mesh(new THREE.TorusGeometry(0.82, 0.03, 8, 48), basic({ color: col(LABC).multiplyScalar(1.1), toneMapped: false }), { cast: false }); ring.rotation.x = Math.PI / 2; ring.position.y = 0.5; g.add(ring);
     const cap = mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.3, 40), dark); cap.position.y = H - 0.15; g.add(cap);
-    const capRing = mesh(new THREE.TorusGeometry(0.96, 0.03, 8, 48), basic({ color: col(LABC).multiplyScalar(2), toneMapped: false }), { cast: false }); capRing.rotation.x = Math.PI / 2; capRing.position.y = H - 0.31; g.add(capRing);   // a lit rim, so the cap reads against the dark ceiling
+    const capRing = mesh(new THREE.TorusGeometry(0.96, 0.03, 8, 48), basic({ color: col(LABC).multiplyScalar(1.1), toneMapped: false }), { cast: false }); capRing.rotation.x = Math.PI / 2; capRing.position.y = H - 0.31; g.add(capRing);   // a lit rim, so the cap reads against the dark ceiling
     const glassCol = mesh(new THREE.CylinderGeometry(0.8, 0.8, H - 0.8, 40, 1, true), (() => { const m = kit.glass(ctx, 0xbff8ec); m.opacity = 0.07; return m; })(), { cast: false, receive: false }); glassCol.position.y = H / 2 + 0.1; g.add(glassCol);
     const helix = new THREE.Group(); helix.position.y = 0.7; g.add(helix);
     // its teal on the gloss floor: a streak toward you, like the sun's path on the sea (the homepage's hero)
     { const gp = glitterPath(ctx, { at: [HX, HZ], low: 0.5, top: 3.6, width: 0.6, color: col(LABC), strength: 0.22, reach: 12, grain: 14 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }
-    { const gp = glitterPath(ctx, { at: [-0.3, -10.0], low: 1.5, top: 2.8, width: 0.7, color: col(CYAN), strength: 0.18, reach: 12, grain: 14 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }   // and the hologram's cyan
+    { const gp = glitterPath(ctx, { at: [1.2, -9.2], low: 1.5, top: 2.8, width: 0.7, color: col(CYAN), strength: 0.18, reach: 12, grain: 14 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }   // and the hologram's cyan
     const N = 64, rise = 3.6 / N;
     const ballG = keep(new THREE.SphereGeometry(0.065, 12, 8));
-    const strandA = new THREE.InstancedMesh(ballG, std({ color: 0x103830, emissive: col(LABC), emissiveIntensity: 0.9, roughness: 0.3 }), N);
-    const strandB = new THREE.InstancedMesh(ballG, std({ color: 0x0e2838, emissive: col(CYAN), emissiveIntensity: 0.8, roughness: 0.3 }), N);
+    const strandA = new THREE.InstancedMesh(ballG, std({ color: 0x103830, emissive: col(LABC), emissiveIntensity: 0.55, roughness: 0.3 }), N);
+    const strandB = new THREE.InstancedMesh(ballG, std({ color: 0x0e2838, emissive: col(CYAN), emissiveIntensity: 0.5, roughness: 0.3 }), N);
     const rungG = keep(new THREE.CylinderGeometry(0.03, 0.03, 1, 6)); rungG.rotateZ(Math.PI / 2);
     const rungs = new THREE.InstancedMesh(rungG, std({ color: 0xd8fff4, emissive: 0xa0ffe0, emissiveIntensity: 0.2, roughness: 0.4 }), N / 2);
     const m = new THREE.Matrix4(), qq = new THREE.Quaternion(), s = new THREE.Vector3();
@@ -111,7 +111,7 @@ export function build(ctx) {
 
   // ---------------------------------------------------------------- the hologram table: a cell floating over its projector
   {
-    const g = new THREE.Group(); g.position.set(-0.3, 0, -10.0); root.add(g);
+    const g = new THREE.Group(); g.position.set(1.2, 0, -9.2); root.add(g);   /* right of the helix, out of the first view (it split the focus) */
     const ped = mesh(new THREE.CylinderGeometry(0.5, 0.65, 0.9, 32), std({ color: 0x5a666e, roughness: 0.4, metalness: 0.3 }));   // grey: in white it glared under its own lens ped.position.y = 0.45; g.add(ped);
     const lens = mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.04, 32), basic({ color: col(CYAN).multiplyScalar(1.6), toneMapped: false }), { cast: false }); lens.position.y = 0.92; g.add(lens);
     // the cell: a soft membrane (a light shell, brighter at its rim), rings of latitude, a nucleus and organelles inside
@@ -152,7 +152,7 @@ export function build(ctx) {
     const knuckle = mesh(new THREE.SphereGeometry(0.08, 16, 12), dark); j2.add(knuckle);
     const l2m = mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.45, 16), white); l2m.position.y = 0.22; j2.add(l2m);
     const tip = mesh(new THREE.ConeGeometry(0.04, 0.1, 12), dark); tip.position.y = 0.48; tip.rotation.x = Math.PI; j2.add(tip);
-    const tipLight = mesh(new THREE.SphereGeometry(0.015, 8, 6), basic({ color: col(LABC).multiplyScalar(2), toneMapped: false }), { cast: false }); tipLight.position.y = 0.43; j2.add(tipLight);
+    const tipLight = mesh(new THREE.SphereGeometry(0.015, 8, 6), basic({ color: col(LABC).multiplyScalar(1.1), toneMapped: false }), { cast: false }); tipLight.position.y = 0.43; j2.add(tipLight);
     j1.rotation.z = 0.5; j2.rotation.z = 1.7;
     tickers.push((dt, t) => { j1.rotation.y = 0.6 * Math.sin(t * 0.4); j1.rotation.z = 0.45 + 0.1 * Math.sin(t * 0.7); j2.rotation.z = 1.65 + 0.15 * Math.sin(t * 0.7 + 1); });
     // the three bioreactors: g1..g3
@@ -333,13 +333,15 @@ export function build(ctx) {
 
   function thing(tid, kind, m, o = {}) { things.push({ id: tid, kind, mesh: m, light: tid, ...o }); }
 
-  // where you stand: inside the door, the helix on your left, the bench on your right, the screens ahead
-  spots.start = { pos: [-1.5, 1.65, -0.8], look: [-1.9, 1.2, -12], yaw: [-80, 80], pitch: [-30, 45], fov: 72 };
+  // where you stand: the first view is a designed still (orchestrator 12-07): the helix's glass column, floor to ceiling,
+  // a little right of centre, its teal streak on the gloss floor leading in (the bar's sun over the sea, standing up). The
+  // hologram, the bench and the screens are off to the right, for walking in to find.
+  spots.start = { pos: [-4.4, 1.65, -1.4], look: [-3.0, 1.9, -8.4], yaw: [-80, 80], pitch: [-30, 45], fov: 72, portrait: { vfov: 54, eye: 1.7, pitch: 0 } };
   spots.middle = { pos: [0.2, 1.65, -6.0], look: [0, 2.2, -15], yaw: [-75, 75], pitch: [-25, 45] };
   for (const k of ['g1', 'list', 'lock', 'up', 'down']) Object.assign(spots[k], { yaw: [-40, 40], pitch: [-30, 30], ...spots[k] });
   const paths = {
-    'start>l1': [[0.2, 1.65, -5.4], [0.1, 1.65, -8.6]],
-    'start>list': [[0.2, 1.65, -5.4], [1.4, 1.65, -8.4]],
+    'start>l1': [[-1.0, 1.65, -4.0], [0.1, 1.65, -8.6]],
+    'start>list': [[0.2, 1.65, -5.4], [2.6, 1.65, -8.0]],
     'start>g1': [[1.6, 1.65, -4.6]],
   };
 
