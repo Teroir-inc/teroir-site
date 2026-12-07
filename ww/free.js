@@ -76,25 +76,16 @@
   const opened = new Set((() => { try { return JSON.parse(localStorage.getItem(KEY) || '[]').filter(x => typeof x === 'string'); } catch { return []; } })());
   const remember = (id, yes = true) => { yes ? opened.add(id) : opened.delete(id); try { localStorage.setItem(KEY, JSON.stringify([...opened].slice(-40))); } catch {} glow(id, yes); };
 
-  // ---- in the room (12-07): a guide glows once this device has opened it (free) or holds it (bought), and the chain
-  // across THE DEN drops once the pass is held here. No accounts: the device remembers (the server still decides what a
-  // card may show; a memory only lights a book).
-  const OWN = 'ww-owned', DEN = 'ww-den';
-  const owned = new Set((() => { try { return JSON.parse(localStorage.getItem(OWN) || '[]').filter(x => typeof x === 'string'); } catch { return []; } })());
-  let denOpen = (() => { try { return localStorage.getItem(DEN) === '1'; } catch { return false; } })();
+  // ---- in the room (12-07): a guide glows once this device has opened it (free; ww-opened above) or holds it (bought;
+  // the server's answer from this device's library cookie), and the chain across THE DEN drops once the pass is held
+  // here. No accounts and no new stored keys: the device remembers through what it already keeps.
   const roomEl = document.getElementById('room');
   const withRoom = f => { if (!roomEl) return; if (roomEl.portal) f(roomEl.portal); else roomEl.addEventListener('portal:ready', () => f(roomEl.portal), { once: true }); };
-  function glow(id, on = true) { withRoom(p => { p.setLight(`g-${id}`, on); if (on && owned.has(id)) p.setLight(`b-${id}`, true); }); }
-  function dropChain() { withRoom(p => { p.setLight('chain', false); p.setLight('chain-down', true); }); }
+  function glow(id, on = true) { withRoom(p => p.setLight(`g-${id}`, on)); }
   function own(ids, pass) {
-    for (const id of ids) owned.add(id);
-    if (pass) denOpen = true;
-    try { localStorage.setItem(OWN, JSON.stringify([...owned].slice(-40))); if (denOpen) localStorage.setItem(DEN, '1'); } catch {}
-    for (const id of ids) glow(id);
-    if (denOpen) dropChain();
+    withRoom(p => { for (const id of ids) { p.setLight(`b-${id}`, true); p.setLight(`g-${id}`, true); } if (pass) { p.setLight('chain', false); p.setLight('chain-down', true); } });
   }
   for (const id of opened) glow(id);
-  own([...owned], denOpen);
 
   // ---- a card's front: its state, its one button, its status line
   // state: 'locked' (as generated) | 'yours' (paid for, not opened here yet) | 'open'

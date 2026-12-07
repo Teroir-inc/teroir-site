@@ -173,9 +173,10 @@ async def main():
             await pg.wait_for_function("document.getElementById('world') && document.getElementById('world').portal", timeout=WAIT); await pg.wait_for_function(SETTLED, timeout=WAIT)
             ok(await pg.evaluate("document.getElementById('world').portal.place") == 'free-street' and 'arriving' in (await pg.evaluate('window.__cls0') or ''), "the world opens out of the door's light, on Free Street")
         ok(not errs, f'no script errors on the way ({errs[:2]})')
-        # ---- the device remembers (no accounts): a guide it opened or holds glows, and the chain is down once the pass is held here
+        # ---- the device remembers (no accounts): a guide it opened (ww-opened) or holds (the server's library answer) glows, and the chain is down once the pass is held here
         cm = await ww(await b.new_context(**phone))
-        await cm.add_init_script("try { localStorage.setItem('ww-opened', '[\"get-paid\"]'); localStorage.setItem('ww-owned', '[\"computer-use\"]'); localStorage.setItem('ww-den', '1'); } catch (e) {}")
+        await cm.add_init_script("try { localStorage.setItem('ww-opened', '[\"get-paid\"]'); } catch (e) {}")   # opened here before
+        await cm.route('**/api/library*', lambda r: r.fulfill(status=200, content_type='application/json', body='{"ok":true,"open":["computer-use"],"passes":["rooftop-hq"],"kept":[]}'))   # the server's answer for a device that bought one upgrade and the pass (a walk cannot buy)
         pm = await cm.new_page(); merr = []; pm.on('pageerror', lambda e: merr.append(str(e)))
         await pm.goto(BASE + '/free', wait_until='load'); await room(pm); await pm.wait_for_timeout(900)
         lm = set(await pm.evaluate(LIT))
