@@ -46,6 +46,12 @@ for (const f of files) {
   const id = f.replace(/\.js$/, ''), mod = await import(pathToFileURL(path.join(dir, f)).href);
   ok(mod.meta && mod.meta.id === id && typeof mod.meta.name === 'string' && typeof mod.build === 'function', `${id}: exports meta { id: '${id}', name } and build(ctx)`);
   let S; try { S = await mod.build(await withModels(mod, ctxFor(2, false))); } catch (e) { ok(false, `${id}: build() throws (${e.message})`); continue; }
+  // a scene's inventory: the named objects its build must contain, attached and visible (a line of code hidden behind a
+  // trailing // comment once dropped a room's curtains without a sound, and the room was judged without them)
+  if (mod.inventory !== undefined) {
+    ok(Array.isArray(mod.inventory) && mod.inventory.length > 0, `${id}: inventory is a non-empty list of names`);
+    for (const nm of mod.inventory || []) { const o = S.root.getObjectByName(nm); let vis = !!o; for (let p = o; p; p = p.parent) if (!p.visible) vis = false; ok(!!o && vis, `${id}: inventory '${nm}' is in the built scene and visible`); }
+  }
   ok(S.root && S.root.isObject3D, `${id}: build returns a root Object3D`);
   const spots = S.spots || {}, ids = Object.keys(spots);
   ok(ids.length >= 1 && spots[S.start], `${id}: a start spot that exists (${S.start})`);

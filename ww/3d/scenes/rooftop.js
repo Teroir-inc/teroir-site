@@ -16,6 +16,9 @@ const NEON = [0xff2bd6, 0x2be8ff, 0x9d4bff, 0xffb02b, 0x3bff9e, 0xff4b6e];
 const DROP = 180;   // how far below the deck the streets are
 
 export const models = ['rooftop-heli', 'rooftop-decks', 'rooftop-speaker', 'room-stand'];   // raea models (ww/3d/models/src), preloaded by the engine into ctx.models
+// inventory: the named objects the build must contain (cloudflare/test_3d.mjs fails if one is missing: a line of
+// code hidden behind a trailing comment once dropped the studio's curtains without a sound)
+export const inventory = ['helicopter', 'pool'];
 
 export function build(ctx) {
   const heliModel = ctx.models['rooftop-heli'];
@@ -322,6 +325,7 @@ export function build(ctx) {
     const water = waterMaterial(ctx, { env: poolSky, box: [X0, Z0, X1, Z1], depth: 1.4, lamp: [0.12, 0.85, 1.0], lampPower: 2.4 });
     disposables.push(water);
     const surf = mesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0), water, { cast: false, receive: false });
+    surf.name = 'pool';
     surf.rotation.x = -Math.PI / 2; surf.position.set((X0 + X1) / 2, LIP - 0.03, (Z0 + Z1) / 2); root.add(surf);
     tickers.push((dt, t) => { water.uniforms.uT.value = t; });
     // the basin: pale stone coping on three sides, standing a knee high off the deck; a dark catch lip under the far edge
@@ -360,6 +364,7 @@ export function build(ctx) {
     for (let i = 0; i < 3; i++) { const s = mesh(new THREE.BoxGeometry(1.6, 0.2, 0.4), concrete); s.position.set(-4.4 - i * 0.0, 0.1 + i * 0.2 - 0.0, 3.2 - i * 0.35); s.rotation.y = 0.6; pad.add(s); }
     // the helicopter
     const heli = new THREE.Group(); heli.position.set(0.3, 0.6, 0.2); heli.rotation.y = -0.7; pad.add(heli);
+    heli.name = 'helicopter';
     const paint = std({ color: 0xe6e2ec, roughness: 0.28, metalness: 0.25 }), trim = std({ color: 0xd8b060, roughness: 0.3, metalness: 0.9 });
     // the airframe is a raea model (ww/3d/models/src/rooftop-heli.ts): body, canopy, skids and hub, rotor, tail rotor
     const glass = std({ color: 0x1a2a40, roughness: 0.05, metalness: 0.9, emissive: 0x2be8ff, emissiveIntensity: 0.06 });

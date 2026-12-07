@@ -17,6 +17,9 @@ const STAGE_Z = -25, STAGE_H = 1.1;   // the stage's front edge and its height
 const PINK = [255, 79, 176], TEAL = [43, 232, 214], GOLDC = [255, 205, 96];
 
 export const models = ['studio-seat'];   // raea models (ww/3d/models/src), preloaded by the engine into ctx.models
+// inventory: the named objects the build must contain (cloudflare/test_3d.mjs fails if one is missing: a line of
+// code hidden behind a trailing comment once dropped the studio's curtains without a sound)
+export const inventory = ['screen', 'curtains', 'ticket-booth'];
 
 export function build(ctx) {
   const seatModel = ctx.models['studio-seat'];
@@ -134,6 +137,7 @@ export function build(ctx) {
     drawLeader(3, 0);
     const screenMat = std({ color: 0x000000, emissive: 0xffffff, emissiveMap: screenTex, emissiveIntensity: 0.85, roughness: 1 });
     const screen = mesh(new THREE.PlaneGeometry(10.4, 6.5), screenMat, { cast: false }); screen.position.set(0, STAGE_H + 4.4, STAGE_Z - 4.5); root.add(screen);
+    screen.name = 'screen';
     // the screen's light down the polished aisle toward you: the hall's glitter path
     { const gp = glitterPath(ctx, { at: [0, STAGE_Z - 4.5], low: 1.2, top: 8.6, width: 2.0, color: 0xffd8a0, strength: 0.16, reach: 26, grain: 3 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }
     const screenBorder = mesh(new THREE.PlaneGeometry(10.7, 6.8), black, { cast: false }); screenBorder.position.set(0, STAGE_H + 4.4, STAGE_Z - 4.52); root.add(screenBorder);
@@ -142,6 +146,7 @@ export function build(ctx) {
     const cur = kit.curtain(ctx, { width: OW + 0.6, height: OH + 0.2, color: 0x4a0812, folds: 11 });
     // fully drawn: at 0.82 the hems masked the screen's lower corners and it read as a trapezoid
     cur.open(1); cur.group.position.set(0, STAGE_H + (OH + 0.2) / 2, STAGE_Z - 1.2); root.add(cur.group);
+    cur.group.name = 'curtains';
     const swag = mesh(new THREE.CylinderGeometry(0.7, 0.7, OW + 0.6, 24, 1, false, Math.PI / 2, Math.PI), kit.velvet(ctx, 0x8a0e1e)); swag.rotation.z = Math.PI / 2; swag.scale.set(1, 1, 0.6); swag.position.set(0, STAGE_H + OH - 0.3, STAGE_Z - 1.0); root.add(swag);
     const tassels = []; for (let i = 0; i < 28; i++) tassels.push(put(new THREE.ConeGeometry(0.05, 0.22, 6), -OW / 2 + i * (OW / 27), STAGE_H + OH - 1.05, STAGE_Z - 0.62));
     root.add(mesh(merge(ctx, tassels), gold, { cast: false }));
@@ -218,6 +223,7 @@ export function build(ctx) {
   // lock: the ticket booth at the head of the aisle, a little to your right
   {
     const g = new THREE.Group(); g.position.set(1.9, 0, -2.6); g.rotation.y = -0.5; root.add(g);   // behind the first view: its lamp flared at the edge
+    g.name = 'ticket-booth';
     const base = mesh(new THREE.CylinderGeometry(0.7, 0.75, 1.1, 32, 1, false, -Math.PI / 2, Math.PI), std({ color: 0x5a0e1c, roughness: 0.5 })); base.position.y = 0.55; g.add(base);
     const back = mesh(new THREE.BoxGeometry(1.4, 2.5, 0.12), std({ color: 0x2a0a14, roughness: 0.6 })); back.position.set(0, 1.25, -0.02); g.add(back);
     const band = mesh(new THREE.TorusGeometry(0.72, 0.03, 6, 32, Math.PI), gold); band.rotation.x = Math.PI / 2; band.rotation.z = Math.PI; band.position.y = 1.1; g.add(band);

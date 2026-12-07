@@ -18,6 +18,9 @@ const LABC = [120, 255, 214], CYAN = [43, 232, 255], PINK = [255, 79, 176], WARM
 const LESSONS = 16;
 
 export const models = ['lab-bioreactor', 'room-stand'];   // raea models (ww/3d/models/src), preloaded by the engine into ctx.models
+// inventory: the named objects the build must contain (cloudflare/test_3d.mjs fails if one is missing: a line of
+// code hidden behind a trailing comment once dropped the studio's curtains without a sound)
+export const inventory = ['helix-column', 'hologram', 'hologram-pedestal'];
 
 export function build(ctx) {
   const reactorModel = ctx.models['lab-bioreactor'];
@@ -78,6 +81,7 @@ export function build(ctx) {
   const HX = -2.6, HZ = -8.4;
   {
     const g = new THREE.Group(); g.position.set(HX, 0, HZ); root.add(g);
+    g.name = 'helix-column';
     // the base: brushed steel that takes the helix's light, a lit band round it and a pale top edge (judges u2: a black
     // base read as a hole in the floor); it casts no shadow of its own (that one fell off to the side, unexplained)
     const base = mesh(new THREE.CylinderGeometry(0.95, 1.05, 0.5, 40), std({ color: 0x6a7a80, roughness: 0.3, metalness: 0.7 }), { cast: false }); base.position.y = 0.25; g.add(base);
@@ -124,8 +128,10 @@ export function build(ctx) {
   // ---------------------------------------------------------------- the hologram table: a cell floating over its projector
   {
     const g = new THREE.Group(); g.position.set(1.2, 0, -9.2); root.add(g);   /* right of the helix, out of the first view (it split the focus) */
+    g.name = 'hologram';
     // grey: in white it glared under its own lens
     const ped = mesh(new THREE.CylinderGeometry(0.5, 0.65, 0.9, 32), std({ color: 0x5a666e, roughness: 0.4, metalness: 0.3 })); ped.position.y = 0.45; g.add(ped);
+    ped.name = 'hologram-pedestal';
     const lens = mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.04, 32), basic({ color: col(CYAN).multiplyScalar(1.6), toneMapped: false }), { cast: false }); lens.position.y = 0.92; g.add(lens);
     // the cell: a soft membrane (a light shell, brighter at its rim), rings of latitude, a nucleus and organelles inside
     const cell = new THREE.Group(); cell.position.y = 1.95; cell.scale.setScalar(1.5); g.add(cell);
