@@ -1,7 +1,7 @@
 # Handover: site (teroir-site)
 
 Edited in place; under 150 lines. Old notes go to roles/site/archive/ (never delete; 11-19 version archived there).
-roles/ and CLAUDE.md are in .vercelignore, so nothing here is published. Last updated 2026-12-06 (WebKit walks + the first-frame fix; the W world: phases 1 to 3 + polish #175; /privacy v1.5; footer address job; Free Street's portal; Vercel project and Upstash store deleted).
+roles/ and CLAUDE.md are in .vercelignore, so nothing here is published. Last updated 2026-12-07 (room sheet dialog, open-room padlock, beach sign; 12-06: WebKit walks + the first-frame fix; the W world: phases 1 to 3 + polish #175; /privacy v1.5; footer address job; Free Street's portal; Vercel project and Upstash store deleted).
 Session-level detail and runbooks: /root/.local/share/site-95/CHECKPOINT.md (server, not in git).
 
 ## Mission (11-29: goal 3 of the first-client brief)
@@ -61,17 +61,16 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   Page shell ww/room.css + ww/room.js (shared, for every room page): `<section class="portal room" data-scene>`, a list
   of things (`#things`, built from the cards; keyboard and screen readers), `<main class="sheet">`. A thing is a hotspot
   with `pick: true`; the page maps it to `data-open` (a part of the sheet) or a link. The address keeps step: #g=<id>,
-  #news, #start, #buy, #read=<id>; back closes the sheet. /d/free-street only leads into the shop (?l= opens the note).
-- The door's light is carried between pages: the leaving page writes sessionStorage `ww-arrive` {c, p, t}; the next
-  page's first inline script paints dots in that colour (`html.arriving`); boot.js hands it to the renderer, which opens
-  out of it. Reduced motion: a cut. boot.js always clears the key, so the light is for the very next page only.
+  #news, #start, #buy, #read=<id>; back closes the sheet (history.state.sheet counts steps, also after a reload). An open
+  sheet is a modal dialog; the plain page (html.no-room at 7 s) never is. /d/free-street leads into the shop (?l= note).
+- The door's light is carried between pages: sessionStorage `ww-arrive` {c, p, t}; the next page's first inline script
+  paints it (`html.arriving`), boot.js hands it to the renderer and clears the key. Reduced motion: a cut.
 - Part (b): /d/the-lab, /d/the-studio, /d/rooftop-hq are rooms too (scenes/rooms.js: l1.. = lessons, g1.. = deep guides,
   lock = the terminal with the price, up/down = ladder, dish, hatch). ww/district.js asks the server, then names and
-  lights the things; locked = dark, every thing opens the buy form. UP: shop, lab, studio, rooftop, /#sky. The strip
-  is retired. The lock is server-side and was not touched. Previews: on a pages.dev host a step from a W page stays under /ww/ (worker.js 0b).
-- Proof: cloudflare/test_street.mjs (deploy step; sections 5 and 6), scripts/shop_e2e.py and rooms_e2e.py (browser walks;
-  rooms `--pass <token>`; on a Pages preview give `<address>/ww`). New scene? `scripts/street_still.py ... room`.
-- Lesson text: written-out addresses come back as links (api/_linkify.js). The start page read: localStorage ww-walk.
+  lights the things; locked = dark, every thing opens the buy form; open = no padlock (lights lock, lock-pad, lock-key off).
+  UP: shop, lab, studio, rooftop, /#sky. The lock is server-side. Pages previews: a W step stays under /ww/ (worker.js 0b).
+- Proof: test_street.mjs (deploy), shop_e2e.py, rooms_e2e.py (`--pass <token>`; preview: `<address>/ww`). New scene stills:
+  `street_still.py ... room`. Lesson text: addresses become links (api/_linkify.js). Start page read: localStorage ww-walk.
 
 ## The W world (12-06; brief /root/orchestration/briefs/2026-12-06-ww-world.md; reports to the orchestrator)
 - ONE renderer, two backends: ww/dots/gl.js (WebGL2, one point per dot, at most 8 layers; refuses a software GPU) and
@@ -81,15 +80,15 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   home, free-street, lab, studio, rooftop, socials; doors = hotspots with `href` or `room`). Page ww/index.html (scene +
   a plain list of every place, always in the page), ww/world.js (address #lab etc., chevrons, dot map, keys, doors,
   door prices), ww/world.css. A finger swipe goes the way it points (up = climb); a mouse drags the world like a map.
+  Exit sign (beach, left, points LEFT/up-left, owner): text `small: true` (3x5) on a `plate` with `posts`, ~30% of an iPhone.
 - ONE FRAME (phase 3): ww/realm.css = night page, dark bar, cream sheet, dot letters (ww/dotfont.css, written by
   scripts/ww_read/dotfont.py), no web fonts: the look of ww/read.css. (The engine's strip mode is unused now.)
   Weight budget: cloudflare/test_budget.mjs (deploy; `--print` for the table). Raise a budget only with a reason.
-- Prices at the doors come from the list in ww/index.html; scripts/guide_counts.py keeps them equal to api/_districts.js.
-- Proof: cloudflare/test_world.mjs + test_street.mjs (deploy), scripts/world_e2e.py and shop_e2e.py (browser walks,
-  `--gl` for WebGL), scripts/ww_perf/{perf,compare,shot}.py (frame rates at a CPU throttle). Stills: street_still.py.
+- Door prices: the list in ww/index.html (scripts/guide_counts.py keeps it equal to api/_districts.js). Proof: test_world
+  + test_street (deploy), world_e2e.py, shop_e2e.py (`--gl`), scripts/ww_perf/{perf,compare,shot}.py. Stills: street_still.py.
 - THIS SERVER HAS NO GPU: every fps number is the fallback renderer; WebGL is checked for correctness only (swiftshader
   flags AND an env without DISPLAY). Nothing is measured on a real phone. Numbers: roles/site/perf/2026-12-06-*.json.
-- Local preview: `cloudflare/build.py --tree`, `wrangler pages dev cloudflare/.work/dist`, header `x-ww-preview: 1`.
+  Local preview: `cloudflare/build.py --tree`, `wrangler pages dev cloudflare/.work/dist`, header `x-ww-preview: 1`.
 
 ## WebKit walks (12-06; brief 2026-12-06-ww-webkit-qa.md)
 - ONE COMMAND, no session: `scripts/ww_webkit.sh` (production; or give an address; `--only hub,finger,shop,rooms,read,trip`;
@@ -104,8 +103,9 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 - scripts/ww_journey.py records the trip plus a plain open and reload of every page, and judges EVERY frame: it fails on
   a black, flat or white one (`--opens N`: only the plain opens, N rounds; a first paint is a race).
 - First frame (12-06): the WebGL canvas is see-through until it has drawn (`dots:drawn`); boot.js keeps the door's light
-  or the still until then; the first paint is the still's colours as a CSS gradient (after remaking a still:
-  `scripts/still_tiny.py --write`).
+  or the still until then; first paint = the still's colours as a CSS gradient (new still: old size and weight, then
+  `scripts/still_tiny.py --write`). Walks read scripts from the tree: run them from a `git archive` copy if you switch
+  branches. A request held back for seconds wedges WebKit's shared browser: such a step runs last, in its own browser.
 
 ## Footer address job (12-06; owner: home address never shown, a mailbox address replaces it; brief 2026-12-06-site-footer-postal)
 - `cloudflare/footer_postal.py` (installed copy site-95/footer_postal.py, root crontab every 15 min, no model) sets the
@@ -129,8 +129,8 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   the network leg high and wide; the story as one repair; optional `?node=<TAG>.BOS`. Then review, recordings, his OK.
 - HOMEPAGE restructure (next after the Loop): three parts: (1) the service, Wyatt as your person, outcomes first;
   (2) proof: case study 11 -> 29; (3) vision: network, links to /vision and /world. Reviewed PR + screenshots.
-- Demo video re-cut (lead-dev): when new files arrive, swap demo/repair-media/talk-*.mp4 (phone: 720x1280 H.264 High@3.1).
-- Weekly tune: whichever step the first Monday funnel line shows weakest.
+- Demo video re-cut (lead-dev): new files -> swap demo/repair-media/talk-*.mp4 (720x1280 H.264 High@3.1). Weekly tune:
+  the step the first Monday funnel line shows weakest.
 
 ## Build and QA notes
 - Loop: source world-src/ (vercelignored), build to world/ (committed): `cd world-src && heavy-run -- node
