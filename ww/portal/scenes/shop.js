@@ -124,7 +124,7 @@ export function shop() {
   things.push({ t: 'disc', x: DX - 0.05, y: FLOOR - 0.11, r: 0.028, c: [255, 240, 200], light: out });
   T(-3, FLOOR - 0.075, 3 + DX, 0.075, [60, 112, 132], { light: out });
   things.push({ t: 'poly', ghost: true, light: out, a: 0.5, pts: [[-0.5, FLOOR], [DX, FLOOR], [DX + 0.2, 1], [-0.5, 1]] });
-  hotspots.push({ id: 'out', kind: 'out', label: 'street', x: -0.5, y: 0.278, w: 0.5 + DX, h: FLOOR - 0.278 + 0.08, at: [DX - 0.045, 0.235], light: out, flash: [255, 190, 120] });
+  hotspots.push({ id: 'out', kind: 'out', label: 'street', x: -0.5, y: 0.278, w: 0.5 + DX, h: FLOOR - 0.278 + 0.08, at: [DX + 0.005, 0.235], light: out, flash: [255, 190, 120] });
 
   // the ladder UP, beside the door: the lab's light comes down it
   const up = light('up', LAB, true, { fixed: true, pulse: 0.14, bloom: 0.14, level: 0.95 });
