@@ -45,6 +45,15 @@ const smooth = (a, b, x) => { const t = kit.clamp((x - a) / (b - a), 0, 1); retu
 const easeIO = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const DEG = Math.PI / 180;
 
+// framing(S, id, aspect, fov): the camera's vertical fov, eye height and pitch offset at a spot. At least 50 degrees across;
+// on a portrait screen a scene (camera.portrait) or a spot (portrait) may set { vfov, eye, pitch } instead, so a tall
+// frame isn't a third floor. Landscape is unchanged.
+export function framing(S, id, aspect, fov = 60) {
+  const wide = Math.max(fov, 2 * Math.atan(Math.tan(25 * DEG) / Math.max(0.2, aspect)) / DEG);
+  const sp = (S.spots || {})[id] || {}, P = aspect < 1 ? { ...((S.camera && S.camera.portrait) || {}), ...(sp.portrait || {}) } : {};
+  return { fov: P.vfov || wide, eye: P.eye ?? null, pitch: P.pitch || 0 };
+}
+
 export function supported() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2')); } catch { return false; }
 }
@@ -103,10 +112,11 @@ export async function mount(root, id, opts = {}) {
   const limits = id => { const s = spots[id]; return { yaw: s.yaw || [-35, 35], pitch: s.pitch || [-15, 15] }; };
   function aim() {
     const dir = V.copy(look).sub(pos), base = Math.atan2(dir.x, -dir.z), up = Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
-    const a = base + yaw * DEG, b = kit.clamp(up + pitch * DEG, -1.3, 1.3);
-    camera.position.copy(pos); camera.lookAt(V2.set(pos.x + Math.sin(a) * Math.cos(b), pos.y + Math.sin(b), pos.z - Math.cos(a) * Math.cos(b)));
-    const v = Math.max(fov, 2 * Math.atan(Math.tan(25 * DEG) / Math.max(0.2, camera.aspect)) / DEG);   // at least 50 degrees across: a portrait phone sees about as wide as a desktop
-    if (Math.abs(camera.fov - v) > 1e-3) { camera.fov = v; camera.updateProjectionMatrix(); }
+    const F = framing(S, at, camera.aspect, fov), L = limits(at);   // (portrait: its own fov, eye and a pitch offset, still within the spot's limits)
+    const a = base + yaw * DEG, b = kit.clamp(up + kit.clamp(pitch + F.pitch, L.pitch[0], L.pitch[1]) * DEG, -1.3, 1.3);
+    camera.position.copy(pos); if (F.eye != null) camera.position.y = F.eye;
+    camera.lookAt(V2.set(camera.position.x + Math.sin(a) * Math.cos(b), camera.position.y + Math.sin(b), camera.position.z - Math.cos(a) * Math.cos(b)));
+    if (Math.abs(camera.fov - F.fov) > 1e-3) { camera.fov = F.fov; camera.updateProjectionMatrix(); }
   }
 
   // ---- walking: along the path's points (or straight), the look turning to the new spot's, a passage opening on the way

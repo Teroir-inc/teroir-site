@@ -50,6 +50,11 @@ the entrance.
 - `root` (THREE.Group): everything in the place. The engine adds it to its scene.
 - `background`: optional THREE.Color or Texture. `fog`: optional THREE.Fog or FogExp2.
 - `camera`: optional `{ near, far }` in metres (default 0.05 and 200). Set it only for a scene that sees far (a skyline).
+  It may also carry `portrait: { vfov, eye, pitch }`, used only when the screen is taller than wide. `vfov` is the
+  vertical fov in degrees: it replaces the default (at least 50° across, which is about 91° tall on a phone, a third of it
+  floor). `eye` is the camera height in metres at every spot and on every walk. `pitch` is added to each spot's look in
+  degrees (up is positive), and the spot's pitch limits still clamp it. Any spot may carry its own `portrait` to override
+  the scene's, key by key. Landscape is unchanged. The contract test checks the engine's `framing()` at 390x844.
 - `environment`: what metal and glass reflect, an equirect texture (`kit.envMap(ctx, {...})` paints one from the place's own light). Without one, gold and chrome render black.
 - `spots`: where you can stand. `{ [id]: { pos: [x, y, z], look: [x, y, z], yaw: [-40, 40], pitch: [-20, 15], fov: 60 } }`.
   - `look` is the centre of view. `yaw` and `pitch` are how far a drag may turn, in degrees from that centre (defaults ±35 and ±15).
