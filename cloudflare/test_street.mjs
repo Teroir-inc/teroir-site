@@ -296,6 +296,10 @@ for (const [name, make] of Object.entries(rooms)) {
   const card = rules('ww/carousel.css').filter(r => r.sel.split(',').map(x => x.trim()).includes('.gc-screen .dots-mask')).reduce((o, r) => ({ ...o, ...r.d }), {});
   const general = rules('ww/portal/portal.css').filter(r => r.sel.split(',').map(x => x.trim()).includes('.dots-mask')).reduce((o, r) => ({ ...o, ...r.d }), {});
   ok(card['aspect-ratio'] === '4/3' && (card.height === 'auto' || !general.height), `a guide card's hole mask is as tall as its 4:3 picture, not its whole screen with the label row (card height: ${card.height}, scene rule: ${general.height})`); }
+{ // 12-07 (owner): the studio is an art-deco cinema palace: a gold proscenium, red velvet seats, a giant screen
+  const S = rooms.studio(), by = Object.fromEntries(S.hotspots.map(h => [h.id, h])), L = S.lights, items = S.layers.flatMap(l => l.items);
+  ok(by.l1.w > 0.4 && by.l1.h > 0.4 && ['g1', 'g2', 'g3'].every(k => by[k] && by[k].kind === 'files' && by[k].y > by.l1.y + by.l1.h), `the giant screen is the lesson (${by.l1.w.toFixed(2)} x ${by.l1.h.toFixed(2)}); the three reels below it are the guides`);
+  ok(L.gilt && L.bulbA && L.bulbB && items.filter(it => it.t === 'arch' && it.c && it.c[0] > 2 * it.c[1]).length >= 18 && S.layers.find(l => l.id === 'near').items.length >= 5, 'a gilt frame, marquee bulbs, rows of red velvet seats, the front row near you'); }
 { // 12-07 (owner: "all three ideas combined"): the rooftop is the nightclub, the sky lounge and the VIP helipad, under an extreme neon skyline
   const S = rooms.rooftop(), V = S.views, by = Object.fromEntries(S.hotspots.map(h => [h.id, h])), at = h => V.find(c => Math.abs(h.x + h.w / 2 - c) < 0.43), L = Object.keys(S.lights);
   ok(V.length === 3 && at(by.l1) === V[0] && at(by.lock) === V[0] && at(by.down) === V[0] && at(by.g1) === V[1] && at(by.up) === V[2], 'the rooftop: the DJ booth (the lesson), the terminal and the hatch in the club; the gold case (every guide) in the sky lounge; the dish (UP) on the helipad');

@@ -216,7 +216,7 @@ async def main():
             # the studio and the rooftop
             await pg.goto(BASE + '/d/the-studio', wait_until='load'); await room(pg); await pg.wait_for_selector('#things a[data-open="lesson"]', state='attached', timeout=WAIT); await pg.wait_for_timeout(600)
             await tap(pg, 'l1'); await up_sheet(pg); await pg.wait_for_function("document.querySelector('.d-title').textContent.length > 3", timeout=WAIT)
-            ok((await pg.evaluate(SHEET))['show'] == 'lesson' and not await pg.evaluate(VIS, '.d-back'), f"the studio's camera is its lesson (\"{await pg.inner_text('.d-title')}\"); with one lesson there is no list to go back to")
+            ok((await pg.evaluate(SHEET))['show'] == 'lesson' and not await pg.evaluate(VIS, '.d-back'), f"the studio's giant screen is its lesson (\"{await pg.inner_text('.d-title')}\"); with one lesson there is no list to go back to")
             await shot(pg, 'studio-lesson'); await pg.locator('.sheet-close').click(); await pg.wait_for_timeout(700)
             await pg.goto(BASE + '/d/rooftop-hq', wait_until='load'); await room(pg); await pg.wait_for_selector('#things a[data-open="files"]', state='attached', timeout=WAIT); await pg.wait_for_timeout(600)
             await shot(pg, 'rooftop-open')
