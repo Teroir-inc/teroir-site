@@ -3,6 +3,7 @@
 
 // ---- small sums
 export const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const kit_tier = t => clamp(Math.round(t) || 0, 0, 2);
 export const ease = (k, target, dt, speed = 6) => k + (target - k) * (1 - Math.exp(-speed * dt));   // a value easing toward its target, frame-rate free
 export const rgb = c => Array.isArray(c) ? (c[0] << 16) | (c[1] << 8) | c[2] : c;   // [r, g, b] or 0xrrggbb
 
@@ -56,10 +57,11 @@ export function grain(ctx, [r, g, b], w = 512, h = 512) {
 export function neonText(ctx, text, { color = [255, 64, 112], height = 0.3, board = true, buzz = 0, font = '700 160px "Arial Narrow", Arial, sans-serif' } = {}) {
   const { THREE } = ctx, PAD = 40;
   const probe = ctx.canvas(8, 8).getContext('2d'); probe.font = font;
-  const tw = Math.ceil((probe.measureText(text).width || text.length * 90)) + PAD * 2, th = 220;
+  const s = Math.min(1, (1024 - PAD * 2) / Math.max(1, probe.measureText(text).width || text.length * 90));   // a texture stays within 1024 px: a long sign gets smaller letters
+  const tw = Math.min(1024, Math.ceil((probe.measureText(text).width || text.length * 90) * s) + PAD * 2), th = Math.round(220 * Math.max(s, 0.5));
   const t = tex(ctx, tw, th, (c, W, H) => {
-    c.clearRect(0, 0, W, H); c.font = font; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.lineJoin = 'round'; c.strokeStyle = '#fff'; c.lineWidth = 14; c.strokeText(text, W / 2, H / 2 + 6);   // the tube: an outline, like bent glass
+    c.clearRect(0, 0, W, H); c.font = s < 1 ? font.replace(/(\d+)px/, (_, n) => `${Math.floor(n * s)}px`) : font; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.lineJoin = 'round'; c.strokeStyle = '#fff'; c.lineWidth = 14 * s; c.strokeText(text, W / 2, H / 2 + 6);   // the tube: an outline, like bent glass
   });
   const w = height * tw / th, col = new THREE.Color(rgb(color));
   const letters = new THREE.Mesh(new THREE.PlaneGeometry(w, height), new THREE.MeshBasicMaterial({ map: t, color: col.clone().multiplyScalar(3), transparent: true, alphaTest: 0.2, toneMapped: false }));
@@ -107,7 +109,7 @@ export function curtain(ctx, { width = 2, height = 2.6, color = 0x7a0f1c, folds 
         p[i] = h.side * (inner * W * (1 - c) + W * c * (0.9 + 0.1 * inner));
         p[i + 2] = (0.05 + 0.08 * c) * Math.sin(inner * folds * Math.PI) + 0.015 * Math.sin(v * 7 + inner * 3) * (1 - v);   // folds deepen as it bunches
       }
-      h.g.attributes.position.needsUpdate = true; h.g.computeVertexNormals();
+      h.g.attributes.position.needsUpdate = true; h.g.computeVertexNormals(); h.g.computeBoundingSphere(); h.g.computeBoundingBox();   // (fresh bounds: taps and culling see where it is now)
     }
   }
   open(0);
@@ -115,7 +117,8 @@ export function curtain(ctx, { width = 2, height = 2.6, color = 0x7a0f1c, folds 
 }
 
 // ---- a glass display case on a lit base, with room for a thing inside. glow(on) lights its base and a little lamp.
-export function caseBox(ctx, { w = 0.5, h = 0.6, d = 0.4, base = 0.9, color = [255, 214, 150] } = {}) {
+// lamp: a real point light inside (counts against the place's 8 lights; off by default: the lit base and the glass glow without it)
+export function caseBox(ctx, { w = 0.5, h = 0.6, d = 0.4, base = 0.9, color = [255, 214, 150], lamp: withLamp = false } = {}) {
   const { THREE } = ctx, group = new THREE.Group();
   const stand = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, base, d + 0.06), mat(ctx, { color: 0x15121a, rough: 0.5 }));
   stand.position.y = base / 2; stand.castShadow = stand.receiveShadow = true; group.add(stand);
@@ -124,12 +127,12 @@ export function caseBox(ctx, { w = 0.5, h = 0.6, d = 0.4, base = 0.9, color = [2
   const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), glass(ctx)); box.position.y = base + h / 2; group.add(box);
   const frame = new THREE.LineSegments(new THREE.EdgesGeometry(box.geometry), new THREE.LineBasicMaterial({ color: 0xc8a050 })); frame.position.copy(box.position); group.add(frame);
   const inner = new THREE.Group(); inner.position.y = base; group.add(inner);
-  const lamp = new THREE.PointLight(new THREE.Color(rgb(color)), 0, 1.2, 2); lamp.position.set(0, base + h * 0.9, 0); group.add(lamp);
+  const lamp = withLamp ? new THREE.PointLight(new THREE.Color(rgb(color)), 0, 1.2, 2) : null; if (lamp) { lamp.position.set(0, base + h * 0.9, 0); group.add(lamp); }
   let on = 0, k = 0;
   return {
     group, inner, top: base + h,
     glow(v) { on = v ? 1 : 0; },
-    update(dt) { k = ease(k, on, dt, 5); strip.material.color.set(rgb(color)).multiplyScalar(0.2 + 2.6 * k); lamp.intensity = 1.6 * k; },
+    update(dt) { k = ease(k, on, dt, 5); strip.material.color.set(rgb(color)).multiplyScalar(0.2 + 2.6 * k); if (lamp) lamp.intensity = 1.6 * k; },
   };
 }
 
@@ -142,7 +145,7 @@ export function plinth(ctx, { r = 0.35, h = 1, material } = {}) {
 
 // ---- dust in the light: points drifting slowly in a box ({ x: [a, b], y: [a, b], z: [a, b] })
 export function dust(ctx, { count = 300, box = { x: [-1, 1], y: [0, 2.5], z: [-1, 1] }, color = 0xfff1d6, size = 0.012 } = {}) {
-  const { THREE } = ctx, rand = ctx.rand(11), n = Math.round(count * [0.3, 0.7, 1][ctx.tier] ), p = new Float32Array(n * 3), v = new Float32Array(n * 3);
+  const { THREE } = ctx, rand = ctx.rand(11), n = Math.round(count * [0.3, 0.7, 1][kit_tier(ctx.tier)]), p = new Float32Array(n * 3), v = new Float32Array(n * 3);
   const span = k => box[k][1] - box[k][0];
   for (let i = 0; i < n; i++) { p[i * 3] = box.x[0] + rand() * span('x'); p[i * 3 + 1] = box.y[0] + rand() * span('y'); p[i * 3 + 2] = box.z[0] + rand() * span('z'); for (let j = 0; j < 3; j++) v[i * 3 + j] = (rand() - 0.5) * 0.04; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
@@ -157,12 +160,13 @@ export function dust(ctx, { count = 300, box = { x: [-1, 1], y: [0, 2.5], z: [-1
   };
 }
 
-// a light that casts shadows only where the device can afford it: `slots` is a counter the scene keeps ({ n: 0 })
-export function shadowCaster(light, tier, slots = { n: 0 }) {
-  const max = [0, 1, 2][tier] || 0;
+// a light that casts shadows only where the device can afford it: at most 2 at tier 2, 1 at tier 1, none at tier 0
+// (the count lives on ctx, so every call in one build shares it)
+export function shadowCaster(ctx, light) {
+  const slots = ctx.shadowSlots || (ctx.shadowSlots = { n: 0 }), max = [0, 1, 2][ctx.tier] || 0;
   if (slots.n >= max) { light.castShadow = false; return false; }
   slots.n++; light.castShadow = true;
-  const s = tier >= 2 ? 2048 : 1024; light.shadow.mapSize.set(s, s); light.shadow.bias = -0.0004; light.shadow.normalBias = 0.02;
+  const s = ctx.tier >= 2 ? 2048 : 1024; light.shadow.mapSize.set(s, s); light.shadow.bias = -0.0004; light.shadow.normalBias = 0.02;
   return true;
 }
 
