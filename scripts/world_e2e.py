@@ -436,15 +436,15 @@ async def main():
             await pg.unroute('**/portal/boot.js*'); await pg.goto(BASE + '/blog', wait_until='load'); await pg.evaluate(arrive)
             await pg.add_init_script("""document.addEventListener('dots:drawn', e => { const c = e.target, k = document.createElement('canvas'); k.width = c.width; k.height = c.height; const x = k.getContext('2d'); x.fillStyle = '#0b0a12'; x.fillRect(0, 0, k.width, k.height); x.drawImage(c, 0, 0);
               const d = x.getImageData(Math.floor(k.width * 0.2), Math.floor(k.height * 0.2), Math.floor(k.width * 0.6), Math.floor(k.height * 0.6)).data; let r = 0, g = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; } const m = d.length / 4; window.__first = [r / m, g / m, b / m, document.getElementById('world').portal._state().white]; }, true);""")
-            # the scene's first frame is judged only if it came while the light was still full: on a slow software GL its first frame
-            # can come after the light has begun to open into the street (white < 1), which is the opening, not a dim light. Then again.
-            gl, tries = None, []
-            for k in range(4):
-                if k: await pg.goto(BASE + '/blog', wait_until='load'); await pg.evaluate(arrive)
-                await pg.goto(BASE + '/', wait_until='load'); await ready(pg); await pg.wait_for_timeout(800); f = await pg.evaluate('window.__first || null')
-                tries.append(round(f[3], 2) if f else None)
-                if f and f[3] > 0.98: gl = f[:3]; break
-            ok(gl is not None and abs(full(css) - full(gl)) < 0.08, f"a door hop: the next page's light in CSS is as full as its scene's first frame in it ({full(css):.2f} vs {full(gl) if gl else 0:.2f}; it was 0.26 vs 0.61; the light's share in each first frame tried: {tries})")
+            # the scene's first frame must come at FULL light (the opening starts from that frame, not from the clock: a slow first
+            # frame used to arrive half open), and the CSS light must be as full as it. One try, judged as it comes: no retries.
+            await pg.goto(BASE + '/', wait_until='load'); await ready(pg); await pg.wait_for_timeout(800); f = await pg.evaluate('window.__first || null')
+            ok(f is not None and f[3] > 0.98, f"a door hop: the scene's first frame comes at full light, the opening starts after it (light share {round(f[3], 2) if f else None})")
+            ok(f is not None and abs(full(css) - full(f[:3])) < 0.08, f"a door hop: the next page's light in CSS is as full as its scene's first frame in it ({full(css):.2f} vs {full(f[:3]) if f else 0:.2f}; it was 0.26 vs 0.61)")
+            # into another room (/#sky, the rooftop's dish): the room change must keep the light waiting for the first frame too
+            await pg.goto(BASE + '/blog', wait_until='load'); await pg.evaluate("window.__first = null; " + arrive)
+            await pg.goto(BASE + '/#sky', wait_until='load'); await ready(pg); await pg.wait_for_timeout(800); f = await pg.evaluate('window.__first || null')
+            ok(f is not None and f[3] > 0.98, f"a door hop into the sky: the scene's first frame comes at full light too (light share {round(f[3], 2) if f else None})")
         else: skipped.append(f'section 11, the light of a door hop: it needs WebGL and this run draws with {kind} (run --engine webkit or --gl)'); print('SKIP ' + skipped[-1])
         await ctx.close(); await b.close()
     for x in skipped: print('NOT RUN: ' + x)

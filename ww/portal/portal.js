@@ -722,7 +722,7 @@ export function mount(root, rooms, opts = {}) {
     if (name !== room) { setScene(name); V = null; if (!fit()) { canvas.hidden = true; return; } }
     if (o.step !== undefined) step = o.step; else if (was !== name) step = PL || S.steps === false ? -1 : 0;
     if (o.place) go(o.place, true);
-    if (was && was !== name && !calm() && anim) { anim = { kind: 'out', t0: now(), dur: 0.6 }; white = 1; flash = o.flash || flash; busy(2); }
+    if (was && was !== name && !calm() && anim) { anim = { kind: 'out', t0: now(), dur: 0.6, wait: !!anim.wait }; white = 1; flash = o.flash || flash; busy(2); }
     else if (anim && anim.kind === 'hold') anim = { kind: 'out', t0: now(), dur: 0.45 };
     kick(); if (calm()) still();
   }
