@@ -32,4 +32,14 @@ o=$(LOSE=1 CODE=1 R) && miss "a lost log hid a failed walk: $o"; echo "$o" | gre
 TAG=one NAP=2 R >/dev/null & TAG=two NAP=2 R >/dev/null; wait
 a=$(grep -l 'stub check one' "$T"/out/2*-webkit/hub.log 2>/dev/null); b=$(grep -l 'stub check two' "$T"/out/2*-webkit/hub.log 2>/dev/null)
 [ -n "$a" ] && [ -n "$b" ] && [ "$a" != "$b" ] || miss "two runs at once shared one folder ($a / $b)"
+# --changed (12-07): only the walks a branch's files touch, in a scratch repo with this runner and the picker
+G="$T/repo"; mkdir -p "$G/scripts" "$G/ww" && cp scripts/ww_webkit.sh scripts/ww_pick.py "$G/scripts/" && echo a > "$G/ww/free.js" && echo a > "$G/index.html"
+( cd "$G" && git init -q -b main && git -c user.name=t -c user.email=t@t add -A && git -c user.name=t -c user.email=t@t commit -qm base ) || miss "could not make the scratch repo"
+C() { ( cd "$G" && PATH="$T/bin:$PATH" WW_PYTHON="$T/py" WW_OUT="$T/out" PLAYWRIGHT_BROWSERS_PATH="$T/pw" bash scripts/ww_webkit.sh https://example.invalid/ww --changed main 2>&1 ); }
+echo b > "$G/ww/free.js"; o=$(C) || miss "--changed with a shop file failed: $o"
+echo "$o" | grep -q -- '-> shop,trip' && echo "$o" | grep -q '^PASS  shop' && echo "$o" | grep -q '^PASS  trip' && ! echo "$o" | grep -q '^PASS  hub' || miss "a shop file did not walk just the shop and the trip: $o"
+( cd "$G" && git checkout -q ww/free.js ) && echo b > "$G/index.html"; o=$(C) || miss "--changed with nothing to walk failed: $o"
+echo "$o" | grep -q 'nothing to run' && echo "$o" | grep -q 'index.html' && ! echo "$o" | grep -q '^PASS' || miss "a teroir.com page alone ran a walk, or was not named: $o"
+echo b > "$G/ww/new-thing.js"; o=$(C); echo "$o" | grep -q -- '-> hub,finger,shop,rooms,read,trip' || miss "an unknown ww/ file did not take every walk: $o"
+o=$( cd "$G" && bash scripts/ww_webkit.sh https://example.invalid/ww --changed no-such-ref 2>&1 ); [ $? -eq 2 ] && echo "$o" | grep -q 'picker failed' || miss "a bad base did not fail loudly: $o"
 echo "ww_webkit_selftest: PASS"
