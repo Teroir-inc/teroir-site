@@ -63,7 +63,7 @@ async def main():
 
         await pg.goto(BASE + '/', wait_until='load'); await hub('home'); await pg.wait_for_timeout(900)
         if not OPENS:
-            await hop('01-beach-to-street', (lambda: pg.tap('.world-go [data-go=right]')) if CALM else (lambda: E.swipe(pg, 170, 0)), lambda: hub('free-street'))
+            await hop('01-beach-to-street', (lambda: pg.tap('.world-go [data-go=right]')) if CALM else (lambda: E.swipe(pg, -170, 0)), lambda: hub('free-street'))   # the world follows the finger (owner 12-06): pull the street left to go right
             await hop('02-shop-door-in', lambda: door(1.5 - 0.1, 0.7), lambda: room('/free?src=hub'))
             await hop('03-ladder-to-lab', lambda: thing('up'), lambda: room('/d/the-lab'))
             await hop('04-up-to-studio', lambda: thing('up'), lambda: room('/d/the-studio'))
@@ -74,7 +74,7 @@ async def main():
             await hop('09-down-to-lab', lambda: thing('down'), lambda: room('/d/the-lab'))
             await hop('10-down-to-shop', lambda: thing('down'), lambda: room('/free'))
             await hop('11-door-out-to-street', lambda: thing('out'), lambda: hub('free-street'))
-            await hop('12-street-to-beach', (lambda: pg.tap('.world-go [data-go=left]')) if CALM else (lambda: E.swipe(pg, -170, 0)), lambda: hub('home'))
+            await hop('12-street-to-beach', (lambda: pg.tap('.world-go [data-go=left]')) if CALM else (lambda: E.swipe(pg, 170, 0)), lambda: hub('home'))
         # every page opened plainly (no door's light to arrive in) and then reloaded: the first is a cold picture, the second a warm one
         n = 13
         for _ in range(OPENS or 1):
