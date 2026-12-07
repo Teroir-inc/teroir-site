@@ -156,7 +156,7 @@ export function build(ctx) {
     const len = booth.distanceTo(aim);
     const beam = new THREE.Mesh(keep(beamGeo(ctx, len, 0.15, 3.4, 28)), beamMaterial(ctx, 0xbfd8ff, { strength: 0.07, fall: 0.8 })); disposables.push(beam.material);
     const piv = new THREE.Group(); piv.position.copy(booth); piv.lookAt(aim); piv.add(beam); beam.rotation.x = Math.PI / 2; root.add(piv);
-    const proj = new THREE.SpotLight(0xdfe8ff, 140, 50, 0.12, 0.25, 1.2); proj.position.copy(booth).add(new THREE.Vector3(0, 0, -0.4)); proj.target.position.copy(aim);
+    const proj = new THREE.SpotLight(0xdfe8ff, 70, 50, 0.12, 0.25, 1.2); proj.position.copy(booth).add(new THREE.Vector3(0, 0, -0.4)); proj.target.position.copy(aim);
     kit.shadowCaster(ctx, proj); root.add(proj, proj.target);
     const dust = motes(ctx, Math.round(700 * q), [-2.4, 4.6, -24, 2.4, 8.2, -1], { color: 0x8890a0, size: 0.016, drift: [0.03, -0.02, -0.05], seed: 14, twinkle: 2 });
     root.add(dust.points); tickers.push((dt, t) => dust.update(t));
@@ -320,7 +320,7 @@ export function build(ctx) {
   }
 
   // where you stand: in from the doors, past the balcony's edge, the aisle running ahead to the stage
-  spots.start = { pos: [0, 1.65, -5.0], look: [0, 2.4, -26], yaw: [-80, 80], pitch: [-30, 45], fov: 72 };
+  spots.start = { pos: [0, 1.65, -3.8], look: [0, 2.4, -26], yaw: [-80, 80], pitch: [-30, 45], fov: 72 };
   spots.aisle = { pos: [0, 1.65, -17.5], look: [0, 4.2, -30], yaw: [-70, 70], pitch: [-25, 50] };
   spots.stage = { pos: [2.4, 1.65, -22.8], look: [-1, 3.4, -29], yaw: [-80, 80], pitch: [-25, 45] };
   for (const k of ['l1', 'g1', 'lock', 'up', 'down']) Object.assign(spots[k], { yaw: [-40, 40], pitch: [-30, 30], ...spots[k] });

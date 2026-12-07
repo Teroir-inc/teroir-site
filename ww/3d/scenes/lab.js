@@ -335,7 +335,7 @@ export function build(ctx) {
   function thing(tid, kind, m, o = {}) { things.push({ id: tid, kind, mesh: m, light: tid, ...o }); }
 
   // where you stand: inside the door, the helix on your left, the bench on your right, the screens ahead
-  spots.start = { pos: [-1.8, 1.65, -3.0], look: [-1.8, 1.0, -12], yaw: [-80, 80], pitch: [-30, 45], fov: 72 };
+  spots.start = { pos: [-1.2, 1.65, -0.8], look: [-1.2, 1.2, -12], yaw: [-80, 80], pitch: [-30, 45], fov: 72 };
   spots.middle = { pos: [0.2, 1.65, -6.0], look: [0, 2.2, -15], yaw: [-75, 75], pitch: [-25, 45] };
   for (const k of ['g1', 'list', 'lock', 'up', 'down']) Object.assign(spots[k], { yaw: [-40, 40], pitch: [-30, 30], ...spots[k] });
   const paths = {
