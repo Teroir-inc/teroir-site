@@ -9,7 +9,7 @@
 //   up          kind 'up'      the glass lift on the left wall, the studio's pink light in it: up, to the studio
 //   down        kind 'down'    the hatch in the floor, warm light from the guide shop below: down, to the guides
 // Units are metres. You come in at z = 0 and look along -z to the screens.
-import { canvasTex, merge, put, beamMaterial, beamGeo, switchable, motes, boxM, hitBox, envGlow } from '../rooms-kit.js';
+import { canvasTex, merge, put, beamMaterial, beamGeo, switchable, motes, boxM, hitBox, envGlow, model } from '../rooms-kit.js';
 
 export const meta = { id: 'lab', name: 'the.lab' };
 
@@ -17,7 +17,8 @@ const W = 15, L = 15.5, H = 4.2;   // the room: x -7.5..7.5, z 0..-15.5, ceiling
 const LABC = [120, 255, 214], CYAN = [43, 232, 255], PINK = [255, 79, 176], WARM = [255, 180, 100], GOLDC = [255, 205, 96];
 const LESSONS = 16;
 
-export function build(ctx) {
+export async function build(ctx) {
+  const reactorModel = await ctx.load('lab-bioreactor');
   const { THREE, kit, tier = 1, reduced = false } = ctx, q = [0.45, 0.7, 1][tier] ?? 1, r = ctx.rand(57);
   const root = new THREE.Group(); root.name = 'lab';
   const lights = {}, things = [], spots = {}, tickers = [], states = [], disposables = [];
@@ -144,21 +145,21 @@ export function build(ctx) {
     tickers.push((dt, t) => { j1.rotation.y = 0.6 * Math.sin(t * 0.4); j1.rotation.z = 0.45 + 0.1 * Math.sin(t * 0.7); j2.rotation.z = 1.65 + 0.15 * Math.sin(t * 0.7 + 1); });
     // the three bioreactors: g1..g3
     const COLS = [LABC, PINK, GOLDC];
+    const reactorGlass = kit.glass(ctx, 0xe8fff8);
     const flaskLamp = new THREE.PointLight(0xc0ffe8, 6, 5, 1.8); flaskLamp.position.set(BX - 0.6, 1.9, BZ - 1.2); root.add(flaskLamp);
     const ls = [];
     COLS.forEach((c, k) => {
       const g = new THREE.Group(); g.position.set(BX - 0.05, 0.96, BZ - 2.0 + k * 0.85 - 0.2); root.add(g);
-      const pts = [[0, 0], [0.2, 0], [0.24, 0.04], [0.24, 0.42], [0.1, 0.56], [0.07, 0.62], [0.07, 0.72], [0.09, 0.74]].map(([x, y]) => new THREE.Vector2(x, y));
-      const flask = mesh(new THREE.LatheGeometry(pts, 32), kit.glass(ctx, 0xe8fff8), { cast: false, receive: false }); g.add(flask);
+      // a raea model (ww/3d/models/src/lab-bioreactor.ts): the glass vessel, its steel base, tie rods, headplate, motor
+      // and probes, and the culture, which glows with its pass
       const liquidMat = std({ color: col(c).multiplyScalar(0.25), emissive: col(c), emissiveIntensity: 2.0, roughness: 0.15, transparent: true, opacity: 0.9 });
-      const liquid = mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.34, 32), liquidMat, { cast: false }); liquid.position.y = 0.2; g.add(liquid);
-      const capM = mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.06, 16), steel); capM.position.y = 0.76; g.add(capM);
-      const pipe = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.9, 6), steel); pipe.position.set(0, 1.2, 0); g.add(pipe);
-      const base = mesh(new THREE.CylinderGeometry(0.28, 0.3, 0.04, 32), dark); base.position.y = 0.0; g.add(base);
+      const br = model(ctx, k ? reactorModel.clone() : reactorModel, { glass: reactorGlass, steel, liquid: liquidMat });
+      disposables.push(...br.geos); br.parts.glass.castShadow = false; br.parts.liquid.castShadow = false; g.add(br.group);
+      const pipe = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.9, 6), steel); pipe.position.set(0.07, 0.6 + 0.45, 0.03); g.add(pipe);
       const id = `g${k + 1}`;
       lights[id] = switchable(ctx, id, { mats: [liquidMat], pulse: 0.1 });
       ls.push(lights[id]);
-      const bubbles = motes(ctx, 18, [-0.15, 0.06, -0.15, 0.15, 0.36, 0.15], { color: col(c).getHex(), size: 0.012, drift: [0, 0.2, 0], seed: 30 + k, twinkle: 5 });
+      const bubbles = motes(ctx, 18, [-0.1, 0.08, -0.1, 0.1, 0.3, 0.1], { color: col(c).getHex(), size: 0.012, drift: [0, 0.2, 0], seed: 30 + k, twinkle: 5 });
       g.add(bubbles.points); tickers.push((dt, t) => bubbles.update(t * lights[id].k));
       states.push(() => { bubbles.points.visible = lights[id].k > 0.05; });
       thing(id, 'files', hitBox(ctx, g, 0.75, 1.1, 0.75, 0, 0.45, 0), { flash: c });
