@@ -194,6 +194,39 @@ export function build(ctx) {
     const glass = mesh(new THREE.PlaneGeometry(2.3, 2.3), kit.glass(ctx, 0xffe8f8), { cast: false, receive: false }); glass.position.set(0, 1.2, 0.46); g.add(glass);
   }
 
+  // ---------------------------------------------------------------- the wall bench (left): a run of white benching against the
+  // wall, a reagent shelf over it with its bottles, a centrifuge and a microscope; what makes the room a working lab
+  {
+    const X = -6.95, Z0 = -2.2, Z1 = -7.4, D = 0.75, len = Z0 - Z1, zc = (Z0 + Z1) / 2;
+    const top = mesh(boxM(ctx, D + 0.05, 0.05, len, 1), std({ color: 0x24323a, roughness: 0.18, metalness: 0.2 })); top.position.set(X + 0.02, 0.92, zc); root.add(top);
+    const body = mesh(boxM(ctx, D, 0.88, len - 0.04, 1), white); body.position.set(X, 0.44, zc); root.add(body);
+    const doors = []; for (let k = 0; k < 6; k++) doors.push(put(new THREE.BoxGeometry(0.02, 0.6, len / 6 - 0.06), X + D / 2 + 0.01, 0.48, Z0 - (k + 0.5) * len / 6));
+    root.add(mesh(merge(ctx, doors), std({ color: 0xd6dee4, roughness: 0.5 })));
+    const shelf = mesh(new THREE.BoxGeometry(0.32, 0.03, len), white); shelf.position.set(-7.32, 1.75, zc); root.add(shelf);
+    const brackets = []; for (let k = 0; k <= 4; k++) brackets.push(put(new THREE.BoxGeometry(0.3, 0.12, 0.02), -7.33, 1.68, Z0 - 0.1 - k * (len - 0.2) / 4));
+    root.add(mesh(merge(ctx, brackets), steel));
+    // bottles: amber, clear and blue reagent bottles, and a few flasks, in a row along the shelf
+    const bottles = [], tints = [[0.55, 0.3, 0.08], [0.85, 0.92, 0.95], [0.2, 0.45, 0.85], [0.9, 0.9, 0.9]];
+    for (let k = 0; k < 22; k++) {
+      const z = Z0 - 0.2 - k * (len - 0.4) / 21 + (r() - 0.5) * 0.05, tint = tints[(k * 7 + (k >> 2)) % 4], h = 0.14 + r() * 0.12, rad = 0.035 + r() * 0.025;
+      bottles.push(put(new THREE.CylinderGeometry(rad, rad, h, 10), -7.3, 1.765 + h / 2, z, { tint }));
+      bottles.push(put(new THREE.CylinderGeometry(rad * 0.45, rad * 0.45, 0.04, 8), -7.3, 1.765 + h + 0.02, z, { tint: [0.12, 0.12, 0.14] }));
+    }
+    root.add(mesh(merge(ctx, bottles), std({ vertexColors: true, roughness: 0.15, metalness: 0.0, transparent: true, opacity: 0.88 })));
+    // the centrifuge: a squat drum, its lid, a small lit readout
+    const cf = new THREE.Group(); cf.position.set(X + 0.05, 0.945, -3.1); root.add(cf);
+    const drum = mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.28, 28), white); drum.position.y = 0.14; cf.add(drum);
+    const lid = mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.04, 28), dark); lid.position.y = 0.3; cf.add(lid);
+    const read = mesh(new THREE.PlaneGeometry(0.1, 0.05), basic({ color: col(LABC).multiplyScalar(0.8) }), { cast: false }); read.position.set(0.23, 0.18, 0); read.rotation.y = Math.PI / 2; cf.add(read);
+    // the microscope: base, pillar, arm, stage, two eyepieces
+    const ms = new THREE.Group(); ms.position.set(X + 0.05, 0.945, -5.6); ms.rotation.y = Math.PI / 2; root.add(ms);
+    const parts = [put(new THREE.BoxGeometry(0.22, 0.04, 0.28), 0, 0.02, 0), put(new THREE.BoxGeometry(0.06, 0.34, 0.06), 0, 0.2, -0.1),
+      put(new THREE.BoxGeometry(0.06, 0.06, 0.2), 0, 0.36, -0.02), put(new THREE.BoxGeometry(0.16, 0.02, 0.14), 0, 0.16, 0.02),
+      put(new THREE.CylinderGeometry(0.025, 0.03, 0.14, 12), 0, 0.27, 0.06), put(new THREE.CylinderGeometry(0.016, 0.016, 0.12, 10), -0.025, 0.42, 0.04, { rx: -0.5 }),
+      put(new THREE.CylinderGeometry(0.016, 0.016, 0.12, 10), 0.025, 0.42, 0.04, { rx: -0.5 })];
+    ms.add(mesh(merge(ctx, parts), std({ color: 0xeef2f4, roughness: 0.35, metalness: 0.2 })));
+  }
+
   // ---------------------------------------------------------------- the screens: sixteen lessons on a curved wall (l1..l16)
   {
     // one atlas for all sixteen pictures (a texture each would break the budget): a cell scan, a graph, a helix, a readout
