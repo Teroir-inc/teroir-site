@@ -235,5 +235,12 @@ ok(!/requestPermission\(\)/.test(eng.replace(/tiltBtn\.addEventListener\('click'
   ok(/if \(Array\.isArray\(opts\.arrive\) && !calm\(\)\) \{ anim = \{ kind: 'out'/.test(code) && /white = 1; Z = 1\.5; flash = opts\.arrive/.test(code), 'a scene entered through a door starts in that light and opens out of it');
   ok(/let show = !!h\.label && !hide/.test(code) && /setLight/.test(code), 'a thing with no label gets no chip; the page may switch a light'); }
 
+{ // 12-07 (owner's screenshot): the hole mask over a guide card's picture ran down over its label row and struck through the letters.
+  // portal.css gives every mask height:100% (a scene's whole screen); a card's screen also holds its label row, so the card's
+  // rule must set its own height. Read from the parsed stylesheets: the card mask's height comes from its 4:3 picture.
+  const rules = f => [...fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({ sel: m[1].trim(), d: Object.fromEntries(m[2].split(';').filter(x => x.includes(':')).map(x => [x.slice(0, x.indexOf(':')).trim(), x.slice(x.indexOf(':') + 1).trim()])) }));
+  const card = rules('ww/carousel.css').filter(r => r.sel.split(',').map(x => x.trim()).includes('.gc-screen .dots-mask')).reduce((o, r) => ({ ...o, ...r.d }), {});
+  const general = rules('ww/portal/portal.css').filter(r => r.sel.split(',').map(x => x.trim()).includes('.dots-mask')).reduce((o, r) => ({ ...o, ...r.d }), {});
+  ok(card['aspect-ratio'] === '4/3' && (card.height === 'auto' || !general.height), `a guide card's hole mask is as tall as its 4:3 picture, not its whole screen with the label row (card height: ${card.height}, scene rule: ${general.height})`); }
 console.log(bad ? `${bad} of ${n} street checks FAILED` : `street: ${n} checks pass (lesson links, the district answers, the shop as a room)`);
 process.exit(bad ? 1 : 0);

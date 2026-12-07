@@ -108,6 +108,10 @@ async def main():
         ok(s['seen'] and s['show'] == 'guides' and s['hash'] == '#g=ai-starter-kit' and await pg.evaluate(ACTIVE) == 'ai-starter-kit' and not s['inert'], f"a tap on a book brings its card up ({s['hash']}, card {s['count']})")
         ok(90 < s['top'] < st['vh'] * 0.3, f"the sheet leaves the room in sight above it (its top is at {s['top']:.0f} px)")
         ok(await pg.evaluate("getComputedStyle(document.getElementById('news')).display") == 'none', 'the sheet shows the thing you tapped and nothing else')
+        # 12-07 (owner's screenshot): the round-hole mask over a card's picture ran 29 px down over the label row ("guide.01 . open .
+        # free") and its hole edges struck through the letters. Every card's mask covers its picture exactly, never the label.
+        mk = await pg.evaluate("[...document.querySelectorAll('.gc-screen')].map(sc => { const c = sc.querySelector('canvas'), m = sc.querySelector('.dots-mask'), l = sc.querySelector('.gc-status'); if (!m || !c || !c.getBoundingClientRect().width) return null; const a = c.getBoundingClientRect(), b = m.getBoundingClientRect(), t = l ? l.getBoundingClientRect() : null; return [Math.abs(a.top - b.top) + Math.abs(a.bottom - b.bottom) + Math.abs(a.left - b.left) + Math.abs(a.right - b.right), t ? b.bottom - t.top : -1]; }).filter(Boolean)")
+        ok(len(mk) >= 10 and all(d < 1 and over <= 0.5 for d, over in mk), f'every card\'s hole mask lies exactly on its picture and never over its label row ({len(mk)} cards; worst: {max((d for d, _ in mk), default=-1):.1f} px off, {max((o for _, o in mk), default=-1):.1f} px over the label)')
         if SHOTS: await pg.screenshot(path=os.path.join(SHOTS, 'book.png'))
         await pg.go_back(); await pg.wait_for_timeout(700); s = await pg.evaluate(SHEET)
         ok(not s['open'] and not s['seen'] and s['hash'] == '' and '/free' in pg.url, 'the back button closes the sheet: you are in the room again')
