@@ -17,7 +17,7 @@ const W = 15, L = 15.5, H = 4.2;   // the room: x -7.5..7.5, z 0..-15.5, ceiling
 const LABC = [120, 255, 214], CYAN = [43, 232, 255], PINK = [255, 79, 176], WARM = [255, 180, 100], GOLDC = [255, 205, 96];
 const LESSONS = 16;
 
-export const models = ['lab-bioreactor'];   // raea models (ww/3d/models/src), preloaded by the engine into ctx.models
+export const models = ['lab-bioreactor', 'room-stand'];   // raea models (ww/3d/models/src), preloaded by the engine into ctx.models
 
 export function build(ctx) {
   const reactorModel = ctx.models['lab-bioreactor'];
@@ -282,13 +282,14 @@ export function build(ctx) {
   // lock: the terminal by the door, right
   {
     const g = new THREE.Group(); g.position.set(2.9, 0, -1.4); g.rotation.y = -1.25; root.add(g);   // beside the door, out of the first view
-    const ped = mesh(new THREE.BoxGeometry(0.46, 1.0, 0.34), white); ped.position.y = 0.5; g.add(ped);
-    const band = mesh(new THREE.BoxGeometry(0.47, 0.03, 0.35), basic({ color: col(LABC).multiplyScalar(1.6), toneMapped: false }), { cast: false }); band.position.y = 0.92; g.add(band);
-    const head = mesh(new THREE.BoxGeometry(0.74, 0.52, 0.08), dark); head.position.set(0, 1.26, 0); head.rotation.x = -0.3; g.add(head);
+    // the stand: a raea model (ww/3d/models/src/room-stand.ts); its head is tipped back 16 degrees at 1.28 m, the screen
+    // and the padlock sit in the recess in its face
+    const st = kit.model(ctx, ctx.models['room-stand'].clone(), { body: white, band: basic({ color: col(LABC).multiplyScalar(1.2), toneMapped: false }) }); disposables.push(...st.geos); g.add(st.group);
+    const head = new THREE.Group(); head.position.set(0, 1.28, 0); head.rotation.x = -16 * Math.PI / 180; g.add(head);
     const screenMat = std({ color: 0x050403, emissive: 0xffcd60, emissiveIntensity: 0.45, roughness: 0.2 });
-    const screen = mesh(new THREE.PlaneGeometry(0.64, 0.42), screenMat, { cast: false }); screen.position.z = 0.042; head.add(screen);
+    const screen = mesh(new THREE.PlaneGeometry(0.64, 0.42), screenMat, { cast: false }); screen.position.z = 0.032; head.add(screen);
     const padMat = std({ color: 0x050403, emissive: 0x2a1a06, emissiveIntensity: 1, roughness: 0.3 });
-    const pad = new THREE.Group(); pad.position.set(0, -0.02, 0.05); head.add(pad);
+    const pad = new THREE.Group(); pad.position.set(0, -0.02, 0.042); head.add(pad);
     pad.add(mesh(new THREE.BoxGeometry(0.16, 0.13, 0.015), padMat, { cast: false }));
     const shackle = mesh(new THREE.TorusGeometry(0.052, 0.014, 8, 20, Math.PI), padMat, { cast: false }); shackle.position.y = 0.065; pad.add(shackle);
     const keyhole = mesh(new THREE.CircleGeometry(0.018, 14), basic({ color: 0xffcd60 }), { cast: false }); keyhole.position.set(0, 0.005, 0.009); pad.add(keyhole);

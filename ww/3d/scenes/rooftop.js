@@ -15,7 +15,7 @@ export const meta = { id: 'rooftop', name: 'rooftop.hq' };
 const NEON = [0xff2bd6, 0x2be8ff, 0x9d4bff, 0xffb02b, 0x3bff9e, 0xff4b6e];
 const DROP = 180;   // how far below the deck the streets are
 
-export const models = ['rooftop-heli', 'rooftop-decks', 'rooftop-speaker'];   // raea models (ww/3d/models/src), preloaded by the engine into ctx.models
+export const models = ['rooftop-heli', 'rooftop-decks', 'rooftop-speaker', 'room-stand'];   // raea models (ww/3d/models/src), preloaded by the engine into ctx.models
 
 export function build(ctx) {
   const heliModel = ctx.models['rooftop-heli'];
@@ -431,16 +431,17 @@ export function build(ctx) {
   {
     const g = new THREE.Group(); g.position.set(3.4, 0, 6.4); g.rotation.y = -0.95; root.add(g);
     const body = std({ color: 0x1c1a26, roughness: 0.35, metalness: 0.7 });
-    const ped = mesh(new THREE.BoxGeometry(0.5, 1.0, 0.36), body); ped.position.y = 0.5; g.add(ped);
-    const head = mesh(new THREE.BoxGeometry(0.78, 0.56, 0.1), body); head.position.set(0, 1.28, 0); head.rotation.x = -0.28; g.add(head);
+    // the stand: a raea model (ww/3d/models/src/room-stand.ts); its head is tipped back 16 degrees at 1.28 m, the screen
+    // and the padlock sit in the recess in its face
+    const st = kit.model(ctx, ctx.models['room-stand'].clone(), { body: body, band: std({ color: 0xd8b060, roughness: 0.3, metalness: 0.9 }) }); disposables.push(...st.geos); g.add(st.group);
+    const head = new THREE.Group(); head.position.set(0, 1.28, 0); head.rotation.x = -16 * Math.PI / 180; g.add(head);
     const screenMat = std({ color: 0x050403, emissive: 0xffcd60, emissiveIntensity: 0.55, roughness: 0.2 });
-    const screen = mesh(new THREE.PlaneGeometry(0.66, 0.44), screenMat, { cast: false }); screen.position.set(0, 0, 0.052); head.add(screen);
+    const screen = mesh(new THREE.PlaneGeometry(0.66, 0.44), screenMat, { cast: false }); screen.position.set(0, 0, 0.032); head.add(screen);
     const padMat = std({ color: 0x050403, emissive: 0x2a1a06, emissiveIntensity: 1, roughness: 0.3 });
-    const pad = new THREE.Group(); pad.position.set(0, -0.02, 0.06); head.add(pad);
+    const pad = new THREE.Group(); pad.position.set(0, -0.02, 0.042); head.add(pad);
     const padBody = mesh(new THREE.BoxGeometry(0.16, 0.13, 0.015), padMat, { cast: false }); pad.add(padBody);
     const shackle = mesh(new THREE.TorusGeometry(0.052, 0.014, 8, 20, Math.PI), padMat, { cast: false }); shackle.position.y = 0.065; pad.add(shackle);
     const key = mesh(new THREE.CircleGeometry(0.018, 14), basic({ color: 0xffcd60 }), { cast: false }); key.position.set(0, 0.005, 0.009); pad.add(key);
-    const trim = mesh(new THREE.BoxGeometry(0.8, 0.02, 0.12), basic({ color: 0xffb02b, toneMapped: false }), { cast: false }); trim.position.set(0, 1.0, 0); g.add(trim);
     const lamp = new THREE.PointLight(0xffc060, 2, 3.5, 1.8); lamp.position.set(0, 1.4, 0.5); g.add(lamp);
     lights.lock = switchable(ctx, 'lock', { mats: [screenMat], lamps: [lamp], on: true, pulse: 0.12 });
     lights['lock-pad'] = switchable(ctx, 'lock-pad', { objs: [pad], on: true });
