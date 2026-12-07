@@ -15,11 +15,12 @@ import asyncio, os, shutil, sys
 
 # ONE BROWSER JOB AT A TIME, INSIDE THE HEAVY-JOB POOL, for every walk however it is started (server-hardening 12-07: about 70
 # walks in 90 minutes ran without the lock, both engines at once, and the server ran out of memory). Importing this file does it:
-#  1. outside the heavy-job pool (not in an agents slice), the walk starts itself again under `heavy-run -m 1500M`, so a walk
-#     that grows past 1.5 GB stops itself, not a neighbour (the pool is 3 GB for every session together);
-#  2. then it takes the server's browser lock and holds it until it ends (waits up to an hour, then exits 75: never ran).
-# scripts/ww_webkit.sh takes the same lock around each walk and says so (WW_BROWSER_LOCK=held), so a walk under it does not wait
-# for itself. WW_BROWSER_LOCK_PATH names another lock file (the runner's self-test).
+#  1. outside the heavy-job pool (not in an agents slice), the walk starts itself again under the server's line,
+#     `env -u DISPLAY -u WAYLAND_DISPLAY heavy-run -m 1500M`, so a walk that grows past 1.5 GB stops itself, not a neighbour;
+#  2. then it holds the server's browser lock until it ends (waits up to an hour, then exits 75: never ran). A lock its
+#     parent already took (`flock <lock> heavy-run ... -- <walk>`, as the server's line and scripts/ww_webkit.sh do) is
+#     handed down as an open file: the walk finds it and does not wait for itself.
+# WW_BROWSER_LOCK_PATH names another lock file (scripts/ww_lock_selftest.sh).
 LOCK = os.environ.get('WW_BROWSER_LOCK_PATH', '/run/lock/headless-browser.lock')
 _held = None
 def _guard():
@@ -27,10 +28,17 @@ def _guard():
     try: pooled = '/agents' in open('/proc/self/cgroup').read()
     except OSError: pooled = True   # not Linux: nothing to join
     if not pooled and shutil.which('heavy-run'):
-        sys.stdout.flush(); sys.stderr.flush()
-        os.execvp('env', ['env', '-u', 'DISPLAY', '-u', 'WAYLAND_DISPLAY', 'heavy-run', '-m', os.environ.get('WW_WALK_MEM', '1500M'), '--', sys.executable, '-u', *sys.argv])
-    if os.environ.get('WW_BROWSER_LOCK') == 'held' or not os.path.isdir(os.path.dirname(LOCK)): return
+        if os.environ.get('WW_POOL_TRIED'): sys.exit('ww_engine: started again under heavy-run but still not in the heavy-job pool (no /agents in /proc/self/cgroup): not trying a third time')
+        if sys.argv[0] != '-c' and not os.path.isfile(sys.argv[0]): sys.exit('ww_engine: this walk was read from stdin, so it cannot start itself again in the pool: run it as  env -u DISPLAY -u WAYLAND_DISPLAY flock /run/lock/headless-browser.lock heavy-run -m 1500M -- <walk>')
+        os.environ['WW_POOL_TRIED'] = '1'; sys.stdout.flush(); sys.stderr.flush()
+        os.execvp('env', ['env', '-u', 'DISPLAY', '-u', 'WAYLAND_DISPLAY', 'heavy-run', '-m', os.environ.get('WW_WALK_MEM', '1500M'), '--', sys.executable, *sys.orig_argv[1:]])   # the same interpreter flags and arguments
+    if not os.path.isdir(os.path.dirname(LOCK)): return
     import fcntl, time
+    want = os.path.realpath(LOCK)
+    for n in os.listdir('/proc/self/fd'):   # the lock a parent took and handed down: locking that same open file again succeeds at once
+        try:
+            if os.path.realpath(f'/proc/self/fd/{n}') == want: fcntl.flock(int(n), fcntl.LOCK_EX | fcntl.LOCK_NB); _held = int(n); return
+        except OSError: pass
     fd = os.open(LOCK, os.O_RDWR | os.O_CREAT, 0o666); t0 = time.time(); said = False
     while True:
         try: fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB); break
@@ -38,7 +46,7 @@ def _guard():
             if not said: print(f'ww_engine: another browser job holds {LOCK}; this walk waits its turn (up to an hour)', file=sys.stderr, flush=True); said = True
             if time.time() - t0 > 3600: print('ww_engine: waited an hour for the browser lock: this walk never ran', file=sys.stderr, flush=True); sys.exit(75)
             time.sleep(2)
-    _held = fd; os.environ['WW_BROWSER_LOCK'] = 'held'   # the browser this walk starts is under the same lock
+    _held = fd
 _guard()
 
 def _opt(name, default=''):

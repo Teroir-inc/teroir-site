@@ -39,7 +39,7 @@ export PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-/mnt/data/pw-browser
 if [ "$ENGINE" = webkit ] && ! ls "$PLAYWRIGHT_BROWSERS_PATH"/webkit-*/pw_run.sh >/dev/null 2>&1; then
   echo "ww_webkit: no WebKit build in $PLAYWRIGHT_BROWSERS_PATH. Install: PLAYWRIGHT_BROWSERS_PATH=$PLAYWRIGHT_BROWSERS_PATH $PY -m playwright install --no-shell webkit"; exit 2
 fi
-RUN=(); command -v flock >/dev/null && RUN+=(flock -w 3600 -E 75 /run/lock/headless-browser.lock env WW_BROWSER_LOCK=held);   # (each walk would take the lock itself too, scripts/ww_engine.py: this says it is already held)   # waits its turn for up to an hour, then gives up (exit 75)
+RUN=(); command -v flock >/dev/null && RUN+=(flock -w 3600 -E 75 /run/lock/headless-browser.lock);   # (the walk finds this lock handed down and does not wait for itself: scripts/ww_engine.py)   # waits its turn for up to an hour, then gives up (exit 75)
  command -v heavy-run >/dev/null && RUN+=(env -u DISPLAY -u WAYLAND_DISPLAY heavy-run -m 1500M --)   # the server's one line for a browser job (DIRECTORY, 12-07): the heavy-job pool is 3 GB for every session together; a walk past 1.5 GB stops itself, not a neighbour
 fail=0; ran=0
 walk() {   # name, then the command
