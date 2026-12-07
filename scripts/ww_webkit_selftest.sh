@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Self-test of scripts/ww_webkit.sh's own bookkeeping, with no browser: stub flock, heavy-run and walk, a scratch folder.
+#   bash scripts/ww_webkit_selftest.sh        prints PASS or the first miss; exit 1 on a miss
+# Checks (12-07, worker A: runs of other sessions lost their folders mid-run): a run still going is never cleared (even the
+# oldest), a stale marker (over 12 h, a crashed run) does not protect it, 6 finished runs are kept, other folders are left
+# alone, and a log cleared under a running walk is reported as lost with the walk's real exit code.
+set -u
+cd "$(dirname "$0")/.."
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+mkdir -p "$T/bin" "$T/out"
+printf '#!/bin/bash\nshift 5; exec "$@"\n' > "$T/bin/flock"
+printf '#!/bin/bash\nwhile [ "$1" != "--" ]; do shift; done; shift; exec "$@"\n' > "$T/bin/heavy-run"
+cat > "$T/py" <<'STUB'
+#!/bin/bash
+out=""; while [ $# -gt 0 ]; do [ "$1" = --shots ] && out=$2; shift; done
+echo "ok   stub check"; [ -n "${LOSE:-}" ] && rm -f "$out"/*.log; exit ${CODE:-0}
+STUB
+chmod +x "$T/bin/flock" "$T/bin/heavy-run" "$T/py"
+for i in 1 2 3 4 5 6 7 8; do mkdir -p "$T/out/2026010$i-000000-webkit"; done
+touch "$T/out/20260101-000000-webkit/.running"; touch -d '13 hours ago' "$T/out/20260102-000000-webkit/.running"; mkdir "$T/out/not-a-run"
+R() { PATH="$T/bin:$PATH" WW_PYTHON="$T/py" WW_OUT="$T/out" bash scripts/ww_webkit.sh https://example.invalid/ww --only hub; }
+miss() { echo "ww_webkit_selftest: FAIL $*"; exit 1; }
+o=$(R) || miss "a good stub walk failed: $o"
+[ -d "$T/out/20260101-000000-webkit" ] || miss "a run still going was cleared"
+[ ! -d "$T/out/20260102-000000-webkit" ] || miss "a stale marker (13 h) kept a run"
+[ ! -d "$T/out/20260103-000000-webkit" ] || miss "more than 6 finished runs were kept"
+[ -d "$T/out/20260108-000000-webkit" ] && [ -d "$T/out/not-a-run" ] || miss "a recent run or a foreign folder was cleared"
+[ ! -e "$(ls -d "$T"/out/2*-webkit | sort | tail -1)/.running" ] || miss "a finished run left its marker"
+o=$(LOSE=1 R) || miss "a lost log made a good walk fail: $o"; echo "$o" | grep -q 'log was lost' || miss "a lost log was not said: $o"
+o=$(LOSE=1 CODE=1 R) && miss "a lost log hid a failed walk: $o"; echo "$o" | grep -q 'FAIL  hub  (exit 1; its log was lost' || miss "wrong words for a lost failed walk: $o"
+echo "ww_webkit_selftest: PASS"
