@@ -275,7 +275,7 @@ export async function mount(root, id, opts = {}) {
       const r = canvas.getBoundingClientRect();
       return {
         backend: '3d', room: id, spot: at, walking: !!walk || !!lean, idle: !walk && !lean && Math.abs(yaw - yawTo) < 0.05, fps, cols, rows, level, tier, lit: [...lit],
-        cam: { pos: pos.toArray().map(x => +x.toFixed(3)), yaw: +yaw.toFixed(2), pitch: +pitch.toFixed(2) },
+        cam: { pos: camera.position.toArray().map(x => +x.toFixed(3)), yaw: +yaw.toFixed(2), pitch: +pitch.toFixed(2) },
         hot: things.map(t => { const b = new THREE.Box3().setFromObject(t.mesh), xs = [], ys = []; for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { V.set(x, y, z).project(camera); xs.push((V.x + 1) / 2 * r.width + r.left); ys.push((1 - V.y) / 2 * r.height + r.top); } return { id: t.id, kind: t.kind, x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys), go: t.go || '' }; }),
       };
     },
