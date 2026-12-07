@@ -103,7 +103,7 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   the CPU. IS NOT iOS Safari on a phone: no sliding toolbar, rubber band, iOS gesture arbitration, in-app browser or
   Apple GPU; frame rates mean nothing; a finger scroll of a page cannot be tested. One real-phone look still closes a fix.
 - scripts/ww_engine.py: `--engine webkit`; REAL fingers on both engines (`E.drag/swipe/flick/finger`); WebKit touch via
-  scripts/ww_touch.cjs (Playwright 1.64; a self-test stops the walk if it fails). One walk: 600-900 MB of the 1.2 GB pool.
+  scripts/ww_touch.cjs (Playwright 1.64). EVERY walk joins the pool (heavy-run 1500M) and holds the browser lock (ww_lock_selftest.sh).
 - scripts/ww_journey.py records the trip plus a plain open and reload of every page, judging EVERY frame: fails on a
   black, flat or white one (`--opens N`: only the plain opens, N rounds; a first paint is a race).
 - First frame (12-06): the WebGL canvas is see-through until it has drawn (`dots:drawn`); boot.js keeps the door's light
