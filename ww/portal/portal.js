@@ -776,7 +776,7 @@ export function mount(root, rooms, opts = {}) {
     if (!V || anim) return;
     if (ptr.down) { if (e.pointerId !== ptr.id && ptr.drag && now() - ptr.lt < 0.6) return; up({ type: 'pointercancel', pointerId: ptr.id }); }   // a second finger does not take a drag over; a drag whose end never came is closed first
     cell(e);
-    ptr.id = e.pointerId; ptr.tool = !!tool; ptr.on = true; ptr.down = true; ptr.drag = false; ptr.sx = ptr.lx = e.clientX; ptr.sy = e.clientY; ptr.cam0 = camTo; ptr.t0 = ptr.lt = now(); ptr.vx = ptr.vs = 0; ptr.mouse = e.pointerType === 'mouse';
+    ptr.id = e.pointerId; ptr.tool = !!tool; ptr.on = true; ptr.down = true; ptr.drag = false; ptr.cap = false; ptr.sx = ptr.lx = e.clientX; ptr.sy = e.clientY; ptr.cam0 = camTo; ptr.t0 = ptr.lt = now(); ptr.vx = ptr.vs = 0; ptr.mouse = e.pointerType === 'mouse';
     if (!asksTilt && coarse && e.pointerType !== 'mouse' && DOE) startTilt();
     busy(ptr.mouse ? 2.5 : 0.6); kick();   // a finger may be starting a page scroll: full rate only for as long as it stays ours
   };
@@ -796,7 +796,7 @@ export function mount(root, rooms, opts = {}) {
         }
         if (a >= 0) {
           ptr.drag = true; ptr.axis = a; ptr.way = 0; ptr.sx = ptr.lx = e.clientX; ptr.sy = e.clientY; dx = dy = 0;   // from here on the world is under the finger, one to one
-          try { screen.setPointerCapture(e.pointerId); } catch {}
+          ptr.cap = true; try { screen.setPointerCapture(e.pointerId); } catch {}
           if (PL) {   // start from where the camera is if the road runs this way from there, else from the place it is settling on:
             const s0 = can(sPos, a) || !can(sTo, a) ? sPos : sTo;   // then it glides the rest of the way round the corner (offX, offY) while the drag has it
             if (s0 !== sPos && !calm()) { xy(sPos); const x = AT[0], y = AT[1]; xy(s0); offX += x - AT[0]; offY += y - AT[1]; }
@@ -825,6 +825,7 @@ export function mount(root, rooms, opts = {}) {
   const up = e => {
     if (!ptr.down || (e.pointerId !== undefined && e.pointerId !== ptr.id)) return;
     ptr.down = false;
+    if (ptr.cap) { ptr.cap = false; try { screen.releasePointerCapture(ptr.id); } catch {} }   // hand the capture back now: WebKit keeps it past a cancelled touch (see below)
     if (!ptr.drag && !ptr.tool && now() - ptr.t0 < 0.7 && e.type === 'pointerup' && Math.hypot(e.clientX - ptr.sx, e.clientY - ptr.sy) < 12 && !onTool(e)) tap(ptr.x, ptr.y);   // a tap stays put: a swipe the scene did not take is not one
     if (ptr.drag && now() - ptr.lt > 0.08) ptr.vx = 0;
     if (ptr.drag && PL) {
@@ -855,8 +856,10 @@ export function mount(root, rooms, opts = {}) {
   for (const ev of ['pointerup', 'pointercancel']) root.addEventListener(ev, e => { if (ptr.down && ptr.tool && outside(e)) up(e); }, { passive: true });
   root.addEventListener('click', e => { if (now() - ptr.endT < 0.4 && outside(e)) { e.preventDefault(); e.stopPropagation(); } }, true);
   // a finger let go outside the page, or a window that lost the pointer: the drag is over all the same (else it held the full frame rate until the next touch)
-  // the screen's own capture only: taking it from the canvas under the finger also says "lost", there
-  screen.addEventListener('lostpointercapture', e => { if (e.target === screen) up(e); }, { passive: true });
+  // the screen's own capture only: taking it from the canvas under the finger also says "lost", there. And only a capture
+  // this touch took: after a touch the system cancelled, WebKit says "lost" late, in the middle of the NEXT touch (which has
+  // the same pointer id), and that would end the new drag before it began
+  screen.addEventListener('lostpointercapture', e => { if (e.target === screen && ptr.cap) up(e); }, { passive: true });
   addEventListener('blur', () => up({ type: 'pointercancel' }), { passive: true });
   screen.addEventListener('pointerleave', () => { if (!ptr.down) ptr.on = false; }, { passive: true });
 
