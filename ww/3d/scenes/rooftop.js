@@ -457,7 +457,7 @@ export function build(ctx) {
     const feed = mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.2, 6), steel); feed.position.set(0, 3.55, 0); feed.rotation.x = 0.35; feed.rotation.z = 0.3; g.add(feed);
     const beaconMat = basic({ color: 0x2be8ff, toneMapped: false });
     const beacon = new THREE.Mesh(keep(new THREE.SphereGeometry(0.1, 12, 8)), beaconMat); beacon.position.set(-0.17, 4.1, 0.2); g.add(beacon);
-    const beam = new THREE.Mesh(keep(beamGeo(ctx, 400, 0.4, 8, 16)), beamMaterial(ctx, 0x2be8ff, { strength: 0.35, fall: 0.6 })); disposables.push(beam.material);
+    const beam = new THREE.Mesh(keep(beamGeo(ctx, 400, 0.4, 8, 16)), beamMaterial(ctx, 0x2be8ff, { strength: 0.14, fall: 0.6 })); disposables.push(beam.material);
     const bp = new THREE.Group(); bp.position.set(-0.17, 4.1, 0.2); bp.rotation.set(-0.35, 0, 0.3); bp.add(beam); g.add(bp);
     lights.up = switchable(ctx, 'up', { objs: [bp], on: true });
     tickers.push((dt, t) => { const k = (t % 5) < 0.18 ? 2.4 : 0.9; beaconMat.color.setRGB(0.17 * k, 0.9 * k, 1.0 * k); });
@@ -481,7 +481,7 @@ export function build(ctx) {
 
   // where you stand. The stairs come up behind you at z = 0 (SCENE-API: a place starts at z = 0 and runs along -z), so
   // everything above, laid out round the club's middle, moves back by Z0. yaw and pitch: degrees each way from `look`.
-  spots.start = { pos: [0, 1.65, 3.2], look: [0, 2.6, -14], yaw: [-75, 75], pitch: [-30, 45], fov: 72 };
+  spots.start = { pos: [0, 1.65, 1.0], look: [0, 2.2, -14], yaw: [-75, 75], pitch: [-30, 45], fov: 72 };
   spots.club = { pos: [0, 1.65, -4.6], look: [0, 4, -30], yaw: [-60, 60], pitch: [-25, 45] };
   spots.edge = { pos: [3.2, 1.65, -11.4], look: [20, 30, -300], yaw: [-70, 70], pitch: [-50, 50] };
   spots.helipad = { pos: [3.0, 1.7, 1.2], look: [9.6, 1.6, -6.5], yaw: [-50, 50], pitch: [-25, 35] };

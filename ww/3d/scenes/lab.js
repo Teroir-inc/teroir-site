@@ -316,7 +316,7 @@ export function build(ctx) {
   }
   // down: the hatch in the floor, the guide shop's warm light coming up
   {
-    const g = new THREE.Group(); g.position.set(-1.6, 0, -3.5); root.add(g);
+    const g = new THREE.Group(); g.position.set(-3.6, 0, -1.4); root.add(g);   // by the door, behind the first view
     const rim = mesh(new THREE.BoxGeometry(1.5, 0.06, 1.2), steel); g.add(rim);
     const holeMat = std({ color: 0x100a06, emissive: col(WARM), emissiveIntensity: 1.1 });
     const hole = mesh(new THREE.PlaneGeometry(1.3, 1.0), holeMat, { cast: false }); hole.rotation.x = -Math.PI / 2; hole.position.y = 0.035; g.add(hole);
@@ -325,7 +325,7 @@ export function build(ctx) {
     const glow = new THREE.Mesh(keep(beamGeo(ctx, 2.0, 0.6, 0.8, 16)), beamMaterial(ctx, col(WARM), { strength: 0.16, fall: 1.8 })); g.add(glow); disposables.push(glow.material);
     lights.down = switchable(ctx, 'down', { mats: [holeMat], on: true, pulse: 0.1 });
     thing('down', 'down', hitBox(ctx, g, 2.0, 1.6, 1.8), { label: '↓ guides', at: [g.position.x, 1.3, g.position.z], flash: WARM });
-    spots.down = { pos: [-1.2, 1.65, -1.2], look: [-1.6, 0, -3.5] };
+    spots.down = { pos: [-2.6, 1.65, -3.6], look: [-3.6, 0, -1.4] };
   }
 
   function thing(tid, kind, m, o = {}) { things.push({ id: tid, kind, mesh: m, light: tid, ...o }); }

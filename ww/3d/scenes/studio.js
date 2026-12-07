@@ -77,7 +77,7 @@ export function build(ctx) {
     });
     const rod = mesh(new THREE.CylinderGeometry(0.03, 0.03, 3, 6), gold, { cast: false }); rod.position.y = 1.6; ch.add(rod);
     const drop = mesh(new THREE.ConeGeometry(0.22, 0.6, 16), glowMat, { cast: false }); drop.rotation.x = Math.PI; drop.position.y = -1.9; ch.add(drop);
-    const lamp = new THREE.PointLight(0xffc880, 28, 26, 1.5); lamp.position.set(0, -2.6, 0); ch.add(lamp);   // below the tiers, so it lights the hall and not its own bands
+    const lamp = new THREE.PointLight(0xffc880, 20, 26, 1.5); lamp.position.set(0, -2.6, 0); ch.add(lamp);   // below the tiers, so it lights the hall and not its own bands
   }
 
   // ---------------------------------------------------------------- the walls: fluted gold pilasters and fan uplights
@@ -314,7 +314,7 @@ export function build(ctx) {
   }
 
   // where you stand: in from the doors, past the balcony's edge, the aisle running ahead to the stage
-  spots.start = { pos: [0, 1.65, -7.0], look: [0, 2.3, -26], yaw: [-80, 80], pitch: [-30, 45], fov: 72 };
+  spots.start = { pos: [0, 1.65, -7.0], look: [0, 1.9, -26], yaw: [-80, 80], pitch: [-30, 45], fov: 72 };
   spots.aisle = { pos: [0, 1.65, -17.5], look: [0, 4.2, -30], yaw: [-70, 70], pitch: [-25, 50] };
   spots.stage = { pos: [2.4, 1.65, -22.8], look: [-1, 3.4, -29], yaw: [-80, 80], pitch: [-25, 45] };
   for (const k of ['l1', 'g1', 'lock', 'up', 'down']) Object.assign(spots[k], { yaw: [-40, 40], pitch: [-30, 30], ...spots[k] });
