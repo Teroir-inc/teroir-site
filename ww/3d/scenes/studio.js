@@ -8,7 +8,7 @@
 //   up          kind 'up'      the lift on the right wall, its dial pointing up: up, to the rooftop
 //   down        kind 'down'    the stairs down on the left, teal light rising: down, to the lab
 // Units are metres. You come in at z = 0 (the back wall, under the balcony) and look down the hall along -z to the stage.
-import { canvasTex, gradient, merge, put, beamMaterial, beamGeo, switchable, motes, boxM, hitBox, envGlow } from '../rooms-kit.js';
+import { canvasTex, gradient, merge, put, beamMaterial, beamGeo, switchable, motes, boxM, hitBox, envGlow, model } from '../rooms-kit.js';
 
 export const meta = { id: 'studio', name: 'the.studio' };
 
@@ -16,7 +16,8 @@ const W = 20, L = 32, H = 12;          // the hall: x -10..10, z 0..-32, ceiling
 const STAGE_Z = -25, STAGE_H = 1.1;   // the stage's front edge and its height
 const PINK = [255, 79, 176], TEAL = [43, 232, 214], GOLDC = [255, 205, 96];
 
-export function build(ctx) {
+export async function build(ctx) {
+  const seatModel = await ctx.load('studio-seat');
   const { THREE, kit, tier = 1, reduced = false } = ctx, q = [0.45, 0.7, 1][tier] ?? 1, r = ctx.rand(41);
   const root = new THREE.Group(); root.name = 'studio';
   const lights = {}, things = [], spots = {}, tickers = [], states = [], disposables = [];
@@ -179,22 +180,19 @@ export function build(ctx) {
 
   // ---------------------------------------------------------------- the seats: two blocks of red velvet, either side of the aisle
   {
-    const seat = merge(ctx, [
-      put(new THREE.BoxGeometry(0.52, 0.12, 0.5), 0, 0.46, 0.0, { tint: [1, 1, 1] }),
-      put(new THREE.BoxGeometry(0.52, 0.7, 0.1), 0, 0.82, 0.26, { tint: [1, 1, 1] }),
-      put(new THREE.CylinderGeometry(0.26, 0.26, 0.1, 12, 1, false, 0, Math.PI), 0, 1.17, 0.26, { rx: Math.PI / 2, rz: 0, tint: [1, 1, 1] }),
-      put(new THREE.BoxGeometry(0.06, 0.5, 0.5), 0.29, 0.5, 0.05, { tint: [0.25, 0.2, 0.18] }),
-      put(new THREE.BoxGeometry(0.3, 0.06, 0.06), 0, 0.2, 0.0, { tint: [0.25, 0.2, 0.18] }),
-    ]);
-    keep(seat);
+    // the seat is a raea model (ww/3d/models/src/studio-seat.ts): velvet, and its gold deco end standard (on its +x side)
+    const sm = model(ctx, seatModel, {}), velvetGeo = sm.parts.velvet.geometry, frameGeo = sm.parts.frame.geometry;
+    disposables.push(...sm.geos);
     const rows = 11, per = 7, n = rows * per * 2;
-    const im = new THREE.InstancedMesh(seat, kit.velvet(ctx, 0xa0142a), n); im.castShadow = true; im.receiveShadow = true;
-    const m = new THREE.Matrix4(); let i = 0;
-    for (let row = 0; row < rows; row++) for (const sx of [-1, 1]) for (let k = 0; k < per; k++) {
-      const x = sx * (1.3 + 0.3 + k * 0.58), z = -7 - row * 1.4;
-      m.makeTranslation(x, 0, z); im.setMatrixAt(i++, m);
+    const im = new THREE.InstancedMesh(velvetGeo, kit.velvet(ctx, 0xa0142a), n); im.castShadow = true; im.receiveShadow = true;
+    const fm = new THREE.InstancedMesh(frameGeo, std({ color: 0xc89a48, roughness: 0.35, metalness: 0.85 }), n + rows * 2); fm.castShadow = true; fm.receiveShadow = true;
+    const m = new THREE.Matrix4(); let i = 0, j = 0;
+    for (let row = 0; row < rows; row++) for (const sx of [-1, 1]) {
+      const z = -7 - row * 1.4;
+      for (let k = 0; k < per; k++) { m.makeTranslation(sx * (1.3 + 0.3 + k * 0.58), 0, z); im.setMatrixAt(i++, m); fm.setMatrixAt(j++, m); }
+      m.makeTranslation(sx < 0 ? -(1.6 + per * 0.58) : 1.6 - 0.58, 0, z); fm.setMatrixAt(j++, m);   // each block's other end standard
     }
-    root.add(im);
+    root.add(im, fm);
     // row-end lights along the aisle, low on the seat ends
     const ends = new THREE.InstancedMesh(keep(new THREE.BoxGeometry(0.04, 0.08, 0.14)), basic({ color: 0xffb860, toneMapped: false }), rows * 2);
     for (let row = 0; row < rows; row++) for (const sx of [-1, 1]) ends.setMatrixAt(row * 2 + (sx > 0 ? 1 : 0), new THREE.Matrix4().makeTranslation(sx * 1.32, 0.28, -7 - row * 1.4));
