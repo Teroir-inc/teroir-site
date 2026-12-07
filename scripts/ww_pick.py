@@ -46,8 +46,8 @@ RULES = [
     ('scripts/rooms_e2e.py', {'rooms'}), ('scripts/read_e2e.py', {'read'}), ('scripts/ww_journey.py', {'trip'}),
 ]
 # api endpoints the walks call (api/<name>.js), and which walks call them
-ENDPOINTS = {'checkout': {'shop', 'rooms'}, 'claim': {'shop'}, 'district': {'rooms'}, 'g': {'read', 'shop'}, 'guide': {'read', 'rooms'},
-             'lesson': {'shop', 'rooms'}, 'unsub': {'read'}, 'waitlist': {'shop'}, 'order': {'shop'}}
+ENDPOINTS = {'checkout': {'shop', 'rooms'}, 'claim': {'shop'}, 'district': {'rooms', 'hub'}, 'g': {'read', 'shop'}, 'guide': {'read', 'rooms'},
+             'lesson': {'shop', 'rooms'}, 'unsub': {'read'}, 'waitlist': {'shop', 'read'}, 'order': {'shop'}}   # (the hub walk waits for a room's lock from /api/district; the read walk calls /api/waitlist's confirm)
 
 def api_walks():
     """api/<file> -> walks: each endpoint's walks, carried to every file it loads (require('./x'), followed through)"""
@@ -57,10 +57,10 @@ def api_walks():
             try: src = open(os.path.join(ROOT, 'api', f), encoding='utf-8').read() if f.endswith('.js') else ''
             except OSError: src = ''
             deps[f] = {r if r.endswith(('.js', '.json')) else r + '.js' for r in re.findall(r"require\(\s*['\"]\./([\w.-]+)['\"]\s*\)", src)}
-    called = set()   # endpoints the W pages call: one with no walks here takes every walk
-    for d, _, fs in os.walk(os.path.join(ROOT, 'ww')):
+    called = set()   # endpoints the W pages or the walks themselves call: one with no walks here takes every walk
+    for d, _, fs in [*os.walk(os.path.join(ROOT, 'ww')), (os.path.join(ROOT, 'scripts'), [], os.listdir(os.path.join(ROOT, 'scripts')))]:
         for f in fs:
-            if f.endswith(('.js', '.html')):
+            if f.endswith(('.js', '.html')) or (f.endswith('.py') and (f.endswith('_e2e.py') or f == 'ww_journey.py')):
                 try: called |= set(re.findall(r'/api/([a-z][\w-]*)', open(os.path.join(d, f), encoding='utf-8', errors='replace').read()))
                 except OSError: pass
     walks = {}
@@ -110,9 +110,9 @@ def selftest():
     ok(P('ww/portal/rooftop-tall.avif') == ['hub', 'rooms', 'trip'], "a room's still takes that room's walks")
     ok(P('guides/repeat-task.enc') == ['shop', 'rooms', 'read'] and P('lessons/x.md') == ['shop', 'rooms'], 'the guides and lessons the worker builds in take the walks that read them')
     api = api_walks()
-    ok(P('api/unsub.js') == ['read'] and P('api/checkout.js') == ['shop', 'rooms'], 'an endpoint takes the walks that call it')
+    ok(P('api/unsub.js') == ['read'] and P('api/checkout.js') == ['shop', 'rooms'] and P('api/district.js') == ['hub', 'rooms'] and set(P('api/_news.js')) >= {'shop', 'read'}, 'an endpoint takes the walks that call it, also a walk that calls it itself')
     ok(set(P('api/_room.js')) >= {'read', 'shop'} and set(P('api/_library.js')) >= {'read', 'shop', 'rooms'} and set(P('api/_catalog.js')) >= {'rooms', 'shop'}, 'a helper takes the walks of every endpoint that loads it (followed through require)')
-    ok(P('api/_guides.js') == ['shop', 'rooms', 'read'] and 'api/_lessons.json' in api, 'the guides helper reaches every walk that calls the server; json data is followed too')
+    ok(P('api/_guides.js') == ['hub', 'shop', 'rooms', 'read'] and 'api/_lessons.json' in api, 'the guides helper reaches every walk that calls the server; json data is followed too')
     ok(pick(['api/yard.js', 'api/stripe-webhook.js'])[0] == [] and 'api/nurture.js' not in api, "endpoints only teroir.com uses take none")
     ok(set(ENDPOINTS) <= {f[:-3] for f in os.listdir(os.path.join(ROOT, 'api'))}, 'every endpoint named here exists in api/')
     every = []
@@ -126,7 +126,7 @@ def selftest():
     t = tempfile.mkdtemp(prefix='ww-pick-')
     try:
         env = {**os.environ, 'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@t', 'GIT_COMMITTER_NAME': 't', 'GIT_COMMITTER_EMAIL': 't@t'}
-        g = lambda *a: subprocess.run(['git', *a], cwd=t, env=env, check=True, capture_output=True)
+        g = lambda *a: subprocess.run(['git', '-c', 'commit.gpgsign=false', *a], cwd=t, env=env, check=True, capture_output=True)
         os.makedirs(os.path.join(t, 'ww')); open(os.path.join(t, 'ww', 'read.css'), 'w').write('a{}\n' * 20)
         g('init', '-q', '-b', 'main'); g('add', '-A'); g('commit', '-qm', 'base'); g('checkout', '-qb', 'x')
         os.makedirs(os.path.join(t, 'assets')); g('mv', 'ww/read.css', 'assets/read.css'); g('commit', '-qm', 'move')
