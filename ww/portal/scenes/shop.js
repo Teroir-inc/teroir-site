@@ -38,10 +38,10 @@ export function shop() {
   back.push({ t: 'rect', x: bw(0, -0.9), y: -2, w: 1.42, h: 3.1, c: [70, 40, 62], c2: [96, 52, 66] });          // the free room: warm plum
   back.push({ t: 'rect', x: bw(BACK, -0.62), y: -2, w: 1.3, h: 3.1, c: [62, 14, 28], c2: [40, 8, 20], stripe: { c: [54, 12, 25], n: 3 } });   // the backroom: oxblood, striped
   back.push({ t: 'rect', x: bw(DEN, -0.7), y: -2, w: 2, h: 3.1, c: [14, 12, 12] });                             // the den: black
-  for (let k = -9; k <= 9; k++) back.push({ t: 'rect', x: bw(DEN, k * 0.075), y: -2, w: 0.006, h: 3.1, c: [62, 48, 20] });   // gold pinstripes
+  for (let k = -9; k <= 9; k++) back.push({ t: 'rect', x: bw(DEN, k * 0.075), y: -2, w: 0.006, h: 3.1, c: [44, 34, 14] });   // gold pinstripes
   back.push({ t: 'noise', x: -4, y: -2, w: 9, h: 3.1, amt: 0.1, sx: 5, sy: 14, seed: 3 });
   // the vault door behind the pedestal
-  const vx = bw(DEN, 0), vy = 0.12;
+  const vx = bw(DEN, 0), vy = -0.04;
   back.push({ t: 'disc', x: vx, y: vy, r: 0.33, c: [40, 32, 18] });
   back.push({ t: 'ring', x: vx, y: vy, r: 0.32, w: 0.022, c: [170, 128, 52] });
   back.push({ t: 'ring', x: vx, y: vy, r: 0.25, w: 0.01, c: [120, 90, 36] });
@@ -53,7 +53,6 @@ export function shop() {
   for (let k = 0; k < 5; k++) back.push({ t: 'glow', x: bw(BACK, -0.33 + k * 0.104), y: 0.05, rx: 0.05, ry: 0.32, c: [255, 170, 110], k: 0.3 });
   back.push({ t: 'glow', x: vx, y: vy, rx: 0.42, ry: 0.42, c: [255, 196, 96], k: 0.22 });
   for (const x of [bw(0.55, 0), bw(1.7, 0)]) back.push({ t: 'glow', x, y: 0.2, rx: 0.12, ry: 3, c: [6, 4, 8], k: 0.75 });
-  back.push({ t: 'stars', y0: -0.5, y1: 0.5, n: 0.004, seed: 91 });
 
   // ==== the floor, room by room: planks, a red carpet, black and gold tiles
   W(-3, FLOOR, 3.62, 0.022, [156, 108, 86]);
@@ -82,10 +81,12 @@ export function shop() {
     const c = COVERS[k % 6];
     const l = light(`b-${id}`, c, on, { fixed: true, level: on ? 0.8 : 0.85 });
     const g = light(`g-${id}`, mul(c, 1.25), false, { fixed: true, pulse: 0.12, bloom: 0.11 });
-    things.push({ t: 'rect', x: x - 0.012, y: y - 0.012, w: w + 0.024, h: h + 0.024, ghost: true, light: g, a: 0.55 });
+    things.push({ t: 'rect', x: x - 0.02, y: y - 0.02, w: w + 0.04, h: h + 0.04, ghost: true, light: g, a: 0.6 });
+    things.push({ t: 'poly', ghost: true, light: g, a: 0.5, pts: [[x - 0.01, y + h], [x + w + 0.01, y + h], [x + w + 0.05, y + h + 0.06], [x - 0.05, y + h + 0.06]] });   // its light on the shelf
     T(x, y, w, h, mul(c, on ? 0.5 : 0.26), { light: l });
     T(x + w * 0.15, y + h * 0.15, w * 0.7, h * 0.22, mul(c, on ? 0.78 : 0.36), { light: l });   // the title plate
     T(x, y + h - 0.016, w, 0.011, mul(c, 0.2), { keep: true });                                  // the band at its foot
+    T(x + 0.008, y + h + 0.002, w - 0.016, 0.008, [34, 22, 30], { light: g });                  // a sill that lights with the glow (and carries its bloom)
     return l;
   };
   for (let row = 0; row < 2; row++) {
@@ -146,8 +147,8 @@ export function shop() {
   const crack = light('crack', SPOT, true, { fixed: true, pulse: 0.05, level: 0.8 });
   T(RM, RT + 0.02, 0.008, FLOOR - RT - 0.02, [90, 30, 30], { light: crack });
   things.push({ t: 'poly', ghost: true, light: crack, a: 0.45, pts: [[RM - 0.01, FLOOR], [RM + 0.018, FLOOR], [RM + 0.09, 1.02], [RM - 0.08, 1.02]] });
-  W(R0 - 0.005, -0.32, 0.29, 0.1, [30, 12, 22]);
-  things.push({ t: 'text', small: true, x: R0 + 0.14, y: -0.298, s: 'BACKROOM', c: [110, 30, 50], light: light('neon-back', NEON, true, { fixed: true, pulse: 0.04, bloom: 0.13, buzz: 0.05 }) });
+  W(0.075, -0.385, 0.36, 0.1, [30, 12, 22]);
+  things.push({ t: 'text', small: true, x: 0.255, y: -0.363, s: 'BACKROOM', c: [110, 30, 50], light: light('neon-back', NEON, true, { fixed: true, pulse: 0.04, bloom: 0.13, buzz: 0.05 }) });
   hotspots.push({ id: 'backroom', kind: 'pan', pan: BACK, x: R0, y: RT - 0.06, w: R1 - R0, h: FLOOR - RT + 0.06, at: [RM, RT - 0.08], light: 'neon-back', flash: NEON });
 
   // ==== THE BACKROOM ====================================================================================================
@@ -181,10 +182,10 @@ export function shop() {
   }
 
   // the black curtain to the den, its gold sign, and the heavy chain across it on two brass posts
-  const D0 = 1.255, D1 = 1.66, DM = 1.39;
+  const D0 = 1.255, D1 = 1.66, DM = 1.355;
   curtain(D0, D1, RT, [34, 26, 30], [10, 8, 10], [210, 160, 70]);
-  W(D0 + 0.025, -0.32, 0.23, 0.1, [16, 12, 10]);
-  W(D0 + 0.025, -0.32, 0.23, 0.006, GOLD_D); W(D0 + 0.025, -0.226, 0.23, 0.006, GOLD_D);
+  W(DM - 0.17, -0.32, 0.34, 0.1, [16, 12, 10]);
+  W(DM - 0.17, -0.32, 0.34, 0.006, GOLD_D); W(DM - 0.17, -0.226, 0.34, 0.006, GOLD_D);
   things.push({ t: 'text', small: true, x: DM, y: -0.298, s: 'THE DEN', c: [120, 90, 40], light: light('neon-den', GOLD, true, { fixed: true, pulse: 0.05, bloom: 0.13, buzz: 0.025 }) });
   const P0 = D0 + 0.02, P1 = 1.505, PY = 0.4;
   for (const px of [P0, P1]) {
@@ -204,12 +205,12 @@ export function shop() {
   hotspots.push({ id: 'back', kind: 'pan', pan: BACK, label: '← backroom', x: 1.86, y: RT, w: 0.09, h: FLOOR - RT, at: [1.905, 0.55], light: 'neon-den', flash: GOLD });
   // two fluted gold columns
   for (const cx of [DEN - 0.3, DEN + 0.3]) {
-    T(cx - 0.035, -2, 0.07, 2 + FLOOR, [120, 90, 36], { c2: [70, 52, 20], stripe: { c: [176, 134, 56], n: 2 } });
+    T(cx - 0.035, -2, 0.07, 2 + FLOOR, [84, 62, 24], { c2: [40, 30, 12], stripe: { c: [150, 112, 46], n: 2 } });
     T(cx - 0.05, -0.05, 0.1, 0.03, [210, 168, 84]); T(cx - 0.05, FLOOR - 0.04, 0.1, 0.04, [180, 140, 64]);
   }
   // the pedestal under its spotlight, a velvet cushion, and on it the gold ticket: the all-access pass
   const ds = light('den-spot', [255, 236, 190], true, { fixed: true, level: 0.9, pulse: 0.03 });
-  things.push({ t: 'poly', ghost: true, light: ds, a: 0.22, pts: [[DEN - 0.02, -2], [DEN + 0.02, -2], [DEN + 0.13, 0.5], [DEN - 0.13, 0.5]] });
+  things.push({ t: 'poly', ghost: true, light: ds, pts: [[DEN - 0.02, -2], [DEN + 0.02, -2], [DEN + 0.13, 0.5], [DEN - 0.13, 0.5]], a: 0.32 });
   T(DEN - 0.07, 0.52, 0.14, FLOOR - 0.52, [30, 26, 22], { c2: [14, 12, 10] });
   T(DEN - 0.085, 0.5, 0.17, 0.025, [210, 168, 84]); T(DEN - 0.085, FLOOR - 0.03, 0.17, 0.03, [180, 140, 64]);
   for (const y of [0.6, 0.72]) T(DEN - 0.07, y, 0.14, 0.006, [130, 98, 40]);
