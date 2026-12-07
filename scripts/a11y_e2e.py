@@ -38,7 +38,7 @@ async def main():
         pages = [('/', 'the hub', 200, '.portal[data-scene=world]'), ('/free', 'the guide shop', 200, '.portal[data-scene=shop]'),
                  ('/free#g=get-paid', 'the guide shop with a sheet up (a dialog)', 200, 'sheet'),
                  ('/d/the-lab', 'a room (the lab, locked)', 200, '.portal[data-room=lab]'), ('/blog', 'the log', 200, 'main a[href^="/blog/"]'),
-                 ('/g/repeat-task', 'a free guide', 200, 'main h1'), ('/no-such-page-qa', 'the W 404', 404, 'main h1')]
+                 ('/g/repeat-task', 'a free guide', 200, 'main h1'), ('/no-such-page-qa', 'the W 404', 404, 'h1.band')]
         if post: pages.insert(5, (post, 'a post', 200, 'main h1'))
         # the instrument first: a page with two faults planted must show both (else a clean result means nothing)
         await pg.goto(BASE + '/blog', wait_until='load'); await pg.add_script_tag(path=AXE)
