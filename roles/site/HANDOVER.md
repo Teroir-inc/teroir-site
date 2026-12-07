@@ -1,7 +1,7 @@
 # Handover: site (teroir-site)
 
 Edited in place; under 150 lines. Old notes go to roles/site/archive/ (never delete; 11-19 version archived there).
-roles/ and CLAUDE.md are in .vercelignore, so nothing here is published. Last updated 2026-12-07 (hub drag; room sheet dialog, open-room padlock, beach sign, a11y audit; WebKit walks + the first-frame fix; the W world; /privacy v1.5; footer address job; Vercel deleted). Session-level detail and runbooks: /root/.local/share/site-95/CHECKPOINT.md (server, not in git).
+roles/ and CLAUDE.md are in .vercelignore, so nothing here is published. Last updated 2026-12-07 (guides suite: BACKROOM, THE DEN, glow, chain; hub drag; room sheet dialog, open-room padlock, beach sign, a11y audit; WebKit walks + the first-frame fix; the W world; /privacy v1.5; footer address job; Vercel deleted). Session-level detail and runbooks: /root/.local/share/site-95/CHECKPOINT.md (server, not in git).
 
 ## Mission (11-29: goal 3 of the first-client brief)
 Run Teroir-inc/teroir-site: teroir.com and www.wyattworldwide.com (one Cloudflare Pages project, teroir-site, since 12-04).
@@ -53,8 +53,10 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 ## Rooms: a place is a setting you are INSIDE (12-06, brief 2026-12-06-ww-inside.md; reports to the orchestrator)
 - Owner's rule: a door tap goes IN (the zoom continues into a full-screen room, never a blank frame), then UP (ladder,
   lift, hatch). What a place offers = THINGS in the room. The cream sheet opens only from a thing and closes back.
-- Part (a), the guide shop = Free Street: /free. Scene ww/portal/scenes/shop.js (DATA ONLY; books = the catalog's guides,
-  ticket = the pass, bell = news, note = "start here", door = out, ladder = up; the format is described in scenes/kit.js).
+- Part (a), the guide shop = Free Street: /free. Scene ww/portal/scenes/shop.js (DATA ONLY). 12-07 guides suite (brief 2026-12-07-ww-guides-suite):
+  three parts in a row, the camera walks them (drag, or a `pan` hotspot = a curtain): free room (6 free books, FREE sign, bell = news, note =
+  "start here", door out, ladder up) | red curtain + buzzing neon BACKROOM: 10 upgrades in lit cases | black curtain, gold chain, THE DEN: the
+  pass in a vault. Glow `g-<id>`: free = ww-opened, paid = /api/library `open`; chain drops on `passes` rooftop-hq. No new stored keys.
   Page shell ww/room.css + ww/room.js (shared, for every room page): `<section class="portal room" data-scene>`, a list
   of things (`#things`, built from the cards; keyboard and screen readers), `<main class="sheet">`. A thing is a hotspot
   with `pick: true`; the page maps it to `data-open` (a part of the sheet) or a link. The address keeps step: #g=<id>,
@@ -133,12 +135,8 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   the network leg high and wide; the story as one repair; optional `?node=<TAG>.BOS`. Then review, recordings, his OK.
 - HOMEPAGE restructure (after the Loop): (1) the service, Wyatt as your person, outcomes first; (2) proof: 11 -> 29;
   (3) vision: network, links to /vision and /world. Reviewed PR + screenshots.
-- Demo video re-cut (lead-dev): new files -> swap demo/repair-media/talk-*.mp4 (720x1280 H.264 High@3.1). Weekly tune: the weakest funnel step.
 
 ## Build and QA notes
-- Loop: source world-src/ (vercelignored), build to world/ (committed): `cd world-src && heavy-run -- node
-  node_modules/vite/bin/vite.js build`. Stills/recordings: scripts in /root/scratch-site/loop (headless WebGL flags as in
-  the W world section; flock /run/lock/headless-browser.lock; heavy-run). ?o=<offset> renders one frame; ?capture records.
 - Site checks: scripts/check_copy.py (needs a git repo), scripts/check_links.py; builders coliving_build.py, vision_build.py,
   integrations_build.py (rebuild, never hand-edit). Headless Chromium can't play H.264: check codec/faststart + one phone tap.
 
