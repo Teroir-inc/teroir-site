@@ -69,13 +69,13 @@ export function build(ctx) {
   }
   // the chandelier: tiers of glowing glass rings on gold, hanging over the middle of the hall
   {
-    const ch = new THREE.Group(); ch.position.set(0, H - 3.2, -13); root.add(ch);
+    const ch = new THREE.Group(); ch.position.set(0, H - 1.6, -13); root.add(ch);   // high, above the projector's cone: its light turned the tiers white
     const glowMat = std({ color: 0x5a4a38, emissive: 0xffd590, emissiveIntensity: 0.1, roughness: 0.2 });   // low: through the dots its tiers must hold, not bloom
     [[1.6, 0.0], [1.15, -0.55], [0.7, -1.05], [0.3, -1.45]].forEach(([rad, y]) => {
       const t = mesh(new THREE.TorusGeometry(rad, 0.06, 8, 48), gold, { cast: false }); t.rotation.x = Math.PI / 2; t.position.y = y; ch.add(t);
       const band = mesh(new THREE.CylinderGeometry(rad, rad * 0.92, 0.32, 40, 1, true), glowMat, { cast: false }); band.position.y = y - 0.18; ch.add(band);
     });
-    const rod = mesh(new THREE.CylinderGeometry(0.03, 0.03, 3, 6), gold, { cast: false }); rod.position.y = 1.6; ch.add(rod);
+    const rod = mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 6), gold, { cast: false }); rod.position.y = 0.8; ch.add(rod);
     const drop = mesh(new THREE.ConeGeometry(0.22, 0.6, 16), glowMat, { cast: false }); drop.rotation.x = Math.PI; drop.position.y = -1.9; ch.add(drop);
     const lamp = new THREE.PointLight(0xffc880, 20, 26, 1.5); lamp.position.set(0, -3.4, 0); ch.add(lamp);   // below the tiers, so it lights the hall and not its own bands
   }
@@ -154,7 +154,7 @@ export function build(ctx) {
     const len = booth.distanceTo(aim);
     const beam = new THREE.Mesh(keep(beamGeo(ctx, len, 0.15, 3.4, 28)), beamMaterial(ctx, 0xbfd8ff, { strength: 0.07, fall: 0.8 })); disposables.push(beam.material);
     const piv = new THREE.Group(); piv.position.copy(booth); piv.lookAt(aim); piv.add(beam); beam.rotation.x = Math.PI / 2; root.add(piv);
-    const proj = new THREE.SpotLight(0xdfe8ff, 260, 50, 0.16, 0.25, 1.2); proj.position.copy(booth).add(new THREE.Vector3(0, 0, -0.4)); proj.target.position.copy(aim);
+    const proj = new THREE.SpotLight(0xdfe8ff, 260, 50, 0.12, 0.25, 1.2); proj.position.copy(booth).add(new THREE.Vector3(0, 0, -0.4)); proj.target.position.copy(aim);
     kit.shadowCaster(ctx, proj); root.add(proj, proj.target);
     const dust = motes(ctx, Math.round(700 * q), [-2.4, 4.6, -24, 2.4, 8.2, -1], { color: 0x8890a0, size: 0.016, drift: [0.03, -0.02, -0.05], seed: 14, twinkle: 2 });
     root.add(dust.points); tickers.push((dt, t) => dust.update(t));
