@@ -27,7 +27,7 @@
     g.classList.add('is-open'); const st = g.querySelector('.status'); if (st) st.textContent = g.dataset.id === 'free-street' ? 'open to everyone' : 'open · your pass';
   });
 
-  // a district page is a room (ww/room.js runs the room and its sheet; the scene is ww/portal/scenes/rooms.js). This file
+  // a district page is a room (ww/room.js runs the room and its sheet; the scene is ww/portal/scenes/room-<name>.js). This file
   // asks the server what this device's passes open, then says what each thing in the room is: while the room is locked
   // every thing is the way to buy (the price stands on the lit terminal); with a pass the screens are the lessons, by
   // name, and the flasks are the downloads. Nothing about a lesson is in the page until the server sends it.

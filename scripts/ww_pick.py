@@ -36,7 +36,7 @@ RULES = [
     ('ww/room.js', SHOP | ROOMS), ('ww/room.css', SHOP | ROOMS),
     # the lab, the studio, the rooftop (the hub walk opens them too)
     ('ww/d/the-lab.html', ROOMS), ('ww/d/the-studio.html', ROOMS), ('ww/d/rooftop-hq.html', ROOMS), ('ww/district.js', ROOMS),
-    ('ww/portal/scenes/rooms.js', ROOMS), ('ww/portal/lab-*', ROOMS), ('ww/portal/studio-*', ROOMS), ('ww/portal/rooftop-*', ROOMS),
+    ('ww/portal/scenes/rooms.js', ROOMS), ('ww/portal/scenes/room-*', ROOMS), ('ww/portal/lab-*', ROOMS), ('ww/portal/studio-*', ROOMS), ('ww/portal/rooftop-*', ROOMS),
     # the reading pages: the log (the hub walk follows a post from it), the guide reader, the 404, unsubscribe, confirm
     ('ww/read.css', {'read'}), ('ww/404.html', {'read'}), ('ww/blog/*', {'read', 'hub'}), ('scripts/blog_build.js', {'read', 'hub'}),
     # what the worker builds in: the guides (the reader on /g/ and in the shop, the lessons' links) and the lessons

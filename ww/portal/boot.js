@@ -15,7 +15,8 @@ if (root && /^[a-z0-9-]+$/.test(root.dataset.scene)) {
   let held = false;
   const hold = () => { if (!screen || html.classList.contains('arriving')) return; root.classList.add('is-held'); held = true; };   // 12-07: a class, not the computed picture copied inline (an image-set() need not survive that copy)   // the still stays under the scene (the page's own rule takes it away as soon as the scene starts)
   const letGo = () => { html.classList.remove('arriving'); if (held) { root.classList.remove('is-held'); held = false; } };
-  import(`./scenes/${root.dataset.scene}.js`).then(m => {
+  const file = root.dataset.scene === 'rooms' && /^[a-z]+$/.test(root.dataset.room || '') ? `room-${root.dataset.room}` : root.dataset.scene;   // 12-07: a room page loads only its own room
+  import(`./scenes/${file}.js`).then(m => {
     hold();
     let drawn = false, n = 0, all = 0;
     root.addEventListener('dots:drawn', () => { drawn = true; n = 0; }, { once: true });

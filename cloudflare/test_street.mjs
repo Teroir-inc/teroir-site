@@ -196,7 +196,7 @@ for (const [name, make] of Object.entries(rooms)) {
 // ---- 6. the lab, the studio and the rooftop are rooms too (12-06): their lessons and guides are things, a locked room is dark
 // and every thing in it is the way to buy, the way on is UP. Nothing of a lesson is in what a visitor without a pass is sent.
 { const PAGES6 = [['the-lab', 'lab', '/d/the-studio', '/free'], ['the-studio', 'studio', '/d/rooftop-hq', '/d/the-lab'], ['rooftop-hq', 'rooftop', '/#sky', '/d/the-studio']];
-  const roomsJs = fs.readFileSync(path.join(ROOT, 'ww/portal/scenes/rooms.js'), 'utf8'), dJs = fs.readFileSync(path.join(ROOT, 'ww/district.js'), 'utf8'), roomJs = fs.readFileSync(path.join(ROOT, 'ww/room.js'), 'utf8');
+  const roomsJs = ['rooms', 'room-kit', 'room-lab', 'room-studio', 'room-rooftop'].map(f => fs.readFileSync(path.join(ROOT, `ww/portal/scenes/${f}.js`), 'utf8')).join('\n'), dJs = fs.readFileSync(path.join(ROOT, 'ww/district.js'), 'utf8'), roomJs = fs.readFileSync(path.join(ROOT, 'ww/room.js'), 'utf8');
   const shopHead = (fs.readFileSync(path.join(ROOT, 'ww/free.html'), 'utf8').match(/<script>\(function\(d\)\{d\.classList\.add\('js'\)[\s\S]*?<\/script>/) || [])[0];
   for (const [id, name, up, down] of PAGES6) {
     const S = rooms[name](), by = Object.fromEntries(S.hotspots.map(h => [h.id, h])), d = D.BY_DISTRICT[id], html = fs.readFileSync(path.join(ROOT, `ww/d/${id}.html`), 'utf8');
