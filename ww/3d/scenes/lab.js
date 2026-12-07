@@ -9,7 +9,7 @@
 //   up          kind 'up'      the glass lift on the left wall, the studio's pink light in it: up, to the studio
 //   down        kind 'down'    the hatch in the floor, warm light from the guide shop below: down, to the guides
 // Units are metres. You come in at z = 0 and look along -z to the screens.
-import { canvasTex, merge, put, beamMaterial, beamGeo, switchable, motes, boxM, hitBox, envGlow, glitterPath } from '../rooms-kit.js';
+import { canvasTex, gradient, merge, put, beamMaterial, beamGeo, switchable, motes, boxM, hitBox, envGlow, glitterPath } from '../rooms-kit.js';
 
 export const meta = { id: 'lab', name: 'the.lab' };
 
@@ -85,27 +85,31 @@ export function build(ctx) {
     const glassCol = mesh(new THREE.CylinderGeometry(0.8, 0.8, H - 0.8, 40, 1, true), (() => { const m = kit.glass(ctx, 0xbff8ec); m.opacity = 0.07; return m; })(), { cast: false, receive: false }); glassCol.position.y = H / 2 + 0.1; g.add(glassCol);
     const helix = new THREE.Group(); helix.position.y = 0.7; g.add(helix);
     // its teal on the gloss floor: a streak toward you, like the sun's path on the sea (the homepage's hero)
-    { const gp = glitterPath(ctx, { at: [HX, HZ], low: 0.5, top: 3.6, width: 0.6, color: col(LABC), strength: 0.22, reach: 12, grain: 14 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }
+    { const gp = glitterPath(ctx, { at: [HX, HZ], low: 0.5, top: 3.6, width: 0.6, color: col(LABC), strength: 0.18, reach: 7, grain: 14 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }
     { const gp = glitterPath(ctx, { at: [1.2, -9.2], low: 1.5, top: 2.8, width: 0.7, color: col(CYAN), strength: 0.18, reach: 12, grain: 14 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }   // and the hologram's cyan
-    const N = 64, rise = 3.6 / N;
-    const ballG = keep(new THREE.SphereGeometry(0.065, 12, 8));
-    const strandA = new THREE.InstancedMesh(ballG, std({ color: 0x103830, emissive: col(LABC), emissiveIntensity: 0.55, roughness: 0.3 }), N);
-    const strandB = new THREE.InstancedMesh(ballG, std({ color: 0x0e2838, emissive: col(CYAN), emissiveIntensity: 0.5, roughness: 0.3 }), N);
-    const rungG = keep(new THREE.CylinderGeometry(0.03, 0.03, 1, 6)); rungG.rotateZ(Math.PI / 2);
-    const rungs = new THREE.InstancedMesh(rungG, std({ color: 0xd8fff4, emissive: 0xa0ffe0, emissiveIntensity: 0.2, roughness: 0.4 }), N / 2);
+    // the helix as two smooth strands (cyan and magenta: the bar's second hue) and a few thick rungs with dark gaps, so
+    // the twist reads through the dots (judges u1: sixty-four beads each a dot wide blew out to a white smear)
+    const TURNS = 3.2, RR = 0.42, HH = 3.6;
+    const strand = ph => keep(new THREE.TubeGeometry(new (class extends THREE.Curve { getPoint(t, o = new THREE.Vector3()) { const a = t * TURNS * Math.PI * 2 + ph; return o.set(Math.cos(a) * RR, t * HH, Math.sin(a) * RR); } })(), 160, 0.055, 8, false));
+    const strandA = new THREE.Mesh(strand(0), std({ color: 0x0a2a30, emissive: col(CYAN), emissiveIntensity: 0.55, roughness: 0.3 }));
+    const strandB = new THREE.Mesh(strand(Math.PI), std({ color: 0x2a0a20, emissive: col(PINK), emissiveIntensity: 0.5, roughness: 0.3 }));
+    const NR = 22, rungG = keep(new THREE.CylinderGeometry(0.035, 0.035, 1, 6)); rungG.rotateZ(Math.PI / 2);
+    const rungs = new THREE.InstancedMesh(rungG, std({ color: 0x18302c, emissive: col(LABC), emissiveIntensity: 0.3, roughness: 0.4 }), NR);
     const m = new THREE.Matrix4(), qq = new THREE.Quaternion(), s = new THREE.Vector3();
-    for (let i = 0; i < N; i++) {
-      const a = i * 0.36, y = i * rise, rr = 0.42;
-      strandA.setMatrixAt(i, m.makeTranslation(Math.cos(a) * rr, y, Math.sin(a) * rr));
-      strandB.setMatrixAt(i, m.makeTranslation(Math.cos(a + Math.PI) * rr, y, Math.sin(a + Math.PI) * rr));
-      if (i % 2 === 0) { qq.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -a); s.set(rr * 2, 1, 1); rungs.setMatrixAt(i / 2, m.compose(new THREE.Vector3(0, y, 0), qq, s)); }
+    for (let i = 0; i < NR; i++) {
+      const t = (i + 0.5) / NR, a = t * TURNS * Math.PI * 2;
+      qq.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -a); s.set(RR * 2, 1, 1); rungs.setMatrixAt(i, m.compose(new THREE.Vector3(0, t * HH, 0), qq, s));
     }
     helix.add(strandA, strandB, rungs);
-    const glow = new THREE.PointLight(col(LABC), 5, 7, 1.6); glow.position.set(0, 2.4, 0); g.add(glow);
+    // the glass's two edges as seen from the start (its rim, judges u1), and an LED ring where the base meets the floor
+    { const edge = basic({ color: col(LABC).multiplyScalar(0.9), toneMapped: false }), dx = 0.968 * 0.8, dz = 0.249 * 0.8;
+      for (const k of [-1, 1]) { const e = mesh(new THREE.CylinderGeometry(0.035, 0.035, H - 0.8, 6), edge, { cast: false, receive: false }); e.position.set(k * dx, 0.5 + (H - 0.8) / 2, k * dz); g.add(e); }
+      const foot = mesh(new THREE.TorusGeometry(1.07, 0.03, 6, 64), edge, { cast: false, receive: false }); foot.rotation.x = Math.PI / 2; foot.position.y = 0.04; g.add(foot); }
+    const glow = new THREE.PointLight(col(LABC), 2.5, 7, 1.6); glow.position.set(0, 2.4, 0); g.add(glow);
     const shaft = new THREE.Mesh(keep(beamGeo(ctx, H - 1, 0.75, 0.75, 32)), beamMaterial(ctx, col(LABC), { strength: 0.012, fall: 0.3 })); shaft.position.y = 0.5; g.add(shaft); disposables.push(shaft.material);
     tickers.push((dt, t) => { helix.rotation.y = t * 0.25; });
     // the particles rising in the column
-    const bub = motes(ctx, Math.round(140 * q), [HX - 0.6, 0.6, HZ - 0.6, HX + 0.6, H - 0.4, HZ + 0.6], { color: 0xb0ffe8, size: 0.02, drift: [0, 0.35, 0], seed: 21, twinkle: 4 });
+    const bub = motes(ctx, Math.round(60 * q), [HX - 0.6, 0.6, HZ - 0.6, HX + 0.6, H - 0.4, HZ + 0.6], { color: 0xb0ffe8, size: 0.02, drift: [0, 0.35, 0], seed: 21, twinkle: 4 });
     root.add(bub.points); tickers.push((dt, t) => bub.update(t));
   }
 
@@ -333,10 +337,20 @@ export function build(ctx) {
 
   function thing(tid, kind, m, o = {}) { things.push({ id: tid, kind, mesh: m, light: tid, ...o }); }
 
+  // behind the helix from the start: a backlit panel on the back wall, teal above and a magenta glow low down (the bar's
+  // sky behind its sun; judges u1: the room round the column was dead. A ceiling strip read as a blade, so none)
+  {
+    const tex = canvasTex(ctx, 128, 256, (g, w, h) => {
+      g.fillStyle = gradient(g, 0, 0, 0, h, [[0, '#061418'], [0.45, '#0f3036'], [0.8, '#4a2450'], [1, '#160a18']]); g.fillRect(0, 0, w, h);
+      g.fillStyle = 'rgba(120,255,214,0.10)'; for (let x = 16; x < w; x += 32) g.fillRect(x, 0, 2, h); for (let y = 16; y < h; y += 32) g.fillRect(0, y, w, 2);
+    });
+    const wall = mesh(new THREE.PlaneGeometry(3.2, 3.4), basic({ map: tex, toneMapped: false }), { cast: false, receive: false });
+    wall.position.set(-4.2, 1.85, -L + 0.04); root.add(wall); disposables.push(wall.material);
+  }
   // where you stand: the first view is a designed still (orchestrator 12-07): the helix's glass column, floor to ceiling,
   // a little right of centre, its teal streak on the gloss floor leading in (the bar's sun over the sea, standing up). The
   // hologram, the bench and the screens are off to the right, for walking in to find.
-  spots.start = { pos: [-4.4, 1.65, -1.4], look: [-3.0, 1.9, -8.4], yaw: [-80, 80], pitch: [-30, 45], fov: 72, portrait: { vfov: 54, eye: 1.7, pitch: 0 } };
+  spots.start = { pos: [-4.9, 1.65, -1.4], look: [-3.1, 1.5, -8.17], yaw: [-80, 80], pitch: [-30, 45], fov: 72, portrait: { vfov: 54, eye: 1.7, pitch: 0 } };
   spots.middle = { pos: [0.2, 1.65, -6.0], look: [0, 2.2, -15], yaw: [-75, 75], pitch: [-25, 45] };
   for (const k of ['g1', 'list', 'lock', 'up', 'down']) Object.assign(spots[k], { yaw: [-40, 40], pitch: [-30, 30], ...spots[k] });
   const paths = {
