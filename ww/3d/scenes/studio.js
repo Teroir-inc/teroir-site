@@ -135,7 +135,7 @@ export function build(ctx) {
     const screenMat = std({ color: 0x000000, emissive: 0xffffff, emissiveMap: screenTex, emissiveIntensity: 1.25, roughness: 1 });
     const screen = mesh(new THREE.PlaneGeometry(10.4, 6.5), screenMat, { cast: false }); screen.position.set(0, STAGE_H + 4.4, STAGE_Z - 4.5); root.add(screen);
     // the screen's light down the polished aisle toward you: the hall's glitter path
-    { const gp = glitterPath(ctx, { at: [0, STAGE_Z - 4.5], low: 1.2, top: 8.6, width: 2.0, color: 0xfff0d8, strength: 0.32, reach: 26, grain: 3 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }
+    { const gp = glitterPath(ctx, { at: [0, STAGE_Z - 4.5], low: 1.2, top: 8.6, width: 2.0, color: 0xffd8a0, strength: 0.16, reach: 26, grain: 3 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }
     const screenBorder = mesh(new THREE.PlaneGeometry(11.2, 7.2), black, { cast: false }); screenBorder.position.set(0, STAGE_H + 4.4, STAGE_Z - 4.52); root.add(screenBorder);
     tickers.push((dt, t) => { const s = t % 4.5; drawLeader(3 - Math.floor(s / 1.5) % 3, (s % 1.5) / 1.5); });
     // the great curtain, drawn back to both sides (a kit curtain, held open), and a pelmet swag across the top

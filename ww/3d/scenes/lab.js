@@ -113,7 +113,7 @@ export function build(ctx) {
   // ---------------------------------------------------------------- the hologram table: a cell floating over its projector
   {
     const g = new THREE.Group(); g.position.set(0.3, 0, -10.0); root.add(g);
-    const ped = mesh(new THREE.CylinderGeometry(0.5, 0.65, 0.9, 32), white); ped.position.y = 0.45; g.add(ped);
+    const ped = mesh(new THREE.CylinderGeometry(0.5, 0.65, 0.9, 32), std({ color: 0x5a666e, roughness: 0.4, metalness: 0.3 }));   // grey: in white it glared under its own lens ped.position.y = 0.45; g.add(ped);
     const lens = mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.04, 32), basic({ color: col(CYAN).multiplyScalar(1.6), toneMapped: false }), { cast: false }); lens.position.y = 0.92; g.add(lens);
     // the cell: a soft membrane (a light shell, brighter at its rim), rings of latitude, a nucleus and organelles inside
     const cell = new THREE.Group(); cell.position.y = 1.95; cell.scale.setScalar(1.5); g.add(cell);
@@ -335,7 +335,7 @@ export function build(ctx) {
   function thing(tid, kind, m, o = {}) { things.push({ id: tid, kind, mesh: m, light: tid, ...o }); }
 
   // where you stand: inside the door, the helix on your left, the bench on your right, the screens ahead
-  spots.start = { pos: [-1.2, 1.65, -0.8], look: [-1.2, 1.2, -12], yaw: [-80, 80], pitch: [-30, 45], fov: 72 };
+  spots.start = { pos: [-1.5, 1.65, -0.8], look: [-1.5, 1.2, -12], yaw: [-80, 80], pitch: [-30, 45], fov: 72 };
   spots.middle = { pos: [0.2, 1.65, -6.0], look: [0, 2.2, -15], yaw: [-75, 75], pitch: [-25, 45] };
   for (const k of ['g1', 'list', 'lock', 'up', 'down']) Object.assign(spots[k], { yaw: [-40, 40], pitch: [-30, 30], ...spots[k] });
   const paths = {

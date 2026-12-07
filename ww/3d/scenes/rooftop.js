@@ -8,7 +8,7 @@
 //   down  kind 'down'    the open hatch in the deck: down, to the studio (pink light comes up through it)
 // Units are metres. The deck is y = 0; the city's streets are 180 m below. The camera starts at the hatch, looking out
 // over the club to the skyline. No three.js import: the engine passes it in (ctx.THREE).
-import { canvasTex, gradient, merge, put, beamMaterial, beamGeo, switchable, planks, stringLights, motes, skyDome, boxM, hitBox, envGlow, waterMaterial } from '../rooms-kit.js';
+import { canvasTex, gradient, merge, put, beamMaterial, beamGeo, switchable, planks, stringLights, motes, skyDome, boxM, hitBox, envGlow, waterMaterial, glitterPath } from '../rooms-kit.js';
 
 export const meta = { id: 'rooftop', name: 'rooftop.hq' };
 
@@ -220,6 +220,8 @@ export function build(ctx) {
       g.fillStyle = '#0c0818'; for (let k = 0; k < 6; k++) { const y = h * (0.52 + k * 0.08), t = 3 + k * 2.2; g.fillRect(0, y, w, t); }
     });
     const backdrop = mesh(new THREE.CircleGeometry(2.95, 48), basic({ map: keep(sunTex), color: new THREE.Color(0.85, 0.85, 0.85), toneMapped: false }), { cast: false, receive: false }); backdrop.position.set(0, 3.3, -0.55); booth.add(backdrop);
+    // the sun on the deck: after the rain its streak runs toward you, the homepage hero's sun path, in neon
+    { const gp = glitterPath(ctx, { at: [0, -12.15], low: 0.4, top: 6.2, width: 4.2, color: 0xff6a9a, strength: 0.3, reach: 20, grain: 3 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }
     for (const dx of [-3.4, 3.4]) { const leg = mesh(new THREE.BoxGeometry(0.18, 3.4, 0.18), steel); leg.position.set(dx, 1.7, -0.4); booth.add(leg); }
     // speakers either side: a raea model (ww/3d/models/src/rooftop-speaker.ts), cabinet, drivers in their recesses, steel trim
     const spMats = { cabinet: std({ color: 0x0c0b10, roughness: 0.8 }), driver: std({ color: 0x2c2a34, roughness: 0.6 }), trim: steel };
