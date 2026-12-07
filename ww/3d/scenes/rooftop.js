@@ -65,7 +65,7 @@ export function build(ctx) {
     }
   }, { repeat: true });
   const faceTex = canvasTex(ctx, 64, 64, (g, w, h) => { g.fillStyle = '#2a2638'; g.fillRect(0, 0, w, h); g.fillStyle = '#161420'; for (let x = 0; x < 8; x++) g.fillRect(x * 8 + 2, 0, 4, h); }, { repeat: true });
-  const towerMat = std({ map: faceTex, emissive: 0xffffff, emissiveMap: winTex, emissiveIntensity: 0.95, vertexColors: true, roughness: 0.6, metalness: 0.3 });
+  const towerMat = std({ map: faceTex, emissive: 0xffffff, emissiveMap: winTex, emissiveIntensity: 0.6, vertexColors: true, roughness: 0.6, metalness: 0.3 });
   const crowns = [], blinks = [], bigs = [];
   const parts = [];
   const tower = (x, z, w, d, top) => {
@@ -138,11 +138,11 @@ export function build(ctx) {
   // the searchlights: from the streets, sweeping the sky
   const beams = [];
   const beamAt = (x, z, color, phase, lean = 0.32, len = 1100) => {
-    const b = new THREE.Mesh(keep(beamGeo(ctx, len, 1.4, 34)), beamMaterial(ctx, color, { strength: 0.32, fall: 0.9 }));
+    const b = new THREE.Mesh(keep(beamGeo(ctx, len, 1.4, 34)), beamMaterial(ctx, color, { strength: 0.2, fall: 0.9 }));
     const piv = new THREE.Group(); piv.position.set(x, -DROP, z); piv.add(b); root.add(piv);
     beams.push({ piv, phase, lean, speed: 0.17 + r() * 0.1 }); disposables.push(b.material);
   };
-  beamAt(-260, -330, 0xbcd4ff, 0); beamAt(140, -440, 0xd8c8ff, 2.1); beamAt(-40, -620, 0xff9ad8, 4.0, 0.22); beamAt(330, -260, 0xbcd4ff, 1.2, 0.4); beamAt(-420, -470, 0x9ae6ff, 3.1, 0.3);
+  beamAt(-260, -330, 0xbcd4ff, 0); beamAt(140, -440, 0xd8c8ff, 2.1); beamAt(-40, -620, 0xff9ad8, 4.0, 0.22); beamAt(330, -260, 0xbcd4ff, 1.2, 0.4); beamAt(-420, -470, 0xb8c4ff, 3.1, 0.3);
   tickers.push((dt, t) => { for (const b of beams) { b.piv.rotation.z = Math.sin(t * b.speed + b.phase) * b.lean; b.piv.rotation.x = -0.25 + Math.cos(t * b.speed * 0.7 + b.phase) * 0.18; } });
   // planes, far off, blinking as they cross
   const planes = motes(ctx, 6, [-700, 160, -900, 700, 320, -400], { color: 0xffffff, size: 4, drift: [22, 0, 0], twinkle: 9, seed: 31 });
@@ -150,7 +150,7 @@ export function build(ctx) {
 
   // ---------------------------------------------------------------- our roof: the deck and its edge
   const wood = planks(ctx, { tone: [96, 66, 52], seed: 7 }); wood.repeat.set(10, 10); keep(wood);
-  const deck = mesh(new THREE.PlaneGeometry(30, 28), std({ map: wood, roughness: 0.42, metalness: 0.0, color: 0x9a8890 }), { cast: false });   // semi-gloss: it carries the neon
+  const deck = mesh(new THREE.PlaneGeometry(30, 28), std({ map: wood, roughness: 0.42, metalness: 0.0, color: 0x6a5a66 }), { cast: false });   // semi-gloss: it carries the neon
   deck.rotation.x = -Math.PI / 2; deck.position.set(0, 0, -0.5); root.add(deck);
   const concrete = std({ color: 0x4a4458, roughness: 0.9 }), steel = std({ color: 0x9a9aac, roughness: 0.3, metalness: 0.8 });
   // the edge: a low concrete wall, glass, and a steel rail on posts (front and both sides), with a neon line along the wall's foot
@@ -227,7 +227,7 @@ export function build(ctx) {
     const lz = new THREE.Group(); lz.position.set(0, 3.3, -11.9); root.add(lz);
     const L = [];
     for (let i = 0; i < 10; i++) {
-      const b = new THREE.Mesh(keep(beamGeo(ctx, 260, 0.02, 0.6, 6)), beamMaterial(ctx, i % 2 ? 0x3bff9e : 0xff2bd6, { strength: 1.6, fall: 0.5 }));
+      const b = new THREE.Mesh(keep(beamGeo(ctx, 260, 0.02, 0.6, 6)), beamMaterial(ctx, i % 2 ? 0x3bff9e : 0xff2bd6, { strength: 0.7, fall: 0.5 }));
       disposables.push(b.material); const p = new THREE.Group(); p.add(b); lz.add(p); L.push(p);
     }
     tickers.push((dt, t) => L.forEach((p, i) => { const s = (i - 4.5) / 4.5; p.rotation.set(-1.32 + 0.12 * Math.sin(t * 1.1 + i), 0, s * 0.9 + 0.25 * Math.sin(t * 0.6)); }));
@@ -481,7 +481,7 @@ export function build(ctx) {
 
   // where you stand. The stairs come up behind you at z = 0 (SCENE-API: a place starts at z = 0 and runs along -z), so
   // everything above, laid out round the club's middle, moves back by Z0. yaw and pitch: degrees each way from `look`.
-  spots.start = { pos: [0, 1.65, 7.6], look: [0, 3.4, -14], yaw: [-75, 75], pitch: [-30, 45], fov: 72 };
+  spots.start = { pos: [0, 1.65, 3.2], look: [0, 2.6, -14], yaw: [-75, 75], pitch: [-30, 45], fov: 72 };
   spots.club = { pos: [0, 1.65, -4.6], look: [0, 4, -30], yaw: [-60, 60], pitch: [-25, 45] };
   spots.edge = { pos: [3.2, 1.65, -11.4], look: [20, 30, -300], yaw: [-70, 70], pitch: [-50, 50] };
   spots.helipad = { pos: [3.0, 1.7, 1.2], look: [9.6, 1.6, -6.5], yaw: [-50, 50], pitch: [-25, 35] };

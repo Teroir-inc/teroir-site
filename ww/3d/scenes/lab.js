@@ -40,7 +40,7 @@ export function build(ctx) {
   const hexTex = canvasTex(ctx, 256, 222, (g, w, h) => {
     g.fillStyle = '#4e5a62'; g.fillRect(0, 0, w, h);
     const s = 32, hh = Math.sqrt(3) * s / 2;
-    g.strokeStyle = '#5e6e78'; g.lineWidth = 3;
+    g.strokeStyle = '#86b4ba'; g.lineWidth = 4;
     for (let row = -1; row < 5; row++) for (let k = -1; k < 6; k++) {
       const cx = k * s * 1.5, cy = row * hh * 2 + (k % 2 ? hh : 0);
       if (g.beginPath) { g.beginPath(); for (let i = 0; i <= 6; i++) { const a = i / 6 * Math.PI * 2; const x = cx + Math.cos(a) * s, y = cy + Math.sin(a) * s; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
@@ -63,8 +63,8 @@ export function build(ctx) {
   // the light strips: long glowing bars in the ceiling, and a teal line along the foot of each wall
   {
     const bars = [];
-    for (const x of [-4.5, 0, 4.5]) for (let z = -2; z > -L + 1; z -= 5) bars.push(put(new THREE.BoxGeometry(0.22, 0.05, 4.2), x, H - 0.03, z - 2.1));
-    root.add(mesh(merge(ctx, bars), basic({ color: new THREE.Color(0xe8fff8).multiplyScalar(0.6), toneMapped: false }), { cast: false, receive: false }));
+    for (const x of [-4.5, 0, 4.5]) for (let z = -2; z > -L + 1; z -= 5) bars.push(put(new THREE.BoxGeometry(0.12, 0.05, 4.2), x, H - 0.03, z - 2.1));
+    root.add(mesh(merge(ctx, bars), basic({ color: new THREE.Color(0xe8fff8).multiplyScalar(0.45), toneMapped: false }), { cast: false, receive: false }));
     const foot = [put(new THREE.BoxGeometry(0.03, 0.03, L), -W / 2 + 0.02, 0.06, -L / 2), put(new THREE.BoxGeometry(0.03, 0.03, L), W / 2 - 0.02, 0.06, -L / 2)];
     root.add(mesh(merge(ctx, foot), basic({ color: col(LABC).multiplyScalar(1.8), toneMapped: false }), { cast: false, receive: false }));
   }
@@ -112,7 +112,7 @@ export function build(ctx) {
     const ped = mesh(new THREE.CylinderGeometry(0.5, 0.65, 0.9, 32), white); ped.position.y = 0.45; g.add(ped);
     const lens = mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.04, 32), basic({ color: col(CYAN).multiplyScalar(1.6), toneMapped: false }), { cast: false }); lens.position.y = 0.92; g.add(lens);
     // the cell: a soft membrane (a light shell, brighter at its rim), rings of latitude, a nucleus and organelles inside
-    const cell = new THREE.Group(); cell.position.y = 1.75; g.add(cell);
+    const cell = new THREE.Group(); cell.position.y = 1.95; cell.scale.setScalar(1.5); g.add(cell);
     const add = o => keep(new THREE.MeshBasicMaterial({ color: o, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     const membrane = add(col(CYAN).multiplyScalar(0.16)); membrane.side = THREE.DoubleSide;
     cell.add(new THREE.Mesh(keep(new THREE.SphereGeometry(0.44, 32, 20)), membrane));
@@ -255,7 +255,7 @@ export function build(ctx) {
       const p = mesh(geo, m, { cast: false }); p.position.set(x, y, z); p.lookAt(0, y, CZ); root.add(p);
       frames.push(put(new THREE.BoxGeometry(PW + 0.08, PH + 0.08, 0.05), x, y, z, { ry: -a }));
       const id = `l${n + 1}`;
-      lights[id] = switchable(ctx, id, { mats: [m], pulse: 0.04, floor: 0.12 });   // off: on standby, dim, not black
+      lights[id] = switchable(ctx, id, { mats: [m], pulse: 0.04, floor: 0.3 });   // off: on standby, dim, not black
       const hb = hitBox(ctx, root, PW + 0.1, PH + 0.1, 0.2, x, y, z + 0.1); hb.rotation.y = -a;
       thing(id, 'lesson', hb, { flash: n % 2 ? CYAN : LABC });
     }
@@ -331,7 +331,7 @@ export function build(ctx) {
   function thing(tid, kind, m, o = {}) { things.push({ id: tid, kind, mesh: m, light: tid, ...o }); }
 
   // where you stand: inside the door, the helix on your left, the bench on your right, the screens ahead
-  spots.start = { pos: [0, 1.65, -0.5], look: [1.8, 1.5, -12], yaw: [-80, 80], pitch: [-30, 45], fov: 72 };
+  spots.start = { pos: [-0.8, 1.65, -2.0], look: [-0.8, 1.6, -12], yaw: [-80, 80], pitch: [-30, 45], fov: 72 };
   spots.middle = { pos: [0.2, 1.65, -6.0], look: [0, 2.2, -15], yaw: [-75, 75], pitch: [-25, 45] };
   for (const k of ['g1', 'list', 'lock', 'up', 'down']) Object.assign(spots[k], { yaw: [-40, 40], pitch: [-30, 30], ...spots[k] });
   const paths = {
