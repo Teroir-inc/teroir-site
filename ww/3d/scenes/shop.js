@@ -332,11 +332,14 @@ export function build(ctx) {
     const r = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, m, b), 24, 0.024, 8), M.rope); r.castShadow = true; piv.add(r);
     const nz = kit.noise(60 + k + (rx > 0 ? 10 : 0)); if (!reduced) ups.push((dt, t) => { piv.rotation.z = 0.5 * (nz(t * 0.45) - 0.5); });
   }
-  // the city's light lying on the floor through the back glass's left bay: pale panes split by the mullions' shadows,
-  // drawn (the shop's two shadow maps are spent on the cases and ropes; geometry, not a texture: the texture budget)
-  { const paneL = new THREE.MeshBasicMaterial({ color: col([150, 172, 255]).multiplyScalar(0.16), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
-    for (let i = 0; i < 2; i++) for (let j = 0; j < 4; j++) { const q3 = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.78), paneL); q3.rotation.x = -Math.PI / 2; q3.rotation.z = -0.32;
-      q3.position.set(-1.05 + i * 0.52 + j * 0.27, 0.009, -12.2 + j * 0.9); q3.name = 'window-light-pattern'; root.add(q3); } }
+  // the city's light lying on the floor through the back glass: pale panes split by the mullions' shadows, DRAWN (a
+  // darkened patch and lit panes, geometry not a texture: the texture budget). The real cool lights above should throw it
+  // but did not read in the captured frames (to look into: the shadow-slot swap, or the light's reach through the bays)
+  { const paneL = new THREE.MeshBasicMaterial({ color: col([170, 186, 255]).multiplyScalar(0.34), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+    const shadeL = new THREE.MeshBasicMaterial({ color: col([110, 100, 120]), transparent: true, blending: THREE.MultiplyBlending, premultipliedAlpha: true, depthWrite: false });
+    const lay = new THREE.Group(); lay.position.set(-0.25, 0, -10.6); lay.rotation.y = 0.32; lay.name = 'window-light-pattern'; root.add(lay);
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 3.3), shadeL); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.008; sh.renderOrder = 1; lay.add(sh);
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) { const q3 = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.66), paneL); q3.rotation.x = -Math.PI / 2; q3.position.set(-0.6 + i * 0.6, 0.009, -1.2 + j * 0.8); q3.renderOrder = 2; lay.add(q3); } }
   // a gilt dado band and a picture rail along both walls; dust turning in the pendants' cones
   for (const s of [-1, 1]) { box(0.03, 0.05, 8, M.goldSoft, s * (BW / 2 - 0.03), 1.0, -9, { cast: false }); box(0.03, 0.04, 8, M.goldSoft, s * (BW / 2 - 0.03), 3.66, -9, { cast: false }); }
   const brDust = kit.particles(ctx, { count: 170, box: { x: [-1.6, 1.6], y: [0.4, 3.0], z: [-6.4, -12.2] }, drift: [0.02, 0.05, -0.02], wobble: 0.07, size: 0.022, color: [255, 214, 160], power: 0.55, seed: 13, name: 'backroom-dust' });
