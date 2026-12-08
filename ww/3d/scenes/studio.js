@@ -212,14 +212,14 @@ export function build(ctx) {
   }
   // the chandelier: tiers of glowing glass rings on gold over the middle of the hall, its light breathing
   {
-    const ch = new THREE.Group(); ch.position.set(0, 9.0, -7.0); ch.scale.setScalar(0.75); root.add(named(ch, 'chandelier'));
-    const glowM = std({ color: 0x6a5a44, emissive: 0xffd590, emissiveIntensity: 0.32, roughness: 0.2 });
+    const ch = new THREE.Group(); ch.position.set(0, 8.0, -7.0); ch.scale.setScalar(0.75); root.add(named(ch, 'chandelier'));
+    const glowM = std({ color: 0x7a5c2e, emissive: 0xffc060, emissiveIntensity: 0.06, metalness: 0.6, roughness: 0.35 });
     [[1.2, 0.0], [0.85, -0.42], [0.5, -0.8], [0.22, -1.1]].forEach(([rad, y]) => {
       const t = mesh(new THREE.TorusGeometry(rad, 0.05, 8, 48), gold, { cast: false }); t.rotation.x = Math.PI / 2; t.position.y = y; ch.add(t);
       const band = mesh(new THREE.CylinderGeometry(rad, rad * 0.92, 0.26, 40, 1, true), glowM, { cast: false }); band.position.y = y - 0.14; ch.add(band);
     });
-    const rod = mesh(new THREE.CylinderGeometry(0.03, 0.03, (H - 9.0) / 0.75, 6), gold, { cast: false }); rod.position.y = (H - 9.0) / 1.5; ch.add(rod);
-    const drop = mesh(new THREE.ConeGeometry(0.18, 0.5, 16), glowM, { cast: false }); drop.rotation.x = Math.PI; drop.position.y = -1.5; ch.add(drop);
+    const rod = mesh(new THREE.CylinderGeometry(0.03, 0.03, (H - 8.0) / 0.75, 6), gold, { cast: false }); rod.position.y = (H - 8.0) / 1.5; ch.add(rod);
+    const drop = mesh(new THREE.ConeGeometry(0.18, 0.5, 16), glowM, { cast: false }); drop.rotation.x = Math.PI; drop.position.y = -1.5; drop.material = gold; ch.add(drop);
     // crystal drops round each tier, glinting one by one (each on its own blink, so they never flash together)
     const drops = [];
     [[1.2, -0.3, 14], [0.85, -0.7, 10], [0.5, -1.05, 7]].forEach(([rad, y, n]) => { for (let i = 0; i < n; i++) { const a = (i + (n % 2) * 0.5) / n * Math.PI * 2; drops.push([Math.cos(a) * rad, y, Math.sin(a) * rad]); } });
@@ -305,11 +305,11 @@ export function build(ctx) {
     g.updateMatrixWorld(true); const wp = g.localToWorld(new THREE.Vector3(0, 1.75, 0.9));
     thing('lock', 'buy', hitBox(ctx, g, 1.5, 2.8, 1.4, 0, 1.4, 0.1), { label: 'the pass ›', at: [wp.x, wp.y, wp.z], flash: GOLDC });
   }
-  // l1: the lesson is the film on the screen (its chip sits on the screen's lower edge)
+  // l1: the lesson is the film on the screen (its chip on the apron just below the screen, so the picture shows; mentor v20)
   {
     const { SW, SH, SY, SZ } = st.scr;
     lights.l1 = switchable(ctx, 'l1', { pulse: 0.1 });
-    thing('l1', 'lesson', hitBox(ctx, root, SW, SH, 0.4, 0, SY, SZ + 0.25), { label: 'the lesson ›', at: [0, SY - SH / 2 + 0.55, SZ + 0.35], flash: PINK });
+    thing('l1', 'lesson', hitBox(ctx, root, SW, SH, 0.4, 0, SY, SZ + 0.25), { label: 'the lesson ›', at: [0, SY - SH / 2 - 0.3, SZ + 0.45], flash: PINK });
   }
   // g1..g3: three film reels upright on a gilded rack, near right, just past the rope
   {
@@ -375,7 +375,7 @@ export function build(ctx) {
   }
 
   // the one fixed view (owner 12-08): square to the screen wall from the back of the hall (its near wall cut away), behind the rope
-  const VIEW = { pos: [0.2, 1.8, 0.4], look: [0.2, 3.2, -16], yaw: [-4, 4], pitch: [-3, 3], fov: 64, portrait: { vfov: 96, eye: 1.8, pitch: 0 } };   // ~54 degrees across on a phone (owner: wider)
+  const VIEW = { pos: [0.2, 1.8, -0.4], look: [0.2, 3.2, -16], yaw: [-4, 4], pitch: [-3, 6], fov: 64, portrait: { vfov: 96, eye: 1.8, pitch: 3.5 } };   // ~54 degrees across on a phone (owner: wider)
   spots.start = VIEW;
   const paths = {};
 
@@ -390,7 +390,7 @@ export function build(ctx) {
   update(0, 0);
   return {
     labels: [{ id: 'reels', text: 'downloads ›', at: [0.98, 0.62, -3.05], covers: ['g1', 'g2', 'g3'], enter: 'g1' }],
-    root, background, fog, environment, camera: { far: 900, portrait: { vfov: 96, eye: 1.8, pitch: 0 } }, spots, start: 'start', paths, things, lights, passages: {},
+    root, background, fog, environment, camera: { far: 900, portrait: { vfov: 96, eye: 1.8, pitch: 3.5 } }, spots, start: 'start', paths, things, lights, passages: {},
     update, freezeAt: 4.2, grade: { exposure: 2.35 },   // the dot pass's exposure (?expo= for an A/B): albedos first, key:fill ~3.5:1, then this
     status: () => `city ${st.city.status ? st.city.status() : ''} · film light ${st.film.color.getHexString()} · marquee ${st.bulbs} bulbs · motes ${st.motes.live}`,
     dispose() {
