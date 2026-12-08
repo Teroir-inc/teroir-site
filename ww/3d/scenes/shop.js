@@ -447,8 +447,6 @@ export function build(ctx) {
     camera: { portrait: { vfov: 58, eye: 1.65, pitch: 0 }, far: 900 },   // a tall phone: the subject large; far enough for the city's sky (700 m)
     // one fixed exposure for the scene, set so gate (b) lands at 130-148 a dot (mentor-aa 12-08)
     grade: { exposure: 2.8 },
-    // places still in 2D (12-08: BACKROOM's 3D is in review): the way in, or a door arriving there, opens the page's 2D world at it
-    flat: ['backroom'],
     background: new THREE.Color(0x05040a),
     environmentIntensity: 1.2,
     environment: kit.envMap(ctx, { sky: [120, 96, 92], horizon: [220, 170, 120], floor: [90, 58, 36], spots: [[0.25, 0.3, 0.08, [255, 214, 160]], [0.6, 0.32, 0.07, [255, 214, 160]], [0.9, 0.45, 0.06, [255, 120, 170]], [0.45, 0.2, 0.05, [120, 255, 214]]] }),   // the lamps, the street door's neon, the hatch
