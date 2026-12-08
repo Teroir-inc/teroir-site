@@ -69,3 +69,20 @@ shows the 2D page. The owner allows a mixed site (places flip one by one as they
 - Inventory names must be visible.
 - Motion goes in `liveUps` (they stop under reduced motion).
 - Captures and raea run one at a time under their locks (DIRECTORY).
+
+## 12-08 afternoon (site-0b, for orchestrator-62): main merged in, suite, motion, gates
+- Branch 3d-street now carries main (engine, shop, den, gate, rooms from main; street-owned files kept). Worktree
+  teroir-site/site-tower (local branch 3d-street-0b, pushed to origin/3d-street). Sea things carry `place: 'sea'` for
+  main's chip rule (#220).
+- suite-1 (level 7) is rented to vermillioncityexotics, not moved in: empty floor, sealed boxes, a work lamp, and the
+  sign "vermillioncityexotics / new tenant coming 2027" in 5x7 dot letters (instanced blocks; no texture, the street is
+  at its 24) on clear glass (no mullions; the inner ribs stop round it). No chip, no link, no door. Text in world-data.js.
+- Motion: two tower searchlights behind it sweep the dusk (share the city beams' texture); the studio screen cuts
+  between three shots every ~1.3 s.
+- Gate (b) has an exterior class: rooms.json "class": "exterior" -> mean 88-125, dark under 35% (street has it).
+- Gates DPR 3 (still t6, clip m3 in /mnt/data/ww-3d/site-0b/tw): a 260; b exterior 106; d, e pass (blind describer);
+  f PASS (median 5.8%, blind: searchlights sweep, neon, windows, stars); g 6 chips. Pairwise vs the REAL live 2D street
+  (www.wyattworldwide.com/#free-street, live2d-street.png): 3 of 3 for 3D (conf 4, 5, 4).
+- (c) FAILS: the level facade view shows only a sliver of ground. Asked orchestrator-62 (12-08): exterior reads (c) on
+  the facade, or reframe, or stay 2D. Not flipped; the hub flip also touches ww/index.html (the home page): owner rule.
+- Capture: shot3dp.py (scratch w3) with SEC=world PAGE=/ww/index.html; clip needs "&live=1".
