@@ -147,6 +147,8 @@ export async function mount(root, id, opts = {}) {
   const gradeOn = new URLSearchParams(location.search).get('grade') !== '0', SG = S.grade || {}, U = dotsMat.uniforms;
   const tint = c => new THREE.Vector3(...c.map(v => v / 255));
   U.uShadow.value = tint(SG.shadow || GRADE.shadow); U.uHigh.value = tint(SG.high || GRADE.high); U.uSplit.value = gradeOn ? GRADE.split : 0;
+  // exposure: one fixed number a scene (grade: { exposure }), never remapped per frame; ?expo= overrides it for an A/B
+  { const q = parseFloat(new URLSearchParams(location.search).get('expo')); U.uExpo.value = q >= 0.25 && q <= 4 ? q : kit.clamp(+(SG.exposure ?? 1) || 1, 0.25, 4); }
   U.uVig.value = new URLSearchParams(location.search).get('vignette') === '0' ? new THREE.Vector2() : new THREE.Vector2(GRADE.vignette.edge, GRADE.vignette.bottom);
   const rtProbe = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
   let probeBuf = new Uint8Array(4), probeN = 0, graded = false, probing = false;
@@ -176,7 +178,8 @@ export async function mount(root, id, opts = {}) {
 
   // ---- where you stand and where you look: a spot, plus a drag's turn within its limits
   const V = new THREE.Vector3(), V2 = new THREE.Vector3();
-  let at = S.start, pos = new THREE.Vector3(...spots[at].pos), look = new THREE.Vector3(...spots[at].look), fov = spots[at].fov || 60;
+  const hashSpot = decodeURIComponent(location.hash.slice(1));   // a door from another scene names where you arrive (#spot)
+  let at = spots[hashSpot] ? hashSpot : S.start, pos = new THREE.Vector3(...spots[at].pos), look = new THREE.Vector3(...spots[at].look), fov = spots[at].fov || 60;
   let yaw = 0, pitch = 0, yawTo = 0, pitchTo = 0, walk = null, lean = null, dirty = true, held = null, then = null;
   const limits = id => { const s = spots[id]; return { yaw: s.yaw || [-35, 35], pitch: s.pitch || [-15, 15] }; };
   function aim() {
@@ -225,6 +228,7 @@ export async function mount(root, id, opts = {}) {
   function enter(id) {
     const t = byId[id]; if (!t || walk || lean) return;
     if (t.go) { walkTo(t.go); return; }
+    if (t.to && /^[a-z0-9-]+$/.test(t.to.scene || '')) { const u = new URL(location.href); u.searchParams.set('room', t.to.scene); u.hash = t.to.spot || ''; location.assign(u.href); return; }   // a door into another scene on this page (boot.js picks it from ?room=)
     if (t.spot && t.spot !== at && spots[t.spot]) { then = id; walkTo(t.spot); return; }   // walk up to it first
     const c = new THREE.Box3().setFromObject(t.mesh).getCenter(new THREE.Vector3());
     const way = t.kind === 'up' || t.kind === 'down' || t.kind === 'door';
@@ -343,7 +347,7 @@ export async function mount(root, id, opts = {}) {
   const api = {
     enter, setLight, setLock, show, go: walkTo,
     setStep() {}, look() {}, move() {}, stepBy() {}, setRoom() {},
-    _motionAt(t) { if (live) pinned = +t; },   // gate (f): frames at exact motion times (only with ?live=1)
+    _motionAt(t) { if (live && Number.isFinite(+t)) pinned = +t; },   // gate (f): frames at exact motion times (only with ?live=1)
     get room() { return id; },
     _state: () => {
       const r = canvas.getBoundingClientRect();

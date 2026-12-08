@@ -58,11 +58,17 @@ def phase(prof, p):
     return max(range(int(p)), key=lambda o: sum(prof[int(o + k * p)] for k in range(int((len(prof) - o) / p))))
 
 
-def dots(im, cols, top=0.0):
-    """each dot's value: the brightest pixel within the cell centred on it (cells found from the profiles)"""
-    W, H = im.size; im = im.convert('RGB'); px = im.load(); g = im.convert('L').load(); c = W / cols; y0 = int(H * top)
+def grid(im, cols, top=0.0):
+    """where the dot centres sit: (ox, oy), from the column and row profiles"""
+    W, H = im.size; g = im.convert('L').load(); c = W / cols; y0 = int(H * top)
     colp = [sum(g[x, y] for y in range(y0, H, 7)) for x in range(W)]; rowp = [sum(g[x, y] for x in range(0, W, 7)) for y in range(H)]
-    ox, oy = phase(colp, c), phase(rowp[y0:], c) + y0
+    return phase(colp, c), phase(rowp[y0:], c) + y0
+
+
+def dots(im, cols, top=0.0, at=None):
+    """each dot's value: the brightest pixel within the cell centred on it (the grid found from this frame, or given)"""
+    W, H = im.size; im = im.convert('RGB'); px = im.load(); c = W / cols
+    ox, oy = at or grid(im, cols, top)
     out = []
     for j in range(int((H - oy) / c)):
         for i in range(int((W - ox) / c)):
@@ -105,7 +111,7 @@ def blind_checks(room, B):
     if not isinstance(B, dict): B = {}
     sh = B.get('floor_shadow_pattern'); sh = sh if isinstance(sh, dict) else {}
     where = str(sh.get('where', '')).lower()
-    c = sh.get('readable') is True and any(word(w, where) for w in ('floor', 'rug', 'carpet', 'ground', 'floorboards', 'tiles', 'runner'))
+    c = sh.get('readable') is True and any(word(w, where) for w in ('floor', 'rug', 'carpet', 'ground', 'floorboard', 'tile', 'runner'))
     L = B.get('layers'); L = L if isinstance(L, dict) else {}
     names = [str(L.get(k, '')).strip().lower() for k in ('near', 'middle', 'far')]
     d = all(len(x) > 2 for x in names) and len(set(names)) == 3
@@ -147,8 +153,10 @@ def changed(prev, cur):
 
 
 def gate_f(room, frames, answer=None):
-    cols = round(Image.open(frames[0]).size[0] / period(Image.open(frames[0])))
-    D = [dots(Image.open(f), cols, HEADER) for f in frames]
+    if len(frames) != 4: return [('f', False, f'gate (f) takes exactly 4 frames, 1 s apart ({len(frames)} given)')]
+    f0 = Image.open(frames[0]); cols = round(f0.size[0] / period(f0)); at = grid(f0, cols, HEADER)   # one grid for all four frames
+    D = [dots(Image.open(f), cols, HEADER, at) for f in frames]
+    if len({len(d) for d in D}) != 1: return [('f', False, 'the four frames are not the same size')]
     shares = [changed(D[i], D[i + 1]) for i in range(len(D) - 1)]; mid = sorted(shares)[len(shares) // 2]
     res = [('f', CHANGE[0] <= mid <= CHANGE[1], f"dots changed frame to frame: {', '.join(f'{x:.1%}' for x in shares)} (median {mid:.1%}, want {CHANGE[0]:.0%}-{CHANGE[1]:.0%})")]
     if answer is None: return res + [('f', False, 'no blind motion answer given')]
@@ -188,8 +196,9 @@ def main(a):
         room, fr = a[1], [x for x in a[2:] if not x.endswith('.json')]; js = [x for x in a[2:] if x.endswith('.json')]
         ans = None
         if js:
-            try: ans = json.load(open(js[0]))
-            except json.JSONDecodeError: ans = next((json.loads(l) for l in open(js[0]) if l.strip().startswith('{')), {})
+            txt = open(js[0]).read()
+            try: ans = json.loads(txt[txt.find('{'): txt.rfind('}') + 1])
+            except json.JSONDecodeError as e: sys.exit(f'{js[0]}: not one JSON object ({e})')
         res = gate_f(room, fr, ans)
         for k, ok, why in res: print(f"  {'PASS' if ok else 'FAIL'} ({k}) {why}")
         print(f"{room}: motion {'PASS' if all(ok for _, ok, _ in res) else 'GATE FAILED'}"); return 0 if all(ok for _, ok, _ in res) else 1
@@ -244,6 +253,11 @@ def selftest():
     still4 = [lit] * 4; r = gate_f(room, still4, {}); (not r[0][1]) or fails.append('(f) four identical frames should fail the change share')
     moved = os.path.join(t, 'moved.png'); frame(moved, 115, lambda u, w: int(60 + 160 * u) if not (0.3 < u < 0.6 and 0.3 < w < 0.6) else 250)
     r = gate_f(room, [lit, moved, lit, moved], {}); r[0][1] or fails.append(f'(f) a 9% patch changing should pass the change share: {r[0][2]}')
+    mv = rooms['shop-front']['moving']; names = [s[0] for s in mv.values()]
+    r = gate_f('shop-front', [lit, moved, lit, moved], {'moving': names[:4]}); hero_in = rooms['shop-front']['hero'] in list(mv)[:4]
+    (r[1][1] == hero_in) or fails.append(f'(f) four moving things should pass only with the hero among them: {r[1][2]}')
+    r = gate_f('shop-front', [lit, moved, lit, moved], {'moving': [n for k, n in zip(mv, names) if k != rooms['shop-front']['hero']]}); (not r[1][1]) or fails.append('(f) moving things without the hero should fail')
+    (not gate_f(room, [lit, moved], {})[0][1]) or fails.append('(f) two frames should fail')
     for f in fails: print('SELFTEST FAIL', f)
     print('selftest:', 'all cases behave' if not fails else f'{len(fails)} failed')
     return 1 if fails else 0
