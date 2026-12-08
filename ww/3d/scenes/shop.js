@@ -292,7 +292,7 @@ export function build(ctx) {
     hitBox(cb.group, 0.6, 1.6, 0.6, 0, 0.8, 0);
     const prev = lights[`g-${cs.id}`].set.bind(lights[`g-${cs.id}`]); let on = 0, gk = 0, tap = 0; lights[`g-${cs.id}`].set = function (v) { prev(v); cb.glow(v); on = v ? 1 : 0; tap = 1; };
     // the case's own lamp breathes (a filament, not a fluorescent: slow, shallow), each on its own seed; tapped, it flares
-    const fl = kit.flicker({ seed: 40 + k, rate: 1.3, depth: 0.35, drop: 0.05, dropLen: 0.25, floor: 0.45 });
+    const fl = kit.flicker({ seed: 40 + k, rate: 1.3, depth: 0.55, drop: 0.05, dropLen: 0.25, floor: 0.45 });
     brFlick.push(t => { const f = fl(t); if (lensM) { lensM.color.copy(col([255, 220, 170])).multiplyScalar(1.3 * f); coneM.opacity = 0.07 * f; } back.material.color.copy(col([255, 196, 130])).multiplyScalar((0.1 + 0.07 * f) * (1 + 0.8 * gk + 0.6 * tap)); });
     ups.push(dt => { cb.update(dt); gk = kit.ease(gk, on, dt, 4); tap = Math.max(0, tap - dt * 0.8); lit.material.color.setScalar(0.36 + 0.12 * gk + 0.1 * tap); });
     thing({ id: cs.id, kind: 'guide', mesh: cb.group, light: `g-${cs.id}`, flash: c, spot: 'backroom' });
@@ -343,7 +343,7 @@ export function build(ctx) {
   // ---- the black curtain behind the heavy gold chain, under THE DEN
   const blk = kit.curtain(ctx, { width: 1.6, height: 2.5, material: M.black, folds: 11 }); blk.group.position.set(0, 1.25, -13.02); blk.group.name = 'curtain-black'; root.add(blk.group);
   box(1.84, 0.16, 0.08, M.gold, 0, 2.5, -12.93, { cast: false });   // a gold valance over it
-  const denSign = kit.neonModel(ctx, ctx.models['shop-neon-den'].clone(), { color: [255, 200, 90], word: 'THE DEN', buzz: reduced ? 0 : 0.07, power: 1.0, spill: 1.0 }); denSign.group.name = 'neon-den'; denSign.group.scale.setScalar(1.5); denSign.group.position.set(0, 2.88, -12.86); root.add(denSign.group);
+  const denSign = kit.neonModel(ctx, ctx.models['shop-neon-den'].clone(), { color: [255, 200, 90], word: 'THE DEN', buzz: reduced ? 0 : 0.2, power: 1.0, spill: 1.0 }); denSign.group.name = 'neon-den'; denSign.group.scale.setScalar(1.5); denSign.group.position.set(0, 2.88, -12.86); root.add(denSign.group);
   denSign.group.traverse(o => { if (o.isMesh && o.name === 'tube') kit.glint(ctx, o.material, { dir: [1, 0, 0], from: -1.3, to: 1.3, width: 0.3, cross: 1.2, every: 3.2, power: 2.5, seed: 12 }); });   // the letters light in sequence, left to right, every few seconds ups.push((dt, t) => denSign.update(dt, t));
   // two brass posts and the chain between them: heavy gold links on a sag; when the pass is held, it is unhooked and lies on the floor
   const PX = 0.95, PZ = -12.55, LINKS = 26;
@@ -367,7 +367,7 @@ export function build(ctx) {
     links.instanceMatrix.needsUpdate = true;
   };
   placeChain(0);
-  { const nz = kit.noise(71); if (!reduced) ups.push((dt, t) => { const sw = nz(t * 0.55) - 0.5; chainPiv.rotation.x = (1 - chainK) * 0.7 * sw; chainSag = 1 + 0.55 * sw; }); }   // it swings and its sag lifts and drops (5-8 cm: 4-5 dots)
+  { const nz = kit.noise(71); if (!reduced) ups.push((dt, t) => { const sw = nz(t * 0.55) - 0.5; chainPiv.rotation.x = (1 - chainK) * 1.0 * sw; chainSag = 1 + 0.55 * sw; }); }   // it swings and its sag lifts and drops (5-8 cm: 4-5 dots)
   const blackWay = new THREE.Group(); hitBox(blackWay, 1.7, 2.5, 0.6, 0, 1.25, -12.9); root.add(blackWay);
   const denWay = thing({ id: 'den', kind: 'way', go: 'den-door', mesh: blackWay, label: 'THE DEN ›', at: [0.7, 1.2, -12.85], flash: [255, 200, 90], spot: 'backroom' });
   light('chain', true, v => { if (v) chainTo = 0; });
