@@ -270,7 +270,7 @@
   }
  },
  "studio": {
-  "note": "STUDIO, the one fixed view (v10): square to the screen wall from the back of the hall, behind a velvet rope; the screen plays a teal-and-orange film",
+  "note": "STUDIO, the one fixed view (v18, penthouse): square to the screen wall from the back of the hall, behind a velvet rope; deco glazing either side of the stage house and over it, on the lit dusk city; the screen plays a teal-and-orange film",
   "objects": {
    "screen": [
     "screen",
@@ -313,18 +313,6 @@
     "light fixture",
     "pendant"
    ],
-   "sunburst window": [
-    "window",
-    "grille",
-    "sunburst window",
-    "fan window"
-   ],
-   "sunlight shadows": [
-    "shadow",
-    "shadows",
-    "sunlight",
-    "light pattern"
-   ],
    "patterned floor": [
     "floor",
     "terrazzo",
@@ -333,10 +321,6 @@
     "diamond",
     "diamonds",
     "pattern"
-   ],
-   "mirror": [
-    "mirror",
-    "mirrored"
    ],
    "gold pilasters": [
     "pilaster",
@@ -358,27 +342,10 @@
     "kiosk",
     "box office"
    ],
-   "cine camera": [
-    "camera",
-    "tripod",
-    "film camera",
-    "movie camera"
-   ],
    "film reels": [
     "reel",
     "reels",
     "film reel"
-   ],
-   "concession counter": [
-    "concession",
-    "counter",
-    "snack",
-    "popcorn"
-   ],
-   "menu board": [
-    "menu",
-    "board",
-    "sign"
    ],
    "velvet rope": [
     "rope",
@@ -390,13 +357,9 @@
    "lift": [
     "lift",
     "elevator",
-    "gold doors"
-   ],
-   "stairs": [
-    "stairs",
-    "stairway",
-    "steps",
-    "stairwell"
+    "shaft",
+    "lift shaft",
+    "cage"
    ],
    "projector beam": [
     "projector",
@@ -406,6 +369,38 @@
    "wall": [
     "wall",
     "walls"
+   ],
+   "windows": [
+    "window",
+    "windows",
+    "glass",
+    "glazing",
+    "glass wall",
+    "mullion",
+    "mullions"
+   ],
+   "city": [
+    "city",
+    "skyline",
+    "skyscraper",
+    "tower",
+    "towers",
+    "buildings"
+   ],
+   "lattice shadows": [
+    "shadow",
+    "shadows",
+    "lattice",
+    "grid of light",
+    "light pattern",
+    "window shadow"
+   ],
+   "arched doorway": [
+    "arch",
+    "doorway",
+    "door",
+    "steps",
+    "archway"
    ]
   },
   "moving": {
@@ -431,16 +426,6 @@
     "chasing",
     "running lights",
     "lights around the stage"
-   ],
-   "sunlight drifting": [
-    "sunlight",
-    "sun",
-    "light moving",
-    "shadow moving",
-    "shadows shift",
-    "light shifts",
-    "shadow",
-    "cloud"
    ],
    "dust motes": [
     "dust",
@@ -468,17 +453,21 @@
     "velvet",
     "sway"
    ],
-   "mirror glint": [
-    "mirror",
-    "glint",
-    "reflection",
-    "shine",
-    "gleam"
+   "city lights": [
+    "city",
+    "window lights",
+    "searchlight",
+    "beacon",
+    "blink",
+    "lights switching",
+    "aircraft"
    ],
-   "popcorn glow": [
-    "popcorn",
-    "concession",
-    "glow"
+   "lattice drifting": [
+    "shadow moving",
+    "shadows shift",
+    "light shifts",
+    "lattice",
+    "light moving"
    ]
   },
   "hero": "screen film and its light"
