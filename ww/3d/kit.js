@@ -252,3 +252,108 @@ export function neonModel(ctx, group, { color = [255, 64, 112], buzz = 0, word =
     },
   };
 }
+
+// ---- motion: the rooms alive (owner 12-07: "alive with activity"). Every helper runs on the scene's motion time, which
+// the engine freezes on one good frame under prefers-reduced-motion and in a still (?still=1; ?still=1&live=1 lets it run,
+// for gate (f)'s 4-frame capture). Nothing is a plain sine: noise and hashed schedules, each element its own seed, so
+// nothing visibly repeats inside ~20 s. Rule of thumb at ~115 dots across: a move under 2-3 dots or a light change under
+// ~15% is invisible; move light rather than geometry.
+// motion(ctx): the shared state. time: the shader uniform every helper reads; rtH: the scene target's height in pixels
+// (points are sized in it); ticks: per-frame functions; shed: particle systems the governor may thin (never a hero).
+export function motion(ctx) {
+  if (!ctx.motion) ctx.motion = { time: { value: 0 }, rtH: { value: 512 }, ticks: [], shed: [], share: 1, t: 0,
+    tick(t) { this.t = t; this.time.value = t; for (const f of this.ticks) f(t); },
+    thin(share) { this.share = share; for (const s of this.shed) s.setShare(share); } };
+  return ctx.motion;
+}
+const hash1 = (n, seed = 0) => { const x = Math.sin(n * 127.1 + seed * 311.7) * 43758.5453; return x - Math.floor(x); };
+// noise(seed): smooth value noise, t -> 0..1, three octaves at unrelated rates (never periodic in practice)
+export function noise(seed = 1) {
+  const v = x => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return hash1(i, seed) * (1 - u) + hash1(i + 1, seed) * u; };
+  return t => v(t) * 0.55 + v(t * 2.37 + 17.1) * 0.3 + v(t * 5.13 + 41.7) * 0.15;
+}
+// flicker: a light's multiplier at time t. depth: how far the noise pulls it down (0.25 = up to 25%); rate: wobbles a
+// second; drop: drop-outs a second on average (a neon letter dying for a moment), each dropLen long, down to `floor`
+export function flicker({ seed = 1, rate = 6, depth = 0.25, drop = 0, dropLen = 0.14, floor = 0.08 } = {}) {
+  const n = noise(seed);
+  return t => { const m = 1 - depth * n(t * rate); return drop > 0 && hash1(Math.floor(t / dropLen), seed + 5) < drop * dropLen ? m * floor : m; };
+}
+// blink: an on/off schedule. Each cycle `on` s lit and `off` s dark, every length jittered by up to `jitter` of itself
+// from a hash of the cycle, so two blinkers with different seeds drift apart and never lock
+export function blink({ seed = 1, on = 0.4, off = 1.6, jitter = 0.5 } = {}) {
+  const L = on + off, s0 = hash1(-1, seed) * L;
+  return t => { const x = t + s0, k = Math.floor(x / L), y = x - k * L, a = off * jitter * hash1(k, seed), d = on * (1 + jitter * (hash1(k + 0.5, seed) - 0.5)); return y >= a && y < a + d ? 1 : 0; };
+}
+// sway(ctx, material, opts): bends a hanging thing in its vertex shader (no geometry rebuilt): every vertex moves along
+// `dir` (local) by amp x weight x a sum of two waves travelling across `across` (local axis) at unrelated rates, the
+// weight rising from 0 at the fixed edge: `hang: 'top'` (a curtain: uv.y 1 fixed), 'bottom' (a plant, a flag pole), or
+// 'none' (all of it). The normals tilt with the bend, so the light on it moves too, which is what reads through the dots.
+export function sway(ctx, material, { amp = 0.05, speed = 0.6, wave = 2.2, hang = 'top', dir = [0, 0, 1], across = 0, seed = 1 } = {}) {
+  const M = motion(ctx), ph = (hash1(seed, 3) * 6.283).toFixed(3), D = `vec3(${dir.map(v => (+v).toFixed(3)).join(',')})`;
+  const w = hang === 'top' ? '(1.0 - uv.y)' : hang === 'bottom' ? 'uv.y' : '1.0', X = ['position.x', 'position.y', 'position.z'][across];
+  const f = `(sin(${X} * ${(+wave).toFixed(3)} + uSwayT * ${(+speed).toFixed(3)} + ${ph}) * 0.62 + sin(${X} * ${(wave * 0.61).toFixed(3)} - uSwayT * ${(speed * 1.618).toFixed(3)} + ${ph} * 1.7) * 0.38)`;
+  const df = `(cos(${X} * ${(+wave).toFixed(3)} + uSwayT * ${(+speed).toFixed(3)} + ${ph}) * ${(wave * 0.62).toFixed(3)} + cos(${X} * ${(wave * 0.61).toFixed(3)} - uSwayT * ${(speed * 1.618).toFixed(3)} + ${ph} * 1.7) * ${(wave * 0.61 * 0.38).toFixed(3)})`;
+  const prev = material.onBeforeCompile, prevKey = material.customProgramCacheKey.bind(material);
+  material.onBeforeCompile = (sh, r) => {
+    if (prev) prev(sh, r);
+    sh.uniforms.uSwayT = M.time;
+    sh.vertexShader = 'uniform float uSwayT;\n' + sh.vertexShader
+      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n  { float sw = ${(+amp).toFixed(4)} * ${w}; vec3 ax = vec3(0.0); ax[${across}] = 1.0; objectNormal = normalize(objectNormal - ax * sw * ${df}); }`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n  transformed += ${D} * ${(+amp).toFixed(4)} * ${w} * ${f};`);
+  };
+  material.customProgramCacheKey = () => `${prevKey()}|sway:${amp}:${speed}:${wave}:${hang}:${dir}:${across}:${seed}`;
+  material.needsUpdate = true;
+  return material;
+}
+// particles(ctx, opts): motes, bubbles, sparks, smoke, stars. Points whose whole motion is in the vertex shader (drift,
+// wrap round the box, wobble, twinkle); count is cut by tier, and the governor may thin them (they are shed first).
+// box: { x: [a, b], y: [a, b], z: [a, b] } in the parent's space; drift: units a second (wraps); wobble: amplitude;
+// size: world units (never under ~1 dot); twinkle: 0..1 brightness wobble; fade: 'none' | 'top' (fade out toward the top,
+// smoke, bubbles); power: brightness (additive, not tone-mapped, so a bright mote blooms)
+export function particles(ctx, { count = 120, box = { x: [-1, 1], y: [0, 2], z: [-1, 1] }, drift = [0, 0.05, 0], wobble = 0.04,
+  size = 0.03, color = [255, 236, 200], power = 1.2, twinkle = 0.6, fade = 'none', seed = 1, name = 'particles' } = {}) {
+  const { THREE } = ctx, M = motion(ctx), rand = seeded(seed), n = Math.max(1, Math.round(count * [0.35, 0.7, 1][kit_tier(ctx.tier)]));
+  const a = new Float32Array(n * 3), b = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { for (let j = 0; j < 3; j++) a[i * 3 + j] = rand(); b[i * 3] = rand() * 6.283; b[i * 3 + 1] = 0.6 + rand() * 0.8; b[i * 3 + 2] = 0.7 + rand() * 0.6; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.setAttribute('aSeed', new THREE.BufferAttribute(b, 3));
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3((box.x[0] + box.x[1]) / 2, (box.y[0] + box.y[1]) / 2, (box.z[0] + box.z[1]) / 2), Math.hypot(box.x[1] - box.x[0], box.y[1] - box.y[0], box.z[1] - box.z[0]));
+  const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uT: M.time, uH: M.rtH, uLo: { value: v3(box.x[0], box.y[0], box.z[0]) }, uSpan: { value: v3(box.x[1] - box.x[0], box.y[1] - box.y[0], box.z[1] - box.z[0]) },
+      uDrift: { value: v3(...drift) }, uWob: { value: wobble }, uSize: { value: size }, uTw: { value: twinkle }, uCol: { value: new THREE.Color(rgb(color)).multiplyScalar(power) }, uFade: { value: fade === 'top' ? 1 : 0 } },
+    vertexShader: `uniform float uT, uH, uWob, uSize, uTw, uFade; uniform vec3 uLo, uSpan, uDrift; attribute vec3 aSeed; varying float vA;
+      void main(){ vec3 u = fract(position + uDrift * aSeed.y * uT / max(uSpan, vec3(1e-3)));
+        vec3 p = uLo + u * uSpan + uWob * vec3(sin(uT * 0.7 * aSeed.z + aSeed.x), sin(uT * 0.53 * aSeed.y + aSeed.x * 1.3), cos(uT * 0.61 * aSeed.z + aSeed.x * 0.7));
+        vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
+        gl_PointSize = max(2.2, uSize * aSeed.z * projectionMatrix[1][1] * uH * 0.5 / max(0.05, -mv.z));
+        vA = (1.0 - uTw * (0.5 + 0.5 * sin(uT * 2.3 * aSeed.y + aSeed.x * 3.0))) * mix(1.0, 1.0 - u.y, uFade); }`,
+    fragmentShader: `uniform vec3 uCol; varying float vA; void main(){ vec2 d = gl_PointCoord - 0.5; float r = dot(d, d); if (r > 0.25) discard; gl_FragColor = vec4(uCol * vA * (1.0 - r * 3.0), 1.0); }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+  const points = new THREE.Points(g, m); points.name = name; points.frustumCulled = true;
+  const sys = { points, count: n, live: n, setShare(s) { this.live = Math.max(0, Math.round(n * s)); g.setDrawRange(0, this.live); } };
+  M.shed.push(sys);
+  return sys;
+}
+// glint(ctx, material, opts): a band of light that sweeps across a surface now and then (glass, brass, lacquer, a wet
+// floor). The band runs along world `dir`, `width` wide, crossing `from`..`to` (world units along dir) in `cross` s, every
+// `every` s on average (hashed, irregular). Its colour is added to the surface's emission.
+export function glint(ctx, material, { dir = [1, 0.4, 0], from = -2, to = 2, width = 0.25, cross = 0.9, every = 6, color = [255, 240, 210], power = 1.4, seed = 1 } = {}) {
+  const { THREE } = ctx, M = motion(ctx), D = new THREE.Vector3(...dir).normalize(), u = { pos: { value: -1e4 } };
+  let k = -1, start = 0;
+  M.ticks.push(t => {   // the schedule: cycle k starts at a hashed time inside its own slot of `every` s
+    const kk = Math.floor(t / every); if (kk !== k) { k = kk; start = (kk + 0.15 + 0.6 * hash1(kk, seed)) * every; }
+    const x = (t - start) / cross; u.pos.value = x >= 0 && x <= 1 ? from + (to - from) * x : -1e4;
+  });
+  const C = `vec3(${new THREE.Color(rgb(color)).multiplyScalar(power).toArray().map(v => v.toFixed(3)).join(',')})`, Dv = `vec3(${D.toArray().map(v => v.toFixed(3)).join(',')})`;
+  const prev = material.onBeforeCompile, prevKey = material.customProgramCacheKey.bind(material);
+  material.onBeforeCompile = (sh, r) => {
+    if (prev) prev(sh, r);
+    sh.uniforms.uGlint = u.pos;
+    sh.vertexShader = 'varying vec3 vGlintW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vGlintW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = 'uniform float uGlint; varying vec3 vGlintW;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>',
+      `#include <emissivemap_fragment>\n  totalEmissiveRadiance += ${C} * (1.0 - smoothstep(0.0, ${(width / 2).toFixed(3)}, abs(dot(vGlintW, ${Dv}) - uGlint)));`);
+  };
+  material.customProgramCacheKey = () => `${prevKey()}|glint:${dir}:${width}:${seed}`;
+  material.needsUpdate = true;
+  return u;
+}
