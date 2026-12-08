@@ -484,7 +484,7 @@
   "hero": "screen film and its light"
  },
  "rooftop": {
-  "note": "ROOFTOP, the first view (v2, blue hour): the club's DJ booth and its ring under a slatted pergola, the city beyond",
+  "note": "ROOFTOP, the fixed view (v13, owner 12-08): square to the shared city through the open neon hoop over the DJ booth, searchlights and a moon in a blue-hour sky; the deck runs toward you with the pergola's stripes, the bar left, the terminal, trunk and hatch right",
   "objects": {
    "sky": [
     "sky",
@@ -500,10 +500,6 @@
     "skyscrapers",
     "buildings",
     "high-rise"
-   ],
-   "neon sign": [
-    "neon",
-    "sign"
    ],
    "searchlight": [
     "searchlight",
@@ -525,13 +521,6 @@
     "halo",
     "hoop",
     "portal"
-   ],
-   "sun graphic": [
-    "sun",
-    "sunset graphic",
-    "led wall",
-    "screen",
-    "disc"
    ],
    "dance floor": [
     "dance floor",
@@ -563,24 +552,11 @@
     "canopy",
     "lattice"
    ],
-   "palm": [
-    "palm",
-    "plant",
-    "tree",
-    "fronds",
-    "leaves"
-   ],
    "bar": [
     "bar",
     "counter",
     "bottles",
     "stools"
-   ],
-   "speaker": [
-    "speaker",
-    "speakers",
-    "sound system",
-    "stack"
    ],
    "railing": [
     "railing",
@@ -592,22 +568,51 @@
    "moon": [
     "moon"
    ],
-   "cabana": [
-    "cabana",
-    "daybed",
-    "canopy bed",
-    "curtain",
-    "lounger"
-   ],
    "stars": [
     "star",
     "stars"
    ],
-   "planter": [
-    "planter",
-    "potted tree",
-    "shrub",
-    "bush"
+   "bistro table": [
+    "bistro table",
+    "cafe table",
+    "round table",
+    "table",
+    "glasses",
+    "candle"
+   ],
+   "map table": [
+    "map table",
+    "coffee table",
+    "low table",
+    "bench",
+    "side table"
+   ],
+   "terminal": [
+    "terminal",
+    "kiosk",
+    "screen",
+    "stand",
+    "padlock",
+    "lock"
+   ],
+   "hatch": [
+    "hatch",
+    "trapdoor",
+    "opening",
+    "ladder",
+    "pink glow"
+   ],
+   "trunk": [
+    "trunk",
+    "chest",
+    "box",
+    "crate",
+    "case"
+   ],
+   "beacon": [
+    "beacon",
+    "red light",
+    "aviation light"
    ]
   },
   "moving": {
@@ -638,20 +643,6 @@
     "shadow moving",
     "shadows shift"
    ],
-   "neon flicker": [
-    "neon",
-    "sign",
-    "flicker",
-    "buzz"
-   ],
-   "windows switching": [
-    "window",
-    "windows",
-    "lights on",
-    "lights off",
-    "building lights",
-    "office lights"
-   ],
    "beacons blinking": [
     "beacon",
     "red light",
@@ -661,23 +652,6 @@
    "stars twinkling": [
     "star",
     "twinkle"
-   ],
-   "pool shimmer": [
-    "pool",
-    "water",
-    "ripple",
-    "shimmer"
-   ],
-   "curtains swaying": [
-    "curtain",
-    "drape",
-    "sway"
-   ],
-   "palm swaying": [
-    "palm",
-    "frond",
-    "leaves",
-    "plant"
    ],
    "eq bars": [
     "equalizer",
@@ -691,6 +665,12 @@
     "halo",
     "dj light",
     "booth light"
+   ],
+   "aircraft": [
+    "aircraft",
+    "plane",
+    "strobe",
+    "blinking light crossing"
    ]
   },
   "hero": "searchlights sweeping"
