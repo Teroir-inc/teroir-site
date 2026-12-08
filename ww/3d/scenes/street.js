@@ -23,7 +23,7 @@ const DEG = Math.PI / 180;
 const groundY = z => z >= RZ ? 0 : z <= BZ ? -DROP : -DROP * (RZ - z) / (RZ - BZ);
 // the sun: lights the lane from 8 degrees left of its axis, 19 up (shadows rake across the pavement toward you); its
 // disc sits lower, on the horizon, at the same bearing
-const SUN_AZ = -128 * DEG, SUN_EL = 16 * DEG, DISC_AZ = -2.5 * DEG, DISC_EL = 2.0 * DEG;   // (the disc sits in the lane's gap over the sea; the light rakes in from the left, so the right fronts glow and the left ones stand in cool shade)   // (the disc on the cinema's corner)
+const SUN_AZ = -102 * DEG, SUN_EL = 11 * DEG, DISC_AZ = -2.5 * DEG, DISC_EL = 2.0 * DEG;   // (the disc sits in the lane's gap over the sea; the light rakes in from the left, so the right fronts glow and the left ones stand in cool shade)   // (the disc on the cinema's corner)
 
 export function build(ctx) {
   const { THREE, kit, tier, reduced } = ctx, root = new THREE.Group(), lights = {}, things = [], ups = [], liveUps = [];
@@ -193,7 +193,7 @@ export function build(ctx) {
   box(0.44, 0.02, 0.05, kit.mat(ctx, { color: 0x9a4c4c, rough: 0.8 }), 0.44, 1.2, 0.64, { to: kiosk, cast: false });   // the string round the bundle
   const kioskLight = new THREE.PointLight(col([255, 200, 190]), 1.0, 3, 2); kioskLight.position.set(-0.1, 1.9, 0.3); kiosk.add(kioskLight);
   const newsHit = new THREE.Group(); hitBox(newsHit, 0.65, 0.8, 0.4, -0.36, 1.56, -0.3); kiosk.add(newsHit);
-    thing({ id: 'news', kind: 'news', mesh: newsHit, label: 'newsletter', at: [3.4, 3.1, -6.6], flash: [255, 150, 200], light: 'magazine' });
+    thing({ id: 'news', kind: 'news', mesh: newsHit, label: 'newsletter', at: [3.4, 6.2, -6.6], flash: [255, 150, 200], light: 'magazine' });
   let magOn = 1; light('magazine', true, v => { magOn = v ? 1 : 0; }); light('news', true, () => {});
 
   // ---- crates and a cat on the low wall beside the kiosk
@@ -296,10 +296,10 @@ export function build(ctx) {
   // ---- the city (kit.city, shared with every room's window): the sky, the sun on the bay, the sea and its sun road, the
   // far shore's skyline, and the tower at the lane's end with the rooftop club and its sweeping searchlights
   // the tower's floors come from the world's data (ww/3d/world-data.js): anchors are tall glazed bays, betweens ordinary
-  const FH = f => f.kind === 'between' ? 3.4 : f.id === 'shop' ? 5.6 : f.kind === 'suite' ? 4.4 : f.window.hero === 'vault' ? 4.2 : 5.0;
+  const FH = f => f.kind === 'between' ? 3.4 : f.id === 'shop' ? 7.5 : f.kind === 'suite' ? 5.5 : f.window.hero === 'vault' ? 5.0 : 6.5;
   const FLOORS = TOWER.floors.filter(f => f.window.hero !== 'hoop'), CROWN = TOWER.floors.find(f => f.window.hero === 'hoop');
   { let y = 0; for (const f of FLOORS) { f._y0 = y; y += FH(f); f._y1 = y; } }
-  const HX0 = W2, HX1 = W2 + 16, HZ = -10, HD = 16, HXc = (HX0 + HX1) / 2, HH = FLOORS[FLOORS.length - 1]._y1, SETBACK = 12, SB = 2.4;
+  const HX0 = W2, HX1 = W2 + 24, HZ = -10, HD = 16, HXc = (HX0 + HX1) / 2, HH = FLOORS[FLOORS.length - 1]._y1, SETBACK = 12, SB = 3.2;
   const TX = HXc, TZ = HZ - 7.2, TH = HH;   // (the club's box stands behind the rooms, rising through the roof)
   const city = kit.city(ctx, { facing: 0, height: DROP, sea: true, shore: -SEA, arc: 70, mid: { count: 22, near: 300, far: 430 }, far: [480, 640], club: { at: [TX, TZ], h: HH + DROP + 3.5, w: 7, d: 7 }, sunAz: DISC_AZ, seed: 12 });
   root.add(city.group);
@@ -311,7 +311,7 @@ export function build(ctx) {
   // the far skyline cards stand low here (a street-level eye): at full height they hide the low sun in the lane's gap
   { const mid = city.group.getObjectByName('city-mid'), m4 = new THREE.Matrix4(), v = new THREE.Vector3(), zero = new THREE.Matrix4().makeScale(0, 0, 0);   // and no mid tower stands in front of the sun
     for (let i = 0; i < mid.count; i++) { mid.getMatrixAt(i, m4); v.setFromMatrixPosition(m4); if (Math.abs(Math.atan2(v.x, -v.z) - DISC_AZ) < 7 * DEG) mid.setMatrixAt(i, zero); } mid.instanceMatrix.needsUpdate = true; }
-  city.sky.material.fragmentShader = city.sky.material.fragmentShader.replace('smoothstep(0.0, 0.09, h)', 'smoothstep(0.0, 0.22, h)').replace('smoothstep(0.07, 0.32, h)', 'smoothstep(0.16, 0.5, h)').replace('gl_FragColor = vec4(c * 0.95, 1.0);', 'gl_FragColor = vec4(c * 0.52, 1.0);');   // (the street's exposure is high: the sky keeps its colour)
+  city.sky.material.fragmentShader = city.sky.material.fragmentShader.replace('smoothstep(0.0, 0.09, h)', 'smoothstep(0.0, 0.22, h)').replace('smoothstep(0.07, 0.32, h)', 'smoothstep(0.16, 0.5, h)').replace('gl_FragColor = vec4(c * 0.95, 1.0);', 'gl_FragColor = vec4(c * 0.72 + vec3(0.03, 0.016, 0.07), 1.0);');   // (the street's exposure is high: the sky keeps its colour)
   { const d = city.group.getObjectByName('city-sun'); d.material.color.copy(lin([255, 120, 50]).multiplyScalar(1.4)); d.scale.setScalar(2.6); d.position.y -= 8; }   // a big low orange sun, half into the far shore
   for (const p of city.group.getObjectByName('city-far').children) { const h = p.geometry.parameters.height; p.scale.y = 0.12; p.position.y = -DROP + h * 0.06 - 1; }
   city.searchlights && city.searchlights.traverse(o => { if (o.isMesh && o.material.blending === THREE.AdditiveBlending) o.material.color.multiplyScalar(0.45); });
@@ -337,7 +337,7 @@ export function build(ctx) {
   const dishLampM = glow([120, 255, 255], 2.5);
   cyl(0.08, 0.08, 0.12, dishLampM, 0, 3.4, 0, { to: dish, cast: false });
   const dishHit = new THREE.Group(); hitBox(dishHit, 2.4, 4, 2.4, 0, 2, 0); dish.add(dishHit);
-  const poster = named(new THREE.Group(), 'poster'); poster.position.set(HX1 + 5.5, 14 + 0.2, HZ - 2.0); poster.rotation.y = -0.15; poster.scale.setScalar(1.8); root.add(poster);
+  const poster = named(new THREE.Group(), 'poster'); poster.position.set(HX0 - 1.2, 27.5, HZ + 1.2); poster.rotation.y = 0.35; poster.scale.setScalar(1.8); root.add(poster);
   for (const dx of [-0.6, 0.6]) box(0.08, 2.6, 0.08, W.iron, dx, 2.6 + 1.3 - 0.05, -0.06, { to: poster });
   const postTex = kit.tex(ctx, 128, 160, (c, w, h) => { c.fillStyle = '#1c1a2c'; c.fillRect(0, 0, w, h); c.fillStyle = '#62e6ff'; c.fillRect(0, 0, w, 5); c.fillRect(0, h - 5, w, 5);
     c.fillStyle = '#f4f0ff'; c.font = 'bold 22px monospace'; c.fillText('@wyatt', 18, 34); c.font = 'bold 13px monospace'; c.fillStyle = '#9ad8ff'; c.fillText('follow along', 16, 54);
@@ -345,7 +345,7 @@ export function build(ctx) {
   const postM = kit.mat(ctx, { color: 0xffffff, map: postTex, rough: 0.5, emissive: 0xffffff, power: 0.55 }); postM.emissiveMap = postTex;
   box(1.6, 2.0, 0.08, postM, 0, 4.4, 0, { to: poster }); box(1.2, 0.08, 0.08, W.iron, 0.6, 5.45, 0, { to: poster }); box(1.2, 0.08, 0.08, W.iron, 0.6, 3.35, 0, { to: poster });
   const posterHit = new THREE.Group(); hitBox(posterHit, 1.8, 2.2, 0.4, 0, 4.4, 0); poster.add(posterHit);
-  thing({ id: 'socials', kind: 'way', go: 'sea', mesh: posterHit, label: 'socials', at: [HX1 + 5.5, 14 + 0.2 + 2.6 * 1.8 + 1.4, HZ - 2.0], flash: [120, 255, 255] });
+  thing({ id: 'socials', kind: 'way', go: 'sea', mesh: posterHit, label: 'socials', at: [HX0 - 1.2, 27.5 + 5.6 * 1.8, HZ + 1.2], flash: [120, 255, 255] });
   const CH = [['instagram', 'instagram', -62, 9, -96, [255, 110, 190]], ['tiktok', 'tiktok', -52, 15, -104, [110, 240, 255]], ['youtube', 'youtube', -40, 10, -110, [255, 96, 84]], ['x', 'x', -28, 16, -116, [255, 240, 220]], ['video', 'latest video', -16, 9, -120, [255, 200, 110]]];
   CH.forEach(([id, label, x, y, z, c]) => {
     const g = new THREE.Group(); g.position.set(x, y, z); g.lookAt(0.5, -1.6, BZ - 3); g.name = `star-${id}`; root.add(g);
@@ -363,9 +363,12 @@ export function build(ctx) {
   // window; betweens: a row of windows that switch), deco ribs up the shaft, a setback with plant on it, and the crown
   // (the club: the neon hoop, its lights; the club's box and searchlights are the city's)
   const hub = named(new THREE.Group(), 'building'); root.add(hub);
-  const facadeM = kit.mat(ctx, { color: 0xd09a70, rough: 0.9, map: plaster.map }); facadeM.bumpMap = plaster.bump; facadeM.bumpScale = 1.6;
-  const stoneM = kit.mat(ctx, { color: 0xb8a48c, rough: 0.85, map: plaster.map }); stoneM.bumpMap = plaster.bump; stoneM.bumpScale = 2.2;
-  const bronze = kit.mat(ctx, { color: 0xa07c48, rough: 0.35, metal: 0.75 }), roomM = kit.mat(ctx, { color: 0x6c5a70, rough: 0.9 });
+  const facadeM = kit.mat(ctx, { color: 0x625a6a, rough: 0.9, map: plaster.map }); facadeM.bumpMap = plaster.bump; facadeM.bumpScale = 1.6;
+  const stoneM = kit.mat(ctx, { color: 0x5e5662, rough: 0.85, map: plaster.map }); stoneM.bumpMap = plaster.bump; stoneM.bumpScale = 2.2;
+  const bronze = kit.mat(ctx, { color: 0xa07c48, rough: 0.35, metal: 0.75 }), roomM = kit.mat(ctx, { color: 0x605468, rough: 0.9 });
+  // the chips read as a lift directory: one column down the tower's right side, each level with its floor, a lit tick to its bay
+  const DIRX = HX1 + 2.8, tickM = glow([255, 214, 160], 1.4);
+  const dir = (y0, y1) => { const y = (y0 + y1) / 2; box(2.2, 0.08, 0.08, tickM, HX1 + 1.0, y, HZ + 1.0, { cast: false }); return [DIRX, y - 0.7, HZ + 1.0]; };
   const RD = 3.0, xs = f => f.level >= SETBACK ? [HX0 + SB, HX1 - SB] : [HX0, HX1];
   // what reads through each anchor's glass (TOWER.floors[].window.hero); each builds into its bay
   const HERO = {
@@ -385,7 +388,7 @@ export function build(ctx) {
       box(2.0, 3.2, 0.05, glow([255, 176, 110], 1.0), x1 - 2.1, y0 + 1.6, HZ - 0.5, { to: hub, cast: false }); box(3.4, 0.14, 1.6, bronze, x1 - 2.1, y0 + 3.5, HZ + 0.8, { to: hub });
       for (const x of [bx1 + 0.2, x1 - 0.3]) uvm(box(0.5, y1 - y0, 0.6, stoneM, x, (y0 + y1) / 2, HZ + 0.1, { to: hub }), 1.5);
       const g = new THREE.Group(); hitBox(g, x1 - x0, y1 - y0, 1.2, (x0 + x1) / 2, (y0 + y1) / 2, HZ + 0.2); hub.add(g);
-      if (f.chip) thing({ id: f.spot, kind: 'door', mesh: g, label: f.chip, at: [x0 + 2.6, y1 - 1.5, HZ + 1.0], flash: f.window.glow, light: 'shop' });
+      if (f.chip) thing({ id: f.spot, kind: 'door', mesh: g, label: f.chip, at: dir(y0, y1), flash: f.window.glow, light: 'shop' });
     },
     vault(f, x0, x1, y0, y1) {   // the den: dark, gold light low, the vault's ring and a chandelier
       const xc = (x0 + x1) / 2, yc = (y0 + y1) / 2;
@@ -399,16 +402,16 @@ export function build(ctx) {
       box(x1 - x0 - 0.8, h - 0.4, 0.05, glow([14, 40, 52], 0.6), xc, (y0 + y1) / 2, HZ - RD + 0.12, { to: hub, cast: false });
       box(x1 - x0 - 0.8, 0.14, 0.2, glow([230, 70, 210], 1.6), xc, y1 - 0.5, HZ - RD + 0.3, { to: hub, cast: false });
       const helix = named(new THREE.Group(), 'helix'); helix.position.set(hx, y0 + 0.35, HZ - 1.4); hub.add(helix);
-      const n = 56, sp = new THREE.InstancedMesh(new THREE.SphereGeometry(0.15, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), n), q = new THREE.Object3D(), step = (h - 1.0) / (n / 2);
-      for (let i = 0; i < n; i++) { const k = Math.floor(i / 2), a = k * 0.55 + (i % 2) * Math.PI; q.position.set(Math.cos(a) * 0.5, 0.25 + k * step, Math.sin(a) * 0.5); q.updateMatrix(); sp.setMatrixAt(i, q.matrix); sp.setColorAt(i, lin(i % 2 ? [255, 80, 220] : [80, 255, 220]).multiplyScalar(1.9)); }
+      const n = 64, sp = new THREE.InstancedMesh(new THREE.SphereGeometry(0.26, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), n), q = new THREE.Object3D(), step = (h - 1.0) / (n / 2);
+      for (let i = 0; i < n; i++) { const k = Math.floor(i / 2), a = k * 0.55 + (i % 2) * Math.PI; q.position.set(Math.cos(a) * 0.95, 0.25 + k * step, Math.sin(a) * 0.95); q.updateMatrix(); sp.setMatrixAt(i, q.matrix); sp.setColorAt(i, lin(i % 2 ? [255, 80, 220] : [80, 255, 220]).multiplyScalar(1.9)); }
       helix.add(sp);
-      add(new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, h - 0.5, 24, 1, true), new THREE.MeshBasicMaterial({ color: lin([120, 255, 230]).multiplyScalar(0.07), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })), { to: hub, cast: false }).position.set(hx, (y0 + y1) / 2, HZ - 1.4);
-      for (const y of [y0 + 0.3, y1 - 0.3]) cyl(0.9, 0.9, 0.3, bronze, hx, y, HZ - 1.4, { to: hub });
+      add(new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, h - 0.5, 24, 1, true), new THREE.MeshBasicMaterial({ color: lin([120, 255, 230]).multiplyScalar(0.07), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })), { to: hub, cast: false }).position.set(hx, (y0 + y1) / 2, HZ - 1.4);
+      for (const y of [y0 + 0.3, y1 - 0.3]) cyl(1.45, 1.45, 0.3, bronze, hx, y, HZ - 1.4, { to: hub });
       box(4.4, 0.9, 0.8, roomM, x1 - 3.2, y0 + 0.7, HZ - 2.3, { to: hub }); for (let i = 0; i < 4; i++) box(0.8, 0.5, 0.05, glow([120, 255, 200], 0.7), x1 - 4.8 + i * 1.05, y0 + 1.45, HZ - 2.5, { to: hub, cast: false });
       const ll = new THREE.PointLight(col([90, 255, 220]), 7, 8, 2); ll.position.set(hx, y1 - 1.6, HZ - 0.6); root.add(ll);
       live.push((dt, t) => { helix.rotation.y = t * 0.9; });
       const g = new THREE.Group(); hitBox(g, x1 - x0, h, 1.2, xc, (y0 + y1) / 2, HZ + 0.2); hub.add(g);
-      if (f.chip) thing({ id: f.spot, kind: 'door', mesh: g, label: f.chip, at: [x1 - 4.0, y1 - 1.5, HZ + 1.0], flash: f.window.glow, light: 'lab' });
+      if (f.chip) thing({ id: f.spot, kind: 'door', mesh: g, label: f.chip, at: dir(y0, y1), flash: f.window.glow, light: 'lab' });
     },
     screen(f, x0, x1, y0, y1) {   // the studio: the screen's picture (orange over teal) between red curtains, seats, a marquee of bulbs, the blade sign
       const xc = (x0 + x1) / 2, h = y1 - y0;
@@ -426,7 +429,7 @@ export function build(ctx) {
       const sl = new THREE.PointLight(col([200, 170, 255]), 6, 8, 2); sl.position.set(xc, y0 + 2.4, HZ - 0.8); root.add(sl);
       live.push((dt, t) => { const k = 0.7 + 0.3 * Math.sin(t * 9.1) * Math.sin(t * 3.7 + 1); top.color.setRGB(1.0 * k, 0.3 * k, 0.05 * k); bot.color.setRGB(0.02 * k, 0.45 * k * (0.8 + 0.2 * Math.sin(t * 0.7)), 0.5 * k); });
       const g = new THREE.Group(); hitBox(g, x1 - x0, h, 1.2, xc, (y0 + y1) / 2, HZ + 0.2); hub.add(g);
-      if (f.chip) thing({ id: f.spot, kind: 'door', mesh: g, label: f.chip, at: [x1 - 4.0, y1 - 1.5, HZ + 1.0], flash: [255, 120, 190], light: 'studio' });
+      if (f.chip) thing({ id: f.spot, kind: 'door', mesh: g, label: f.chip, at: dir(y0, y1), flash: [255, 120, 190], light: 'studio' });
     },
     suite(f, x0, x1, y0, y1) {   // a tenant's suite, not yet taken: green dusk inside, plants in silhouette (unlabelled)
       const xc = (x0 + x1) / 2, h = y1 - y0;
@@ -443,7 +446,7 @@ export function build(ctx) {
     box(w + 0.3, 0.3, 0.7, stoneM, xc, y1, HZ + 0.1, { to: hub });   // the floor's band
     if (f.kind === 'between') {   // an ordinary floor: the wall and a row of windows (they switch; a tap lights them)
       uvm(box(w, h, 0.4, facadeM, xc, (y0 + y1) / 2, HZ, { to: hub }), 3);
-      for (let x = x0 + 1.1; x < x1 - 0.8; x += 1.55) wins.push({ x, y: y0 + h * 0.52, z: HZ + 0.21, ry: 0, on: rand() < 0.5, warm: rand() < 0.75 });
+      for (let x = x0 + 1.1; x < x1 - 0.8; x += 1.55) wins.push({ x, y: y0 + h * 0.52, z: HZ + 0.21, ry: 0, on: rand() < 0.62, warm: rand() < 0.75 });
       continue;
     }
     // an anchor (or a tenant's suite): an open glazed bay, the room behind it
@@ -464,19 +467,27 @@ export function build(ctx) {
   // the crown: cornice, parapet, the club's neon hoop and its lights, ROOFTOP
   { const [x0, x1] = [HX0 + SB, HX1 - SB], w = x1 - x0, xc = (x0 + x1) / 2;
     box(w + 1.0, 0.45, 1.2, stoneM, xc, HH + 0.2, HZ - 0.05, { to: hub }); box(w + 0.4, 1.0, 0.3, facadeM, xc, HH + 0.9, HZ + 0.1, { to: hub });
-    const hoop = new THREE.Mesh(new THREE.TorusGeometry(2.0, 0.13, 10, 48), glow([255, 80, 220], 1.8)); hoop.position.set(x0 + 2.8, HH + 3.2, HZ - 0.8); hoop.name = 'hoop'; add(hoop, { to: hub, cast: false });
+    const hoop = new THREE.Mesh(new THREE.TorusGeometry(3.0, 0.22, 10, 56), glow([255, 80, 220], 2.4)); hoop.position.set(x0 + 4.0, HH + 4.0, HZ - 0.8); hoop.name = 'hoop'; add(hoop, { to: hub, cast: false });
     const n = 26, cl = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), n), q = new THREE.Object3D();
     for (let i = 0; i < n; i++) { q.position.set(x0 + 0.4 + i * (w - 0.8) / (n - 1), HH + 1.5 + 0.12 * Math.sin(i), HZ + 0.12); q.updateMatrix(); cl.setMatrixAt(i, q.matrix); cl.setColorAt(i, lin(i % 3 ? [255, 200, 120] : [255, 100, 220]).multiplyScalar(2)); } cl.name = 'club-lights'; hub.add(cl);
+    // a stepped deco crown: two set-back tiers with fins, then the mast and its red beacon
+    for (const [k, tw, th] of [[0, w - 3, 2.2], [1, w - 8, 1.8]]) { const yb = HH + 1.4 + k * 2.2; box(tw, th, RD + 1, facadeM, xc + 2, yb + th / 2, HZ - 1.4 - k * 0.6, { to: hub }); box(tw + 0.3, 0.25, RD + 1.3, stoneM, xc + 2, yb + th, HZ - 1.4 - k * 0.6, { to: hub });
+      for (let i = 0; i < 6; i++) box(0.22, th + 0.8, 0.4, bronze, xc + 2 - tw / 2 + 0.4 + i * (tw - 0.8) / 5, yb + th / 2 + 0.4, HZ - 1.4 - k * 0.6 + (RD + 1) / 2, { to: hub }); }
+    const my = HH + 5.4; cyl(0.12, 0.22, 7, bronze, xc + 2, my + 3.5, HZ - 2.4, { to: hub });
+    const bm = glow([255, 40, 30], 3); add(new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), bm), { to: hub, cast: false }).position.set(xc + 2, my + 7.1, HZ - 2.4);
+    live.push((dt, t) => { const on = (t % 1.6) < 0.5; bm.color.copy(lin([255, 40, 30])).multiplyScalar(on ? 3 : 0.25); });
     const g = new THREE.Group(); hitBox(g, w, 6, 4, xc, HH + 3, HZ - 1.5); hub.add(g);
-    if (CROWN && CROWN.chip) thing({ id: CROWN.spot, kind: 'door', mesh: g, label: CROWN.chip, at: [x0 + 2.8, HH + 5.6, HZ - 0.8], flash: CROWN.window.glow, light: 'roofdoor' }); }
+    if (CROWN && CROWN.chip) thing({ id: CROWN.spot, kind: 'door', mesh: g, label: CROWN.chip, at: dir(HH, HH + 3.2), flash: CROWN.window.glow, light: 'roofdoor' }); }
   // the square in front, paved; the neighbour to the right (its windows switch too)
   uvm(box(26, 0.1 + KH, 24, W.pave, HX0 + 13, (KH - 0.1) / 2, 0, { cast: false }), 1.2);
-  uvm(box(11, 14, 14, wallMat[6], HX1 + 0.4 + 5.5, 7, HZ - 7, {}), 3);
-  for (let y = 1.6; y < 13.5; y += 2.4) for (let x = HX1 + 1.4; x < HX1 + 10.6; x += 1.7) wins.push({ x, y, z: HZ + 0.01, ry: 0, on: rand() < 0.45, warm: rand() < 0.7 });
+  const nbM = kit.mat(ctx, { color: 0x605a6c, rough: 0.9, map: plaster.map });
+  for (const [x, w, h, z] of [[HX1 + 0.4, 6, 24, HZ - 2], [HX1 + 6.6, 8, 14, HZ + 1]]) { uvm(box(w, h, 14, nbM, x + w / 2, h / 2, z - 7, {}), 3); box(w + 0.4, 0.4, 14.4, stoneM, x + w / 2, h + 0.2, z - 7, {});
+    for (let y = 1.6; y < h - 1; y += 2.6) for (let xx = x + 1.0; xx < x + w - 0.6; xx += 1.6) wins.push({ x: xx, y, z: z + 0.01, ry: 0, on: rand() < 0.22, warm: rand() < 0.7 }); }
+  cyl(1.3, 1.3, 2.2, kit.mat(ctx, { color: 0x6a5a50, rough: 0.8 }), HX1 + 3.4, 24 + 1.5, HZ - 6, {});   // a water tank on the tall one
   liveUps.push((dt, t) => { for (const u of live) u(dt, t); });
 
   const winI = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.9, 1.3), winM, wins.length); { const q = new THREE.Object3D(); wins.forEach((w, i) => { q.position.set(w.x, w.y, w.z); q.rotation.set(0, w.ry, 0); q.updateMatrix(); winI.setMatrixAt(i, q.matrix); }); }
-  const WARM = lin([255, 190, 120]).multiplyScalar(0.75), COOL = lin([150, 200, 255]).multiplyScalar(0.6), DARK = lin([86, 80, 124]);
+  const WARM = lin([255, 190, 120]).multiplyScalar(1.25), COOL = lin([150, 200, 255]).multiplyScalar(1.0), DARK = lin([34, 30, 54]);
   const paintWin = (i, on) => winI.setColorAt(i, on ? (wins[i].warm ? WARM : COOL) : DARK);
   wins.forEach((w, i) => paintWin(i, w.on)); winI.castShadow = false; winI.name = 'windows'; root.add(winI);
   const switchers = wins.map((w, i) => i).filter(() => rand() < 0.12).map(i => ({ i, b: kit.blink({ seed: 100 + i, on: 14, off: 9, jitter: 0.8 }) }));
@@ -502,7 +513,7 @@ export function build(ctx) {
   // ---- where you stand, and the walks between (eye 1.6 on the pavement; the doors are places you walk to)
   const E = 1.6 + KH;
   const spots = {
-    street: { pos: [HXc - 3.5, 29, HZ + 30], look: [HXc, 29, HZ], yaw: [-2, 2], pitch: [-2, 2], fov: 52, fly: true, portrait: { vfov: 98, look: [HXc, 29, HZ] } },   // (from a balcony across the square: the front square-ish, the lane and the sun down the left)   // (owner 12-08: the hub is the building, seen from across the square)   // (owner 12-08: back 3 m, ~60 degrees across on a phone)
+    street: { pos: [HXc - 2.5, 35, HZ + 32], look: [HXc, 35, HZ], yaw: [-2, 2], pitch: [-2, 2], fov: 52, fly: true, portrait: { vfov: 98, look: [HXc, 35, HZ] } },   // (from a balcony across the square: the front square-ish, the lane and the sun down the left)   // (owner 12-08: the hub is the building, seen from across the square)   // (owner 12-08: back 3 m, ~60 degrees across on a phone)
     sea: { pos: [0.5, -DROP + 1.6, BZ - 3.2], look: [-40, 13, -108], yaw: [-2, 2], pitch: [-2, 2], fly: true, fov: 58, portrait: { vfov: 90, pitch: 0 } },
   };
   const paths = { 'street>sea': [[0.6, E, -16], [0.4, E, RZ + 1], [0.4, -DROP + 1.75, BZ + 0.5]] };
@@ -556,6 +567,11 @@ export function build(ctx) {
   const fBulbI = new THREE.InstancedMesh(new THREE.SphereGeometry(0.075, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), fBulbs.length);
   { const q = new THREE.Object3D(); fBulbs.forEach((p, i) => { q.position.copy(p); q.updateMatrix(); fBulbI.setMatrixAt(i, q.matrix); fBulbI.setColorAt(i, lin(i % 5 === 2 ? [255, 150, 190] : [255, 200, 130]).multiplyScalar(2.2)); }); }
   add(fBulbI, { to: fest, cast: false });
+  // the sea's links (the channel stars, '‹ street') belong to the sea spot; from the tower view they are hidden by a pane
+  // that draws nothing (the engine shows a chip wherever its thing can be seen; a per-spot chip is an engine change)
+  { const c = new THREE.Vector3(...spots.street.pos), pts = things.filter(t => t.kind === 'link' || t.id === 'street').map(t => { const a = new THREE.Vector3(...t.at), k = 3 / (c.z - a.z); return c.clone().lerp(a, k); });
+    if (pts.length) { const b = new THREE.Box3().setFromPoints(pts).expandByScalar(0.25), occ = new THREE.Mesh(new THREE.PlaneGeometry(b.max.x - b.min.x, b.max.y - b.min.y), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide }));
+      occ.position.set((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, c.z - 3); occ.name = 'sea-links-pane'; occ.castShadow = occ.receiveShadow = false; root.add(occ); } }
   return {
     root, spots, start: 'street', paths, things, lights,
     camera: { near: 0.1, far: 1500, portrait: { vfov: 98 } },   // the street sees to the horizon; a tall phone gets the tower and the sky
