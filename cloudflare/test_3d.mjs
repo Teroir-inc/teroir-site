@@ -98,7 +98,7 @@ for (const f of files) {
   const things = S.things || [], seen = new Set(), inRoot = new Set(); S.root.traverse(o => inRoot.add(o));
   for (const t of things) {
     ok(typeof t.id === 'string' && !seen.has(t.id), `${id}: thing ${t.id} has a unique id`); seen.add(t.id);
-    ok(t.to ? t.kind === 'way' && fs.existsSync(path.join(dir, `${t.to.scene}.js`)) : true, `${id}: thing ${t.id} leads to a scene that exists (${t.to && t.to.scene})`);
+    ok(t.to ? t.kind === 'way' && /^[a-z0-9-]+$/.test(t.to.scene || '') && fs.existsSync(path.join(dir, `${t.to.scene}.js`)) : true, `${id}: thing ${t.id} leads to a scene that exists (${t.to && t.to.scene})`);
     ok(t.go || t.to ? t.kind === 'way' : KINDS.has(t.kind), `${id}: thing ${t.id} has a known kind (${t.kind}; a thing with go is a way)`);
     ok(!t.spot || spots[t.spot], `${id}: thing ${t.id} is seen from a spot that exists (${t.spot})`);
     ok(t.mesh && inRoot.has(t.mesh), `${id}: thing ${t.id}'s mesh is in the place`);
@@ -125,7 +125,10 @@ for (const f of files) {
         const h = m.color.getHex(), v = Math.max(h >> 16, (h >> 8) & 255, h & 255), nm = `${o.name || o.parent?.name || o.geometry.type} #${h.toString(16).padStart(6, '0')}`;
         if (v < 0x38) low.add(nm);
         if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); bb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld).getSize(sz);
-        if ([sz.x, sz.y, sz.z].filter(d => d >= 1.5).length >= 2 && v < 0x60) big.add(nm); } });
+        // (a curtain counts whole: it is built of halves under a group named curtain-*)
+        let cur = false; for (let p = o; p; p = p.parent) if (/^curtain-/.test(p.name || '')) cur = true;
+        const d = [sz.x, sz.y, sz.z].sort((a, b) => b - a);
+        if ((cur || (d[0] >= 1.5 && d[1] >= 0.75)) && v < 0x60) big.add(nm); } });
     ok(!low.size, `${id}: no base colour under sRGB 0x38 (${[...low].slice(0, 6).join(', ')})`);
     ok(!big.size, `${id}: walls, floors, ceilings and curtains 0x60 or lighter (${[...big].slice(0, 6).join(', ')})`); }
   ok(lights <= 8 + (S.extraLights || 0) && (S.extraLights || 0) <= 4, `${id}: ${lights} lights (budget 8)`);

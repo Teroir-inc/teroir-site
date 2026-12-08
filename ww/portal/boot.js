@@ -16,12 +16,13 @@ const root = document.querySelector('.portal[data-scene]');
 // Nothing is stored.
 const q = new URLSearchParams(location.search), scenes3d = root ? (root.dataset['3d'] || '').split(/\s+/).filter(s => /^[a-z0-9-]+$/.test(s)) : [];
 const scene3d = scenes3d.includes(q.get('room')) ? q.get('room') : scenes3d[0], on3d = root ? (root.dataset['3dOn'] || '').split(/\s+/) : [];
-const want3d = !!scene3d && q.get('3d') !== '0' && (q.get('3d') === '1' || on3d.includes(scene3d) || /\.pages\.dev$/.test(location.hostname));
+const force3d = q.get('3d') === '1' || /\.pages\.dev$/.test(location.hostname), rooms3d = q.get('3d') === '0' ? [] : scenes3d.filter(s => force3d || on3d.includes(s));   // the rooms that run in 3D here
+const want3d = !!scene3d && rooms3d.includes(scene3d);
 let three = false;
 if (want3d) { try { three = !!document.createElement('canvas').getContext('webgl2'); } catch {} }
 if (three) {
   // (still=1: full detail, no governor: the stills and the screenshots)
-  import('../3d/engine.js').then(m => m.mount(root, scene3d, q.get('still') === '1' ? { still: true, tier: 2 } : {})).then(() => {
+  import('../3d/engine.js').then(m => m.mount(root, scene3d, q.get('still') === '1' ? { still: true, tier: 2, rooms3d } : { rooms3d })).then(() => {
     let n = 0; const tick = () => { if (++n >= 3) document.documentElement.classList.remove('arriving'); else requestAnimationFrame(tick); }; requestAnimationFrame(tick);
   }).catch(e => {   // 3D failed (a model, the build, the GPU): the 2D world instead, the same address with ?3d=0
     console.error('ww 3d:', e); document.documentElement.classList.remove('arriving');
