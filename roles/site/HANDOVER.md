@@ -77,7 +77,7 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 - Contract ww/3d/SCENE-API.md (not published). three 0.187 + GLTFLoader vendored (scripts/three_vendor.sh). Engine
   ww/3d/engine.js (HDR, bloom, round-dot pass, walks, curtains, page API = the 2D portal's). Kit ww/3d/kit.js. Test
   cloudflare/test_3d.mjs (chained from test_world). Scenes ww/3d/scenes/<id>.js; shop = FREE / BACKROOM / THE DEN (mine);
-  rooftop, studio, lab = site-3d-rooms / site-qa-e7 (branch 3d-rooms-b, rooms-kit.js). Props = raea solids ww/3d/models/src/*.ts ->
+  rooftop, studio, lab = site-3d-rooms / site-qa-e7 (branch 3d-rooms-v2, rooms-kit.js). Props = raea solids ww/3d/models/src/*.ts ->
   `node scripts/raea_models.mjs NAME` -> ww/3d/models/NAME.glb (<= 200 kB), listed in the scene's `models`.
 - raea loop: workspace ~/Documents/raea/teroir, project ww-shop (brief.ts, NOTES.md, judge.md). `review4.sh N` renders
   each room's hero + corner in colour and clay (raea, via <Three program> on the live module; 3 GB cap, 2.5 GB is
@@ -88,15 +88,18 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   Next loop's first fixes: start spot back to r3's (pos z -0.3; r4's z -1.0 crops FREE), pendant shade out of the frame,
   den sconce blooms, then the grade (small fixed palette, no clipping) and one bright subject per frame.
 - Engine: camera.portrait / spot.portrait { vfov, eye, pitch } for tall phones (site-qa-e7 uses vfov 66, eye 1.7).
-- Rooms rooftop/studio/lab (12-07, stopped by the stall rule after 7 judge rounds): branch 3d-rooms-b, merged with
-  origin/3d-engine 8e19b35, test_3d 694 pass, nothing merged to main. Round 7 medians (3 fresh judges, the bar re-scored
-  as control): bar 6.4, rooftop 4.2, studio 5.2, lab 3.9, so all three stay behind ?3d=1 and 2D stays live. Judge replies
-  and stills: /mnt/data/ww-3d/site-qa-e7/judge/r1..r7. What helped: camera.portrait (vfov 66, eye 1.7, pitch up),
-  rooms-kit glitterPath (a bright thing's streak on the floor, from three's cameraPosition), curtains fully drawn (the
-  studio screen's "keystone"), a lit rail per seat row, two-hue dance tiles. Still failing (all judges): rooftop disc
-  reads as a flat poster with cluttered edges and a noisy floor; studio's top third reads as a lamp shaft and its bottom
-  is dead; lab splits focus between tank and orb, its top is empty and the screen wall is unreadable. Next: compose each
-  start view as a designed still (few big shapes, everything else out of the first view), checked at dot resolution.
+- THE DEN (site-den, 12-08; #212 d44b648): ww/3d/scenes/den.js, a double-height black-and-gold penthouse lounge. One fixed view:
+  eye 2.5 m, tilted 12 degrees down (the spot's pitch range must allow it, or the engine clamps it). Vault in the back
+  wall, wheel at 0.09 rev/s (0.16 strobed still on its six spokes in 1-second judge frames), the pass on its plinth
+  against the rug, and kit.city through the glazing. Gates (a)-(g) pass; pairwise 3/3 over the 2D den; owner: "den looks
+  great". Doors on a mixed site (#213): ww/portal/doors3d.js; the 2D curtain goes to ?room=den, and the 3D way back goes
+  to ?room=shop#backroom. Flip = data-3d-on="den" on ww/free.html. Captures: scratch shotden.py, DPR 3; judge frames and
+  answers in /mnt/data/ww-3d/site-den/. Follow-ups: /root/orchestration/handoff/UPGRADES.md, "THE DEN in 3D".
+- THE LAB (site-3d-rooms, 12-08): ww/3d/scenes/lab.js, the penthouse lab (helix in a glass column, screen wall, kit.city
+  through 7 mullions). On for everyone since #214 (47cffa8, data-3d-on="lab"); owner: "the lab looks awesome". Exposure
+  1.75 holds gate (b) under the gulf.dusk sky (#211). Doors walked both ways on Chromium + WebKit (hub, lift -> studio,
+  hatch -> guides): scratch walk_doors.py; walks in /mnt/data/ww-3d/site-qa-e7/walks/. Studio v19 and rooftop v14 stay on
+  3d-rooms-v2 behind ?3d=1 until judged.
 
 ## The W world (12-06; brief /root/orchestration/briefs/2026-12-06-ww-world.md; reports to the orchestrator)
 - ONE renderer, two backends: ww/dots/gl.js (WebGL2, one point per dot, at most 8 layers; refuses a software GPU) and

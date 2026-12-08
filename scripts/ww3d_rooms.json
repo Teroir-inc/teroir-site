@@ -200,7 +200,67 @@
   }
  },
  "shop-den": {
-  "note": "THE DEN: the vault in a lounge wall",
+  "note": "THE DEN: a panelled lounge, the vault set into the back wall",
+  "hero": "vault wheel",
+  "moving": {
+   "vault wheel": [
+    "wheel",
+    "vault",
+    "dial",
+    "handle",
+    "spoke",
+    "turning",
+    "rotat"
+   ],
+   "bolt glint": [
+    "bolt",
+    "rivet",
+    "stud",
+    "glint",
+    "catch"
+   ],
+   "fire flicker": [
+    "fire",
+    "flame",
+    "fireplace",
+    "hearth",
+    "flicker"
+   ],
+   "embers": [
+    "ember",
+    "spark"
+   ],
+   "smoke": [
+    "smoke",
+    "cigar",
+    "wisp",
+    "haze"
+   ],
+   "pass turning": [
+    "card",
+    "pass",
+    "ticket",
+    "plaque"
+   ],
+   "sparkles": [
+    "sparkle",
+    "glitter",
+    "twinkle"
+   ],
+   "dust motes": [
+    "dust",
+    "mote",
+    "particle",
+    "speck"
+   ],
+   "shadows moving": [
+    "shadow"
+   ],
+   "curtain sway": [
+    "curtain",
+    "drape"
+   ]
+  },
   "objects": {
    "vault door": [
     "vault",
@@ -216,17 +276,23 @@
     "rivet",
     "stud"
    ],
-   "sunburst": [
+   "relief": [
     "sunburst",
     "rays",
     "fan",
-    "burst"
+    "burst",
+    "relief"
+   ],
+   "fireplace": [
+    "fireplace",
+    "hearth",
+    "mantel",
+    "fire"
    ],
    "pass": [
     "card",
     "pass",
     "ticket",
-    "bill",
     "plaque"
    ],
    "plinth": [
@@ -239,35 +305,189 @@
     "chair",
     "armchair"
    ],
-   "sconce": [
-    "sconce",
-    "lamp",
-    "light"
+   "table": [
+    "table"
    ],
-   "spotlight": [
-    "spotlight",
-    "spot light",
-    "beam"
+   "lamp": [
+    "lamp",
+    "sconce"
+   ],
+   "rug": [
+    "rug",
+    "carpet"
+   ],
+   "skylight": [
+    "skylight",
+    "laylight",
+    "stained glass",
+    "ceiling light"
    ],
    "floor": [
-    "floor"
+    "floor",
+    "tile",
+    "checker",
+    "marble"
    ],
    "wall": [
     "wall",
     "panel"
    ],
-   "ceiling": [
-    "ceiling"
-   ],
-   "table": [
-    "table"
-   ],
-   "gold lines": [
+   "gold trim": [
     "inlay",
     "gold line",
-    "trim"
+    "trim",
+    "moulding",
+    "molding"
    ]
   }
+ },
+ "lab": {
+  "note": "the lab's fixed view (penthouse, 12-08): the DNA helix before a floor-to-ceiling window on the lit city, the screen bank on the right",
+  "objects": {
+   "dna helix": [
+    "dna",
+    "helix",
+    "double helix",
+    "genome"
+   ],
+   "glass column": [
+    "column",
+    "cylinder",
+    "tube",
+    "glass tank",
+    "capsule",
+    "chamber"
+   ],
+   "lab bench": [
+    "bench",
+    "counter",
+    "workbench",
+    "worktop"
+   ],
+   "monitors": [
+    "monitor",
+    "screen",
+    "display"
+   ],
+   "wall": [
+    "wall",
+    "panel"
+   ],
+   "screens wall": [
+    "screens",
+    "video wall",
+    "data wall"
+   ],
+   "potted plant": [
+    "plant",
+    "pot",
+    "foliage"
+   ],
+   "stools": [
+    "stool",
+    "seat"
+   ],
+   "window": [
+    "window",
+    "sky",
+    "glasshouse",
+    "view"
+   ],
+   "ceiling lamps": [
+    "lamp",
+    "pendant",
+    "light fixture",
+    "ceiling light",
+    "hanging light"
+   ],
+   "city skyline": [
+    "city",
+    "skyline",
+    "skyscraper",
+    "tower",
+    "buildings"
+   ],
+   "list stand": [
+    "laptop",
+    "lectern",
+    "stand"
+   ],
+   "mullion shadows": [
+    "mullion shadow",
+    "window shadow",
+    "shadow pattern",
+    "stripe",
+    "striped",
+    "bars of light",
+    "lattice",
+    "grid of shadow"
+   ],
+   "plank floor": [
+    "plank",
+    "floorboard",
+    "wood floor",
+    "wooden floor",
+    "floor"
+   ]
+  },
+  "moving": {
+   "helix spinning": [
+    "helix",
+    "dna",
+    "spinning",
+    "rotating"
+   ],
+   "bubbles": [
+    "bubble",
+    "particle",
+    "fizz"
+   ],
+   "dust motes": [
+    "dust",
+    "mote",
+    "speck"
+   ],
+   "monitor readouts": [
+    "monitor",
+    "screen",
+    "readout",
+    "graph",
+    "scroll"
+   ],
+   "blinking leds": [
+    "led",
+    "blink",
+    "indicator",
+    "status light",
+    "yellow light",
+    "small light",
+    "appears and disappears"
+   ],
+   "plant swaying": [
+    "plant",
+    "leaves",
+    "leaf"
+   ],
+   "city searchlights": [
+    "searchlight",
+    "light streak",
+    "beam",
+    "sweep"
+   ],
+   "stars twinkling": [
+    "star",
+    "twinkl"
+   ],
+   "window light drifting": [
+    "light moving",
+    "shadow moving",
+    "shadows shift",
+    "light shifts",
+    "light patch",
+    "patches of light"
+   ]
+  },
+  "hero": "helix spinning"
  },
  "studio": {
   "note": "STUDIO, the one fixed view (v18, penthouse): square to the screen wall from the back of the hall, behind a velvet rope; deco glazing either side of the stage house and over it, on the lit dusk city; the screen plays a teal-and-orange film",
@@ -660,153 +880,5 @@
    ]
   },
   "hero": "searchlights sweeping"
- },
- "lab": {
-  "note": "the lab's fixed view (penthouse, 12-08): the DNA helix before a floor-to-ceiling window on the lit city, the screen bank on the right",
-  "objects": {
-   "dna helix": [
-    "dna",
-    "helix",
-    "double helix",
-    "genome"
-   ],
-   "glass column": [
-    "column",
-    "cylinder",
-    "tube",
-    "glass tank",
-    "capsule",
-    "chamber"
-   ],
-   "lab bench": [
-    "bench",
-    "counter",
-    "workbench",
-    "worktop"
-   ],
-   "monitors": [
-    "monitor",
-    "screen",
-    "display"
-   ],
-   "wall": [
-    "wall",
-    "panel"
-   ],
-   "screens wall": [
-    "screens",
-    "video wall",
-    "data wall"
-   ],
-   "potted plant": [
-    "plant",
-    "pot",
-    "foliage"
-   ],
-   "stools": [
-    "stool",
-    "seat"
-   ],
-   "window": [
-    "window",
-    "sky",
-    "glasshouse",
-    "view"
-   ],
-   "ceiling lamps": [
-    "lamp",
-    "pendant",
-    "light fixture",
-    "ceiling light",
-    "hanging light"
-   ],
-   "city skyline": [
-    "city",
-    "skyline",
-    "skyscraper",
-    "tower",
-    "buildings"
-   ],
-   "list stand": [
-    "laptop",
-    "lectern",
-    "stand"
-   ],
-   "mullion shadows": [
-    "mullion shadow",
-    "window shadow",
-    "shadow pattern",
-    "stripe",
-    "striped",
-    "bars of light",
-    "lattice",
-    "grid of shadow"
-   ],
-   "plank floor": [
-    "plank",
-    "floorboard",
-    "wood floor",
-    "wooden floor",
-    "floor"
-   ]
-  },
-  "moving": {
-   "helix spinning": [
-    "helix",
-    "dna",
-    "spinning",
-    "rotating"
-   ],
-   "bubbles": [
-    "bubble",
-    "particle",
-    "fizz"
-   ],
-   "dust motes": [
-    "dust",
-    "mote",
-    "speck"
-   ],
-   "monitor readouts": [
-    "monitor",
-    "screen",
-    "readout",
-    "graph",
-    "scroll"
-   ],
-   "blinking leds": [
-    "led",
-    "blink",
-    "indicator",
-    "status light",
-    "yellow light",
-    "small light",
-    "appears and disappears"
-   ],
-   "plant swaying": [
-    "plant",
-    "leaves",
-    "leaf"
-   ],
-   "city searchlights": [
-    "searchlight",
-    "light streak",
-    "beam",
-    "sweep"
-   ],
-   "stars twinkling": [
-    "star",
-    "twinkl"
-   ],
-   "window light drifting": [
-    "light moving",
-    "shadow moving",
-    "shadows shift",
-    "light shifts",
-    "light patch",
-    "patches of light"
-   ]
-  },
-  "hero": "helix spinning"
  }
 }

@@ -8,6 +8,7 @@
 import * as THREE from './vendor/three.min.js';
 import * as kit from './kit.js';
 import { GLTFLoader } from './vendor/gltf.min.js';
+import { doorURL } from '../portal/doors3d.js';
 const V_ = new URL(import.meta.url).searchParams.get('v') || '';   // this build's version: the models are fetched with it, so a new build never meets an old model
 
 const BG = [0.027, 0.024, 0.039];   // the dark between the dots
@@ -250,8 +251,9 @@ export async function mount(root, id, opts = {}) {
   // ---- a tap on a thing: a way walks you; anything else leans in a little and tells the page
   function enter(id) {
     const t = byId[id]; if (!t || walk || lean) return;
-    // a door into another scene, only when that room runs in 3D here (opts.rooms3d, from boot); else its walk in this scene (go)
-    if (t.to && /^[a-z0-9-]+$/.test(t.to.scene || '') && (opts.rooms3d || []).includes(t.to.scene)) { const u = new URL(location.href); u.searchParams.set('room', t.to.scene); u.hash = t.to.spot || ''; location.assign(u.href); return; }   // a door into another scene on this page (boot.js picks it from ?room=)
+    // a door into another scene: through boot.js, which opens that room in 3D when it runs in 3D here (opts.rooms3d) and
+    // otherwise the page's 2D world at the place of the spot's name (12-08: a site where only some rooms are 3D)
+    if (t.to) { const href = doorURL(location.href, t.to.scene, t.to.spot); if (href) { location.assign(href); return; } }
     if (t.go) { walkTo(t.go); return; }
     if (t.spot && t.spot !== at && spots[t.spot]) { then = id; walkTo(t.spot); return; }   // walk up to it first
     const c = new THREE.Box3().setFromObject(t.mesh).getCenter(new THREE.Vector3());
@@ -402,7 +404,8 @@ export async function mount(root, id, opts = {}) {
         // the chips as the screen shows them (CSS px in the page): gate (g)
         labels: chips.map(c => { const b = c.el.getBoundingClientRect(); return { id: c.id, text: c.el.textContent, covers: c.covers || [c.id], on: !!c.on, x: +b.left.toFixed(1), y: +b.top.toFixed(1), w: +b.width.toFixed(1), h: +b.height.toFixed(1) }; }),
         frame: { x: r.left, y: r.top, w: r.width, h: r.height },
-        hot: things.map(t => { const b = new THREE.Box3().setFromObject(t.mesh), xs = [], ys = []; for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { V.set(x, y, z).project(camera); xs.push((V.x + 1) / 2 * r.width + r.left); ys.push((1 - V.y) / 2 * r.height + r.top); } const c = b.getCenter(new THREE.Vector3()), P = c.clone().project(camera), seen = P.z < 1 && Math.abs(P.x) <= 1 && Math.abs(P.y) <= 1 && !blocker(camera.position.clone(), c, t); return { id: t.id, kind: t.kind, x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys), go: t.go || '', seen }; }),   // seen: in front, in frame, nothing solid between (gate g)
+        // hot: each thing's screen box, and whether it is seen here (a thing of another place, glimpsed through a gap, is that place's)
+        hot: things.map(t => { const b = new THREE.Box3().setFromObject(t.mesh), xs = [], ys = []; for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { V.set(x, y, z).project(camera); xs.push((V.x + 1) / 2 * r.width + r.left); ys.push((1 - V.y) / 2 * r.height + r.top); } const c = b.getCenter(new THREE.Vector3()), P = c.clone().project(camera), seen = (!t.spot || t.spot === at) && P.z < 1 && Math.abs(P.x) <= 1 && Math.abs(P.y) <= 1 && !blocker(camera.position.clone(), c, t); return { id: t.id, kind: t.kind, x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys), go: t.go || '', seen }; }),   // seen: in front, in frame, nothing solid between (gate g)
       };
     },
     _render: render,
