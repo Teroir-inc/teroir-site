@@ -207,7 +207,7 @@ export function build(ctx) {
     cb.group.position.set(X, 0, cs.z); cb.group.rotation.y = -cs.side * Math.PI / 2; root.add(cb.group);
     const book = guideBook(cs.id, c, 0.26, 0.36); book.position.set(0, 0.22, 0.02); book.rotation.x = -0.18; cb.inner.add(book);
     // lit from inside: a warm glowing back behind the guide, so each case is a lantern down the row (mentor-aa 12-08)
-    const back = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.44), new THREE.MeshBasicMaterial({ color: col([255, 206, 150]).multiplyScalar(1.15), toneMapped: false })); back.position.set(0, 0.24, -0.15); back.name = 'case-glow'; cb.inner.add(back);
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.44), new THREE.MeshBasicMaterial({ color: col([255, 196, 130]).multiplyScalar(0.55), toneMapped: false })); back.position.set(0, 0.24, -0.15); back.name = 'case-glow'; cb.inner.add(back);
     const easel = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.02, 0.12), M.brass); easel.position.set(0, 0.01, 0); cb.inner.add(easel);
     const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 0.12, 16), M.gold); lamp.position.set(X, 3.32, cs.z); root.add(lamp);
     const glowDisc = new THREE.Mesh(new THREE.CircleGeometry(0.06, 16), new THREE.MeshBasicMaterial({ color: col([255, 220, 170]).multiplyScalar(3), toneMapped: false })); glowDisc.rotation.x = Math.PI / 2; glowDisc.position.set(X, 3.255, cs.z); root.add(glowDisc);
@@ -292,7 +292,7 @@ export function build(ctx) {
     root, spots, start: 'front', paths, things, lights, passages, extraLights: 4,   // (three rooms in one place: each has its own lamps and neon)
     camera: { portrait: { vfov: 58, eye: 1.65, pitch: 0 } },   // a tall phone: the subject large, no dead floor third
     // one fixed exposure for the scene, set so gate (b) lands at 130-148 a dot (mentor-aa 12-08)
-    grade: { exposure: 2.4 },
+    grade: { exposure: 2.8 },
     background: new THREE.Color(0x05040a),
     environmentIntensity: 1.2,
     environment: kit.envMap(ctx, { sky: [120, 96, 92], horizon: [220, 170, 120], floor: [90, 58, 36], spots: [[0.25, 0.3, 0.08, [255, 214, 160]], [0.6, 0.32, 0.07, [255, 214, 160]], [0.9, 0.45, 0.06, [255, 120, 170]], [0.45, 0.2, 0.05, [120, 255, 214]]] }),   // the lamps, the street door's neon, the hatch
