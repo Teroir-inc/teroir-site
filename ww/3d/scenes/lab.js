@@ -20,7 +20,7 @@ const LESSONS = 16;
 export const models = ['lab-bioreactor', 'room-stand'];   // raea models (ww/3d/models/src), preloaded by the engine into ctx.models
 // inventory: the named objects the build must contain (cloudflare/test_3d.mjs fails if one is missing: a line of
 // code hidden behind a trailing comment once dropped the studio's curtains without a sound)
-export const inventory = ['helix-column', 'hologram', 'hologram-pedestal', 'skylight', 'partition', 'island-bench', 'sample-cart', 'clock', 'plant', 'stool', 'extinguisher', 'flask-bench'];
+export const inventory = ['helix-column', 'hologram', 'hologram-pedestal', 'skylight', 'partition', 'island-bench', 'sample-cart', 'clock', 'plant', 'stool', 'extinguisher', 'flask-bench', 'window'];
 
 export function build(ctx) {
   const reactorModel = ctx.models['lab-bioreactor'];
@@ -44,7 +44,7 @@ export function build(ctx) {
   // the floor: big pale square tiles with fine seams (v2: hex tiles under hex shadows read as one muddle)
   const hexTex = canvasTex(ctx, 256, 256, (g, w, h) => {
     g.fillStyle = '#dcc49c'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#ae9470'; g.fillRect(0, 0, w, 3); g.fillRect(0, 0, 3, h);
+    g.fillStyle = '#8c7454'; g.fillRect(0, 0, w, 3); g.fillRect(0, 0, 3, h);
   }, { repeat: true });
   hexTex.repeat.set(W / 0.9, L / 0.9);
   const floor = mesh(new THREE.PlaneGeometry(W, L), std({ map: hexTex, roughness: 0.6, metalness: 0.05, color: 0xffffff }), { cast: false });
@@ -64,14 +64,9 @@ export function build(ctx) {
   { const cm = std({ color: 0x6f969c, roughness: 0.8 });
     const slab = (x0, x1, z0, z1) => { const m = mesh(new THREE.BoxGeometry(x1 - x0, 0.12, z0 - z1), cm, { cast: true }); m.position.set((x0 + x1) / 2, H + 0.06, (z0 + z1) / 2); root.add(m); };
     slab(-W / 2, W / 2, 0.2, SKZ0); slab(-W / 2, W / 2, SKZ1, -L); slab(-W / 2, SKX0, SKZ0, SKZ1); slab(SKX1, W / 2, SKZ0, SKZ1);
-    // the lattice: hexagon edges as bars, deep enough to throw a crisp pattern
-    const bars = [], hs = 0.42, hh = Math.sqrt(3) * hs / 2;
-    for (let k = 0; k * hs * 1.5 <= SKX1 - SKX0 + hs; k++) for (let j = -1; j * hh * 2 <= SKZ0 - SKZ1 + hh * 2; j++) {
-      const cx = SKX0 + k * hs * 1.5, cz = SKZ0 - (j * hh * 2 + (k % 2 ? hh : 0));
-      for (let e = 0; e < 3; e++) { const a = e / 6 * Math.PI * 2 + Math.PI / 6, mx = cx + Math.cos(a) * hh, mz = cz + Math.sin(a) * hh;
-        if (mx < SKX0 - 0.01 || mx > SKX1 + 0.01 || mz > SKZ0 + 0.01 || mz < SKZ1 - 0.01) continue;
-        bars.push(put(new THREE.BoxGeometry(hs, 0.14, 0.07), mx, H + 0.1, mz, { ry: -(a + Math.PI / 2) })); }
-    }
+    // the louvres: slats across the aisle, so the sun lays hard stripes on the floor (judges v10, v12: the hexagons read as blobs)
+    const bars = [];
+    for (let z = SKZ0 - 0.25; z > SKZ1 + 0.1; z -= 0.55) bars.push(put(new THREE.BoxGeometry(SKX1 - SKX0, 0.2, 0.24), (SKX0 + SKX1) / 2, H + 0.1, z));
     bars.push(put(new THREE.BoxGeometry(SKX1 - SKX0, 0.3, 0.1), (SKX0 + SKX1) / 2, H + 0.1, SKZ0), put(new THREE.BoxGeometry(SKX1 - SKX0, 0.3, 0.1), (SKX0 + SKX1) / 2, H + 0.1, SKZ1));
     bars.push(put(new THREE.BoxGeometry(0.1, 0.3, SKZ0 - SKZ1), SKX0, H + 0.1, (SKZ0 + SKZ1) / 2), put(new THREE.BoxGeometry(0.1, 0.3, SKZ0 - SKZ1), SKX1, H + 0.1, (SKZ0 + SKZ1) / 2));
     const lat = mesh(merge(ctx, bars), cm); lat.name = 'skylight'; root.add(lat);
@@ -385,7 +380,6 @@ export function build(ctx) {
     // the slid-open door leaf, parked behind the right-hand pane
     const leaf = mesh(new THREE.BoxGeometry(D1 - D0, H - 0.6, 0.04), glassM, { cast: false, receive: false }); leaf.position.set(D1 + (D1 - D0) / 2 - 0.1, (H - 0.6) / 2, PZ - 0.12); root.add(leaf);
     // a band of frosting at eye height on the glass, and the clean room's sign over the door
-    const frost = mesh(new THREE.PlaneGeometry(W, 0.18), basic({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false }), { cast: false, receive: false }); frost.position.set(0, 1.45, PZ + 0.06); root.add(frost);
   }
   // the island bench: the aisle's left side, white benching with monitors, racks and a microscope
   {
@@ -460,7 +454,7 @@ export function build(ctx) {
     const sec = mesh(new THREE.BoxGeometry(0.012, 0.3, 0.01), basic({ color: 0xd02040 }), { cast: false }); sec.geometry.translate(0, 0.12, 0); sec.position.z = 0.016; clk.add(sec);
     M.ticks.push(t => { sec.rotation.z = -Math.floor(t) / 60 * Math.PI * 2; });
     // a tall potted plant in the corner by the partition, right of the aisle
-    const pl = new THREE.Group(); pl.position.set(4.55, 0, -9.3); root.add(pl); pl.name = 'plant';
+    const pl = new THREE.Group(); pl.position.set(6.6, 0, -9.3); root.add(pl); pl.name = 'plant';
     const pot = mesh(new THREE.CylinderGeometry(0.3, 0.24, 0.55, 20), std({ color: 0xe8e2d6, roughness: 0.6 })); pot.position.y = 0.28; pl.add(pot);
     const leafM = kit.sway(ctx, std({ color: 0x7ac05a, roughness: 0.6, side: THREE.DoubleSide }), { amp: 0.06, speed: 0.9, wave: 1.6, hang: 'bottom', dir: [1, 0, 0.4], seed: 9 });
     const lv = []; for (let k = 0; k < 13; k++) { const a = k * 2.4, h = 0.75 + (k % 5) * 0.22; lv.push(put(new THREE.SphereGeometry(0.2, 10, 6).scale(1.7, 0.18, 0.7).translate(0.3, 0, 0), 0, h, 0, { ry: -a, rz: 0.35 + (k % 3) * 0.15, tint: [0.75 + (k % 3) * 0.15, 1, 0.7 + (k % 2) * 0.2] })); }
@@ -479,16 +473,18 @@ export function build(ctx) {
 
   // v11 the near thing: a bench end by you, lower left, its flasks glowing (overlaps the mid-ground)
   {
-    const g = new THREE.Group(); g.position.set(3.0, 0, -2.3); root.add(g); g.name = 'flask-bench';
+    const g = new THREE.Group(); g.position.set(3.25, 0, -2.3); root.add(g); g.name = 'flask-bench';
     const body = mesh(boxM(ctx, 0.75, 0.86, 0.9, 1), std({ color: 0xe6e2da, roughness: 0.5 })); body.position.y = 0.45; g.add(body);
-    const top = mesh(boxM(ctx, 0.8, 0.05, 0.95, 1), std({ color: 0x5a6a72, roughness: 0.25, metalness: 0.2 })); top.position.y = 0.905; g.add(top);
+    const top = mesh(boxM(ctx, 0.8, 0.05, 0.95, 1), std({ color: 0xc4ccd0, roughness: 0.35, metalness: 0.1 })); top.position.y = 0.905; g.add(top);
+    const lip = mesh(new THREE.BoxGeometry(0.03, 0.02, 0.95), basic({ color: new THREE.Color(0xffc890).multiplyScalar(0.7), toneMapped: false }), { cast: false }); lip.position.set(0.4, 0.93, 0); g.add(lip);
     const kick = mesh(new THREE.BoxGeometry(0.7, 0.1, 0.85), std({ color: 0x3a3c3e, roughness: 0.9 })); kick.position.set(0, 0.05, 0.03); g.add(kick);
     const FC = [PINK, CYAN, GOLDC];
     FC.forEach((c, k) => {
-      const f = new THREE.Group(); f.position.set(0.18 - k * 0.04, 0.93, 0.25 - k * 0.28); g.add(f);
+      const f = new THREE.Group(); f.position.set(0.33 - k * 0.22, 0.93, 0.36); f.scale.setScalar(0.72); g.add(f);   /* in a row along the front edge, side by side in the frame */
       const liq = std({ color: col(c).multiplyScalar(0.35), emissive: col(c), emissiveIntensity: 0.55, roughness: 0.2 });
-      const body = mesh(new THREE.ConeGeometry(0.13, 0.22, 20, 1, true), liq, { cast: false }); body.position.y = 0.11; f.add(body);
-      const neck = mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.16, 12), kit.glass(ctx, 0xffffff), { cast: false, receive: false }); neck.position.y = 0.3; f.add(neck);
+      const body = mesh(new THREE.SphereGeometry(0.12, 20, 14), liq, { cast: false }); body.position.y = 0.12; f.add(body);
+      const rimL = mesh(new THREE.TorusGeometry(0.12, 0.012, 6, 24), basic({ color: 0xffffff }), { cast: false }); rimL.rotation.x = Math.PI / 2; rimL.position.y = 0.16; f.add(rimL);
+      const neck = mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.16, 12), std({ color: 0xd8e4e8, roughness: 0.2 }), { cast: false }); neck.position.y = 0.3; f.add(neck);
       const fl = kit.flicker({ seed: 40 + k, rate: 0.7, depth: 0.35 }); M.ticks.push(t => { liq.emissiveIntensity = 0.55 * fl(t); });
     });
   }
@@ -496,12 +492,24 @@ export function build(ctx) {
   { const kickM = std({ color: 0x606264, roughness: 0.9 }), ks = [put(new THREE.BoxGeometry(0.08, 0.12, 5.5), 4.6, 0.06, -7.0), put(new THREE.BoxGeometry(0.08, 0.12, 3.2), 1.52, 0.06, -4.25)];
     root.add(mesh(merge(ctx, ks), kickM, { cast: false })); }
 
+  // v13 the clean room's far window: sky and a glasshouse beyond, seen through the open door (the dark rectangle lit)
+  {
+    const view = canvasTex(ctx, 256, 160, (c, w, h) => {
+      c.fillStyle = gradient(c, 0, 0, 0, h, [[0, '#8fc8f0'], [0.55, '#d8ecf4'], [0.62, '#f4e2c0'], [1, '#9ab890']]); c.fillRect(0, 0, w, h);
+      c.fillStyle = '#5e8a6a'; for (let k = 0; k < 9; k++) { const x = k * 30 + 8, hh = 22 + (k * 37) % 30; c.fillRect(x, h * 0.62 - hh, 18, hh); }
+      c.strokeStyle = '#e8f4f8'; c.lineWidth = 3; for (let x = 0; x <= w; x += 64) { c.beginPath && (c.beginPath(), c.moveTo(x, 0), c.lineTo(x, h), c.stroke()); }
+    });
+    const win = mesh(new THREE.PlaneGeometry(4.6, 2.9), basic({ map: view, color: new THREE.Color(0xffffff).multiplyScalar(0.82), toneMapped: false }), { cast: false, receive: false });
+    win.position.set(4.9, 2.0, -L + 0.05); win.name = 'window'; root.add(win);
+    const sill = mesh(new THREE.BoxGeometry(4.8, 0.08, 0.2), std({ color: 0xd8dcd8, roughness: 0.5 })); sill.position.set(4.9, 0.52, -L + 0.1); root.add(sill);
+  }
+
   function thing(tid, kind, m, o = {}) { things.push({ id: tid, kind, mesh: m, light: tid, ...o }); }
 
   // where you stand: the first view is a designed still (orchestrator 12-07): the helix's glass column, floor to ceiling,
   // a little right of centre, its teal streak on the gloss floor leading in (the bar's sun over the sea, standing up). The
   // hologram, the bench and the screens are off to the right, for walking in to find.
-  spots.start = { pos: [3.9, 1.55, -0.6], look: [2.8, 1.5, -7.9], yaw: [-80, 80], pitch: [-30, 45], fov: 72, portrait: { vfov: 56, eye: 1.55, pitch: 0 } };
+  spots.start = { pos: [3.9, 1.55, -0.6], look: [2.8, 1.2, -7.9], yaw: [-80, 80], pitch: [-30, 45], fov: 72, portrait: { vfov: 56, eye: 1.55, pitch: 0 } };
   spots.middle = { pos: [3.8, 1.65, -5.6], look: [2.6, 2.2, -15], yaw: [-75, 75], pitch: [-25, 45] };
   for (const k of ['g1', 'list', 'lock', 'up', 'down']) Object.assign(spots[k], { yaw: [-40, 40], pitch: [-30, 30], ...spots[k] });
   const paths = {
