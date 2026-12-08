@@ -192,7 +192,7 @@ export function build(ctx) {
   box(0.44, 0.02, 0.05, kit.mat(ctx, { color: 0x9a4c4c, rough: 0.8 }), 0.44, 1.2, 0.64, { to: kiosk, cast: false });   // the string round the bundle
   const kioskLight = new THREE.PointLight(col([255, 200, 190]), 1.0, 3, 2); kioskLight.position.set(-0.1, 1.9, 0.3); kiosk.add(kioskLight);
   const newsHit = new THREE.Group(); hitBox(newsHit, 0.65, 0.8, 0.4, -0.36, 1.56, -0.3); kiosk.add(newsHit);
-    thing({ id: 'news', kind: 'news', mesh: newsHit, label: 'newsletter', flash: [255, 150, 200], light: 'magazine' });
+    thing({ id: 'news', kind: 'news', mesh: newsHit, label: 'newsletter', at: [3.4, 3.1, -6.6], flash: [255, 150, 200], light: 'magazine' });
   let magOn = 1; light('magazine', true, v => { magOn = v ? 1 : 0; }); light('news', true, () => {});
 
   // ---- crates and a cat on the low wall beside the kiosk
@@ -295,8 +295,8 @@ export function build(ctx) {
   // ---- the city (kit.city, shared with every room's window): the sky, the sun on the bay, the sea and its sun road, the
   // far shore's skyline, and the tower at the lane's end with the rooftop club and its sweeping searchlights
   const HX0 = W2, HX1 = W2 + 10, HZ = -10, HD = 14, HXc = (HX0 + HX1) / 2, FL = [0, 5.0, 10.0, 15.0], HH = 16.8;   // the building (below)
-  const TX = HXc, TZ = HZ - 6, TH = HH;
-  const city = kit.city(ctx, { facing: 0, height: DROP, sea: true, shore: -SEA, arc: 70, mid: { count: 22, near: 300, far: 430 }, far: [480, 640], club: { at: [TX, TZ], h: HH + DROP + 2.6, w: 6, d: 6 }, sunAz: DISC_AZ, seed: 12 });
+  const TX = HXc, TZ = HZ - 7.2, TH = HH;   // (the club's box stands behind the rooms, rising through the roof)
+  const city = kit.city(ctx, { facing: 0, height: DROP, sea: true, shore: -SEA, arc: 70, mid: { count: 22, near: 300, far: 430 }, far: [480, 640], club: { at: [TX, TZ], h: HH + DROP + 3.5, w: 7, d: 7 }, sunAz: DISC_AZ, seed: 12 });
   root.add(city.group);
   // the sun's streak down the middle of the lane toward the camera (a warm wash on the setts, brightest far, fading near)
   { const g = new THREE.PlaneGeometry(2.6, 46, 1, 8), cl = []; const P = g.attributes.position; for (let i = 0; i < P.count; i++) { const k = (P.getY(i) + 23) / 46, e = Math.abs(P.getX(i)) > 1 ? 0 : 1; const v = (0.15 + 0.85 * k) * e; cl.push(v, v * 0.55, v * 0.25); }
@@ -379,7 +379,8 @@ export function build(ctx) {
   mull(HX0 + 0.5, 10.55, 0.55, FL[1] - 0.35, 3); mull(12.65, HX1 - 0.5, 0.55, FL[1] - 0.35, 1);
   for (const f of [1, 2]) mull(HX0 + 0.5, HX1 - 0.5, FL[f] + 0.35, FL[f + 1] - 0.35, 5);
   // ground: the guide shop. Warm back wall, shelves of books, the red curtain to the backroom, the counter, FREE in the glass
-  box(5.0, 3.6, 0.05, glow([255, 186, 120], 0.55), 8.1, 2.4, HZ - RD + 0.12, { to: hub, cast: false });
+  box(5.0, 3.6, 0.05, kit.mat(ctx, { color: 0x6a4a3a, rough: 0.8 }), 8.1, 2.4, HZ - RD + 0.12, { to: hub });
+  const shopLamp = new THREE.PointLight(col([255, 190, 130]), 6, 6, 2); shopLamp.position.set(8.1, 3.6, HZ - 0.9); root.add(shopLamp);
   { const n = 120, books = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), kit.mat(ctx, { color: 0xffffff, rough: 0.7 }), n), q = new THREE.Object3D(), r = ctx.rand(21), C = [[200, 60, 60], [60, 120, 190], [230, 180, 70], [90, 160, 100], [210, 120, 170], [240, 230, 210]];
     for (let i = 0; i < n; i++) { const row = Math.floor(i / 30), h = 0.26 + r() * 0.12; q.position.set(HX0 + 0.75 + (i % 30) * 0.12, 0.95 + row * 0.75 + h / 2, HZ - RD + 0.32); q.scale.set(0.09, h, 0.22); q.updateMatrix(); books.setMatrixAt(i, q.matrix); books.setColorAt(i, lin(C[Math.floor(r() * C.length)])); }
     books.castShadow = false; books.name = 'books'; hub.add(books);
@@ -390,22 +391,25 @@ export function build(ctx) {
   // the entrance between them: a lit doorway under a bronze canopy
   box(1.3, 2.7, 0.05, glow([255, 176, 110], 1.0), 11.6, 1.35, HZ - 0.4, { to: hub, cast: false }); box(2.0, 0.12, 1.1, bronze, 11.6, 3.0, HZ + 0.55, { to: hub });
   // the den's window: gold light and the vault's ring
-  box(1.9, 3.2, 0.05, glow([255, 186, 90], 0.75), 13.7, 2.3, HZ - 1.6, { to: hub, cast: false });
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.09, 10, 36), kit.mat(ctx, { color: 0xd8b060, rough: 0.3, metal: 1 })); ring.position.set(13.7, 2.3, HZ - 1.4); ring.name = 'vault-ring'; add(ring, { to: hub });
+  box(1.9, 3.2, 0.05, glow([120, 70, 30], 0.6), 13.7, 2.3, HZ - 1.6, { to: hub, cast: false });
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.1, 10, 36), glow([255, 200, 100], 1.5)); ring.position.set(13.7, 2.3, HZ - 1.4); ring.name = 'vault-ring'; add(ring, { to: hub, cast: false });
+  for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; add(new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 4), glow([255, 220, 150], 2.2)), { to: hub, cast: false }).position.set(13.7 + Math.cos(a) * 0.3, 3.7, HZ - 1.2 + Math.sin(a) * 0.3); }   // the chandelier
   // first floor: the lab. Teal dusk inside, a magenta cove, the helix turning in its glass tube, a bench of screens
-  box(HW - 0.7, 3.6, 0.05, glow([28, 84, 96], 0.7), HXc, (FL[1] + FL[2]) / 2, HZ - RD + 0.12, { to: hub, cast: false });
+  box(HW - 0.7, 3.6, 0.05, glow([14, 40, 52], 0.6), HXc, (FL[1] + FL[2]) / 2, HZ - RD + 0.12, { to: hub, cast: false });
   box(HW - 0.7, 0.12, 0.2, glow([230, 70, 210], 1.6), HXc, FL[2] - 0.5, HZ - RD + 0.3, { to: hub, cast: false });
-  const helix = named(new THREE.Group(), 'helix'); helix.position.set(9.0, FL[1] + 0.4, HZ - 1.5); hub.add(helix);
-  { const n = 48, sp = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), n), q = new THREE.Object3D();
-    for (let i = 0; i < n; i++) { const k = Math.floor(i / 2), a = k * 0.55 + (i % 2) * Math.PI; q.position.set(Math.cos(a) * 0.32, 0.2 + k * 0.13, Math.sin(a) * 0.32); q.updateMatrix(); sp.setMatrixAt(i, q.matrix); sp.setColorAt(i, lin(i % 2 ? [255, 80, 220] : [80, 255, 220]).multiplyScalar(1.6)); }
+  const helix = named(new THREE.Group(), 'helix'); helix.position.set(9.0, FL[1] + 0.35, HZ - 1.4); helix.scale.set(1.5, 1.0, 1.5); hub.add(helix);
+  { const n = 48, sp = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), n), q = new THREE.Object3D();
+    for (let i = 0; i < n; i++) { const k = Math.floor(i / 2), a = k * 0.55 + (i % 2) * Math.PI; q.position.set(Math.cos(a) * 0.32, 0.2 + k * 0.13, Math.sin(a) * 0.32); q.updateMatrix(); sp.setMatrixAt(i, q.matrix); sp.setColorAt(i, lin(i % 2 ? [255, 80, 220] : [80, 255, 220]).multiplyScalar(1.9)); }
     helix.add(sp); }
-  add(new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 3.4, 24, 1, true), new THREE.MeshBasicMaterial({ color: lin([120, 255, 230]).multiplyScalar(0.18), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })), { to: hub, cast: false }).position.set(9.0, FL[1] + 2.0, HZ - 1.5);
+  add(new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 3.4, 24, 1, true), new THREE.MeshBasicMaterial({ color: lin([120, 255, 230]).multiplyScalar(0.07), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })), { to: hub, cast: false }).position.set(9.0, FL[1] + 2.0, HZ - 1.5);
   for (const y of [FL[1] + 0.3, FL[1] + 3.7]) cyl(0.6, 0.6, 0.25, bronze, 9.0, y, HZ - 1.5, { to: hub });
-  box(3.2, 0.9, 0.8, roomM, 12.6, FL[1] + 0.7, HZ - 2.3, { to: hub }); for (const x of [11.6, 12.6, 13.6]) box(0.7, 0.45, 0.05, glow([120, 255, 200], 1.1), x, FL[1] + 1.45, HZ - 2.5, { to: hub, cast: false });
+  box(3.2, 0.9, 0.8, roomM, 12.6, FL[1] + 0.7, HZ - 2.3, { to: hub }); for (const x of [11.6, 12.6, 13.6]) box(0.7, 0.45, 0.05, glow([120, 255, 200], 0.7), x, FL[1] + 1.45, HZ - 2.5, { to: hub, cast: false });
   const labLight = new THREE.PointLight(col([90, 255, 220]), 6, 7, 2); labLight.position.set(9.0, FL[1] + 2.4, HZ - 0.6); root.add(labLight);
   // second floor: the studio. The screen (its film light flickers), seat backs, red side walls; bulbs along its sill
-  const screenM = new THREE.MeshBasicMaterial({ color: lin([180, 200, 255]).multiplyScalar(0.9), toneMapped: false });
-  named(box(6.0, 2.6, 0.05, screenM, HXc, FL[2] + 2.1, HZ - RD + 0.15, { to: hub, cast: false }), 'screen');
+  const screenM = new THREE.MeshBasicMaterial({ color: lin([255, 150, 60]).multiplyScalar(1.0), toneMapped: false });
+  const screenB = new THREE.MeshBasicMaterial({ color: lin([40, 180, 190]).multiplyScalar(0.9), toneMapped: false });
+  named(box(5.6, 1.35, 0.05, screenM, HXc, FL[2] + 2.75, HZ - RD + 0.15, { to: hub, cast: false }), 'screen'); box(5.6, 1.25, 0.05, screenB, HXc, FL[2] + 1.45, HZ - RD + 0.15, { to: hub, cast: false });
+  for (const sx of [-1, 1]) box(1.1, 3.4, 0.2, kit.mat(ctx, { color: 0xa02438, rough: 0.85 }), HXc + sx * 3.4, FL[2] + 1.9, HZ - RD + 0.4, { to: hub });
   for (const x of [HX0 + 0.75, HX1 - 0.75]) box(0.1, 3.6, RD - 0.2, kit.mat(ctx, { color: 0x8a2438, rough: 0.8 }), x, (FL[2] + FL[3]) / 2, HZ - RD / 2, { to: hub });
   for (let r_ = 0; r_ < 2; r_++) for (let i = 0; i < 7; i++) box(0.9, 0.55, 0.15, kit.mat(ctx, { color: 0x6a2440, rough: 0.8 }), HX0 + 1.6 + i * 1.15, FL[2] + 0.55 + r_ * 0.25, HZ - 0.9 - r_ * 0.8, { to: hub });
   { const bp = []; for (let i = 0; i < 34; i++) bp.push([HX0 + 0.5 + i * (HW - 1) / 33, FL[2] - 0.12, HZ + 0.33]);
@@ -434,8 +438,8 @@ export function build(ctx) {
   { const g = new THREE.Group(); hitBox(g, HW, 4.0, 1.2, HXc, (FL[2] + FL[3]) / 2, HZ + 0.2); hub.add(g);
     thing({ id: 'studio', kind: 'door', mesh: g, label: 'the studio', at: [12.0, FL[3] - 1.2, HZ + 0.4], flash: [255, 120, 190], light: 'studio' }); }
   { const g = new THREE.Group(); hitBox(g, HW, 5.0, 4, HXc, HH + 2.5, HZ - 1.5); hub.add(g);
-    thing({ id: 'rooftop', kind: 'door', mesh: g, label: 'rooftop', at: [HX0 + 2.4, HH + 4.4, HZ - 0.6], flash: [255, 130, 220], light: 'roofdoor' }); }
-  liveUps.push((dt, t) => { helix.rotation.y = t * 0.9; const f = 0.7 + 0.3 * Math.sin(t * 9.1) * Math.sin(t * 3.7 + 1), h = (t * 0.07) % 1; screenM.color.setHSL(0.55 + 0.25 * Math.sin(t * 0.8), 0.5, 0.45 * f); });
+    thing({ id: 'rooftop', kind: 'door', mesh: g, label: 'rooftop', at: [HX0 + 2.4, HH + 4.2, HZ - 0.6], flash: [255, 130, 220], light: 'roofdoor' }); }
+  liveUps.push((dt, t) => { helix.rotation.y = t * 0.9; const f = 0.7 + 0.3 * Math.sin(t * 9.1) * Math.sin(t * 3.7 + 1), h = (t * 0.07) % 1; screenM.color.setRGB(1.0 * f, 0.3 * f, 0.05 * f); screenB.color.setRGB(0.02 * f, 0.45 * f * (0.8 + 0.2 * Math.sin(t * 0.7)), 0.5 * f); });
 
   const winI = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.9, 1.3), winM, wins.length); { const q = new THREE.Object3D(); wins.forEach((w, i) => { q.position.set(w.x, w.y, w.z); q.rotation.set(0, w.ry, 0); q.updateMatrix(); winI.setMatrixAt(i, q.matrix); }); }
   const WARM = lin([255, 190, 120]).multiplyScalar(0.75), COOL = lin([150, 200, 255]).multiplyScalar(0.6), DARK = lin([86, 80, 124]);
@@ -464,7 +468,7 @@ export function build(ctx) {
   // ---- where you stand, and the walks between (eye 1.6 on the pavement; the doors are places you walk to)
   const E = 1.6 + KH;
   const spots = {
-    street: { pos: [3.0, E, 6.0], look: [9.0, 7.0, HZ], yaw: [-2, 2], pitch: [-2, 2], fov: 52, portrait: { vfov: 98, look: [9.2, 9.6, HZ] } },   // (owner 12-08: the hub is the building, seen from across the square)   // (owner 12-08: back 3 m, ~60 degrees across on a phone)
+    street: { pos: [3.4, 8.0, 3.5], look: [8.6, 8.0, HZ], yaw: [-2, 2], pitch: [-2, 2], fov: 52, fly: true, portrait: { vfov: 98, look: [8.6, 8.0, HZ] } },   // (from a balcony across the square: the front square-ish, the lane and the sun down the left)   // (owner 12-08: the hub is the building, seen from across the square)   // (owner 12-08: back 3 m, ~60 degrees across on a phone)
     sea: { pos: [0.5, -DROP + 1.6, BZ - 3.2], look: [-40, 13, -108], yaw: [-2, 2], pitch: [-2, 2], fly: true, fov: 58, portrait: { vfov: 90, pitch: 0 } },
   };
   const paths = { 'street>sea': [[0.6, E, -16], [0.4, E, RZ + 1], [0.4, -DROP + 1.75, BZ + 0.5]] };
@@ -510,7 +514,7 @@ export function build(ctx) {
   // festoon lights strung across the lane between the fronts: warm fBulbs on a sagging wire (a tight halo each)
   const fest = named(new THREE.Group(), 'festoon'); root.add(fest);
   const fBulbs = [], wireM = kit.mat(ctx, { color: 0x6a6470, rough: 0.8 });
-  for (const [z, y, sag] of [[1.5, 7.2, 1.1], [-4.5, 6.6, 0.9], [-10, 6.2, 0.8]]) {
+  for (const [z, y, sag] of [[-4.5, 6.6, 0.9], [-10, 6.2, 0.8], [-16, 6.0, 0.8]]) {
     const pts = []; for (let i = 0; i <= 16; i++) { const k = i / 16, x = -W2 + 2 * W2 * k; pts.push(new THREE.Vector3(x, y - sag * 4 * k * (1 - k) + 0.25 * k, z + 0.6 * Math.sin(k * Math.PI))); }
     const curve = new THREE.CatmullRomCurve3(pts); add(new THREE.Mesh(new THREE.TubeGeometry(curve, 32, 0.015, 4), wireM), { to: fest, cast: false });
     for (let i = 1; i < 14; i++) fBulbs.push(curve.getPoint(i / 14).add(new THREE.Vector3(0, -0.09, 0)));
