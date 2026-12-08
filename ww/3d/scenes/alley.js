@@ -387,7 +387,7 @@ export function build(ctx) {
   for (let k = 0; k < 3; k++) cyl(0.05, 0.05, 0.16, kit.mat(ctx, { color: 0xd8d8cc, rough: 0.3 }), PX - 0.3 + k * 0.6, 10.33, PZ, { to: pole, cast: false });
   for (let k = 0; k < 7; k++) box(0.25, 0.04, 0.04, M.iron, PX + 0.1, 1.8 + k * 0.45, PZ, { to: pole, cast: false });   // the step bolts
   const P2 = [LW - 0.3, 0, -24.5]; cyl(0.12, 0.16, 10, kit.mat(ctx, { color: 0x9a9890, rough: 0.8 }), P2[0], 5, P2[2], { to: pole }); box(1.6, 0.1, 0.12, M.iron, P2[0] - 0.4, 9.3, P2[2], { to: pole });
-  const cables = group('cables'), cableM = M.cable; kit.sway(ctx, cableM, { amp: 0.05, speed: 0.7, wave: 0.5, hang: 'none', dir: [0, 1, 0.3], across: 0, seed: 9 });
+  const cables = group('cables'), cableM = M.cable; kit.sway(ctx, cableM, { amp: 0.12, speed: 0.7, wave: 0.5, hang: 'none', dir: [0, 1, 0.3], across: 0, seed: 9 });
   const cable = (a, b, sag, r = 0.02) => { const A_ = new THREE.Vector3(...a), B_ = new THREE.Vector3(...b), pts = []; for (let i = 0; i <= 10; i++) { const t = i / 10, p = A_.clone().lerp(B_, t); p.y -= sag * 4 * t * (1 - t); pts.push(p); }
     add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 20, r, 4), cableM), { to: cables, cast: true, receive: false }); };
   for (const [y, s] of [[9.2, 0.9], [10.2, 1.2], [9.2, 0.6], [10.2, 0.8]]) cable([PX + R_(-0.4, 1.2), y, PZ], [P2[0] - R_(0, 0.8), y + 0.1, P2[2]], s, 0.025);
@@ -406,7 +406,7 @@ export function build(ctx) {
   const moths = kit.particles(ctx, { count: 26, box: { x: [LMP[0] - 0.45, LMP[0] + 0.45], y: [LMP[1] - 0.55, LMP[1] + 0.3], z: [LMP[2] - 0.45, LMP[2] + 0.45] }, drift: [0.1, 0.06, -0.12], wobble: 0.22, size: 0.025, color: [255, 236, 200], power: 1.1, twinkle: 0.7, seed: 15, name: 'moths' }); root.add(moths.points);
   // steam from a vent low on the kiosk's block
   const VZ = NZ - 1.9; box(0.12, 0.35, 0.5, M.iron, LW - 0.05, 0.55, VZ, { cast: false }); for (let k = 0; k < 5; k++) box(0.13, 0.025, 0.46, kit.mat(ctx, { color: 0x404048, rough: 0.6 }), LW - 0.06, 0.42 + k * 0.065, VZ, { cast: false });
-  const steam = kit.particles(ctx, { count: 140, box: { x: [LW - 1.0, LW - 0.1], y: [0.5, 3.6], z: [VZ - 0.5, VZ + 0.5] }, drift: [-0.08, 0.55, 0.02], wobble: 0.18, size: 0.09, color: [210, 200, 220], power: 0.2, twinkle: 0.4, fade: 'top', seed: 16, name: 'steam' }); root.add(steam.points);
+  const steam = kit.particles(ctx, { count: 140, box: { x: [LW - 1.0, LW - 0.1], y: [0.5, 3.6], z: [VZ - 0.5, VZ + 0.5] }, drift: [-0.08, 0.55, 0.02], wobble: 0.18, size: 0.09, color: [210, 200, 220], power: 0.45, twinkle: 0.4, fade: 'top', seed: 16, name: 'steam' }); root.add(steam.points);
 
   // ======== the exit sign (EXITS): road green on an arm over the lane near its end, from a pole on the right
   const exitG = group('exit-sign'), EZ = -21;
@@ -441,8 +441,8 @@ export function build(ctx) {
   const train = group('train'); train.position.set(-80, 11.4, -54);
   box(22, 2.6, 2.8, kit.mat(ctx, { color: 0xb8bcc4, rough: 0.4, metal: 0.3 }), 0, 0, 0, { to: train }); box(21, 0.8, 0.05, glow([255, 236, 200], 1.2), 0, 0.3, 1.42, { to: train, cast: false }); box(21, 0.18, 0.05, glow([80, 200, 120], 1.0), 0, -0.6, 1.42, { to: train, cast: false });
   cyl(0.18, 0.18, 0.1, glow([255, 250, 230], 4), 11.05, -0.4, 0.9, { to: train, cast: false }).rotation.z = Math.PI / 2;
-  const trainAt = t => { const k = (t % 24) / 9; train.visible = k < 1; train.position.x = -60 + 120 * Math.min(1, k); };
-  trainAt(7.3 - 2.8);   // (in the still the train is crossing the gap)
+  const trainAt = t => { const k = (((t % 14) + 14) % 14) / 8; train.visible = k < 1; train.position.x = -60 + 120 * Math.min(1, k); };
+  trainAt(7.3 - 17);   // (in the still the train is crossing the gap)
 
   // ======== the city (shared) and the looming tower (a stand-in from TOWER.floors; the tower view is site-street's)
   const city = kit.city(ctx, { facing: 0, height: 0, sea: false, arc: 60, mid: { count: 16, near: 240, far: 420 }, far: [480, 620], club: { at: [0, TZ - 4], h: TH + 9, w: 18, d: 18 }, sunAz: 0.22, stars: 160, seed: 21 });
@@ -511,7 +511,7 @@ export function build(ctx) {
   // ======== motion: flicker (signs, lanterns, the magazine), lantern sway, the train, the tower's windows, taps (the
   // camera leaning toward a thing wakes what is near it: the shop's FREE chases, the vending machine brightens, the cat
   // looks up). Nothing synchronised: every source has its own seed.
-  const fl = SIGN_K.map((_, i) => kit.flicker({ seed: 70 + i * 11, rate: 5 + i, depth: 0.22, drop: i === 2 ? 0.25 : 0.05, dropLen: 0.12, floor: 0.15 }));
+  const fl = SIGN_K.map((_, i) => kit.flicker({ seed: 70 + i * 11, rate: 5 + i, depth: 0.4, drop: i === 2 ? 0.5 : 0.15, dropLen: 0.12, floor: 0.15 }));
   const lanFl = kit.flicker({ seed: 91, rate: 3, depth: 0.18 }), magFl = kit.flicker({ seed: 93, rate: 8, depth: 0.12, drop: 0.08 }), vendFl = kit.flicker({ seed: 97, rate: 14, depth: 0.08, drop: 0.04, floor: 0.4 });
   let poke = { vend: 0, cat: 0, free: 0 }, camNow = new THREE.Vector3(...CAM);
   const C0 = new THREE.Vector3(...CAM);
@@ -526,7 +526,7 @@ export function build(ctx) {
     signMats.forEach((m, i) => { m.emissiveIntensity = SIGN_K[i] * fl[i](t); });
     for (const r of reflMats) r.m.color.copy(lin(r.col, r.k * fl[r.gk](t)));
     lanternM.emissiveIntensity = 1.2 * lanFl(t);
-    for (const l of lanternList) { l.piv.rotation.z = 0.09 * Math.sin(t * 1.3 + l.seed * 2.1) + 0.04 * Math.sin(t * 2.9 + l.seed); l.piv.rotation.x = 0.06 * Math.sin(t * 1.1 + l.seed * 3.3); }
+    for (const l of lanternList) { l.piv.rotation.z = 0.16 * Math.sin(t * 1.3 + l.seed * 2.1) + 0.04 * Math.sin(t * 2.9 + l.seed); l.piv.rotation.x = 0.06 * Math.sin(t * 1.1 + l.seed * 3.3); }
     magM.emissiveIntensity = (0.35 + 0.55 * magOn) * magFl(t) * (1 + 0.6 * poke.vend);
     // taps: which thing is the camera leaning toward?
     const toVend = near([LW - 0.5, 1, 0.2], 0.7) || near([LW - 0.6, 1.5, NZ], 0.9), toShop = near([SX, 1.5, GZ], 0.85);
@@ -534,7 +534,7 @@ export function build(ctx) {
     vendM.emissiveIntensity = 0.4 * vendFl(t) * (1 + 0.8 * poke.vend); vendL.intensity = 3.5 * (1 + poke.vend);
     if (poke.free > 0.05) free.group.children[0].material.color.multiplyScalar(0.4 + 0.6 * (Math.floor(t * 8) % 2) * poke.free + (1 - poke.free) * 0.6);   // the chase
     catYaw = kit.ease(catYaw, poke.cat * -0.7 + 0.25 * Math.sin(t * 0.37), dt, 3); catPitch = kit.ease(catPitch, poke.cat * 0.5, dt, 4); catHead.rotation.set(catPitch, catYaw, 0);
-    trainAt(t - 2.8);
+    trainAt(t - 17);
     { const q = twin.instanceColor; twinRec.forEach((w, i) => twin.setColorAt(i, lin(w.c, w.b(t) ? 0.9 : 0.08))); q.needsUpdate = true; }
     tip.material.color.copy(lin([255, 60, 50], 0.4 + 2.4 * tipBlink(t)));
     gapL.intensity = 40 * (1 + 0.25 * (train.visible ? Math.max(0, 1 - Math.abs(train.position.x) / 30) : 0));
@@ -548,7 +548,7 @@ export function build(ctx) {
     background: lin([60, 44, 90]),
     fog: new THREE.Fog(lin([110, 80, 130]), 60, 800),
     environment, environmentIntensity: 0.7,
-    grade: { exposure: 2.5, shadow: [40, 30, 70], high: [255, 200, 150] },
+    grade: { exposure: 2.7, shadow: [40, 30, 70], high: [255, 200, 150] },
     freezeAt: 7.3,
     update,
     status: () => `signs ${bladeRec.length} · steam ${steam.live} · moths ${moths.live}${train.visible ? ' · train' : ''}`,
