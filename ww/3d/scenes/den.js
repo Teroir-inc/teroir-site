@@ -114,7 +114,7 @@ export function build(ctx) {
   layGlass.rotation.x = Math.PI / 2; layGlass.position.set(LX, H + 0.12, LZ); root.add(layGlass);
   const frostCh = kit.mat(ctx, { color: 0xf2e2c4, rough: 0.6, emissive: [255, 206, 150], power: 0.6 });
   prop('den-chandelier', { gold: M.gold, glass: frostCh }, LX, H, LZ);
-  const key = new THREE.PointLight(col([255, 206, 150]), 3.2, 9, 1.4); key.position.set(LX, H - 1.75, LZ); key.name = 'key-light'; root.add(key);   // the warm practical: the chandelier
+  const key = new THREE.PointLight(col([255, 206, 150]), 4.4, 9, 1.4); key.position.set(LX, H - 1.75, LZ); key.name = 'key-light'; root.add(key);   // the warm practical: the chandelier
   // the window: blue hour through the left glazing, the cool fill and the pattern-maker (its mullions cross the rug)
   const win = spot('window-light', [150, 160, 255], 5, 0.32, 0.35, [-9, 6.2, -19.2], [0.4, 0, -16.2]); kit.shadowCaster(ctx, win);
   win.shadow.camera.near = 5; win.shadow.camera.far = 16;
@@ -223,7 +223,7 @@ export function build(ctx) {
     paths: {},
     camera: { far: 900, portrait: { vfov: 97, eye: 1.5, pitch: -1 } },
     background: new THREE.Color(0x05040a),
-    grade: { exposure: 2.3 },
+    grade: { exposure: 2.8 },
     environmentIntensity: 0.35,
     environment: kit.envMap(ctx, { sky: [70, 70, 110], horizon: [150, 110, 90], floor: [60, 40, 30], spots: [[0.25, 0.05, 0.12, [255, 236, 200]], [0.55, 0.55, 0.08, [255, 140, 60]], [0.8, 0.4, 0.05, [255, 214, 160]]] }),   // the laylight overhead, the fire, the lamp
     update(dt, t) {
