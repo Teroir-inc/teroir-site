@@ -69,6 +69,11 @@ const dir = path.join(ROOT, 'ww/3d/scenes'), files = fs.existsSync(dir) ? fs.rea
   { const m = kit.mat(c, {}); kit.sway(c, m, {}); kit.sway(c, m, {}); kit.glint(c, m, {}); kit.glint(c, m, {}); const sh2 = fake(THREE.ShaderLib.physical); m.onBeforeCompile(sh2, null);
     ok((sh2.vertexShader.match(/uniform float uSwayT/g) || []).length === 1 && (sh2.fragmentShader.match(/uniform float uGlint/g) || []).length === 1, 'motion: a second sway or glint on one material is a no-op, not a redefinition'); }
   kit.motion(c).tick(3.5); ok(kit.motion(c).time.value === 3.5, 'motion: the clock reaches every helper');
+  // the texture makers: colour, relief and roughness from one drawing; one material per distinct request (the budget)
+  { const kinds = ['wood', 'plaster', 'panel', 'fabric', 'metal'], ms = kinds.map(k => kit.surface(c, k, { tone: [150, 110, 80], repeat: [2, 3] }));
+    ok(ms.every(m => m.isMeshStandardMaterial && m.map && m.bumpMap && m.roughnessMap === m.bumpMap && m.bumpScale > 0 && m.map.repeat.x === 2 && m.map.repeat.y === 3), 'kit: surface() gives colour, bump and roughness for every kind, repeated as asked');
+    ok(kit.surface(c, 'wood', { tone: [150, 110, 80], repeat: [2, 3] }) === ms[0] && kit.surface(c, 'wood', { tone: [150, 110, 81], repeat: [2, 3] }) !== ms[0], 'kit: surface() shares one material per distinct request');
+    let threw = false; try { kit.surface(c, 'velour'); } catch { threw = true; } ok(threw, 'kit: surface() refuses a kind it has no drawing for'); }
   // the shared city (kit.city): no lights of its own, within its 5 textures, every named part there, still under reduced motion
   { const cc = { THREE, kit, tier: 2, reduced: false, rand: kit.seeded, canvas: kit.stubCanvas, shadowSlots: { n: 0 } }, C = kit.city(cc, { facing: 0.4, height: 60 }); let L = 0; C.group.traverse(o => { if (o.isLight) L++; });
     ok(L === 0 && C.textures.length <= 5 && ['city-sky', 'city-sun', 'city-sea', 'city-far', 'city-mid', 'city-club', 'city-searchlights', 'city-beacons', 'city-aircraft', 'city-stars'].every(n => C.group.getObjectByName(n)), 'kit: city() adds no lights, at most 5 textures, and every named part');
