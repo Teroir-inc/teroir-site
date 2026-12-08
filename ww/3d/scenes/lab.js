@@ -28,6 +28,7 @@ export function build(ctx) {
   const root = new THREE.Group(); root.name = 'lab';
   const lights = {}, things = [], spots = {}, tickers = [], states = [], disposables = [];
   const keep = x => (disposables.push(x), x);
+  const M = kit.motion(ctx), counts = {};
   const std = o => keep(new THREE.MeshStandardMaterial(o));
   const basic = o => keep(new THREE.MeshBasicMaterial(o));
   const mesh = (geo, mat, { cast = true, receive = true } = {}) => { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = receive; return m; };
@@ -54,7 +55,7 @@ export function build(ctx) {
     g.fillStyle = '#f2f6f7'; g.fillRect(3, 3, w - 6, 40);
   }, { repeat: true });
   panelTex.repeat.set(L / 1.6, H / 1.6);
-  const wallMat = std({ map: panelTex, roughness: 0.6, color: 0xd0d6d8 });   // v2: a white, daylit room (the new bar: mean 85-115)
+  const wallMat = std({ map: panelTex, roughness: 0.6, color: 0xdcd6cc });   // v2: a white, daylit room (the new bar: mean 85-115)
   for (const sx of [-1, 1]) { const wl = mesh(new THREE.PlaneGeometry(L, H), wallMat); wl.position.set(sx * W / 2, H / 2, -L / 2); wl.rotation.y = -sx * Math.PI / 2; root.add(wl); }
   const back = mesh(new THREE.PlaneGeometry(W, H), wallMat); back.position.set(0, H / 2, 0.2); back.rotation.y = Math.PI; root.add(back);
   const end = mesh(new THREE.PlaneGeometry(W, H), wallMat); end.position.set(0, H / 2, -L); root.add(end);
@@ -69,13 +70,13 @@ export function build(ctx) {
       const cx = SKX0 + k * hs * 1.5, cz = SKZ0 - (j * hh * 2 + (k % 2 ? hh : 0));
       for (let e = 0; e < 3; e++) { const a = e / 6 * Math.PI * 2 + Math.PI / 6, mx = cx + Math.cos(a) * hh, mz = cz + Math.sin(a) * hh;
         if (mx < SKX0 - 0.01 || mx > SKX1 + 0.01 || mz > SKZ0 + 0.01 || mz < SKZ1 - 0.01) continue;
-        bars.push(put(new THREE.BoxGeometry(hs, 0.3, 0.07), mx, H + 0.1, mz, { ry: -(a + Math.PI / 2) })); }
+        bars.push(put(new THREE.BoxGeometry(hs, 0.14, 0.07), mx, H + 0.1, mz, { ry: -(a + Math.PI / 2) })); }
     }
     bars.push(put(new THREE.BoxGeometry(SKX1 - SKX0, 0.3, 0.1), (SKX0 + SKX1) / 2, H + 0.1, SKZ0), put(new THREE.BoxGeometry(SKX1 - SKX0, 0.3, 0.1), (SKX0 + SKX1) / 2, H + 0.1, SKZ1));
     bars.push(put(new THREE.BoxGeometry(0.1, 0.3, SKZ0 - SKZ1), SKX0, H + 0.1, (SKZ0 + SKZ1) / 2), put(new THREE.BoxGeometry(0.1, 0.3, SKZ0 - SKZ1), SKX1, H + 0.1, (SKZ0 + SKZ1) / 2));
     const lat = mesh(merge(ctx, bars), cm); lat.name = 'skylight'; root.add(lat);
     // the sky over it
-    const sky = mesh(new THREE.PlaneGeometry(SKX1 - SKX0 + 2, SKZ0 - SKZ1 + 2), basic({ color: new THREE.Color(0xd8ecff).multiplyScalar(0.8), toneMapped: false }), { cast: false, receive: false });
+    const sky = mesh(new THREE.PlaneGeometry(SKX1 - SKX0 + 2, SKZ0 - SKZ1 + 2), basic({ color: new THREE.Color(0xe4f2ff).multiplyScalar(0.88), toneMapped: false }), { cast: false, receive: false });
     sky.rotation.x = Math.PI / 2; sky.position.set((SKX0 + SKX1) / 2, H + 1.4, (SKZ0 + SKZ1) / 2); root.add(sky);
   }
   // a teal line along the foot of each wall
@@ -86,12 +87,12 @@ export function build(ctx) {
     root.add(mesh(merge(ctx, foot), basic({ color: col(LABC).multiplyScalar(1.8), toneMapped: false }), { cast: false, receive: false }));
   }
   // light: a cool sky through the strips (hemisphere), and the key: a ceiling spot on the helix (the one that throws shadows)
-  root.add(new THREE.HemisphereLight(0xeef6ff, 0x9aa4a8, 0.2));
+  root.add(new THREE.HemisphereLight(0xfff6ea, 0xc0a888, 0.6));
   // the key: the sun through the skylight, high and from behind you, so the lattice's hexagons fall on the aisle's floor
-  const key = new THREE.DirectionalLight(0xfff0d8, 0.95); key.position.set(6.8, 16, 4.5); key.target.position.set(2.6, 0, -4.2);
+  const key = new THREE.DirectionalLight(0xffd8a0, 1.15); key.position.set(3.4, 16, -13.5); key.target.position.set(3.0, 0, -4.0);   /* v2: from the far end, so the hexagons fall toward you, backlit */
   if (kit.shadowCaster(ctx, key)) { const c = key.shadow.camera; c.left = -7; c.right = 7; c.top = 7; c.bottom = -7; c.near = 4; c.far = 30; key.shadow.normalBias = 0.03; }
   root.add(key, key.target);
-  const benchKey = new THREE.SpotLight(0xffffff, 35, 12, 0.7, 0.6, 1.4); benchKey.position.set(4.0, H - 0.1, -5.6); benchKey.target.position.set(5.0, 0.9, -7);
+  const benchKey = new THREE.SpotLight(0xffffff, 7, 12, 0.7, 0.6, 1.4);   /* v2: was 35, a hot spot through the dots */ benchKey.position.set(4.0, H - 0.1, -5.6); benchKey.target.position.set(5.0, 0.9, -7);
   root.add(benchKey, benchKey.target);
 
   // ---------------------------------------------------------------- the helix: DNA turning in a tall glass column
@@ -134,10 +135,11 @@ export function build(ctx) {
     }
     const glow = new THREE.PointLight(col(LABC), 1.5, 7, 1.6); glow.position.set(0, 2.4, 0); g.add(glow);
     const shaft = new THREE.Mesh(keep(beamGeo(ctx, H - 1, 0.75, 0.75, 32)), beamMaterial(ctx, col(LABC), { strength: 0.004, fall: 0.3 })); shaft.position.y = 0.5; g.add(shaft); disposables.push(shaft.material);
-    tickers.push((dt, t) => { helix.rotation.y = t * 0.25; });
+    tickers.push((dt, t) => { helix.rotation.y = t * 0.5; });   /* the hero: 4.8 rpm, the rungs sweep several dots a second */
     // the particles rising in the column
-    const bub = motes(ctx, Math.round(60 * q), [HX - 0.6, 0.6, HZ - 0.6, HX + 0.6, H - 0.4, HZ + 0.6], { color: 0xb0ffe8, size: 0.02, drift: [0, 0.35, 0], seed: 21, twinkle: 4 });
-    root.add(bub.points); tickers.push((dt, t) => bub.update(t));
+    // bubbles rising up the column, wobbling, fading at the cap (alive: the hero's company)
+    const bub = kit.particles(ctx, { count: 90, box: { x: [HX - 0.6, HX + 0.6], y: [0.6, H - 0.5], z: [HZ - 0.6, HZ + 0.6] }, drift: [0, 0.45, 0], wobble: 0.05, size: 0.05, color: [190, 255, 236], power: 0.9, twinkle: 0.4, fade: 'top', seed: 21, name: 'bubbles' });
+    root.add(bub.points); counts.bubbles = bub;
   }
 
   // ---------------------------------------------------------------- the hologram table: a cell floating over its projector
@@ -395,6 +397,7 @@ export function build(ctx) {
     const posts = [put(new THREE.BoxGeometry(0.05, 1.0, 0.05), X, 1.45, Z0 - 0.3), put(new THREE.BoxGeometry(0.05, 1.0, 0.05), X, 1.45, Z1 + 0.3), put(new THREE.BoxGeometry(0.4, 0.03, len - 0.4), X, 1.95, zc)];
     root.add(mesh(merge(ctx, posts), steel));
     const monTex = canvasTex(ctx, 256, 160, (c, w, h) => { c.fillStyle = '#e8fbf6'; c.fillRect(0, 0, w, h); c.strokeStyle = '#18a890'; c.lineWidth = 4; if (c.beginPath) { c.beginPath(); for (let k = 0; k <= 24; k++) { const x = 12 + k * (w - 24) / 24, y = h * 0.6 - Math.sin(k * 0.7) * h * 0.25; k ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); } c.fillStyle = '#ff4fb0'; c.fillRect(14, 14, 60, 10); c.fillStyle = '#2b9be8'; c.fillRect(14, 30, 90, 8); });
+    monTex.wrapS = THREE.RepeatWrapping; M.ticks.push(t => { monTex.offset.x = (t * 0.12) % 1; });
     for (const z of [Z0 - 1.4, Z0 - 3.6]) {
       const m = new THREE.Group(); m.position.set(X + 0.25, 0.96, z); m.rotation.y = Math.PI / 2 - 0.25; root.add(m);
       const scr = mesh(new THREE.BoxGeometry(0.9, 0.55, 0.04), dark); scr.position.y = 0.55; m.add(scr);
@@ -408,7 +411,7 @@ export function build(ctx) {
   }
   // the near thing: a sample cart parked at the aisle's left, cut by the frame
   {
-    const g = new THREE.Group(); g.position.set(2.45, 0, -2.3); g.rotation.y = 0.15; root.add(g); g.name = 'sample-cart';
+    const g = new THREE.Group(); g.position.set(2.85, 0, -2.0); g.rotation.y = 0.15; root.add(g); g.name = 'sample-cart';
     const parts = [put(new THREE.BoxGeometry(0.62, 0.04, 0.9), 0, 0.92, 0), put(new THREE.BoxGeometry(0.62, 0.04, 0.9), 0, 0.5, 0), put(new THREE.BoxGeometry(0.62, 0.04, 0.9), 0, 0.14, 0)];
     for (const x of [-0.29, 0.29]) for (const z of [-0.42, 0.42]) parts.push(put(new THREE.BoxGeometry(0.035, 0.9, 0.035), x, 0.53, z));
     g.add(mesh(merge(ctx, parts), std({ color: 0xf4f7f8, roughness: 0.4, metalness: 0.2 })));
@@ -418,6 +421,29 @@ export function build(ctx) {
     g.add(mesh(merge(ctx, trays), std({ vertexColors: true, roughness: 0.5 })));
     const box = mesh(new THREE.BoxGeometry(0.4, 0.22, 0.5), std({ color: 0x3aa0c8, roughness: 0.5 })); box.position.set(0, 0.63, 0); g.add(box);
     for (const x of [-0.27, 0.27]) for (const z of [-0.4, 0.4]) { const w = mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 12), rubber); w.rotation.z = Math.PI / 2; w.position.set(x, 0.05, z); g.add(w); }
+  }
+
+  // ---------------------------------------------------------------- v2 alive (owner 12-07): moving light first
+  {
+    // the sun drifts as clouds pass and the hour turns: the skylight's hexagons slide across the aisle, the light breathes
+    const nx = kit.noise(71), nz = kit.noise(73), ni = kit.noise(79), base = key.position.clone();
+    M.ticks.push(t => { key.position.set(base.x + (nx(t * 0.08) - 0.5) * 5, base.y, base.z + (nz(t * 0.07) - 0.5) * 4); key.intensity = 1.15 * (0.82 + 0.3 * ni(t * 0.15)); });
+    // dust in the sun under the skylight
+    const dust = kit.particles(ctx, { count: 140, box: { x: [SKX0 + 0.3, SKX1 - 0.3], y: [0.4, H - 0.3], z: [SKZ1 + 0.3, SKZ0 - 0.3] }, drift: [0.03, -0.04, 0.02], wobble: 0.12, size: 0.018, color: [255, 236, 200], power: 0.45, twinkle: 0.7, seed: 31, name: 'dust' });
+    root.add(dust.points); counts.dust = dust;
+    // vapour spilling off the bioreactor bench's edge and sinking
+    const vap = kit.particles(ctx, { count: 70, box: { x: [4.2, 4.7], y: [0.1, 0.95], z: [-8.8, -5.2] }, drift: [-0.05, -0.12, 0], wobble: 0.08, size: 0.09, color: [220, 250, 245], power: 0.35, twinkle: 0.3, fade: 'top', seed: 37, name: 'vapour' });
+    root.add(vap.points); counts.vapour = vap;
+    // LEDs along both benches, each on its own schedule
+    const LEDC = [LABC, PINK, CYAN, GOLDC];
+    for (let k = 0; k < 14; k++) {
+      const onR = k < 7, x = onR ? 4.56 : 1.51, z = -3.6 - (k % 7) * 0.75;
+      const m = basic({ color: col(LEDC[k % 4]).multiplyScalar(1.6), toneMapped: false });
+      const led = mesh(new THREE.BoxGeometry(0.02, 0.05, 0.12), m, { cast: false, receive: false }); led.position.set(x, 0.8, z); root.add(led);
+      const b = kit.blink({ seed: 100 + k, on: 0.3 + (k % 3) * 0.4, off: 0.6 + (k % 5) * 0.5, jitter: 0.6 });
+      M.ticks.push(t => { led.visible = b(t) > 0; });
+    }
+    // the island's monitors scroll their traces
   }
 
   function thing(tid, kind, m, o = {}) { things.push({ id: tid, kind, mesh: m, light: tid, ...o }); }
@@ -450,7 +476,7 @@ export function build(ctx) {
   return {
     root, background, fog, environment, camera: { portrait: { vfov: 66, eye: 1.7, pitch: 3 } }, spots, start: 'start', paths, things, lights, passages: {},
     update,
-    status: () => { let on = 0; for (let n = 1; n <= LESSONS; n++) if (lights[`l${n}`].on) on++; return `helix 2.4 rpm · screens ${on}/${LESSONS}`; },
+    status: () => { let on = 0; for (let n = 1; n <= LESSONS; n++) if (lights[`l${n}`].on) on++; return `helix 4.8 rpm · bubbles ${counts.bubbles.live} · dust ${counts.dust.live} · screens ${on}/${LESSONS}`; },
     dispose() {
       root.traverse(o => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) for (const x of [].concat(m)) { for (const k in x) if (x[k] && x[k].isTexture) x[k].dispose(); x.dispose(); } });
       for (const d of disposables) d.dispose && d.dispose();
