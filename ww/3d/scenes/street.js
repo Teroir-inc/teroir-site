@@ -578,7 +578,7 @@ export function build(ctx) {
     background: col([40, 30, 70]),
     fog: new THREE.Fog(col([190, 104, 84]), 160, 1400),
     environment, environmentIntensity: 0.8,
-    grade: { exposure: 2.6 },
+    grade: { exposure: 3.3 },
     freezeAt: 7.3,
     update(dt, t) {
       for (const u of ups) u(dt, t);
