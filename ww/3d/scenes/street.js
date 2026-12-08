@@ -20,9 +20,9 @@ export const inventory = ['sun', 'sky', 'sea', 'kiosk', 'magazine', 'papers', 'l
 const W2 = 5.2, PW = 3.0, KH = 0.14, KX = W2 - PW, RZ = -38, BZ = -50, SEA = -57, DROP = 3.2;
 const DEG = Math.PI / 180;
 const groundY = z => z >= RZ ? 0 : z <= BZ ? -DROP : -DROP * (RZ - z) / (RZ - BZ);
-// the sun: lights the lane from 13 degrees left of its axis, 17 up (shadows rake across the pavement toward you); its
+// the sun: lights the lane from 8 degrees left of its axis, 19 up (shadows rake across the pavement toward you); its
 // disc sits lower, on the horizon, at the same bearing
-const SUN_AZ = -13 * DEG, SUN_EL = 17 * DEG, DISC_AZ = -10.7 * DEG, DISC_EL = 2.0 * DEG;   // (the disc on the cinema's corner)
+const SUN_AZ = -8 * DEG, SUN_EL = 19 * DEG, DISC_AZ = -10.7 * DEG, DISC_EL = 2.0 * DEG;   // (the disc on the cinema's corner)
 
 export function build(ctx) {
   const { THREE, kit, tier, reduced } = ctx, root = new THREE.Group(), lights = {}, things = [], ups = [];
@@ -43,8 +43,8 @@ export function build(ctx) {
       for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const t = 0.9 + r() * 0.14; c.fillStyle = `rgb(${210 * t | 0},${194 * t | 0},${178 * t | 0})`; c.fillRect(i * 64 + 3, j * 64 + 3, 58, 58); }
     }, { repeat: [1, 26] }) }),
     road: kit.mat(ctx, { color: 0x6e6676, rough: 0.9, map: kit.tex(ctx, 128, 128, (c, w, h) => {   // setts: small stones in rows
-      c.fillStyle = '#5a5262'; c.fillRect(0, 0, w, h); const r = ctx.rand(4);
-      for (let j = 0; j < 8; j++) for (let i = 0; i < 6; i++) { const t = 0.85 + r() * 0.3, o = j % 2 ? 10 : 0; c.fillStyle = `rgb(${170 * t | 0},${160 * t | 0},${176 * t | 0})`; c.fillRect(i * 21 + o + 1, j * 16 + 1, 19, 14); }
+      c.fillStyle = '#6a6272'; c.fillRect(0, 0, w, h); const r = ctx.rand(4);
+      for (let j = 0; j < 8; j++) for (let i = 0; i < 6; i++) { const t = 0.85 + r() * 0.3, o = j % 2 ? 10 : 0; c.fillStyle = `rgb(${205 * t | 0},${194 * t | 0},${210 * t | 0})`; c.fillRect(i * 21 + o + 1, j * 16 + 1, 19, 14); }
     }, { repeat: [4, 60] }) }),
     kerb: kit.mat(ctx, { color: 0xc4b8ac, rough: 0.7 }),
     iron: kit.mat(ctx, { color: 0x4c5462, rough: 0.45, metal: 0.6 }),
@@ -94,7 +94,7 @@ export function build(ctx) {
 
   // ---- the guide shop (left, z -1.5 .. -10): a lit window full of books, a door, a striped awning, FREE in pink neon
   const shop = named(new THREE.Group(), 'shop'); root.add(shop);
-  const SX = -W2 + 0.02, SZ = -6;
+  const SX = -W2 + 0.02, SZ = -7;
   named(box(0.08, 2.1, 4.2, glow([255, 196, 130], 1.4), SX, 1.5, SZ + 1.6, { cast: false, to: shop }), 'shop-window');
   { const spines = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 1, 0.05), kit.mat(ctx, { color: 0xffffff, rough: 0.7 }), 60), q = new THREE.Object3D(), r = ctx.rand(9);   // book covers in the window, face out
     for (let i = 0; i < 60; i++) { const row = Math.floor(i / 20), h = 0.24 + r() * 0.1; q.position.set(SX + 0.12, 0.75 + row * 0.6 + h / 2, SZ + 1.6 - 1.95 + (i % 20) * 0.205); q.scale.set(1, h, 3.4); q.rotation.set(0, 0, 0); q.updateMatrix(); spines.setMatrixAt(i, q.matrix); spines.setColorAt(i, col([[214, 84, 64], [64, 132, 214], [232, 182, 64], [120, 190, 120], [190, 96, 200], [240, 140, 90]][Math.floor(r() * 6)])); }
@@ -117,12 +117,12 @@ export function build(ctx) {
   const free = kit.neonText(ctx, 'FREE', { color: [255, 90, 170], height: 0.5, board: false }); free.group.position.set(SX + 0.24, 3.05, SZ + 1.6); free.group.rotation.y = Math.PI / 2; free.group.name = 'neon-free'; shop.add(free.group); free.group.remove(free.light); ups.push((dt, t) => free.update(dt, t));
   const shopLight = new THREE.PointLight(col([255, 180, 120]), 7, 8, 2); shopLight.position.set(SX + 1.3, 1.5, SZ + 0.8); root.add(shopLight);
   const guides = new THREE.Group(); hitBox(guides, 0.9, 2.7, 1.6, SX + 0.25, 1.35, SZ - 2.0); shop.add(guides);
-  thing({ id: 'guides', kind: 'door', mesh: guides, spot: 'shop', flash: [255, 190, 120], light: 'shop' });
+  thing({ id: 'guides', kind: 'door', mesh: guides, label: 'guides', at: [SX + 0.9, 3.0, SZ - 2.0], flash: [255, 190, 120], light: 'shop' });
   light('shop', true, () => {});
 
   // ---- the kiosk (right pavement, 3 m ahead, turned to you): green, a striped board, NEWS on top, its rack lit inside,
   // the free newsletter the big glowing magazine; the bundle of papers on its counter is the log
-  const kiosk = named(new THREE.Group(), 'kiosk'); kiosk.position.set(4.15, KH, 0.3); kiosk.rotation.y = -38 * DEG; root.add(kiosk);
+  const kiosk = named(new THREE.Group(), 'kiosk'); kiosk.position.set(3.15, KH, -2.4); kiosk.rotation.y = -24 * DEG; root.add(kiosk);
   const green = kit.mat(ctx, { color: 0x2e8a6c, rough: 0.55 });
   box(1.5, 0.98, 1.1, green, 0, 0.49, 0, { to: kiosk });                                   // below the counter
   for (const s of [-1, 1]) box(0.09, 1.1, 1.1, green, s * 0.705, 1.53, 0, { to: kiosk });     // the posts each side of the open front
@@ -143,15 +143,13 @@ export function build(ctx) {
   box(0.44, 0.02, 0.05, kit.mat(ctx, { color: 0x9a4c4c, rough: 0.8 }), 0.44, 1.2, 0.64, { to: kiosk, cast: false });   // the string round the bundle
   const kioskLight = new THREE.PointLight(col([255, 200, 190]), 1.0, 3, 2); kioskLight.position.set(-0.1, 1.9, 0.3); kiosk.add(kioskLight);
   const newsHit = new THREE.Group(); hitBox(newsHit, 0.65, 0.8, 0.4, -0.36, 1.56, -0.3); kiosk.add(newsHit);
-  const logHit = new THREE.Group(); hitBox(logHit, 0.6, 0.45, 0.5, 0.44, 1.12, 0.64); kiosk.add(logHit);
-  thing({ id: 'news', kind: 'news', mesh: newsHit, spot: 'kiosk', flash: [255, 150, 200], light: 'magazine' });
-  thing({ id: 'log', kind: 'link', mesh: logHit, spot: 'kiosk', flash: [255, 240, 220], light: 'news' });
+    thing({ id: 'news', kind: 'news', mesh: newsHit, label: 'newsletter', flash: [255, 150, 200], light: 'magazine' });
   let magOn = 1; light('magazine', true, v => { magOn = v ? 1 : 0; }); light('news', true, () => {});
 
   // ---- crates and a cat on the low wall beside the kiosk
   box(0.5, 0.4, 0.4, W.wood, 4.85, KH + 0.2, -1.4); box(0.45, 0.35, 0.4, W.wood, 4.8, KH + 0.58, -1.45);
-  box(0.4, 0.55, 2.6, W.stone, 4.95, KH + 0.27, 2.8);
-  const cat = named(new THREE.Group(), 'cat'); cat.position.set(4.9, KH + 0.55, 2.0); cat.rotation.y = -0.8; root.add(cat);
+  box(0.4, 0.55, 2.6, W.stone, 4.95, KH + 0.27, -6.2);
+  const cat = named(new THREE.Group(), 'cat'); cat.position.set(4.9, KH + 0.55, -5.6); cat.rotation.y = -1.1; root.add(cat);
   const fur = kit.mat(ctx, { color: 0xd08a4a, rough: 0.9 });
   { const b = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), fur); b.scale.set(1, 0.75, 1.5); b.position.y = 0.12; add(b, { to: cat }); const tl = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.02, 0.4, 6), fur); tl.position.set(0.05, 0.05, 0.3); tl.rotation.x = 1.3; add(tl, { to: cat }); }
   const catHead = new THREE.Group(); catHead.position.set(0, 0.26, -0.2); cat.add(catHead);
@@ -166,13 +164,13 @@ export function build(ctx) {
     cyl(0.16, 0.11, 0.36, lampHeadM, out * 0.44, 4.1, 0, { to: g, cast: false, seg: 6 }); cyl(0.21, 0.02, 0.13, W.iron, out * 0.44, 4.34, 0, { to: g, seg: 6 });
     return g;
   }
-  lampPost(KX + 0.3, -3.2, 'lamp-near');
+  lampPost(KX + 0.3, -6.2, 'lamp-near');
   for (const [s, z, k] of [[-1, -12, 1], [1, -17, 2], [-1, -27, 3], [1, -34, 4], [-1, -44, 5]]) lampPost(s * (KX + 0.3), z, `lamp-${k}`);
-  const lampSpot = new THREE.SpotLight(col([255, 196, 130]), 22, 10, 0.75, 0.6, 2); lampSpot.position.set(KX - 0.14, 4.0 + KH, -3.2); lampSpot.target.position.set(KX - 0.6, 0, -2.6); root.add(lampSpot, lampSpot.target);
+  const lampSpot = new THREE.SpotLight(col([255, 196, 130]), 22, 10, 0.75, 0.6, 2); lampSpot.position.set(KX - 0.14, 4.0 + KH, -6.2); lampSpot.target.position.set(KX - 0.6, 0, -5.4); root.add(lampSpot, lampSpot.target);
 
   // ---- street furniture that throws shadows across the pavement: bollards along the right kerb, a cafe outside the
   // shop (tables under parasols), a bench
-  for (let z = -2.0; z > RZ + 1; z -= 2.4) if (z > -10.5 || z < -15.5) cyl(0.1, 0.12, 0.85, W.iron, KX + 0.2, KH + 0.42, z, { seg: 10 });
+  for (let z = -8.0; z > RZ + 1; z -= 2.4) if (z > -10.5 || z < -15.5) cyl(0.1, 0.12, 0.85, W.iron, KX + 0.2, KH + 0.42, z, { seg: 10 });
   const parasolM = [kit.mat(ctx, { color: 0xeadcc4, rough: 0.8, side: 'double' }), kit.mat(ctx, { color: 0xc84a42, rough: 0.8, side: 'double' })];
   for (const [z, k] of [[-11.4, 0], [-13.9, 1]]) {
     const x = -KX - 1.0, top = new THREE.Mesh(new THREE.ConeGeometry(1.2, 0.45, 8, 1, true), parasolM[k]); top.position.set(x, KH + 2.35, z); add(top);
@@ -183,7 +181,7 @@ export function build(ctx) {
 
   // ---- the palm (left pavement, mid-street): backlit by the sun behind it, a warm rim on its fronds; its crown's shadow
   // falls across the near pavement in front of you
-  const palm = named(new THREE.Group(), 'palm'); palm.position.set(-KX - 0.7, KH, -17.8); palm.rotation.y = 0.4; root.add(palm);
+  const palm = named(new THREE.Group(), 'palm'); palm.position.set(-KX - 0.7, KH, -21.0); palm.rotation.y = 0.4; root.add(palm);
   const bark = kit.mat(ctx, { color: 0x9a7e66, rough: 0.9 }), frondM = kit.mat(ctx, { color: 0x6aa25a, rough: 0.7, side: 'double', emissive: [255, 170, 80], power: 0.18 });
   { const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.2, 3.5, 0), new THREE.Vector3(1.1, 7.2, 0.3)); add(new THREE.Mesh(new THREE.TubeGeometry(curve, 14, 0.17, 8), bark), { to: palm });
     const crown = new THREE.Group(); crown.position.set(1.1, 7.2, 0.3); palm.add(crown);
@@ -199,13 +197,10 @@ export function build(ctx) {
   const signTex = kit.tex(ctx, 512, 256, (c, w, h) => { c.fillStyle = '#16704c'; c.fillRect(0, 0, w, h); c.strokeStyle = '#e6f2e8'; c.lineWidth = 10; c.strokeRect(14, 14, w - 28, h - 28);
     c.fillStyle = '#eef6ee'; c.font = 'bold 110px "Arial Narrow", Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('TEROIR', w / 2 + 40, h / 2 + 6);
     c.lineWidth = 16; c.strokeStyle = '#eef6ee'; c.beginPath(); c.moveTo(110, 170); c.lineTo(50, 90); c.stroke(); c.beginPath(); c.moveTo(42, 140); c.lineTo(48, 86); c.lineTo(100, 88); c.stroke(); });
-  const exit = named(new THREE.Group(), 'exit-sign'); exit.position.set(-1.0, 0, -21); root.add(exit);
+  const exit = named(new THREE.Group(), 'exit-sign'); exit.position.set(-1.0, 0, -25); root.add(exit);
   const signM = kit.mat(ctx, { color: 0xffffff, map: signTex, rough: 0.5, emissive: 0xffffff, power: 0.3 }); signM.emissiveMap = signTex;
   box(2.6, 1.3, 0.08, signM, 0, 5.0, 0, { to: exit });
   cyl(0.1, 0.1, 5.6, W.iron, -KX + 0.6, 2.8, 0.06, { to: exit }); box(KX + 0.4, 0.09, 0.09, W.iron, (-KX + 0.6) / 2 + 0.4, 5.55, 0.06, { to: exit });
-  const teroirHit = new THREE.Group(); hitBox(teroirHit, 2.8, 1.5, 0.4, 0, 5.0, 0); exit.add(teroirHit);
-  thing({ id: 'teroir', kind: 'link', mesh: teroirHit, flash: [150, 255, 190], light: 'teroir' });
-  light('teroir', true, () => {});
 
   // ---- the teal neon arch over the right pavement: the gate to the lab's passage (a side lane, z -11.2 .. -14.8, its
   // lit door at the far end)
@@ -221,7 +216,7 @@ export function build(ctx) {
   box(0.1, 3.0, 1.6, glow([90, 255, 220], 1.0), W2 + 5.9, 1.5 + KH, -13, { cast: false });   // the lab's door, at the end of the passage beside the arch
   const archLight = new THREE.PointLight(col([80, 255, 220]), 7, 10, 2); archLight.position.set(0.5, 6.0, ARZ + 1.2); root.add(archLight);
   const labHit = new THREE.Group(); hitBox(labHit, 2 * AW + 0.4, 9.2, 1.0, 0, 4.6, 0); arch.add(labHit);
-  thing({ id: 'lab', kind: 'door', mesh: labHit, spot: 'arch', flash: [120, 255, 214], light: 'lab' });
+  thing({ id: 'lab', kind: 'door', mesh: labHit, label: 'the lab', at: [0, 9.6, ARZ], flash: [120, 255, 214], light: 'lab' });
   light('lab', true, () => {});
 
   // ---- the cinema on the left (z -25.5 .. -37.5): a tall deco front, the marquee out over the pavement, STUDIO in bulbs
@@ -241,7 +236,7 @@ export function build(ctx) {
   box(0.06, 2.7, 3.4, glow([255, 120, 170], 1.0), -W2 + 0.02, 1.35 + KH, CZ, { cast: false, to: cinema });
   const marqueeLight = new THREE.PointLight(col([255, 190, 140]), 8, 9, 2); marqueeLight.position.set(-W2 + 2.4, 2.6, CZ + 2); root.add(marqueeLight);
   const studioHit = new THREE.Group(); hitBox(studioHit, 1.0, 3.0, 3.8, -W2 + 0.3, 1.5, CZ); cinema.add(studioHit);
-  thing({ id: 'studio', kind: 'door', mesh: studioHit, spot: 'cinema', flash: [255, 120, 190], light: 'studio' });
+  thing({ id: 'studio', kind: 'door', mesh: studioHit, label: 'the studio', at: [-W2 + 1.5, 5.3, CZ + 3.2], flash: [255, 120, 190], light: 'studio' });
   light('studio', true, () => {});
 
   // ---- the tower on the right (z -39 .. -51): forty metres, its windows, the rooftop club on top with searchlights
@@ -271,8 +266,8 @@ export function build(ctx) {
   const roofDoor = new THREE.Group(); root.add(roofDoor);
   box(0.06, 2.6, 2.0, glow([255, 150, 220], 1.1), W2 - 0.02, 1.3 + KH, -39.6, { cast: false, to: roofDoor });
   box(0.3, 0.3, 2.6, W.trim, W2 - 0.1, 2.8 + KH, -39.6, { to: roofDoor });
-  const roofHit = new THREE.Group(); hitBox(roofHit, 1.0, 3.0, 2.4, W2 - 0.3, 1.5, -39.6); roofDoor.add(roofHit);
-  thing({ id: 'rooftop', kind: 'door', mesh: roofHit, spot: 'tower', flash: [255, 130, 220], light: 'roofdoor' });
+  const roofHit = new THREE.Group(); hitBox(roofHit, 7, 6, 7, TX, TH + 2.5, TZ); roofDoor.add(roofHit);
+  thing({ id: 'rooftop', kind: 'door', mesh: roofHit, label: 'rooftop', at: [TX - 3, TH + 7.0, TZ + 3], flash: [255, 130, 220], light: 'roofdoor' });
   light('roofdoor', true, () => {});
   const vip = named(new THREE.Group(), 'vip'); vip.position.set(W2, groundY(-43), -43); root.add(vip);
   const goldM = kit.gold(ctx);
@@ -280,31 +275,28 @@ export function build(ctx) {
   box(0.06, 2.4, 1.3, glow([255, 200, 110], 1.3), -0.02, 1.2 + KH, 0, { cast: false, to: vip });
   for (const dz of [-0.9, 0.9]) cyl(0.04, 0.05, 1.0, goldM, -1.2, 0.5 + KH, dz, { to: vip });
   add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(-1.2, 0.95 + KH, -0.9), new THREE.Vector3(-1.3, 0.7 + KH, 0), new THREE.Vector3(-1.2, 0.95 + KH, 0.9)), 12, 0.03, 6), kit.velvet(ctx, 0xa01828)), { to: vip });
-  const vipHit = new THREE.Group(); hitBox(vipHit, 1.6, 3.0, 2.4, -0.7, 1.5, 0); vip.add(vipHit);
-  thing({ id: 'vip', kind: 'door', mesh: vipHit, spot: 'tower', flash: [255, 200, 90], light: 'vip' });
-  light('vip', true, () => {});
 
   // ---- the beach: the signal dish (socials) on the sand, a way to the water's edge, where the channels are bright stars
-  const dish = named(new THREE.Group(), 'dish'); dish.position.set(3.0, -DROP, BZ - 3.5); root.add(dish);
+  const dish = named(new THREE.Group(), 'dish'); dish.position.set(W2 + 2.6, 10.5, -21.5); dish.scale.setScalar(1.5); root.add(dish);
   cyl(0.06, 0.08, 2.4, W.iron, 0, 1.2, 0, { to: dish });
   { const d = new THREE.Mesh(new THREE.SphereGeometry(0.9, 20, 8, 0, Math.PI * 2, 0, 0.9), kit.mat(ctx, { color: 0xd8dce4, rough: 0.4, side: 'double' })); d.position.y = 2.6; d.rotation.set(-0.9, 0, 0.3); add(d, { to: dish }); }
   const dishLampM = glow([120, 255, 255], 2.5);
   cyl(0.08, 0.08, 0.12, dishLampM, 0, 3.4, 0, { to: dish, cast: false });
   const dishHit = new THREE.Group(); hitBox(dishHit, 2.4, 4, 2.4, 0, 2, 0); dish.add(dishHit);
-  thing({ id: 'socials', kind: 'way', go: 'sea', mesh: dishHit, label: 'socials ›', at: [3.0, -DROP + 4.2, BZ - 3.5], flash: [120, 255, 255] });
-  const CH = [['instagram', -14, 15, [255, 110, 190]], ['tiktok', -7, 21, [110, 240, 255]], ['youtube', 0, 17, [255, 96, 84]], ['x', 7, 23, [255, 240, 220]], ['video', 14, 14, [255, 200, 110]]];
-  CH.forEach(([id, x, y, c]) => {
-    const g = new THREE.Group(); g.position.set(x, y, SEA - 70); g.name = `star-${id}`; root.add(g);
+  thing({ id: 'socials', kind: 'way', go: 'sea', mesh: dishHit, label: 'socials', at: [W2 + 2.6, 16.4, -21.5], flash: [120, 255, 255] });
+  const CH = [['instagram', 'instagram', -62, 9, -96, [255, 110, 190]], ['tiktok', 'tiktok', -52, 15, -104, [110, 240, 255]], ['youtube', 'youtube', -40, 10, -110, [255, 96, 84]], ['x', 'x', -28, 16, -116, [255, 240, 220]], ['video', 'latest video', -16, 9, -120, [255, 200, 110]]];
+  CH.forEach(([id, label, x, y, z, c]) => {
+    const g = new THREE.Group(); g.position.set(x, y, z); g.lookAt(0.5, -1.6, BZ - 3); g.name = `star-${id}`; root.add(g);
     const m = new THREE.MeshBasicMaterial({ color: lin(c).multiplyScalar(3), toneMapped: false, fog: false });
     add(new THREE.Mesh(new THREE.OctahedronGeometry(0.9, 0), m), { to: g, cast: false, receive: false });
     for (const r of [0, Math.PI / 2]) { const ray = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.18), m); ray.rotation.z = r; add(ray, { to: g, cast: false, receive: false }); }
     hitBox(g, 5, 5, 2);
-    thing({ id, kind: 'link', mesh: g, flash: c, light: id }); light(id, true, () => {});
+    thing({ id, kind: 'link', mesh: g, label, at: [x, y + 3.2, z], flash: c, light: id }); light(id, true, () => {});
   });
 
   // ---- the windows: every pane in one instanced mesh; some lit, some dark, a few switch on and off as the dusk deepens
   const winI = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.9, 1.3), winM, wins.length); { const q = new THREE.Object3D(); wins.forEach((w, i) => { q.position.set(w.x, w.y, w.z); q.rotation.set(0, w.ry, 0); q.updateMatrix(); winI.setMatrixAt(i, q.matrix); }); }
-  const WARM = lin([255, 190, 120]).multiplyScalar(1.1), COOL = lin([150, 200, 255]).multiplyScalar(0.9), DARK = lin([86, 80, 124]);
+  const WARM = lin([255, 190, 120]).multiplyScalar(0.75), COOL = lin([150, 200, 255]).multiplyScalar(0.6), DARK = lin([86, 80, 124]);
   const paintWin = (i, on) => winI.setColorAt(i, on ? (wins[i].warm ? WARM : COOL) : DARK);
   wins.forEach((w, i) => paintWin(i, w.on)); winI.castShadow = false; winI.name = 'windows'; root.add(winI);
   const switchers = wins.map((w, i) => i).filter(() => rand() < 0.12).map(i => ({ i, b: kit.blink({ seed: 100 + i, on: 14, off: 9, jitter: 0.8 }) }));
@@ -318,53 +310,49 @@ export function build(ctx) {
       void main(){ float h = clamp(vD.y, -0.2, 1.0), s = max(dot(vD, uSun), 0.0);
         vec3 hor = vec3(1.0, 0.5, 0.2), rose = vec3(0.66, 0.26, 0.4), vio = vec3(0.26, 0.15, 0.46), top = vec3(0.08, 0.09, 0.26);
         vec3 c = mix(hor, rose, smoothstep(0.0, 0.09, h)); c = mix(c, vio, smoothstep(0.07, 0.32, h)); c = mix(c, top, smoothstep(0.3, 0.9, h));
-        c += vec3(1.0, 0.6, 0.26) * (pow(s, 6.0) * 0.4 + pow(s, 60.0) * 0.5) * (1.0 - smoothstep(0.0, 0.4, h));
+        c += vec3(1.0, 0.6, 0.26) * (pow(s, 6.0) * 0.22 + pow(s, 60.0) * 0.3) * (1.0 - smoothstep(0.0, 0.4, h));
         if (vD.y < 0.0) c = mix(c, vec3(0.2, 0.15, 0.3), smoothstep(0.0, 0.05, -vD.y));
         gl_FragColor = vec4(c * 0.95, 1.0); }` });
   const sky = named(new THREE.Mesh(new THREE.SphereGeometry(700, 48, 24), skyM), 'sky'); sky.renderOrder = -10; add(sky, { cast: false, receive: false });
-  const sunDisc = named(new THREE.Mesh(new THREE.CircleGeometry(15, 32), new THREE.MeshBasicMaterial({ color: lin([255, 214, 150]).multiplyScalar(1.3), toneMapped: false, fog: false })), 'sun');
+  const sunDisc = named(new THREE.Mesh(new THREE.CircleGeometry(15, 32), new THREE.MeshBasicMaterial({ color: lin([255, 218, 160]).multiplyScalar(0.95), toneMapped: false, fog: false })), 'sun');
   sunDisc.position.copy(sunDir).multiplyScalar(650); sunDisc.lookAt(0, 0, 0); add(sunDisc, { cast: false, receive: false });
   const SD = new THREE.Vector3(Math.sin(SUN_AZ) * Math.cos(SUN_EL), Math.sin(SUN_EL), -Math.cos(SUN_AZ) * Math.cos(SUN_EL));
-  const sun = new THREE.DirectionalLight(col([255, 180, 110]), 8); sun.target.position.set(0, 0, -14); sun.position.copy(SD).multiplyScalar(70).add(sun.target.position); root.add(sun, sun.target);
+  const sun = new THREE.DirectionalLight(col([255, 180, 110]), 6); sun.target.position.set(0, 0, -14); sun.position.copy(SD).multiplyScalar(70).add(sun.target.position); root.add(sun, sun.target);
   if (kit.shadowCaster(ctx, sun)) { const c = sun.shadow.camera; c.left = -17; c.right = 17; c.top = 22; c.bottom = -14; c.near = 1; c.far = 160; c.updateProjectionMatrix(); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04; }
   if (tier >= 2) kit.shadowCaster(ctx, lampSpot);
-  const hemi = new THREE.HemisphereLight(col([150, 130, 230]), col([170, 120, 100]), 1.4); root.add(hemi);
+  const hemi = new THREE.HemisphereLight(col([150, 130, 230]), col([190, 130, 110]), 2.0); root.add(hemi);
   // the sea: from the water's edge to the horizon, deep blue taking the sky; the sun's road on it, broken into sparkles
-  const seaM = kit.mat(ctx, { color: 0x4c5c90, rough: 0.3, metal: 0.1 });
+  const seaM = kit.mat(ctx, { color: 0x4c5c90, rough: 0.85, metal: 0 });
   const sea = named(new THREE.Mesh(new THREE.PlaneGeometry(1400, 700), seaM), 'sea'); sea.rotation.x = -Math.PI / 2; sea.position.set(0, -DROP - 0.35, SEA - 350); add(sea, { cast: false });
   const roadTex = kit.tex(ctx, 128, 512, (c, w, h) => { const r = ctx.rand(8); c.clearRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { const y = Math.pow(r(), 0.7) * h, sp = 0.08 + 0.42 * (y / h), x = w / 2 + (r() + r() + r() - 1.5) * sp * w * 0.6, a = 0.25 + 0.75 * r(); c.fillStyle = `rgba(255,255,255,${a.toFixed(2)})`; c.fillRect(x, y, 2 + 4 * (y / h), 1 + (y / h) * 2); } });
-  const sunRoadM = new THREE.MeshBasicMaterial({ map: roadTex, color: lin([255, 196, 120]).multiplyScalar(1.5), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });
+  const sunRoadM = new THREE.MeshBasicMaterial({ map: roadTex, color: lin([255, 196, 120]).multiplyScalar(0.9), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });
   const sunRoad = named(new THREE.Mesh(new THREE.PlaneGeometry(70, 600), sunRoadM), 'sun-road'); sunRoad.rotation.x = -Math.PI / 2; sunRoad.rotation.z = -DISC_AZ;
   sunRoad.position.set(Math.sin(DISC_AZ) * 320, -DROP - 0.33, SEA - Math.cos(DISC_AZ) * 320); add(sunRoad, { cast: false, receive: false });
 
   // ---- alive: stars, moths round the near lamp, steam from a grate, sparkles on the water
   const stars = kit.particles(ctx, { count: 260, box: { x: [-500, 500], y: [140, 520], z: [-650, 100] }, drift: [0, 0, 0], wobble: 0, size: 2.4, color: [235, 230, 255], power: 1.4, twinkle: 0.85, seed: 41, name: 'stars' });
   root.add(stars.points);
-  const moths = kit.particles(ctx, { count: 24, box: { x: [KX - 0.8, KX + 0.3], y: [3.5, 4.6], z: [-3.7, -2.7] }, drift: [0.15, 0.1, -0.12], wobble: 0.25, size: 0.04, color: [255, 236, 200], power: 1.6, twinkle: 0.3, seed: 42, name: 'moths' });
+  const moths = kit.particles(ctx, { count: 24, box: { x: [KX - 0.8, KX + 0.3], y: [3.5, 4.6], z: [-6.7, -5.7] }, drift: [0.15, 0.1, -0.12], wobble: 0.25, size: 0.04, color: [255, 236, 200], power: 1.6, twinkle: 0.3, seed: 42, name: 'moths' });
   root.add(moths.points);
   const steam = kit.particles(ctx, { count: 60, box: { x: [-1.2, -0.2], y: [0.05, 2.6], z: [-9.6, -8.6] }, drift: [0.03, 0.45, 0], wobble: 0.15, size: 0.22, color: [210, 196, 226], power: 0.22, twinkle: 0.2, fade: 'top', seed: 43, name: 'steam' });
   root.add(steam.points);
   box(1.0, 0.02, 1.0, W.iron, -0.7, 0.005, -9.1, { cast: false });   // the grate the steam comes from
+  // the zebra crossing just ahead, and a puddle by the kerb that mirrors the arch's neon (it shimmers)
+  for (let k = 0; k < 7; k++) box(0.5, 0.012, 2.6, W.trim, -KX + 0.35 + k * (2 * KX - 0.7) / 6, 0.006, -1.6, { cast: false });
+  const puddle = new THREE.Mesh(new THREE.CircleGeometry(1, 28), kit.mat(ctx, { color: 0x404a6a, rough: 0.06, metal: 0.6 })); puddle.scale.set(0.9, 1.8, 1); puddle.rotation.x = -Math.PI / 2; puddle.position.set(1.0, 0.008, -5.2); add(puddle, { cast: false });
+  const smearTex = kit.tex(ctx, 64, 128, (c, w, h) => { c.clearRect(0, 0, w, h); for (let x = 0; x < w; x++) { const tl = Math.exp(-Math.pow((x - 22) / 6, 2)), pk = Math.exp(-Math.pow((x - 44) / 5, 2)); for (let y = 0; y < h; y++) { const f = Math.sin(y * 0.7 + x * 0.3) * 0.25 + 0.75, e = Math.sin(Math.PI * y / h); c.fillStyle = `rgba(${(90 * tl + 255 * pk) | 0},${(255 * tl + 110 * pk) | 0},${(230 * tl + 190 * pk) | 0},${(Math.max(tl, pk) * f * e).toFixed(3)})`; c.fillRect(x, y, 1, 1); } } });
+  const smearM = new THREE.MeshBasicMaterial({ map: smearTex, color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: 0.8 });
+  const smear = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 3.2), smearM); smear.rotation.x = -Math.PI / 2; smear.position.set(1.0, 0.012, -5.2); add(smear, { cast: false, receive: false }); smear.name = 'puddle';
 
   // ---- where you stand, and the walks between (eye 1.6 on the pavement; the doors are places you walk to)
   const E = 1.6 + KH;
   const spots = {
-    street: { pos: [2.55, E, 3.4], look: [-0.5, 2.3, -40], yaw: [-60, 60], pitch: [-25, 30], fov: 58, portrait: { vfov: 96, pitch: 4 } },
-    kiosk: { pos: [2.6, E, 2.2], look: [3.6, 1.45, 0.0], yaw: [-50, 50], pitch: [-30, 20] },
-    shop: { pos: [-0.8, E, -3.2], look: [-W2, 1.6, -7.0], yaw: [-60, 60], pitch: [-20, 25] },
-    arch: { pos: [1.0, E, -8.5], look: [0.5, 4.6, ARZ], yaw: [-60, 60], pitch: [-15, 35] },
-    cinema: { pos: [0.4, E, -24.5], look: [-W2, 2.8, CZ], yaw: [-60, 60], pitch: [-15, 35] },
-    tower: { pos: [0.6, E, -35.0], look: [W2, 2.4, -40.5], yaw: [-60, 60], pitch: [-15, 55] },
-    sea: { pos: [0.5, -DROP + 1.6, BZ - 3.2], look: [0, 14, SEA - 70], yaw: [-60, 60], pitch: [-25, 30], fly: true, portrait: { vfov: 90, pitch: 0 } },
+    street: { pos: [0.8, E, 3.4], look: [0.2, 2.6, -40], yaw: [-2, 2], pitch: [-2, 2], fov: 52, portrait: { vfov: 96, pitch: 4 } },
+    sea: { pos: [0.5, -DROP + 1.6, BZ - 3.2], look: [-40, 13, -108], yaw: [-2, 2], pitch: [-2, 2], fly: true, fov: 58, portrait: { vfov: 90, pitch: 0 } },
   };
-  const paths = {
-    'street>shop': [[0.6, E, -0.5]],
-    'street>cinema': [[1.0, E, -12], [0.6, E, -20]],
-    'street>tower': [[1.0, E, -14], [0.8, E, -28]],
-    'street>sea': [[0.6, E, -16], [0.4, E, RZ + 1], [0.4, -DROP + 1.75, BZ + 0.5]],
-    'tower>sea': [[0.4, E, RZ + 1], [0.4, -DROP + 1.75, BZ + 0.5]],
-    'cinema>sea': [[0.4, E, RZ + 1], [0.4, -DROP + 1.75, BZ + 0.5]],
-  };
+  const paths = { 'street>sea': [[0.6, E, -16], [0.4, E, RZ + 1], [0.4, -DROP + 1.75, BZ + 0.5]] };
+  { const back = new THREE.Group(); hitBox(back, 6, 3, 1, -18, -DROP + 1.5, SEA - 14); root.add(back);   // the way back up the lane, a label low on the beach view
+    thing({ id: 'street', kind: 'way', go: 'street', mesh: back, label: '‹ street', at: [-14, -DROP + 1.2, SEA - 16], flash: [255, 210, 160] }); }
 
   // ---- the environment (what metal and the sea reflect): the dusk sky, the sun, the lamps
   const environment = kit.envMap(ctx, { sky: [70, 56, 130], horizon: [255, 150, 96], floor: [80, 68, 90], spots: [[0.46, 0.48, 0.05, [255, 220, 160]], [0.25, 0.4, 0.03, [255, 120, 200]], [0.75, 0.42, 0.03, [80, 255, 230]]] });
@@ -377,7 +365,7 @@ export function build(ctx) {
     background: col([40, 30, 70]),
     fog: new THREE.Fog(col([130, 84, 120]), 60, 420),
     environment, environmentIntensity: 0.8,
-    grade: { exposure: 1.0 },
+    grade: { exposure: 1.15 },
     freezeAt: 7.3,
     update(dt, t) {
       for (const u of ups) u(dt, t);
@@ -389,6 +377,7 @@ export function build(ctx) {
       for (const s of switchers) paintWin(s.i, s.b(t) ? !wins[s.i].on : wins[s.i].on);
       if (switchers.length) winI.instanceColor.needsUpdate = true;
       lampSpot.intensity = 22 * lampFlick(t);
+      smearM.opacity = 0.45 + 0.5 * nMag(t * 2.3 + 40); smearTex.offset.y = 0.04 * Math.sin(t * 1.7) * nBreeze(t * 0.6);
       catHead.rotation.y = 0.5 * Math.sin(t * 0.13) * nBreeze(t * 0.2);
     },
     status: () => `stars ${stars.live} · breeze ${breeze.toFixed(1)}`,
