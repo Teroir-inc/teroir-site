@@ -98,7 +98,7 @@ export function build(ctx) {
     const pane = new THREE.Mesh(new THREE.PlaneGeometry(6.5, H), glassM); pane.rotation.y = Math.PI / 2; pane.position.set(sd * 2.64, H / 2, -16.25); root.add(pane);
   }
   // the city beyond: the shared penthouse view (kit.city), seen through both glazed sides toward the back
-  const city = kit.city(ctx, { facing: 0, height: 60, time: 0.55, arc: 95, seed: 11 }); root.add(city.group);
+  const city = kit.city(ctx, { facing: 0, height: 60, time: 0.3, arc: 95, seed: 11 }); root.add(city.group);
 
 
   // ---- the ceiling: coffered plaster with gold beams, open over the rug for the laylight; the chandelier hangs from it
@@ -137,7 +137,7 @@ export function build(ctx) {
   const boltGeo = kit.creased(ctx, ctx.models['den-vault'].getObjectByName('bolt').geometry), bolts = [];
   for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, m = new THREE.Mesh(boltGeo, kit.mat(ctx, { color: 0xd4a640, rough: 0.25, metal: 1, emissive: [255, 214, 140], power: 0 }));
     m.position.set(VX + Math.cos(a) * 0.76, VY + Math.sin(a) * 0.76, VZ + 0.225); root.add(m); bolts.push(m); }
-  const faceLight = spot('vault-light', [255, 214, 170], 3, 0.42, 0.9, [-0.6, 3.0, -16.6], [VX, VY - 0.2, VZ]);
+  const faceLight = spot('vault-light', [255, 214, 170], 7, 0.34, 0.6, [-0.6, 3.0, -16.6], [VX, VY - 0.2, VZ]);
 
   // ---- the fireplace on the right of the back wall, the sunburst relief over it, two uplights in cups on the mantel
   const fire = prop('den-fire', { stone: M.stone, back: M.soot, trim: M.gold, logs: M.log, flames: M.flame }, FX, 0, -19.5);
@@ -159,11 +159,11 @@ export function build(ctx) {
     c.beginPath(); c.moveTo(W / 2, 110); c.lineTo(W - 170, H / 2); c.lineTo(W / 2, H - 110); c.lineTo(170, H / 2); c.closePath(); c.stroke();
     for (let x = 64; x < W - 50; x += 26) { c.fillStyle = '#e0bc70'; c.fillRect(x, 20, 10, 6); c.fillRect(x, H - 26, 10, 6); }
   });
-  const rug = box(3.8, 0.02, 4.6, kit.mat(ctx, { color: 0xffffff, map: rugTex, rough: 0.95 }), 0.1, 0.01, -16.0, { cast: false }); rug.name = 'rug';
-  { const fab = kit.surface(ctx, 'fabric', { tone: [150, 60, 50], repeat: [3.8, 4.6], seed: 9 }); rug.material.bumpMap = fab.bumpMap; rug.material.bumpScale = fab.bumpScale; rug.material.roughnessMap = fab.roughnessMap; }   // the weave
+  const rug = box(3.8, 0.02, 5.6, kit.mat(ctx, { color: 0xffffff, map: rugTex, rough: 0.95 }), 0.1, 0.01, -15.6, { cast: false }); rug.name = 'rug';   // runs to the foot of the frame
+  { const fab = kit.surface(ctx, 'fabric', { tone: [150, 60, 50], repeat: [3.8, 5.6], seed: 9 }); rug.material.bumpMap = fab.bumpMap; rug.material.bumpScale = fab.bumpScale; rug.material.roughnessMap = fab.roughnessMap; }   // the weave
 
   // ---- two club chairs facing each other across the table in front of the fire; the table; the floor lamp; sconces
-  prop('shop-chair', { leather: M.leather, feet: M.gold }, 0.45, 0, -17.6, Math.PI / 2 + 0.45);
+  prop('shop-chair', { leather: M.leather, feet: M.gold }, 0.1, 0, -17.5, Math.PI / 2 + 0.45);
   prop('shop-chair', { leather: M.leather, feet: M.gold }, 1.75, 0, -16.35, Math.PI + 0.5);
   prop('den-table', { top: M.top, base: M.gold, ash: M.gold, cigar: kit.mat(ctx, { color: 0x6a4028, rough: 0.8 }) }, 1.1, 0, -16.95);
   const smoke = kit.particles(ctx, { count: 70, box: { x: [1.22, 1.36], y: [0.55, 1.6], z: [-16.97, -16.83] }, drift: [0.02, 0.16, 0], wobble: 0.06, size: 0.035, color: [200, 196, 210], power: 0.5, twinkle: 0.3, fade: 'top', seed: 13, name: 'smoke' });
@@ -194,20 +194,24 @@ export function build(ctx) {
 
   // every textured surface without UVs (the raea props) gets box-projected ones, at its material's scale
   { const scale = new Map([[M.leather, 3], [M.stone, 1], [M.panel, 0.8], [M.steel, 1]]); root.traverse(o => { if (o.isMesh && !o.geometry.attributes.uv && scale.has(o.material)) boxUV(o.geometry, scale.get(o.material)); }); }
-  root.add(new THREE.HemisphereLight(0xb8b0d0, 0x3a2820, 0.3));
+  root.add(new THREE.HemisphereLight(0xb8b0d0, 0x3a2820, 0.2));
 
   // ---- motion, all on the engine's motion clock (frozen under reduced motion and in stills)
-  const fl = kit.flicker({ seed: 3, rate: 7, depth: 0.45 }), fl2 = kit.flicker({ seed: 9, rate: 11, depth: 0.5 }), wob = kit.noise(21), wob2 = kit.noise(23);
+  const fl = kit.flicker({ seed: 3, rate: 7, depth: 0.6 }), fl2 = kit.flicker({ seed: 9, rate: 11, depth: 0.5 }), wob = kit.noise(21), wob2 = kit.noise(23);
+  const winP = win.position.clone(), winN = kit.noise(41), winN2 = kit.noise(43);
   const fireP = fireL.position.clone(); let fireNow = 1, wheelA = 0, lastT = 0;
-  const WHEEL = 0.08;   // rev/s: the rim moves ~4 dots a second at the start spot
+  const WHEEL = 0.16;   // rev/s: the rim moves ~4 dots a second at the start spot
   MO.ticks.push(t => {
     const dt = Math.min(0.1, Math.max(0, t - lastT)); lastT = t;
     fireNow = 0.55 + 0.45 * fl(t) * (0.7 + 0.3 * fl2(t * 1.3));
-    fireL.intensity = 6 * fireNow; fireL.position.set(fireP.x + (wob(t * 1.7) - 0.5) * 0.35, fireP.y + (wob2(t * 2.1) - 0.5) * 0.15, fireP.z);
+    fireL.intensity = 7 * fireNow;
+    // a searchlight and the clouds passing outside: the mullions' lattice slides across the rug
+    { const n = winN(t * 0.45); win.intensity = 5 * (0.6 + 0.6 * n); win.position.set(winP.x, winP.y + (winN2(t * 0.3) - 0.5) * 2.4, winP.z + (n - 0.5) * 3.0); }
+    fireL.position.set(fireP.x + (wob(t * 1.7) - 0.5) * 0.35, fireP.y + (wob2(t * 2.1) - 0.5) * 0.15, fireP.z);
     flames.scale.set(1, 0.75 + 0.5 * fl2(t), 1); M.flame.opacity = 0.6 + 0.4 * fireNow; M.log.emissiveIntensity = 0.25 + 0.3 * fireNow;
     wheelA = t * WHEEL * Math.PI * 2; wheelG.rotation.z = -wheelA;
-    const sweep = (t * 0.25) % 1;   // a catch of light running round the bolts once every 4 s
-    for (let k = 0; k < 16; k++) { let d = Math.abs(k / 16 - sweep); d = Math.min(d, 1 - d); bolts[k].material.emissiveIntensity = 2.6 * Math.max(0, 1 - d * 10); }
+    const sweep = (t * 0.5) % 1;   // a catch of light running round the bolts once every 4 s
+    for (let k = 0; k < 16; k++) { let d = Math.abs(k / 16 - sweep); d = Math.min(d, 1 - d); bolts[k].material.emissiveIntensity = 5 * Math.max(0, 1 - d * 6); }
     near = kit.ease(near, camAt.distanceTo(pass.position) < 2.1 ? 1 : 0, dt, 3);   // leaning in brings the camera within ~1.6 m
     spin = kit.ease(spin, 0.12 + near * 1.2, dt, 2); ang += spin * Math.PI * 2 * dt;
     pass.rotation.y = ang; pass.position.y = 1.12 + Math.sin(t * 1.3) * 0.015;
