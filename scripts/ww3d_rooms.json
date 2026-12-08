@@ -163,6 +163,33 @@
     "wallpaper",
     "damask",
     "pattern"
+   ],
+   "display cases": [
+    "case",
+    "vitrine",
+    "cabinet",
+    "display"
+   ],
+   "books": [
+    "book",
+    "guide",
+    "cover"
+   ],
+   "window": [
+    "window",
+    "glass",
+    "glazing",
+    "pane"
+   ],
+   "city": [
+    "city",
+    "skyline",
+    "building",
+    "tower",
+    "skyscraper"
+   ],
+   "pendant lamps": [
+    "pendant"
    ]
   },
   "hero": "case glint",
@@ -170,8 +197,9 @@
    "case glint": [
     "glint",
     "gleam",
+    "glass",
     "case",
-    "glass"
+    "reflection"
    ],
    "neon flicker": [
     "neon",
@@ -190,12 +218,26 @@
    ],
    "rope sway": [
     "rope",
+    "cord",
+    "swag"
+   ],
+   "chain sway": [
     "chain"
    ],
-   "guide pulse": [
-    "pulse",
-    "glow",
-    "book"
+   "lamp flicker": [
+    "lamp",
+    "pendant",
+    "flicker",
+    "light"
+   ],
+   "searchlights": [
+    "searchlight",
+    "beam",
+    "spotlight"
+   ],
+   "beacons": [
+    "beacon",
+    "blink"
    ]
   }
  },
