@@ -8,6 +8,7 @@
 import * as THREE from './vendor/three.min.js';
 import * as kit from './kit.js';
 import { GLTFLoader } from './vendor/gltf.min.js';
+import { doorURL } from '../portal/doors3d.js';
 const V_ = new URL(import.meta.url).searchParams.get('v') || '';   // this build's version: the models are fetched with it, so a new build never meets an old model
 
 const BG = [0.027, 0.024, 0.039];   // the dark between the dots
@@ -250,8 +251,9 @@ export async function mount(root, id, opts = {}) {
   // ---- a tap on a thing: a way walks you; anything else leans in a little and tells the page
   function enter(id) {
     const t = byId[id]; if (!t || walk || lean) return;
-    // a door into another scene, only when that room runs in 3D here (opts.rooms3d, from boot); else its walk in this scene (go)
-    if (t.to && /^[a-z0-9-]+$/.test(t.to.scene || '') && (opts.rooms3d || []).includes(t.to.scene)) { const u = new URL(location.href); u.searchParams.set('room', t.to.scene); u.hash = t.to.spot || ''; location.assign(u.href); return; }   // a door into another scene on this page (boot.js picks it from ?room=)
+    // a door into another scene: through boot.js, which opens that room in 3D when it runs in 3D here (opts.rooms3d) and
+    // otherwise the page's 2D world at the place of the spot's name (12-08: a site where only some rooms are 3D)
+    if (t.to) { const href = doorURL(location.href, t.to.scene, t.to.spot); if (href) { location.assign(href); return; } }
     if (t.go) { walkTo(t.go); return; }
     if (t.spot && t.spot !== at && spots[t.spot]) { then = id; walkTo(t.spot); return; }   // walk up to it first
     const c = new THREE.Box3().setFromObject(t.mesh).getCenter(new THREE.Vector3());
