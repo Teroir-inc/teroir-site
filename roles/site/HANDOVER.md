@@ -84,10 +84,18 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   OOM-killed silently; skips tiles already there) and the browser dot frames (local server scratch w3/serve.py :8743);
   output in review/ -> /mnt/data/ww-3d/site-0b. Judge = a fresh agent on judge.md (raea's prompt + the owner's bar),
   verdict saved as review/rN/verdict.json. No paid judge (clef-omni) without an OK. `node models.gen.mjs` after any model change.
-- Shop loop STOPPED at r4 (3 revision rounds, §12): means 4.43 -> 5.07 -> 5.29, bar 'worse' each round. Not shippable.
-  Next loop's first fixes: start spot back to r3's (pos z -0.3; r4's z -1.0 crops FREE), pendant shade out of the frame,
-  den sconce blooms, then the grade (small fixed palette, no clipping) and one bright subject per frame.
-- Engine: camera.portrait / spot.portrait { vfov, eye, pitch } for tall phones (site-qa-e7 uses vfov 66, eye 1.7).
+- 12-08 state (site-0b): on main, all opt-in (no data-3d-on anywhere; production 2D): engine #209 (fixed view, labelled
+  taps + gate (g), pitch 1.5, quarter bloom, kit.city, kit.surface), lab #210 (site-qa-e7), shop #211 (data-3d="shop").
+  Den (site-den-d4) stacks on main. kit.city sky defaults to the home page's gulf.dusk stops (owner: one cohesive site).
+- Shop ownership: FREE block = site-0b; BACKROOM block (red curtain's far side .. black curtain, the backroom spot, its
+  rooms.json entry) = mentor-aa's worker on branch 3d-backroom; whoever merges second rebases within its own block.
+- FREE = double-height penthouse (7.5 m), camera cut-away stage set, right wall + clerestory glass on kit.city (15 m up,
+  facing -pi/4), cool window spot = mullion pattern, warm lantern = key; reading table, sleeping cat, welcome stand.
+- Flip rule: all gates a-g, no visible defect to mentor, 2 of 3 fresh judges prefer 3D over the live 2D blind.
+  Capture: /mnt/data/ww-3d/site-0b/tools/shot3d.py (+serve.py; DPR, CLIP=1, ONLY=front), gates scripts/ww3d_gate.py.
+- Lesson (bit twice 12-08): a `//` appended mid-line commented out `root.add(city.group)`; the city silently vanished.
+- Follow-ups from #209 review: hot-seen uses spots[at].pos not view(at).pos; turn during a walk not re-framed; chip
+  width measured before the font loads; clamp after push-down can re-overlap.
 
 ## The W world (12-06; brief /root/orchestration/briefs/2026-12-06-ww-world.md; reports to the orchestrator)
 - ONE renderer, two backends: ww/dots/gl.js (WebGL2, one point per dot, at most 8 layers; refuses a software GPU) and
