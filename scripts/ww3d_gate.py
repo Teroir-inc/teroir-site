@@ -1,8 +1,8 @@
 """W 3D gate: five pass/fail checks every judge round runs before any judge scores a room (orchestrator-6d, 12-08).
 A room ships only when all five pass AND the scoring judge calls its look "same family as the reference".
 
-  (a) dots: PITCH and the dot shape in ww/3d/engine.js unchanged from the lab frame the owner approved
-      (dots-u6/lab.png: "that dna lab image has dots the size i want"), and the frame itself measures 110-120 dots across
+  (a) dots: phone pitch 2 (the owner chose "the finer dots", 12-08; PITCH as below) and the dot shape unchanged from
+      the lab frame he approved (dots-u6/lab.png), and the frame itself measures 188-200 dots across
   (b) light: per dot (the brightest pixel of each cell), mean 109-148/255 and under 25% of dots below .15. Per dot, not
       per pixel: our dots have dark gaps, so a pixel mean can never reach the reference's (the lab frame the owner chose
       is 39/255 a pixel). The window is the pixel window (85-115, ~13% near-black around the reference's 109) scaled by
@@ -27,10 +27,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ENGINE = os.path.join(HERE, '..', 'ww', '3d', 'engine.js')
 ROOMS = os.path.join(HERE, 'ww3d_rooms.json')
 # the dot pitch and shape the owner approved (the lab frame, engine as of 12-07); a change here is a change to the look
-LAB = ['export const PITCH = { slow: 4.2, phone: 3.4, desktop: 4 };',
+LAB = ['export const PITCH = { slow: 2.5, phone: 2, desktop: 2.4 };',
        'float r = mix(0.34, 0.47, clamp(lum * 1.3, 0.0, 1.0));',
        'float m = 1.0 - smoothstep(r - 0.07, r + 0.02, length(f));']
-COLS = (110, 120)
+COLS = (188, 200)   # a phone at pitch 2: ~195 across (owner 12-08, "the finer dots")
 LIGHT = (109, 148, 0.25)
 HEADER = 0.055   # the site's bar across the top of a phone frame, left out of the light measure
 
@@ -40,7 +40,7 @@ def luma(p):
 
 
 def period(im):
-    """the dot period in pixels: the strongest frequency (60-170 cycles across) of the column profile, the mean
+    """the dot period in pixels: the strongest frequency (60-280 cycles across) of the column profile, the mean
     brightness of each pixel column (the dots sit on a grid, so the profile repeats once a dot)"""
     import math
     W, H = im.size; g = im.convert('L'); px = g.load()
@@ -49,7 +49,7 @@ def period(im):
     def power(f):
         w = 2 * math.pi * f / W
         return math.hypot(sum(v * math.cos(w * x) for x, v in enumerate(prof)), sum(v * math.sin(w * x) for x, v in enumerate(prof)))
-    f = max((k / 4 for k in range(240, 681)), key=power)
+    f = max((k / 4 for k in range(240, 1121)), key=power)
     return W / f
 
 
@@ -220,7 +220,7 @@ def main(a):
 
 
 def selftest():
-    """the instrument on known cases: a synthetic dot frame at 115 across must measure 115; a dark one must fail (b);
+    """the instrument on known cases: a synthetic dot frame at 195 across must measure 195; a dark one must fail (b);
     a good blind answer must pass (c-e) and an empty one fail; a changed engine line must fail (a)"""
     import tempfile
     t = tempfile.mkdtemp(); fails = []
@@ -235,8 +235,8 @@ def selftest():
         im.save(path)
     lit, dark = os.path.join(t, 'lit.png'), os.path.join(t, 'dark.png')
     # the lit frame's dots run 60..220 (mean 140); the dark one is mostly 20
-    frame(lit, 115, lambda u, w: int(60 + 160 * u)); frame(dark, 115, lambda u, w: 20 if u < 0.7 else 200)
-    ok, why, cols = gate_a(lit); (abs(cols - 115) <= 2 and ok) or fails.append(f'(a) should measure 115 across and pass: {why}')
+    frame(lit, 195, lambda u, w: int(60 + 160 * u)); frame(dark, 195, lambda u, w: 20 if u < 0.7 else 200)
+    ok, why, cols = gate_a(lit); (abs(cols - 195) <= 2 and ok) or fails.append(f'(a) should measure 195 across and pass: {why}')
     ok, why = gate_b(lit, cols); ok or fails.append(f'(b) a lit frame should pass: {why}')
     ok, why = gate_b(dark, cols); (not ok) or fails.append(f'(b) a dark frame should fail: {why}')
     rooms = json.load(open(ROOMS)); room = next(iter(rooms)); objs = [s[0] for s in rooms[room]['objects'].values()][:9]
@@ -251,7 +251,7 @@ def selftest():
     keep = LAB; LAB = LAB[:1] + ['float r = 0.5;']; ok, _, _ = gate_a(lit); LAB = keep
     (not ok) or fails.append('(a) a changed dot shape should fail')
     still4 = [lit] * 4; r = gate_f(room, still4, {}); (not r[0][1]) or fails.append('(f) four identical frames should fail the change share')
-    moved = os.path.join(t, 'moved.png'); frame(moved, 115, lambda u, w: int(60 + 160 * u) if not (0.3 < u < 0.6 and 0.3 < w < 0.6) else 250)
+    moved = os.path.join(t, 'moved.png'); frame(moved, 195, lambda u, w: int(60 + 160 * u) if not (0.3 < u < 0.6 and 0.3 < w < 0.6) else 250)
     r = gate_f(room, [lit, moved, lit, moved], {}); r[0][1] or fails.append(f'(f) a 9% patch changing should pass the change share: {r[0][2]}')
     mv = rooms['shop-front']['moving']; names = [s[0] for s in mv.values()]
     r = gate_f('shop-front', [lit, moved, lit, moved], {'moving': names[:4]}); hero_in = rooms['shop-front']['hero'] in list(mv)[:4]

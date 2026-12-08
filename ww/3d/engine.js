@@ -81,11 +81,12 @@ export function gradeKnots(lums, g = GRADE) {   // [in, out]: 7 knots each, from
 }
 
 // PITCH: the dot pitch in CSS px, one setting for every scene, by device class (a slow device, a phone, a desktop). Only
-// the governor coarsens it, in steps, when the frame rate drops. Any 3D view may try another pitch with ?pitch=<px> (2 to 8; ?dots= is the 2D portal's).
-export const PITCH = { slow: 4.2, phone: 3.4, desktop: 4 };
+// the governor coarsens it, in steps, when the frame rate drops. Any 3D view may try another pitch with ?pitch=<px> (1.5 to 8; ?dots= is the 2D portal's).
+// 12-08, the owner chose the finer dots: a phone at 2 px (~195 across), a desktop to match, a slow device a step coarser.
+export const PITCH = { slow: 2.5, phone: 2, desktop: 2.4 };
 export function dotPitch(device, query = '') {
   const q = +new URLSearchParams(query).get('pitch');
-  return q >= 2 && q <= 8 ? q : PITCH[device] ?? PITCH.desktop;
+  return q >= 1.5 && q <= 8 ? q : PITCH[device] ?? PITCH.desktop;
 }
 
 export function framing(S, id, aspect, fov = 60) {
@@ -167,11 +168,13 @@ export async function mount(root, id, opts = {}) {
   // ---- size: the dot pitch (CSS px) sets the grid; the scene is drawn at 2 texels a dot (1 when the phone struggles)
   const DOT = dotPitch(device, location.search), LEVELS = [DOT, DOT * 1.25, DOT * 1.55, DOT * 1.9];
   let level = 0, ss = tier === 0 ? 1 : 2, W = 1, H = 1, dpr = 1, cols = 1, rows = 1;
+  // the bloom is sized by the screen, not the dots (a texel every 6.8 CSS px), so the glow's halo is the same width at any pitch
+  const BW = () => Math.max(8, Math.round(W / 6.8)), BH = () => Math.max(8, Math.round(H / 6.8));
   function fit() {
     const r = screen.getBoundingClientRect(); W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
     dpr = Math.min(devicePixelRatio || 1, 2); renderer.setPixelRatio(dpr); renderer.setSize(W, H, false);
     const pitch = LEVELS[level] * dpr; cols = Math.ceil(W * dpr / pitch); rows = Math.ceil(H * dpr / pitch);
-    rtScene.setSize(cols * ss, rows * ss); MO.rtH.value = rows * ss; rtA.setSize(Math.max(8, cols >> 1), Math.max(8, rows >> 1)); rtB.setSize(Math.max(8, cols >> 1), Math.max(8, rows >> 1));
+    rtScene.setSize(cols * ss, rows * ss); MO.rtH.value = rows * ss; rtA.setSize(BW(), BH()); rtB.setSize(BW(), BH());
     dotsMat.uniforms.uGrid.value.set(cols, rows); dotsMat.uniforms.uPitch.value = pitch;
     camera.aspect = cols / rows; camera.updateProjectionMatrix(); dirty = true;
   }
