@@ -147,6 +147,8 @@ export async function mount(root, id, opts = {}) {
   const gradeOn = new URLSearchParams(location.search).get('grade') !== '0', SG = S.grade || {}, U = dotsMat.uniforms;
   const tint = c => new THREE.Vector3(...c.map(v => v / 255));
   U.uShadow.value = tint(SG.shadow || GRADE.shadow); U.uHigh.value = tint(SG.high || GRADE.high); U.uSplit.value = gradeOn ? GRADE.split : 0;
+  // exposure: one fixed number a scene (grade: { exposure }), never remapped per frame; ?expo= overrides it for an A/B
+  { const q = parseFloat(new URLSearchParams(location.search).get('expo')); U.uExpo.value = q >= 0.25 && q <= 4 ? q : kit.clamp(+(SG.exposure ?? 1) || 1, 0.25, 4); }
   U.uVig.value = new URLSearchParams(location.search).get('vignette') === '0' ? new THREE.Vector2() : new THREE.Vector2(GRADE.vignette.edge, GRADE.vignette.bottom);
   const rtProbe = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
   let probeBuf = new Uint8Array(4), probeN = 0, graded = false, probing = false;
