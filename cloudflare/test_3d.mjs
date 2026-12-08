@@ -24,7 +24,7 @@ const load = name => { const f = path.join(ROOT, 'ww/3d/models', `${name}.glb`);
   ok(framing(S1, 'a', 390 / 844).fov === 66 && framing(S1, 'a', 390 / 844).eye === 1.7 && framing(S1, 'a', 390 / 844).pitch === 6, 'framing: scene portrait override at 390x844');
   ok(framing(S1, 'b', 390 / 844).fov === 70 && framing(S1, 'b', 390 / 844).eye === 1.7, 'framing: a spot overrides the scene');
   const { dotPitch, PITCH } = await import(pathToFileURL(path.join(ROOT, 'ww/3d/engine.js')).href);
-  ok(dotPitch('phone') === PITCH.phone && dotPitch('desktop', '?pitch=2.5') === 2.5 && dotPitch('phone', '?pitch=40') === PITCH.phone && dotPitch('x') === PITCH.desktop, 'dots: one pitch per device class; ?pitch= within 2 to 8 overrides it');
+  ok(dotPitch('phone') === PITCH.phone && PITCH.phone === 1.5 && dotPitch('phone', '?pitch=1.5') === 1.5 && dotPitch('phone', '?pitch=1.4') === PITCH.phone && dotPitch('desktop', '?pitch=2.5') === 2.5 && dotPitch('phone', '?pitch=40') === PITCH.phone && dotPitch('x') === PITCH.desktop, 'dots: one pitch per device class; ?pitch= within 2 to 8 overrides it');
   const { gradeKnots, GRADE } = await import(pathToFileURL(path.join(ROOT, 'ww/3d/engine.js')).href);
   const mono = a => a.every((v, i) => i === 0 || v >= a[i - 1]), dark = Array.from({ length: 1000 }, (_, i) => 0.3 * i / 1000), bar = Array.from({ length: 1000 }, (_, i) => { const p = i / 1000, k = [0, ...GRADE.at, 1], o = [0, ...GRADE.to, 1]; let j = 0; while (p > k[j + 1]) j++; return o[j] + (o[j + 1] - o[j]) * (p - k[j]) / (k[j + 1] - k[j]); });
   { const [ki, ko] = gradeKnots(dark); ok(ki.length === 7 && mono(ki) && mono(ko) && ko[0] === 0 && ko[6] === 1, 'grade: 7 rising knots, black stays black, white stays white');
@@ -69,6 +69,16 @@ const dir = path.join(ROOT, 'ww/3d/scenes'), files = fs.existsSync(dir) ? fs.rea
   { const m = kit.mat(c, {}); kit.sway(c, m, {}); kit.sway(c, m, {}); kit.glint(c, m, {}); kit.glint(c, m, {}); const sh2 = fake(THREE.ShaderLib.physical); m.onBeforeCompile(sh2, null);
     ok((sh2.vertexShader.match(/uniform float uSwayT/g) || []).length === 1 && (sh2.fragmentShader.match(/uniform float uGlint/g) || []).length === 1, 'motion: a second sway or glint on one material is a no-op, not a redefinition'); }
   kit.motion(c).tick(3.5); ok(kit.motion(c).time.value === 3.5, 'motion: the clock reaches every helper');
+  // the texture makers: colour, relief and roughness from one drawing; one material per distinct request (the budget)
+  { const kinds = ['wood', 'plaster', 'panel', 'fabric', 'metal'], ms = kinds.map(k => kit.surface(c, k, { tone: [150, 110, 80], repeat: [2, 3] }));
+    ok(ms.every(m => m.isMeshStandardMaterial && m.map && m.bumpMap && m.roughnessMap === m.bumpMap && m.bumpScale > 0 && m.map.repeat.x === 2 && m.map.repeat.y === 3), 'kit: surface() gives colour, bump and roughness for every kind, repeated as asked');
+    ok(kit.surface(c, 'wood', { tone: [150, 110, 80], repeat: [2, 3] }) === ms[0] && kit.surface(c, 'wood', { tone: [150, 110, 81], repeat: [2, 3] }) !== ms[0], 'kit: surface() shares one material per distinct request');
+    let threw = false; try { kit.surface(c, 'velour'); } catch { threw = true; } ok(threw, 'kit: surface() refuses a kind it has no drawing for'); }
+  // the shared city (kit.city): no lights of its own, within its 5 textures, every named part there, still under reduced motion
+  { const cc = { THREE, kit, tier: 2, reduced: false, rand: kit.seeded, canvas: kit.stubCanvas, shadowSlots: { n: 0 } }, C = kit.city(cc, { facing: 0.4, height: 60 }); let L = 0; C.group.traverse(o => { if (o.isLight) L++; });
+    ok(L === 0 && C.textures.length <= 5 && ['city-sky', 'city-sun', 'city-sea', 'city-far', 'city-mid', 'city-club', 'city-searchlights', 'city-beacons', 'city-aircraft', 'city-stars'].every(n => C.group.getObjectByName(n)), 'kit: city() adds no lights, at most 5 textures, and every named part');
+    const cr = { THREE, kit, tier: 1, reduced: true, rand: kit.seeded, canvas: kit.stubCanvas, shadowSlots: { n: 0 } }, R = kit.city(cr, {}), snap = () => { const a = []; R.group.updateMatrixWorld(true); R.group.traverse(o => { a.push(...o.matrixWorld.elements); for (const m of [].concat(o.material || [])) if (m.color) a.push(m.color.r, m.color.g); }); return a; };
+    R.update(1 / 30, 1); const a0 = snap(); for (let i = 2; i < 40; i++) R.update(1 / 30, i); ok(snap().every((x, i) => x === a0[i]), 'kit: city() is still under reduced motion'); }
 }
 for (const f of files) {
   const id = f.replace(/\.js$/, ''), mod = await import(pathToFileURL(path.join(dir, f)).href);
