@@ -119,4 +119,7 @@ shows the 2D page. The owner allows a mixed site (places flip one by one as they
 - ONE combined preview (alley start, tower up): https://hub-0b.teroir-site.pages.dev/ww/ (a0a251a). Walk both ways
   pass, no page errors. Not flipped: Wyatt looks first. Branch 3d-alley-0b holds both views (supersedes 3d-street for
   the flip PR).
+- The screen bug is NOT live: it was in street.js (the tower's studio bay), which is not on main; main's studio.js has
+  no shot code (checked 12-08). It fires only when the tower view is entered through a door (negative t), not on a
+  direct load, so a plain load probe cannot show it.
 
