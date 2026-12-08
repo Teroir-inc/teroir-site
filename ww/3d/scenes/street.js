@@ -380,15 +380,15 @@ export function build(ctx) {
       for (let i = 0; i < n; i++) { const row = Math.floor(i / per), hh = 0.28 + r() * 0.14; if (row >= ROWS || r() < 0.08) { q.scale.set(0, 0, 0); } else { q.position.set(x0 + 0.7 + (i % per) * 0.17, y0 + 1.0 + row * 0.85 + hh / 2, HZ - RD + 0.32); q.scale.set(0.13, hh, 0.22); } q.updateMatrix(); books.setMatrixAt(i, q.matrix); books.setColorAt(i, lin(C[Math.floor(r() * C.length)])); }
       books.castShadow = false; books.name = 'books'; hub.add(books);
       for (let row = 0; row < 7; row++) box(bx1 - x0 - 2.0, 0.05, 0.4, W.wood, (x0 + bx1) / 2 - 0.5, y0 + 0.97 + row * 0.85, HZ - RD + 0.3, { to: hub, cast: false });
-      named(box(1.2, y1 - y0 - 1.2, 0.12, kit.mat(ctx, { color: 0xa82434, rough: 0.8 }), bx1 - 0.8, (y0 + y1) / 2 - 0.4, HZ - RD + 0.5, { to: hub }), 'curtain');
+      named(box(1.2, y1 - y0 - 1.2, 0.12, glow([210, 30, 56], 1.0), bx1 - 0.8, (y0 + y1) / 2 - 0.4, HZ - RD + 0.5, { to: hub }), 'curtain');
       box(2.0, 1.0, 0.6, W.wood, x0 + 3.2, y0 + 0.75, HZ - 1.2, { to: hub });
-      const fr = kit.neonText(ctx, 'FREE', { color: [255, 90, 170], height: 0.7, board: false }); fr.group.position.set((x0 + bx1) / 2, y1 - 0.65, HZ + 0.2); fr.group.name = 'neon-free-hub'; hub.add(fr.group); fr.group.remove(fr.light); ups.push((dt, t) => fr.update(dt, t));
+      const fr = kit.neonText(ctx, 'FREE', { color: [255, 90, 170], height: 1.1, board: false }); fr.group.position.set((x0 + bx1) / 2, y1 - 0.9, HZ + 0.25); fr.group.scale.setScalar(1.4); fr.group.name = 'neon-free-hub'; hub.add(fr.group); fr.group.remove(fr.light); ups.push((dt, t) => fr.update(dt, t));
       const lamp = new THREE.PointLight(col([255, 190, 130]), 16, 9, 2); lamp.position.set((x0 + bx1) / 2, y1 - 1.2, HZ - 0.9); root.add(lamp);
       // the entrance: a lit doorway under a bronze canopy, the stone piers either side
-      box(2.0, 3.2, 0.05, glow([255, 176, 110], 1.0), x1 - 2.1, y0 + 1.6, HZ - 0.5, { to: hub, cast: false }); box(4.2, 0.18, 2.2, bronze, x1 - 2.1, y0 + 3.6, HZ + 1.1, { to: hub }); box(4.0, 0.04, 2.0, glow([255, 200, 140], 1.6), x1 - 2.1, y0 + 3.5, HZ + 1.1, { to: hub, cast: false });   // the canopy, lit underneath
+      box(2.0, 3.2, 0.05, glow([255, 176, 110], 2.2), x1 - 2.1, y0 + 1.6, HZ - 0.5, { to: hub, cast: false }); box(4.2, 0.18, 2.2, bronze, x1 - 2.1, y0 + 3.6, HZ + 1.1, { to: hub }); box(4.0, 0.04, 2.0, glow([255, 200, 140], 3.0), x1 - 2.1, y0 + 3.5, HZ + 1.1, { to: hub, cast: false });   // the canopy, lit underneath
       for (let i = 0; i < 3; i++) box(3.2 - i * 0.3, 0.16, 0.5, stoneM, x1 - 2.1, y0 + 0.08 + i * 0.16, HZ + 1.5 - i * 0.4, { to: hub });   // steps
       for (const sx of [-1, 1]) { cyl(0.45, 0.38, 0.7, stoneM, x1 - 2.1 + sx * 2.3, y0 + 0.35, HZ + 1.4, { to: hub }); add(new THREE.Mesh(new THREE.SphereGeometry(0.6, 8, 6), kit.mat(ctx, { color: 0x4a7a48, rough: 0.8 })), { to: hub }).position.set(x1 - 2.1 + sx * 2.3, y0 + 1.1, HZ + 1.4); }   // planters
-      { const sp = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, 5), new THREE.MeshBasicMaterial({ color: lin([255, 170, 100]).multiplyScalar(0.35), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); sp.rotation.x = -Math.PI / 2; sp.position.set((x0 + x1) / 2, KH + 0.03, HZ + 2.8); sp.name = 'window-spill'; hub.add(sp); }   // the shop's light on the pavement
+      { const sp = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, 5), new THREE.MeshBasicMaterial({ color: lin([255, 170, 100]).multiplyScalar(0.7), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); sp.rotation.x = -Math.PI / 2; sp.position.set((x0 + x1) / 2, KH + 0.03, HZ + 2.8); sp.name = 'window-spill'; hub.add(sp); }   // the shop's light on the pavement
       for (const x of [bx1 + 0.2, x1 - 0.3]) uvm(box(0.5, y1 - y0, 0.6, stoneM, x, (y0 + y1) / 2, HZ + 0.1, { to: hub }), 1.5);
       const g = new THREE.Group(); hitBox(g, x1 - x0, y1 - y0, 1.2, (x0 + x1) / 2, (y0 + y1) / 2, HZ + 0.2); hub.add(g);
       if (f.chip) thing({ id: f.spot, kind: 'door', mesh: g, label: f.chip, at: dir(y0, y1), flash: f.window.glow, light: 'shop' });
@@ -452,10 +452,10 @@ export function build(ctx) {
       uvm(box(w, h, 0.4, facadeM, xc, (y0 + y1) / 2, HZ, { to: hub }), 3);
       // windows with wall round them: groups of two or three under one sill, a pier between groups, about a third lit
       // (saturated, not bright, so the tone map leaves them coloured); unlit glass holds the dusk
-      for (let x = x0 + 0.8; x < x1 - 1.6; ) { const g = 2 + (rand() < 0.5 ? 1 : 0), gw = g * 0.62 + (g - 1) * 0.34; if (x + gw > x1 - 0.6) break;
+      for (let x = x0 + 0.8; x < x1 - 1.6; ) { const g = 2 + (rand() < 0.5 ? 1 : 0), gw = g * 0.72 + (g - 1) * 0.3; if (x + gw > x1 - 0.6) break;
         box(gw + 0.3, 0.12, 0.3, stoneM, x + gw / 2, y0 + h * 0.5 - 0.62, HZ + 0.3, { to: hub, cast: false });   // the sill
-        for (let j = 0; j < g; j++) { const lit = rand() < 0.34, k = rand(), c = k < 0.55 ? AMBERS[Math.floor(rand() * AMBERS.length)] : k < 0.85 ? TV : PINK, blind = lit && rand() < 0.3;
-          wins.push({ x: x + 0.31 + j * 0.96, y: y0 + h * 0.5 + (blind ? 0.18 : 0), z: HZ + 0.21, ry: 0, sx: 0.69, sy: blind ? 0.45 : 0.74, on: lit, c, d: REFL[Math.floor(rand() * REFL.length)] }); }
+        for (let j = 0; j < g; j++) { const lit = rand() < (f.level <= 4 ? 0.5 : 0.34), k = rand(), c = k < 0.55 ? AMBERS[Math.floor(rand() * AMBERS.length)] : k < 0.85 ? TV : PINK, blind = lit && rand() < 0.3;
+          wins.push({ x: x + 0.36 + j * 1.02, y: y0 + h * 0.5 + (blind ? 0.18 : 0), z: HZ + 0.21, ry: 0, sx: 0.8, sy: blind ? 0.5 : 0.86, on: lit, c, d: REFL[Math.floor(rand() * REFL.length)] }); }
         x += gw + 1.0 + (rand() < 0.2 ? 0.6 : 0); }
       continue;
     }
