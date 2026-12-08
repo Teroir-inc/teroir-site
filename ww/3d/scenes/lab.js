@@ -13,14 +13,15 @@ import { canvasTex, gradient, merge, put, beamMaterial, beamGeo, switchable, mot
 
 export const meta = { id: 'lab', name: 'the.lab' };
 
-const W = 15, L = 15.5, H = 4.2;   // the room: x -7.5..7.5, z 0..-15.5, ceiling 4.2 m
+const W = 15, L = 15.5, H = 4.2;
+const RH = 7.2, WZ = -9.6, XL = -0.1, XR = 6.1, WX1 = 3.9, WTOP = 6.5, WSILL = 0.35;   // the penthouse: room height, the window wall's z, the side walls, the glass's right edge, top and sill   // the room: x -7.5..7.5, z 0..-15.5, ceiling 4.2 m
 const LABC = [120, 255, 214], CYAN = [43, 232, 255], PINK = [255, 79, 176], WARM = [255, 180, 100], GOLDC = [255, 205, 96];
 const LESSONS = 16;
 
 export const models = ['lab-bioreactor', 'room-stand'];   // raea models (ww/3d/models/src), preloaded by the engine into ctx.models
 // inventory: the named objects the build must contain (cloudflare/test_3d.mjs fails if one is missing: a line of
 // code hidden behind a trailing comment once dropped the studio's curtains without a sound)
-export const inventory = ['helix-column', 'hologram', 'hologram-pedestal', 'skylight', 'partition', 'island-bench', 'sample-cart', 'clock', 'plant', 'stool', 'extinguisher', 'flask-bench', 'window', 'pendant-lamps'];
+export const inventory = ['helix-column', 'hologram', 'hologram-pedestal', 'island-bench', 'sample-cart', 'clock', 'plant', 'stool', 'extinguisher', 'flask-bench', 'window', 'pendant-lamps'];
 
 export function build(ctx) {
   const reactorModel = ctx.models['lab-bioreactor'];
@@ -29,6 +30,7 @@ export function build(ctx) {
   const lights = {}, things = [], spots = {}, tickers = [], states = [], disposables = [];
   const keep = x => (disposables.push(x), x);
   const M = kit.motion(ctx), counts = {};
+  let cityTick = null;
   const std = o => keep(new THREE.MeshStandardMaterial(o));
   const basic = o => keep(new THREE.MeshBasicMaterial(o));
   const mesh = (geo, mat, { cast = true, receive = true } = {}) => { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = receive; return m; };
@@ -37,7 +39,7 @@ export function build(ctx) {
   const col = c => new THREE.Color(`rgb(${c.join(',')})`);
 
   // ---------------------------------------------------------------- the room: hex floor, white panelled walls, light strips
-  const fog = new THREE.Fog(0xdce8ec, 24, 60), background = new THREE.Color(0xdce8ec);
+  const fog = new THREE.Fog(0x2a3250, 120, 1400), background = new THREE.Color(0x1a2036);   // the penthouse: the city is far, the fog only at its edge
   // what steel and glass reflect: a white room, bright strips overhead, teal from the helix and the screens
   const environment = envGlow(ctx, [[0, '#6a767c'], [0.2, '#4a565c'], [0.5, '#323e44'], [0.55, '#262e32'], [1, '#1c2226']],
     [[0.25, 0.02, 0.08, '#e8f8ff'], [0.75, 0.02, 0.08, '#e8f8ff'], [0.5, 0.45, 0.07, '#40c8a8'], [0.1, 0.45, 0.04, '#c04898']]);
@@ -47,7 +49,7 @@ export function build(ctx) {
     g.fillStyle = '#8c7454'; g.fillRect(0, 0, w, 3); g.fillRect(0, 0, 3, h);
   }, { repeat: true });
   hexTex.repeat.set(W / 0.9, (L + 3) / 0.9);
-  const floor = mesh(new THREE.PlaneGeometry(W, L + 3), std({ map: hexTex, roughness: 0.6, metalness: 0.05, color: 0xffffff }), { cast: false });
+  const floor = mesh(new THREE.PlaneGeometry(W, L + 3), kit.surface(ctx, 'panel', { tone: [214, 190, 150], repeat: [W, L + 3], panel: [0.9, 0.9], seed: 3 })   /* texture (owner 12-08): resin tiles with joints and relief */, { cast: false });
   floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, -L / 2 + 1.5); root.add(floor);
   const panelTex = canvasTex(ctx, 256, 256, (g, w, h) => {
     g.fillStyle = '#e6ecee'; g.fillRect(0, 0, w, h);
@@ -56,39 +58,29 @@ export function build(ctx) {
   }, { repeat: true });
   panelTex.repeat.set(L / 1.6, H / 1.6);
   const wallMat = std({ map: panelTex, roughness: 0.6, color: 0x4f8a92 });   // v11: deep teal walls against the warm floor (mentor: the reference's blue sea and orange wood)   // v2: a white, daylit room (the new bar: mean 85-115)
-  for (const sx of [-1, 1]) { const wl = mesh(new THREE.PlaneGeometry(L, H), wallMat); wl.position.set(sx * W / 2, H / 2, -L / 2); wl.rotation.y = -sx * Math.PI / 2; root.add(wl); }
-  // wider view (owner 12-08): no near wall (a stage set; the camera stands behind its line); a left stage wall frames the view
-  { const sw = mesh(new THREE.PlaneGeometry(L + 3, H), wallMat); sw.position.set(-2.3, H / 2, -L / 2 + 1.5); sw.rotation.y = Math.PI / 2; root.add(sw); }
-  const end = mesh(new THREE.PlaneGeometry(W, H), wallMat); end.position.set(0, H / 2, -L); root.add(end);
+  // the penthouse (owner 12-08): a double-height room cut like a stage set (no near wall), its far wall one window on the city
+  const wallS = (w, h, seed) => kit.surface(ctx, 'panel', { tone: [79, 138, 146], repeat: [w, h], panel: [1.2, 1.8], seed });   // teal panelled walls, textured (owner 12-08)
+  for (const [x, ry] of [[XL, Math.PI / 2], [XR, -Math.PI / 2]]) { const wl = mesh(new THREE.PlaneGeometry(2.5 - WZ, RH), wallS(2.5 - WZ, RH, 5)); wl.position.set(x, RH / 2, (2.5 + WZ) / 2); wl.rotation.y = ry; root.add(wl); }
+  { const pier = mesh(new THREE.PlaneGeometry(XR - WX1, RH), wallS(XR - WX1, RH, 6)); pier.position.set((WX1 + XR) / 2, RH / 2, WZ); root.add(pier);
+    const band = mesh(new THREE.PlaneGeometry(WX1 - XL, RH - WTOP), wallS(WX1 - XL, RH - WTOP, 7)); band.position.set((XL + WX1) / 2, (WTOP + RH) / 2, WZ); root.add(band);
+    const sillW = mesh(new THREE.BoxGeometry(WX1 - XL, WSILL, 0.3), wallMat); sillW.position.set((XL + WX1) / 2, WSILL / 2, WZ); root.add(sillW); }
   // the ceiling, white, round a hex-lattice skylight over the aisle: the sun through it lays hexagons on the floor (v2 key)
   const SKX0 = 0.2, SKX1 = 6.2, SKZ0 = -1.2, SKZ1 = -8.6;   // the skylight's opening, over the aisle
-  { const cm = std({ color: 0x6f969c, roughness: 0.8 });
-    const slab = (x0, x1, z0, z1) => { const m = mesh(new THREE.BoxGeometry(x1 - x0, 0.12, z0 - z1), cm, { cast: true }); m.position.set((x0 + x1) / 2, H + 0.06, (z0 + z1) / 2); root.add(m); };
-    slab(-W / 2, W / 2, 0.2, SKZ0); slab(-W / 2, W / 2, SKZ1, -L); slab(-W / 2, SKX0, SKZ0, SKZ1); slab(SKX1, W / 2, SKZ0, SKZ1);
-    // the louvres: slats across the aisle, so the sun lays hard stripes on the floor (judges v10, v12: the hexagons read as blobs)
-    const bars = [];
-    for (let z = SKZ0 - 0.25; z > SKZ1 + 0.1; z -= 0.55) bars.push(put(new THREE.BoxGeometry(SKX1 - SKX0, 0.2, 0.24), (SKX0 + SKX1) / 2, H + 0.1, z));
-    bars.push(put(new THREE.BoxGeometry(SKX1 - SKX0, 0.3, 0.1), (SKX0 + SKX1) / 2, H + 0.1, SKZ0), put(new THREE.BoxGeometry(SKX1 - SKX0, 0.3, 0.1), (SKX0 + SKX1) / 2, H + 0.1, SKZ1));
-    bars.push(put(new THREE.BoxGeometry(0.1, 0.3, SKZ0 - SKZ1), SKX0, H + 0.1, (SKZ0 + SKZ1) / 2), put(new THREE.BoxGeometry(0.1, 0.3, SKZ0 - SKZ1), SKX1, H + 0.1, (SKZ0 + SKZ1) / 2));
-    const lat = mesh(merge(ctx, bars), cm); lat.name = 'skylight'; root.add(lat);
-    // the sky over it
-    const sky = mesh(new THREE.PlaneGeometry(SKX1 - SKX0 + 2, SKZ0 - SKZ1 + 2), basic({ color: new THREE.Color(0x9cd0ff).multiplyScalar(0.8), toneMapped: false }), { cast: false, receive: false });
-    sky.rotation.x = Math.PI / 2; sky.position.set((SKX0 + SKX1) / 2, H + 1.4, (SKZ0 + SKZ1) / 2); root.add(sky);
-  }
+  { const c = mesh(new THREE.BoxGeometry(XR - XL, 0.15, 2.5 - WZ), kit.surface(ctx, 'plaster', { tone: [111, 150, 156], repeat: [XR - XL, 2.5 - WZ], seed: 8 })); c.position.set((XL + XR) / 2, RH + 0.07, (2.5 + WZ) / 2); root.add(c); }
   // a teal line along the foot of each wall
   {
     // (no ceiling fixtures: strips read as floating sticks and panels as floating bricks through the dots, judges r5, r6;
     // the light comes from the hemisphere and the key spot)
-    const foot = [put(new THREE.BoxGeometry(0.03, 0.03, L), -W / 2 + 0.02, 0.06, -L / 2), put(new THREE.BoxGeometry(0.03, 0.03, L), W / 2 - 0.02, 0.06, -L / 2)];
+    const foot = [put(new THREE.BoxGeometry(0.03, 0.03, L), XL + 0.02, 0.06, -L / 2), put(new THREE.BoxGeometry(0.03, 0.03, L), XR - 0.02, 0.06, -L / 2)];
     root.add(mesh(merge(ctx, foot), basic({ color: col(LABC).multiplyScalar(1.8), toneMapped: false }), { cast: false, receive: false }));
   }
   // light: a cool sky through the strips (hemisphere), and the key: a ceiling spot on the helix (the one that throws shadows)
-  root.add(new THREE.HemisphereLight(0x8fb8ff, 0x5a6a78, 0.42));
+  root.add(new THREE.HemisphereLight(0x9ab4ff, 0x6a5a58, 0.75));
   // the key: the sun through the skylight, high and from behind you, so the lattice's hexagons fall on the aisle's floor
-  const key = new THREE.DirectionalLight(0xffcf8a, 1.9); key.position.set(3.4, 16, -13.5); key.target.position.set(3.0, 0, -4.0);   /* v2: from the far end, so the hexagons fall toward you, backlit */
-  if (kit.shadowCaster(ctx, key)) { const c = key.shadow.camera; c.left = -5; c.right = 5; c.top = 5; c.bottom = -5; c.near = 4; c.far = 30; key.shadow.normalBias = 0.03; }
+  const key = new THREE.DirectionalLight(0xc8c8ff, 2.4); key.position.set(2.4, 24, -45); key.target.position.set(3.0, 0, -5.0);   /* the penthouse: the dusk sky through the window, the mullions' lattice on the floor */   /* v2: from the far end, so the hexagons fall toward you, backlit */
+  if (kit.shadowCaster(ctx, key)) { const c = key.shadow.camera; c.left = -6; c.right = 6; c.top = 8; c.bottom = -8; c.near = 25; c.far = 75; key.shadow.normalBias = 0.03; }
   root.add(key, key.target);
-  const benchKey = new THREE.SpotLight(0xffffff, 7, 12, 0.7, 0.6, 1.4);   /* v2: was 35, a hot spot through the dots */ benchKey.position.set(4.0, H - 0.1, -5.6); benchKey.target.position.set(5.0, 0.9, -7);
+  const benchKey = new THREE.SpotLight(0xffc890, 10, 10, 0.9, 0.7, 1.4);   /* the warm practical: the pendant over the aisle */   /* v2: was 35, a hot spot through the dots */ benchKey.position.set(3.95, 3.2, -5.6); benchKey.target.position.set(3.6, 0, -6.6);
   root.add(benchKey, benchKey.target);
 
   // ---------------------------------------------------------------- the helix: DNA turning in a tall glass column
@@ -163,7 +155,7 @@ export function build(ctx) {
 
   // ---------------------------------------------------------------- the bench (right): bioreactors (g1..g3), a robot arm, petri dishes
   {
-    const BX = 5.2, BZ = -7.0, BL = 5.6;
+    const BX = 5.2, BZ = -6.8, BL = 5.0;
     const top = mesh(boxM(ctx, 1.3, 0.06, BL, 1), std({ color: 0x4a5860, roughness: 0.2, metalness: 0.3 })); top.position.set(BX, 0.93, BZ); root.add(top);
     const body = mesh(boxM(ctx, 1.2, 0.9, BL - 0.1, 1), white); body.position.set(BX + 0.02, 0.45, BZ); root.add(body);
     const handles = []; for (let k = 0; k < 5; k++) handles.push(put(new THREE.BoxGeometry(0.03, 0.03, 0.5), BX - 0.62, 0.72, BZ - BL / 2 + 0.7 + k * 1.25));
@@ -280,15 +272,15 @@ export function build(ctx) {
         g.strokeStyle = '#78ffd6'; g.lineWidth = 3; g.strokeRect(x0 + 3, y0 + 3, cw - 6, ch - 6);
       }
     });
-    const R = 7, CZ = -7.9, PW = 1.2, PH = 0.7;
+    const R = 7, CZ = -7.9, PW = 0.46, PH = 0.28;
     const frames = [];
     for (let n = 0; n < LESSONS; n++) {
-      const cx = (n % 4) - 1.5, cy = Math.floor(n / 4), a = cx * (PW + 0.12) / R;
-      const x = Math.sin(a) * R, z = CZ - Math.cos(a) * R, y = 3.55 - cy * (PH + 0.1);
+      const cx = (n % 4) - 1.5, cy = Math.floor(n / 4), a = 0;   // the penthouse: a bank on the pier right of the glass, face-on
+      const x = (WX1 + XR) / 2 + cx * (PW + 0.07), z = WZ + 0.05, y = 3.75 - cy * (PH + 0.07);
       const geo = new THREE.PlaneGeometry(PW, PH), uv = geo.attributes.uv;
       for (let i = 0; i < uv.count; i++) uv.setXY(i, ((n % 4) + uv.getX(i)) / 4, 1 - (Math.floor(n / 4) + 1 - uv.getY(i)) / 4);
       const m = std({ color: 0x3a3e42, emissive: 0xffffff, emissiveMap: atlas, emissiveIntensity: 1.4, roughness: 0.2 });
-      const p = mesh(geo, m, { cast: false }); p.position.set(x, y, z); p.lookAt(0, y, CZ); root.add(p);
+      const p = mesh(geo, m, { cast: false }); p.position.set(x, y, z); root.add(p);
       frames.push(put(new THREE.BoxGeometry(PW + 0.08, PH + 0.08, 0.05), x, y, z, { ry: -a }));
       const id = `l${n + 1}`;
       lights[id] = switchable(ctx, id, { mats: [m], pulse: 0.04, floor: 0.5 });   // off: on standby, dim, not black
@@ -297,14 +289,14 @@ export function build(ctx) {
     }
     const fr = mesh(merge(ctx, frames), dark); fr.position.z = -0.03; root.add(fr);
     // the wall's own light: one cool fill that brightens as screens wake
-    const wallLamp = new THREE.PointLight(0x7affe0, 0, 9, 1.6); wallLamp.position.set(0, 3, CZ - R + 1.8); root.add(wallLamp);
+    const wallLamp = new THREE.PointLight(0x7affe0, 0, 9, 1.6); wallLamp.position.set((WX1 + XR) / 2, 3, WZ + 1.8); root.add(wallLamp);
     states.push(() => { let k = 0; for (let n = 1; n <= LESSONS; n++) k += lights[`l${n}`].k; wallLamp.intensity = 0.8 + 1.2 * k; });
     spots.l1 = { pos: [0, 1.65, -10.6], look: [0, 2.4, CZ - R], yaw: [-55, 55], pitch: [-20, 40] };
     for (let n = 2; n <= LESSONS; n++) spots[`l${n}`] = spots.l1;
   }
   // list: the tablet on its stand, beside the screens
   {
-    const g = new THREE.Group(); g.position.set(5.3, 0, -12.4); g.rotation.y = -0.5; root.add(g);
+    const g = new THREE.Group(); g.position.set(4.55, 0, -5.3); g.rotation.y = -0.35; root.add(g);
     const pole = mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.15, 10), steel); pole.position.y = 0.58; g.add(pole);
     const foot = mesh(new THREE.CylinderGeometry(0.25, 0.28, 0.04, 24), dark); foot.position.y = 0.02; g.add(foot);
     const tab = mesh(new THREE.BoxGeometry(0.5, 0.34, 0.025), dark); tab.position.set(0, 1.22, 0); tab.rotation.x = -0.6; g.add(tab);
@@ -313,7 +305,7 @@ export function build(ctx) {
     const scr = mesh(new THREE.PlaneGeometry(0.44, 0.28), scrMat, { cast: false }); scr.position.z = 0.014; tab.add(scr);
     lights.list = switchable(ctx, 'list', { mats: [scrMat], pulse: 0.06 });
     thing('list', 'list', hitBox(ctx, g, 0.9, 1.6, 0.9), { flash: LABC });
-    spots.list = { pos: [4.6, 1.65, -10.6], look: [5.3, 1.2, -12.4] };
+    spots.list = { pos: [3.8, 1.65, -3.6], look: [4.55, 1.2, -5.3] };
   }
   // lock: the terminal by the door, right
   {
@@ -338,7 +330,7 @@ export function build(ctx) {
   }
   // up: the glass lift on the left wall, the studio's pink light in its shaft
   {
-    const g = new THREE.Group(); g.position.set(0.75, 0, -12.2); root.add(g);   // fixed view: behind the glass, left of the window
+    const g = new THREE.Group(); g.position.set(0.85, 0, -8.8); root.add(g);   // the penthouse: by the left wall, before the glass
     const tube = mesh(new THREE.CylinderGeometry(0.95, 0.95, H, 40, 1, true), kit.glass(ctx, 0xffd8f0), { cast: false, receive: false }); tube.position.y = H / 2; g.add(tube);
     const ringsG = []; for (const y of [0.04, 2.5, H - 0.05]) ringsG.push(put(new THREE.TorusGeometry(0.96, 0.04, 8, 48), 0, y, 0, { rx: Math.PI / 2 }));
     g.add(mesh(merge(ctx, ringsG), steel));
@@ -347,8 +339,8 @@ export function build(ctx) {
     const lamp = new THREE.PointLight(col(PINK), 6, 6, 1.6); lamp.position.set(0, 2.8, 0); g.add(lamp);
     const arrow = mesh(new THREE.ConeGeometry(0.12, 0.2, 3), basic({ color: col(PINK).multiplyScalar(2), toneMapped: false }), { cast: false }); arrow.position.set(0.4, 2.6, 0.92); g.add(arrow);
     lights.up = switchable(ctx, 'up', { lamps: [lamp], on: true, pulse: 0.12 });
-    thing('up', 'up', hitBox(ctx, g, 2.2, 3.0, 2.2, 0, 1.5, 0), { label: '↑ the studio', at: [g.position.x + 0.2, 2.6, g.position.z + 1.0], flash: PINK });
-    spots.up = { pos: [1.6, 1.65, -10.4], look: [0.75, 1.6, -12.2] };
+    thing('up', 'up', hitBox(ctx, g, 2.2, 3.0, 2.2, 0, 1.5, 0), { label: '↑ the studio', at: [g.position.x + 0.3, 2.4, g.position.z + 1.0], flash: PINK });
+    spots.up = { pos: [1.8, 1.65, -6.6], look: [0.85, 1.6, -8.8] };
   }
   // down: the hatch in the floor, the guide shop's warm light coming up
   {
@@ -364,24 +356,7 @@ export function build(ctx) {
     spots.down = { pos: [2.8, 1.65, -3.8], look: [3.15, 0, -6.3] };
   }
 
-  // ---------------------------------------------------------------- v2: the glass partition, the island bench, the cart
-  // the clean room's glass wall across the lab, its sliding door open on the aisle: the helix stands beyond it (the deeper space)
-  {
-    const PZ = -9.9, D0 = 1.8, D1 = 4.0, frameM = std({ color: 0xdfe6e9, roughness: 0.35, metalness: 0.3 });
-    const glassM = (() => { const m = kit.glass(ctx, 0xdff8f4); m.opacity = 0.12; m.clearcoat = 0; m.envMapIntensity = 0.6; return m; })();
-    const fr = [], panes = [];
-    const run = (x0, x1) => { const n = Math.max(1, Math.round((x1 - x0) / 1.5));
-      for (let k = 0; k <= n; k++) fr.push(put(new THREE.BoxGeometry(0.07, H, 0.09), x0 + k * (x1 - x0) / n, H / 2, PZ));
-      fr.push(put(new THREE.BoxGeometry(x1 - x0, 0.09, 0.09), (x0 + x1) / 2, 0.05, PZ), put(new THREE.BoxGeometry(x1 - x0, 0.06, 0.06), (x0 + x1) / 2, 1.05, PZ));
-      panes.push(put(new THREE.PlaneGeometry(x1 - x0, H), (x0 + x1) / 2, H / 2, PZ)); };
-    run(-W / 2, D0); run(D1, W / 2);
-    fr.push(put(new THREE.BoxGeometry(D1 - D0, 0.5, 0.12), (D0 + D1) / 2, H - 0.25, PZ));   // the door's head
-    const fm = mesh(merge(ctx, fr), frameM); fm.name = 'partition'; root.add(fm);
-    root.add(mesh(merge(ctx, panes), glassM, { cast: false, receive: false }));
-    // the slid-open door leaf, parked behind the right-hand pane
-    const leaf = mesh(new THREE.BoxGeometry(D1 - D0, H - 0.6, 0.04), glassM, { cast: false, receive: false }); leaf.position.set(D1 + (D1 - D0) / 2 - 0.1, (H - 0.6) / 2, PZ - 0.12); root.add(leaf);
-    // a band of frosting at eye height on the glass, and the clean room's sign over the door
-  }
+  // ---------------------------------------------------------------- v2: the island bench, the cart
   // the island bench: the aisle's left side, white benching with monitors, racks and a microscope
   {
     const X = 0.9, Z0 = -2.6, Z1 = -5.9, D = 1.2, len = Z0 - Z1, zc = (Z0 + Z1) / 2;
@@ -424,9 +399,9 @@ export function build(ctx) {
   {
     // the sun drifts as clouds pass and the hour turns: the skylight's hexagons slide across the aisle, the light breathes
     const nx = kit.noise(71), nz = kit.noise(73), ni = kit.noise(79), base = key.position.clone();
-    M.ticks.push(t => { key.position.set(base.x + (nx(t * 0.08) - 0.5) * 5, base.y, base.z + (nz(t * 0.07) - 0.5) * 4); key.intensity = 1.9 * (0.85 + 0.25 * ni(t * 0.15)); });
+    M.ticks.push(t => { key.position.set(base.x + (nx(t * 0.08) - 0.5) * 3, base.y, base.z + (nz(t * 0.07) - 0.5) * 2); key.intensity = 2.4 * (0.85 + 0.25 * ni(t * 0.15)); });
     // dust in the sun under the skylight
-    const dust = kit.particles(ctx, { count: 140, box: { x: [SKX0 + 0.3, SKX1 - 0.3], y: [0.4, 2.1], z: [SKZ1 + 0.3, SKZ0 - 0.3] }, drift: [0.03, -0.04, 0.02], wobble: 0.12, size: 0.018, color: [255, 236, 200], power: 0.45, twinkle: 0.7, seed: 31, name: 'dust' });
+    const dust = kit.particles(ctx, { count: 140, box: { x: [0.2, 4.4], y: [0.4, 3.2], z: [-9.2, -2.0] }, drift: [0.03, -0.04, 0.02], wobble: 0.12, size: 0.018, color: [255, 236, 200], power: 0.45, twinkle: 0.7, seed: 31, name: 'dust' });
     root.add(dust.points); counts.dust = dust;
     // vapour spilling off the bioreactor bench's edge and sinking
     const vap = kit.particles(ctx, { count: 70, box: { x: [4.2, 4.7], y: [0.1, 0.95], z: [-8.8, -5.2] }, drift: [-0.05, -0.12, 0], wobble: 0.08, size: 0.09, color: [220, 250, 245], power: 0.35, twinkle: 0.3, fade: 'top', seed: 37, name: 'vapour' });
@@ -446,7 +421,7 @@ export function build(ctx) {
   // v2: things a stranger names at a glance, in the first view (gate (e))
   {
     // a big wall clock over the open door, on the partition's head
-    const clk = new THREE.Group(); clk.position.set(5.2, 3.0, -9.82); root.add(clk); clk.name = 'clock';
+    const clk = new THREE.Group(); clk.position.set((WX1 + XR) / 2, 4.65, WZ + 0.04); root.add(clk); clk.name = 'clock';
     const face = mesh(new THREE.CircleGeometry(0.34, 40), std({ color: 0xd8d2c4, roughness: 0.5 }), { cast: false }); clk.add(face);
     const rim = mesh(new THREE.TorusGeometry(0.35, 0.06, 8, 40), std({ color: 0x3c3a38, roughness: 0.4 }), { cast: false }); clk.add(rim);
     const hands = [put(new THREE.BoxGeometry(0.03, 0.22, 0.01), 0, 0.1, 0.01), put(new THREE.BoxGeometry(0.025, 0.28, 0.01), 0.1, 0.06, 0.012, { rz: -1.1 })];
@@ -455,7 +430,7 @@ export function build(ctx) {
     const sec = mesh(new THREE.BoxGeometry(0.012, 0.3, 0.01), basic({ color: 0xd02040 }), { cast: false }); sec.geometry.translate(0, 0.12, 0); sec.position.z = 0.016; clk.add(sec);
     M.ticks.push(t => { sec.rotation.z = -Math.floor(t) / 60 * Math.PI * 2; });
     // a tall potted plant in the corner by the partition, right of the aisle
-    const pl = new THREE.Group(); pl.position.set(4.9, 0, -9.35); root.add(pl); pl.name = 'plant';
+    const pl = new THREE.Group(); pl.position.set(5.7, 0, -9.0); root.add(pl); pl.name = 'plant';
     const pot = mesh(new THREE.CylinderGeometry(0.3, 0.24, 0.55, 20), std({ color: 0xe8e2d6, roughness: 0.6 })); pot.position.y = 0.28; pl.add(pot);
     const leafM = kit.sway(ctx, std({ color: 0x7ac05a, roughness: 0.6, side: THREE.DoubleSide }), { amp: 0.06, speed: 0.9, wave: 1.6, hang: 'bottom', dir: [1, 0, 0.4], seed: 9 });
     const lv = []; for (let k = 0; k < 13; k++) { const a = k * 2.4, h = 0.75 + (k % 5) * 0.22; lv.push(put(new THREE.SphereGeometry(0.2, 10, 6).scale(1.7, 0.18, 0.7).translate(0.3, 0, 0), 0, h, 0, { ry: -a, rz: 0.35 + (k % 3) * 0.15, tint: [0.75 + (k % 3) * 0.15, 1, 0.7 + (k % 2) * 0.2] })); }
@@ -466,7 +441,7 @@ export function build(ctx) {
       const post = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.62, 8), steel); post.position.y = 0.33; st.add(post);
       const base = mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.03, 20), steel); base.position.y = 0.02; st.add(base); if (z === -3.5) st.name = 'stool'; }
     // a red fire extinguisher on the right-hand wall bench's end, by the partition
-    const fx = new THREE.Group(); fx.position.set(5.0, 0, -9.65); root.add(fx); fx.name = 'extinguisher';
+    const fx = new THREE.Group(); fx.position.set(5.85, 0, -7.4); root.add(fx); fx.name = 'extinguisher';
     const can = mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.55, 14), std({ color: 0xd81e28, roughness: 0.4 })); can.position.y = 0.6; fx.add(can);
     const top = mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.1, 10), dark); top.position.y = 0.92; fx.add(top);
     const sign = mesh(new THREE.PlaneGeometry(0.3, 0.3), basic({ color: 0xd81e28 }), { cast: false }); sign.position.set(0, 1.35, 0.01); fx.add(sign);
@@ -492,30 +467,25 @@ export function build(ctx) {
   { const kickM = std({ color: 0x606264, roughness: 0.9 }), ks = [put(new THREE.BoxGeometry(0.08, 0.12, 5.5), 4.6, 0.06, -7.0), put(new THREE.BoxGeometry(0.08, 0.12, 3.2), 1.52, 0.06, -4.25)];
     root.add(mesh(merge(ctx, ks), kickM, { cast: false })); }
 
-  // v13 the clean room's far window: sky and a glasshouse beyond, seen through the open door (the dark rectangle lit)
+  // the penthouse window (owner 12-08): floor-to-ceiling glass behind the helix, mullions that lay a lattice on the floor,
+  // the shared city beyond (kit.city: towers, the club, searchlights, beacons)
   {
-    const view = canvasTex(ctx, 256, 160, (c, w, h) => {
-      c.fillStyle = gradient(c, 0, 0, 0, h, [[0, '#8fc8f0'], [0.55, '#d8ecf4'], [0.62, '#f4e2c0'], [1, '#9ab890']]); c.fillRect(0, 0, w, h);
-      c.fillStyle = '#5e8a6a'; for (let k = 0; k < 9; k++) { const x = k * 30 + 8, hh = 22 + (k * 37) % 30; c.fillRect(x, h * 0.62 - hh, 18, hh); }
-      c.strokeStyle = '#e8f4f8'; c.lineWidth = 3; for (let x = 0; x <= w; x += 64) { c.beginPath && (c.beginPath(), c.moveTo(x, 0), c.lineTo(x, h), c.stroke()); }
-    });
-    const win = mesh(new THREE.PlaneGeometry(4.6, 2.9), basic({ map: view, color: new THREE.Color(0xffffff).multiplyScalar(0.62), toneMapped: false }), { cast: false, receive: false });
-    win.position.set(4.9, 2.0, -L + 0.05); win.name = 'window'; root.add(win);
-    const sill = mesh(new THREE.BoxGeometry(4.8, 0.08, 0.2), std({ color: 0xd8dcd8, roughness: 0.5 })); sill.position.set(4.9, 0.52, -L + 0.1); root.add(sill);
-    const fr = [put(new THREE.BoxGeometry(4.8, 0.12, 0.18), 4.9, 3.47, -L + 0.09), put(new THREE.BoxGeometry(0.12, 2.95, 0.18), 2.56, 2.0, -L + 0.09), put(new THREE.BoxGeometry(0.12, 2.95, 0.18), 7.24, 2.0, -L + 0.09),
-      put(new THREE.BoxGeometry(4.6, 0.07, 0.12), 4.9, 2.35, -L + 0.08)];
-    for (let k = 1; k < 4; k++) fr.push(put(new THREE.BoxGeometry(0.06, 2.9, 0.12), 2.6 + k * 1.15, 2.0, -L + 0.08));
-    root.add(mesh(merge(ctx, fr), std({ color: 0xe8ecea, roughness: 0.45 }), { cast: false }));
+    const fm = kit.surface(ctx, 'metal', { tone: [112, 120, 126], repeat: [1, 4], seed: 9 }), fr = [];
+    for (let k = 0; k <= 5; k++) fr.push(put(new THREE.BoxGeometry(0.1, WTOP - WSILL, 0.16), XL + k * (WX1 - XL) / 5, (WTOP + WSILL) / 2, WZ));
+    for (const y of [WSILL, 2.4, 4.1, WTOP]) fr.push(put(new THREE.BoxGeometry(WX1 - XL, 0.09, 0.16), (XL + WX1) / 2, y, WZ));
+    const f = mesh(merge(ctx, fr), fm); f.name = 'window'; root.add(f);
+    const gm = kit.glass(ctx, 0xd8e8ff); gm.opacity = 0.08;
+    const pane = mesh(new THREE.PlaneGeometry(WX1 - XL, WTOP - WSILL), gm, { cast: false, receive: false }); pane.position.set((XL + WX1) / 2, (WTOP + WSILL) / 2, WZ - 0.03); root.add(pane);
+    const C = kit.city(ctx, { facing: 0, height: 60, time: 0.35 }); root.add(C.group); cityTick = C.update;
   }
-
   // v16 pendant lamps over the aisle: the top band gets nameable lights (judges: an empty dark top quarter); emissive only (light budget 8)
   {
     const g = new THREE.Group(); g.name = 'pendant-lamps'; root.add(g);
     const shadeM = std({ color: 0x5e686c, roughness: 0.4, metalness: 0.5 }), glowM = basic({ color: new THREE.Color(0xffd9a0).multiplyScalar(1.05), toneMapped: false });
-    [[3.95, -6.2, 1.1], [3.6, -9.3, 0.5], [0.9, -9.3, 0.5]].forEach(([x, z, drop]) => {   /* in the frame's top band (portrait view), right of the tube and behind it */
-      const cord = mesh(new THREE.CylinderGeometry(0.008, 0.008, drop, 6), shadeM, { cast: false }); cord.position.set(x, H - drop / 2, z); g.add(cord);
-      const shade = mesh(new THREE.ConeGeometry(0.3, 0.26, 24, 1, true), shadeM, { cast: false }); shade.material.side = THREE.DoubleSide; shade.position.set(x, H - drop - 0.1, z); g.add(shade);
-      const bulb = mesh(new THREE.CircleGeometry(0.27, 24), glowM, { cast: false, receive: false }); bulb.rotation.x = Math.PI / 2; bulb.position.set(x, H - drop - 0.22, z); g.add(bulb);
+    [[3.95, -5.6, RH - 3.3], [3.1, -8.5, RH - 3.7], [0.9, -7.6, RH - 3.5]].forEach(([x, z, drop]) => {   /* in the frame's top band (portrait view), right of the tube and behind it */
+      const cord = mesh(new THREE.CylinderGeometry(0.008, 0.008, drop, 6), shadeM, { cast: false }); cord.position.set(x, RH - drop / 2, z); g.add(cord);
+      const shade = mesh(new THREE.ConeGeometry(0.3, 0.26, 24, 1, true), shadeM, { cast: false }); shade.material.side = THREE.DoubleSide; shade.position.set(x, RH - drop - 0.1, z); g.add(shade);
+      const bulb = mesh(new THREE.CircleGeometry(0.27, 24), glowM, { cast: false, receive: false }); bulb.rotation.x = Math.PI / 2; bulb.position.set(x, RH - drop - 0.22, z); g.add(bulb);
     });
   }
 
@@ -524,7 +494,7 @@ export function build(ctx) {
   // where you stand: the first view is a designed still (orchestrator 12-07): the helix's glass column, floor to ceiling,
   // a little right of centre, its teal streak on the gloss floor leading in (the bar's sun over the sea, standing up). The
   // hologram, the bench and the screens are off to the right, for walking in to find.
-  spots.start = { pos: [3.0, 1.6, 2.2], look: [3.0, 1.1, -15], yaw: [-80, 80], pitch: [-30, 45], fov: 72, portrait: { vfov: 78, eye: 1.6, pitch: 0 } };   // the fixed view (owner 12-08): square to the back wall
+  spots.start = { pos: [3.0, 1.6, 0.6], look: [3.0, 2.1, -15], yaw: [-80, 80], pitch: [-30, 45], fov: 72, portrait: { vfov: 66, eye: 1.6, pitch: 0 } };   // the penthouse view (owner 12-08)   // the fixed view (owner 12-08): square to the back wall
   spots.middle = { pos: [3.8, 1.65, -5.6], look: [2.6, 2.2, -15], yaw: [-75, 75], pitch: [-25, 45] };
   for (const k of ['g1', 'list', 'lock', 'up', 'down']) Object.assign(spots[k], { yaw: [-40, 40], pitch: [-30, 30], ...spots[k] });
   const paths = {
@@ -539,6 +509,7 @@ export function build(ctx) {
   // ---------------------------------------------------------------- the frame
   let warm = 0;
   function update(dt, t) {
+    if (cityTick) cityTick(dt, t);
     if (!reduced) for (const f of tickers) f(dt, t);
     for (const f of states) f(dt, t);
     for (const k in lights) lights[k].step(dt, t);
@@ -547,7 +518,8 @@ export function build(ctx) {
   update(0, 0);
   // portrait phones: a tighter vertical view, the eye a touch higher and tipped up, so the floor is about a fifth of the frame (SCENE-API camera.portrait)
   return {
-    root, background, fog, environment, grade: { exposure: 1.15 }, camera: { portrait: { vfov: 66, eye: 1.7, pitch: 3 } }, spots, start: 'start', paths, things, lights, passages: {},
+    root, background, fog, environment, grade: { exposure: 1.15 }, camera: { far: 900, portrait: { vfov: 66, eye: 1.7, pitch: 3 } }, spots, start: 'start', paths, things, lights, passages: {},
+    labels: [{ id: 'lessons', text: 'lessons ›', at: [(WX1 + XR) / 2, 4.12, WZ + 0.15], covers: Array.from({ length: LESSONS }, (_, n) => `l${n + 1}`), enter: 'list' }],   // one chip for the sixteen screens (mentor 12-08)
     update,
     status: () => { let on = 0; for (let n = 1; n <= LESSONS; n++) if (lights[`l${n}`].on) on++; return `helix 4.8 rpm · bubbles ${counts.bubbles.live} · dust ${counts.dust.live} · screens ${on}/${LESSONS}`; },
     dispose() {
