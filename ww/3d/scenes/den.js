@@ -200,7 +200,9 @@ export function build(ctx) {
   const fl = kit.flicker({ seed: 3, rate: 7, depth: 0.6 }), fl2 = kit.flicker({ seed: 9, rate: 11, depth: 0.5 }), wob = kit.noise(21), wob2 = kit.noise(23);
   const winP = win.position.clone(), winN = kit.noise(41), winN2 = kit.noise(43);
   const fireP = fireL.position.clone(); let fireNow = 1, wheelA = 0, lastT = 0;
-  const WHEEL = 0.16;   // rev/s: the rim moves ~4 dots a second at the start spot
+  // rev/s: the rim moves ~4 dots a second at the start spot
+  // 0.09 rev/s: 32 degrees a second, about half a spoke, so 1-second frames never catch it standing still on its six spokes
+  const WHEEL = 0.09;
   MO.ticks.push(t => {
     const dt = Math.min(0.1, Math.max(0, t - lastT)); lastT = t;
     fireNow = 0.55 + 0.45 * fl(t) * (0.7 + 0.3 * fl2(t * 1.3));
