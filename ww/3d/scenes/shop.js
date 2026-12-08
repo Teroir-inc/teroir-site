@@ -51,6 +51,9 @@ export function build(ctx) {
   };
   M.floor.map.wrapS = M.floor.map.wrapT = THREE.RepeatWrapping; M.floor.map.repeat.set(2, 4);
   const folds = kit.tex(ctx, 256, 4, (c, W, H) => { for (let x = 0; x < W; x++) { const v = 0.5 + 0.5 * Math.cos(x / W * Math.PI * 2); c.fillStyle = `rgb(${155 + 100 * v | 0},${155 + 100 * v | 0},${155 + 100 * v | 0})`; c.fillRect(x, 0, 1, H); } }, { repeat: [5, 1] });
+  // the rooms alive: both curtains breathe (hung from the top), a glint now and then runs across the gold
+  kit.sway(ctx, M.red, { amp: 0.06, speed: 0.55, wave: 2.4, seed: 3 }); kit.sway(ctx, M.black, { amp: 0.05, speed: 0.47, wave: 2.1, seed: 7 });
+  kit.glint(ctx, M.gold, { dir: [1, 0.35, 0], from: -3, to: 3, width: 0.3, cross: 1.1, every: 7, seed: 5 });
   M.red.map = folds; M.black.map = folds;   // five folds a half, shaded light to dark
   const rug = kit.tex(ctx, 512, 512, (c, W, H) => {   // a patterned rug like the reference's: cream field, blue border, a lattice
     c.fillStyle = '#d6c8ae'; c.fillRect(0, 0, W, H); c.strokeStyle = '#8a6a52'; c.lineWidth = 26; c.strokeRect(24, 24, W - 48, H - 48);
@@ -277,6 +280,10 @@ export function build(ctx) {
   }
 
 
+  // dust motes turning in the warm light in front of the curtain (shed first when the phone is slow)
+  const motes = kit.particles(ctx, { count: 90, box: { x: [-1.1, 1.1], y: [0.6, 2.5], z: [-4.6, -2.2] }, drift: [0.02, 0.04, -0.01], wobble: 0.05, size: 0.018, color: [255, 214, 160], power: 0.4, seed: 11, name: 'motes' });
+  root.add(motes.points);
+
   // ---- where you stand, and the walks between
   const spots = {
     front: { pos: [0, 1.6, -0.2], look: [0, 1.55, -5], yaw: [-62, 62], pitch: [-25, 20], portrait: { pitch: -2 } },
@@ -322,7 +329,7 @@ export function build(ctx) {
       if (!reduced) { pass.rotation.y = Math.sin(t * 0.6) * 0.5; pass.position.y = 1.27 + Math.sin(t * 1.3) * 0.015; }
       lit = Object.entries(lights).filter(([k, l]) => k.startsWith('g-') && l.on).length;
     },
-    status: () => `lit ${lit}/${FREE.length + PAID.length}`,
+    status: () => `lit ${lit}/${FREE.length + PAID.length} · motes ${motes.live}`,
     dispose() { root.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { for (const v of Object.values(m)) if (v && v.isTexture) v.dispose(); m.dispose(); } }); },
   };
 }
