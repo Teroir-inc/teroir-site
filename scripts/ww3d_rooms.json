@@ -500,5 +500,197 @@
    ]
   },
   "hero": "helix spinning"
+ },
+ "rooftop": {
+  "note": "ROOFTOP, the fixed view (v13, owner 12-08): square to the shared city through the open neon hoop over the DJ booth, searchlights and a moon in a blue-hour sky; the deck runs toward you with the pergola's stripes, the bar left, the terminal, trunk and hatch right",
+  "objects": {
+   "sky": [
+    "sky",
+    "dusk",
+    "twilight",
+    "blue hour",
+    "sunset"
+   ],
+   "skyline": [
+    "skyline",
+    "city",
+    "towers",
+    "skyscrapers",
+    "buildings",
+    "high-rise"
+   ],
+   "searchlight": [
+    "searchlight",
+    "spotlight beam",
+    "light beam",
+    "beam"
+   ],
+   "dj booth": [
+    "dj",
+    "booth",
+    "decks",
+    "turntable",
+    "mixer",
+    "console"
+   ],
+   "ring": [
+    "ring",
+    "circle",
+    "halo",
+    "hoop",
+    "portal"
+   ],
+   "dance floor": [
+    "dance floor",
+    "dancefloor",
+    "tiles",
+    "checker",
+    "lit floor"
+   ],
+   "deck": [
+    "deck",
+    "boards",
+    "planks",
+    "decking",
+    "terrace",
+    "floor"
+   ],
+   "slat shadow": [
+    "stripes",
+    "striped shadow",
+    "slat",
+    "pergola shadow",
+    "shadow pattern",
+    "shadows"
+   ],
+   "pergola": [
+    "pergola",
+    "slats",
+    "trellis",
+    "canopy",
+    "lattice"
+   ],
+   "bar": [
+    "bar",
+    "counter",
+    "bottles",
+    "stools"
+   ],
+   "railing": [
+    "railing",
+    "rail",
+    "balustrade",
+    "glass barrier",
+    "parapet"
+   ],
+   "moon": [
+    "moon"
+   ],
+   "stars": [
+    "star",
+    "stars"
+   ],
+   "bistro table": [
+    "bistro table",
+    "cafe table",
+    "round table",
+    "table",
+    "glasses",
+    "candle"
+   ],
+   "map table": [
+    "map table",
+    "coffee table",
+    "low table",
+    "bench",
+    "side table"
+   ],
+   "terminal": [
+    "terminal",
+    "kiosk",
+    "screen",
+    "stand",
+    "padlock",
+    "lock"
+   ],
+   "hatch": [
+    "hatch",
+    "trapdoor",
+    "opening",
+    "ladder",
+    "pink glow"
+   ],
+   "trunk": [
+    "trunk",
+    "chest",
+    "box",
+    "crate",
+    "case"
+   ],
+   "beacon": [
+    "beacon",
+    "red light",
+    "aviation light"
+   ]
+  },
+  "moving": {
+   "searchlights sweeping": [
+    "searchlight",
+    "beam",
+    "spotlight",
+    "sweep",
+    "light beam"
+   ],
+   "lasers": [
+    "laser",
+    "laser beam",
+    "laser fan"
+   ],
+   "dance floor lights": [
+    "dance floor",
+    "floor tiles",
+    "tiles",
+    "lit floor",
+    "checker"
+   ],
+   "slat shadows drifting": [
+    "shadow",
+    "stripes",
+    "slat",
+    "light moving",
+    "shadow moving",
+    "shadows shift"
+   ],
+   "beacons blinking": [
+    "beacon",
+    "red light",
+    "blink",
+    "aviation light"
+   ],
+   "stars twinkling": [
+    "star",
+    "twinkle"
+   ],
+   "eq bars": [
+    "equalizer",
+    "eq",
+    "bars",
+    "levels",
+    "visualizer"
+   ],
+   "ring light": [
+    "ring",
+    "halo",
+    "dj light",
+    "booth light"
+   ],
+   "aircraft": [
+    "aircraft",
+    "plane",
+    "strobe",
+    "blinking light crossing"
+   ]
+  },
+  "hero": "searchlights sweeping"
  }
 }
