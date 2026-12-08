@@ -413,7 +413,7 @@ export function build(ctx) {
   cyl(0.11, 0.13, 7.4, M.iron, -LW + 0.35, 3.7, EZ, { to: exitG }); box(3.0, 0.1, 0.1, M.iron, -LW + 1.7, 7.1, EZ, { to: exitG });
   const exitM = signMat(0.42, 0.45); { const p = plane(3.0, 0.94, 'exit', exitM); p.position.set(-LW + 1.85, 6.45, EZ + 0.05); add(p, { to: exitG, cast: false }); box(3.06, 1.0, 0.06, M.frame, -LW + 1.85, 6.45, EZ - 0.01, { to: exitG }); }
   const exitHit = new THREE.Group(); hitBox(exitHit, 3.2, 1.4, 0.5, -LW + 1.85, 6.45, EZ); exitG.add(exitHit);
-  thing({ id: ex.spot || ex.id, kind: 'link', mesh: exitHit, label: ex.name, at: [-LW + 0.4, 5.6, EZ + 0.2], flash: ex.colour });
+  thing({ id: ex.spot || ex.id, kind: 'link', mesh: exitHit, label: ex.name, at: [-LW + 1.85, 5.8, EZ + 0.4], flash: ex.colour });
 
   // ======== the far end: the cross street's lit shop row (a card), the viaduct over it, the train
   const farTex = kit.tex(ctx, 512, 256, (c, w, h) => { const r = ctx.rand(37); c.fillStyle = '#6a5a70'; c.fillRect(0, 0, w, h);
@@ -423,8 +423,8 @@ export function build(ctx) {
       c.fillStyle = ['#ff3a5a', '#3ad0ff', '#ffd020', '#ff70c0', '#60ff90'][r() * 5 | 0]; c.fillRect(x + bw * 0.3, h - bh - 4 + 10, bw * 0.4, 14); x += bw + 2; } });
   { const ng = group('near-ground'), paint = kit.mat(ctx, { color: 0xd8d2c4, rough: 0.7, map: concMap });   // worn paint, a manhole, glossy puddles with a bright rim
     box(3.8, 0.006, 0.3, paint, 0, 0.004, 2.6, { to: ng, cast: false }); for (const [x, z, w_, d] of [[-0.9, 0.6, 0.18, 1.6], [-0.9, -0.5, 0.6, 0.18], [1.0, -3.5, 0.18, 1.4]]) box(w_, 0.006, d, paint, x, 0.004, z, { to: ng, cast: false });
-    cyl(0.34, 0.34, 0.025, kit.mat(ctx, { color: 0x7a7480, rough: 0.35, metal: 0.6, map: corrMap }), 0.75, 0.012, 1.2, { to: ng, cast: false, seg: 28 });
-    const pm = new THREE.MeshStandardMaterial({ color: 0x9a96aa, roughness: 0.04, metalness: 0.95 }), rimM = glow([255, 200, 170], 0.35);
+    cyl(0.3, 0.3, 0.02, kit.mat(ctx, { color: 0x6a6670, rough: 0.7, metal: 0.3, map: tileMap }), 0.9, 0.01, 0.4, { to: ng, cast: false, seg: 28 });
+    const pm = new THREE.MeshStandardMaterial({ color: 0x8a8698, roughness: 0.12, metalness: 0.95 }), rimM = glow([255, 200, 170], 0.18);
     for (const [x, z, sx, sz] of [[0.15, 2.0, 0.9, 0.45], [-0.6, -1.6, 0.7, 0.5], [1.2, -0.9, 0.5, 0.8], [-0.2, -5.0, 1.1, 0.5], [0.6, -8.5, 0.8, 0.6]]) {
       const pd = new THREE.Mesh(new THREE.CircleGeometry(1, 28), pm); pd.rotation.x = -Math.PI / 2; pd.scale.set(sx, sz, 1); pd.position.set(x, 0.006, z); add(pd, { to: ng, cast: false });
       const rim = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 28), rimM); rim.rotation.x = -Math.PI / 2; rim.scale.set(sx, sz, 1); rim.position.set(x, 0.007, z); add(rim, { to: ng, cast: false, receive: false }); } }
@@ -479,7 +479,7 @@ export function build(ctx) {
   { const q = new THREE.Object3D(); twinRec.forEach((w, i) => { q.position.set(w.x, w.y, 15.05); q.updateMatrix(); twin.setMatrixAt(i, q.matrix); twin.setColorAt(i, lin(w.c, w.b(7.3) ? 0.9 : 0.08)); }); }
   add(twin, { to: tower, cast: false, receive: false });
   const towerHit = new THREE.Group(); hitBox(towerHit, TW, TH, 4, 0, TH / 2, 16); tower.add(towerHit);
-  thing({ id: 'tower', kind: 'way', go: 'up', mesh: towerHit, label: 'the tower ›', at: [TW / 2 - 4, TH * 0.86, TZ + 16], flash: [255, 150, 220] });
+  thing({ id: 'tower', kind: 'way', go: 'up', mesh: towerHit, label: 'the tower ›', at: [0, TH - 4, TZ + 17], flash: [255, 150, 220] });
 
   // ======== lights (8): the dusk sky from the gap (a shadow caster), the lamp's spot (the second, top tier), and six
   // small coloured sources where the emissive things would light their surroundings. Hemisphere fill is free.
