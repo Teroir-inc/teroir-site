@@ -86,3 +86,17 @@ shows the 2D page. The owner allows a mixed site (places flip one by one as they
 - (c) FAILS: the level facade view shows only a sliver of ground. Asked orchestrator-62 (12-08): exterior reads (c) on
   the facade, or reframe, or stay 2D. Not flipped; the hub flip also touches ww/index.html (the home page): owner rule.
 - Capture: shot3dp.py (scratch w3) with SEC=world PAGE=/ww/index.html; clip needs "&live=1".
+
+## THE ALLEY (free.street at lane level; 12-08 afternoon, site-0b for orchestrator-62)
+- What it is: ww/3d/scenes/alley.js, the Tokyo backstreet with the tower looming in the sky slot (brief
+  2026-12-08-ww-world-tower.md "THE STREET"; mentor's 2026-12-08-ww-3d-street.md for light and life). Written by
+  mentor-aa's worker on 3d-alley (c6e6a1d), which had no handover. Reads world-data.js (TOWER, STREET, EXITS).
+- Now on branch 3d-alley-0b (worktree teroir-site/site-alley2), cut from 3d-street (main + the tower) with alley.js and
+  its rooms.json entry copied over unchanged (word lists frozen as written), plus "class": "exterior".
+- Wiring: the hub opts it in as a second scene: ww/index.html data-3d="street alley"; ?room=alley picks it (a preview
+  or ?3d=1). No data-3d-on: production unchanged. Spots: street (the fixed view, CAM at eye 1.55 m) and up (the crane
+  to the tower). Chips: the tower, socials, teroir.com (the exit), guides, newsletter.
+- Fix: the crane's way back ('street' thing, hit box behind the camera) carries place: 'up' (main's chip rule), so it
+  is not a chipless tappable at the street view.
+- Capture: shot3dp.py with SEC=world PAGE=/ww/index.html and "&room=alley" (clip: "&room=alley&live=1").
+
