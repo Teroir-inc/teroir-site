@@ -361,3 +361,129 @@ export function glint(ctx, material, { dir = [1, 0.4, 0], from = -2, to = 2, wid
   material.needsUpdate = true; GLINTED.set(material, u);
   return u;
 }
+
+// ---- the city (owner 12-08: "each room ... a penthouse suite with panoramic views of the city"; site-street, from the
+// street's dusk): one shared city every place can look out at. kit.city(ctx, opts) returns { group, sunDir, club,
+// update(dt, t), status(), dispose() }; add `group` to the scene's root and call `update` from the scene's update.
+// Dusk into blue hour (time 0..1): the sky is a light source, never black. Depth in layers, nearest first:
+//   near  the rooftop-club tower (the landmark every room can see): a lit tower, the club's glass box on top, three
+//         searchlights sweeping the sky, a red beacon; and windows that switch on and off
+//   mid   towers modelled as instanced boxes with a window texture, red beacons blinking on their roofs
+//   far   two rings of flat cards, skylines with lit windows, hazier with distance
+//   sky   a gradient dome with the sun's glow at the horizon, stars, an aircraft crossing with its strobe; the sea (optional)
+//         with the sun's road on it
+// It casts no light and adds no lights (rooms keep their light budget); it is all emission and is fogged by nothing.
+// opts: facing (radians: the bearing the city lies toward, 0 = -z), height (the viewer's height above the city's ground,
+//   metres: 0 in the street, 60 in a penthouse), time (0 dusk .. 1 blue hour), sea (true: water from `shore` metres out),
+//   shore, arc (degrees each side of `facing` the city spans), mid { count, near, far }, far ([d1, d2] card distances),
+//   club ({ at: [x, z] local, h, w, d } or false), sunAz (radians from `facing`, + right), stars (count), seed
+// Its parts are named (city-sky, city-sun, city-sea, city-sun-road, city-far, city-mid, city-club, city-searchlights,
+// city-beacons, city-aircraft, city-stars) so a scene can list them in its inventory. 5 textures, ~3.6k triangles; the
+// tower windows are one emissive texture (lit and dark panes), the beacons and the aircraft blink, the searchlights sweep.
+export function city(ctx, { facing = 0, height = 0, time = 0, sea = true, shore = 60, arc = 75, mid = {}, far = [360, 560], club = {}, sunAz = -0.19, stars = 260, seed = 7 } = {}) {
+  const { THREE } = ctx, M = motion(ctx), rand = seeded(seed), group = new THREE.Group(), ups = [], G = -height;   // G: the city's ground in the group's space
+  group.name = 'city'; group.rotation.y = facing;
+  const lin = (c, k = 1) => new THREE.Color().setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace).multiplyScalar(k);
+  const named = (o, n) => { o.name = n; return o; };
+  const T = clamp(time, 0, 1), mix3 = (a, b) => a.map((v, i) => v + (b[i] - v) * T);
+  const sunDirL = new THREE.Vector3(Math.sin(sunAz) * Math.cos(0.035), Math.sin(0.035), -Math.cos(sunAz) * Math.cos(0.035));
+  // ---- the sky
+  const C = { hor: mix3([1.0, 0.5, 0.2], [0.55, 0.34, 0.42]), rose: mix3([0.66, 0.26, 0.4], [0.34, 0.2, 0.42]), vio: mix3([0.26, 0.15, 0.46], [0.14, 0.12, 0.38]), top: mix3([0.08, 0.09, 0.26], [0.05, 0.07, 0.2]) };
+  const v3 = a => `vec3(${a.map(x => x.toFixed(3)).join(',')})`;
+  const skyM = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uSun: { value: sunDirL.clone() } },
+    vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform vec3 uSun; varying vec3 vD;
+      void main(){ float h = clamp(vD.y, -0.2, 1.0), s = max(dot(vD, uSun), 0.0);
+        vec3 c = mix(${v3(C.hor)}, ${v3(C.rose)}, smoothstep(0.0, 0.09, h)); c = mix(c, ${v3(C.vio)}, smoothstep(0.07, 0.32, h)); c = mix(c, ${v3(C.top)}, smoothstep(0.3, 0.9, h));
+        c += vec3(1.0, 0.6, 0.26) * (pow(s, 6.0) * 0.22 + pow(s, 60.0) * 0.3) * (1.0 - smoothstep(0.0, 0.4, h)) * ${(1 - 0.7 * T).toFixed(3)};
+        if (vD.y < 0.0) c = mix(c, vec3(0.2, 0.15, 0.3), smoothstep(0.0, 0.05, -vD.y));
+        gl_FragColor = vec4(c * 0.95, 1.0); }` });
+  const sky = named(new THREE.Mesh(new THREE.SphereGeometry(700, 48, 24), skyM), 'city-sky'); sky.renderOrder = -10; sky.frustumCulled = false; group.add(sky);
+  const sun = named(new THREE.Mesh(new THREE.CircleGeometry(15, 32), new THREE.MeshBasicMaterial({ color: lin([255, 218, 160], 0.95 * (1 - T)), toneMapped: false, fog: false })), 'city-sun');
+  sun.position.copy(sunDirL).multiplyScalar(650); sun.lookAt(0, 0, 0); sun.visible = T < 0.9; group.add(sun);
+  // ---- the sea and the sun's road on it
+  const texs = [];
+  if (sea) {
+    const seaM = mat(ctx, { color: 0x4c5c90, rough: 0.85 });
+    const w = named(new THREE.Mesh(new THREE.PlaneGeometry(1600, 900), seaM), 'city-sea'); w.rotation.x = -Math.PI / 2; w.position.set(0, G - 0.35, -shore - 450); w.receiveShadow = true; group.add(w);
+    const rt = tex(ctx, 128, 512, (c, W, H) => { const r = seeded(seed + 1); c.clearRect(0, 0, W, H); for (let i = 0; i < 2600; i++) { const y = Math.pow(r(), 0.7) * H, sp = 0.08 + 0.42 * (y / H), x = W / 2 + (r() + r() + r() - 1.5) * sp * W * 0.6; c.fillStyle = `rgba(255,255,255,${(0.25 + 0.75 * r()).toFixed(2)})`; c.fillRect(x, y, 2 + 4 * (y / H), 1 + (y / H) * 2); } }); texs.push(rt);
+    const rm = new THREE.MeshBasicMaterial({ map: rt, color: lin([255, 196, 120], 0.9 * (1 - 0.6 * T)), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });
+    const road = named(new THREE.Mesh(new THREE.PlaneGeometry(70, 600), rm), 'city-sun-road'); road.rotation.x = -Math.PI / 2; road.rotation.z = -sunAz; road.position.set(Math.sin(sunAz) * (shore + 300), G - 0.33, -Math.cos(sunAz) * (shore + 300)); group.add(road);
+    ups.push(t => { rt.offset.y = (t * 0.013) % 1; rm.opacity = 0.75 + 0.25 * Math.sin(t * 1.9) * Math.sin(t * 0.71 + 1); });   // the road glitters
+  }
+  // ---- windows: one texture of lit and dark panes, used by every tower (emission), lit warm or cool
+  const winTex = tex(ctx, 256, 512, (c, W, H) => { const r = seeded(seed + 2); c.fillStyle = '#585070'; c.fillRect(0, 0, W, H);
+    for (let y = 6; y < H; y += 16) for (let x = 5; x < W; x += 12) { const on = r() < 0.42, warm = r() < 0.7; c.fillStyle = on ? (warm ? `rgb(255,${180 + r() * 40 | 0},${110 + r() * 40 | 0})` : 'rgb(160,205,255)') : '#2a2840'; c.fillRect(x, y, 7, 10); } }); texs.push(winTex);
+  winTex.wrapS = winTex.wrapT = THREE.RepeatWrapping;
+  const towerM = new THREE.MeshStandardMaterial({ color: 0x7c76a4, roughness: 0.6, map: winTex, emissive: 0xffffff, emissiveMap: winTex, emissiveIntensity: 0.55 });
+  // ---- far: two rings of flat skyline cards, hazier with distance
+  const cardTex = k => tex(ctx, 1024, 256, (c, W, H) => { const r = seeded(seed + 10 + k); c.clearRect(0, 0, W, H); let x = 0;
+    while (x < W) { const w = 18 + r() * 46, h = H * (0.18 + 0.75 * Math.pow(r(), 1.6)); c.fillStyle = k ? '#7a6890' : '#5c5078'; c.fillRect(x, H - h, w, h);
+      if (r() < 0.25) c.fillRect(x + w * 0.45, H - h - 14, 3, 14);
+      for (let y = H - h + 5; y < H - 3; y += 7) for (let q = x + 3; q < x + w - 3; q += 6) if (r() < 0.35) { c.fillStyle = r() < 0.7 ? 'rgba(255,200,130,0.95)' : 'rgba(170,210,255,0.9)'; c.fillRect(q, y, 3, 3); }
+      x += w + r() * 6; } });
+  const farG = named(new THREE.Group(), 'city-far'); group.add(farG);
+  far.forEach((D, k) => { const t_ = cardTex(k); texs.push(t_); const m = new THREE.MeshBasicMaterial({ map: t_, color: lin(k ? [210, 170, 200] : [255, 230, 240], k ? 0.55 : 0.75), transparent: true, alphaTest: 0.05, depthWrite: false, fog: false, toneMapped: false });
+    const span = arc * Math.PI / 180, n = Math.max(1, Math.ceil(span * 2 / 0.9)), step = span * 2 / n;
+    for (let i = 0; i < n; i++) { const a = -span + step * (i + 0.5), w = 2 * D * Math.tan(step / 2) * 1.06, h = w / 4 * 1.1;
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.position.set(Math.sin(a) * D, G + h / 2 - 2, -Math.cos(a) * D); p.rotation.y = -a; p.renderOrder = -9 + k; farG.add(p); } });
+  // ---- mid: instanced towers in an arc, beacons on the tallest
+  const MID = { count: 26, near: 110, far: 240, ...mid }, n = Math.max(4, Math.round(MID.count * [0.5, 0.8, 1][clamp(Math.round(ctx.tier) || 0, 0, 2)]));
+  const tb = new THREE.BoxGeometry(1, 1, 1); tb.translate(0, 0.5, 0);
+  const midI = named(new THREE.InstancedMesh(tb, towerM, n), 'city-mid'), q = new THREE.Object3D(), tops = [];
+  for (let i = 0; i < n; i++) { const a = (rand() * 2 - 1) * arc * Math.PI / 180, D = MID.near + rand() * (MID.far - MID.near), h = 30 + 90 * Math.pow(rand(), 1.4), w = 14 + rand() * 18;
+    q.position.set(Math.sin(a) * D, G, -Math.cos(a) * D); q.rotation.set(0, -a + (rand() - 0.5) * 0.5, 0); q.scale.set(w, h, w * (0.7 + rand() * 0.6)); q.updateMatrix(); midI.setMatrixAt(i, q.matrix);
+    if (h > 70) tops.push(new THREE.Vector3(q.position.x, G + h + 1.5, q.position.z)); }
+  midI.castShadow = false; midI.receiveShadow = false; group.add(midI);
+  // ---- near: the rooftop-club tower, the landmark
+  const out = { group, club: null, searchlights: null };
+  const beams = [];
+  if (club) {
+    const CL = { at: [40, -150], h: 60, w: 18, d: 18, ...club }, [cx, cz] = CL.at, top = G + CL.h;
+    const cg = named(new THREE.Group(), 'city-club'); group.add(cg);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(CL.w, CL.h, CL.d), towerM); body.position.set(cx, G + CL.h / 2, cz); cg.add(body);
+    // (the body's UVs repeat its windows by its size: a pane about 1.5 m wide, 3 m tall)
+    { const uv = body.geometry.attributes.uv, P = body.geometry.parameters, S = [[P.depth, P.height], [P.depth, P.height], [P.width, P.depth], [P.width, P.depth], [P.width, P.height], [P.width, P.height]];
+      for (let f = 0; f < 6; f++) for (let v = 0; v < 4; v++) { const i = f * 4 + v; uv.setXY(i, uv.getX(i) * S[f][0] / 30, uv.getY(i) * S[f][1] / 96); } }
+    body.castShadow = true; body.receiveShadow = true;
+    const glassBox = new THREE.Mesh(new THREE.BoxGeometry(CL.w * 0.6, 2.8, CL.d * 0.6), new THREE.MeshBasicMaterial({ color: lin([200, 80, 255], 1.1), toneMapped: false })); glassBox.position.set(cx, top + 1.9, cz); cg.add(glassBox);
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(CL.w * 0.66, 0.2, CL.d * 0.66), mat(ctx, { color: 0xdccab6, rough: 0.7 })); lid.position.set(cx, top + 3.4, cz); cg.add(lid);
+    const cornice = new THREE.Mesh(new THREE.BoxGeometry(CL.w + 0.6, 0.5, CL.d + 0.6), mat(ctx, { color: 0xdccab6, rough: 0.7 })); cornice.position.set(cx, top + 0.25, cz); cg.add(cornice);
+    tops.push(new THREE.Vector3(cx, top + 3.8, cz));
+    // searchlights: three long beams from the roof, sweeping the sky (a hero motion: never thinned)
+    const bt = tex(ctx, 32, 256, (c, W, H) => { for (let y = 0; y < H; y++) { const a = Math.pow(y / H, 1.4); for (let x = 0; x < W; x++) { const e = 1 - Math.pow(Math.abs(x / (W - 1) - 0.5) * 2, 2); c.fillStyle = `rgba(255,255,255,${(a * e).toFixed(3)})`; c.fillRect(x, y, 1, 1); } } }); texs.push(bt);
+    const bm = new THREE.MeshBasicMaterial({ map: bt, color: lin([210, 220, 255], 0.8), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false });
+    const sl = named(new THREE.Group(), 'city-searchlights'); group.add(sl);
+    const lampM = new THREE.MeshBasicMaterial({ color: lin([230, 236, 255], 3), toneMapped: false });
+    [[-0.25, 0.25, 0.0, 0.29], [0.25, 0.25, 2.1, 0.21], [0, -0.25, 4.0, 0.25]].forEach(([dx, dz, ph, sp]) => {
+      const pivot = new THREE.Group(); pivot.position.set(cx + dx * CL.w, top + 3.6, cz + dz * CL.d); sl.add(pivot);
+      const g = new THREE.ConeGeometry(4, 90, 18, 1, true); g.translate(0, -45, 0); g.rotateX(Math.PI); pivot.add(new THREE.Mesh(g, bm));
+      const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.6, 0.6, 12), lampM); lamp.position.copy(pivot.position).y -= 0.2; sl.add(lamp);
+      beams.push({ pivot, ph, sp });
+    });
+    out.club = { top: new THREE.Vector3(cx, top, cz), body };
+    out.searchlights = sl;
+  }
+  const sweep = t => { for (const b of beams) { b.pivot.rotation.set(-0.35 + 0.22 * Math.sin(t * b.sp * 0.7 + b.ph), t * b.sp + b.ph, 0.32 * Math.sin(t * b.sp + b.ph), 'YXZ'); } };
+  sweep(7.3);
+  // ---- beacons: red lamps on the tall roofs, each on its own slow blink
+  const bG = named(new THREE.Group(), 'city-beacons'); group.add(bG);
+  const beacons = tops.slice(0, 8).map((p, i) => { const m = new THREE.MeshBasicMaterial({ color: lin([255, 60, 50], 3), toneMapped: false, fog: false }), s = new THREE.Mesh(new THREE.SphereGeometry(0.6 + p.distanceTo(new THREE.Vector3()) * 0.004, 8, 6), m); s.position.copy(p); bG.add(s); return { m, b: blink({ seed: seed * 13 + i, on: 0.5, off: 1.3, jitter: 0.4 }) }; });
+  // ---- the aircraft: a white strobe and a red lamp crossing high over the city, now and then
+  const air = named(new THREE.Group(), 'city-aircraft'); group.add(air);
+  const strobeM = new THREE.MeshBasicMaterial({ color: lin([255, 255, 255], 4), toneMapped: false, fog: false }), navM = new THREE.MeshBasicMaterial({ color: lin([255, 70, 60], 3), toneMapped: false, fog: false });
+  const strobe = new THREE.Mesh(new THREE.SphereGeometry(1.2, 8, 6), strobeM), nav = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 6), navM); nav.position.x = 4; air.add(strobe, nav);
+  const flyAt = t => { const k = (t / 46) % 1; air.position.set(-420 + 840 * k, G + 150 + height * 0.3 + 30 * Math.sin(k * 3), -420); strobe.visible = (t % 1.3) < 0.09; };
+  flyAt(7.3);
+  // ---- stars
+  const st = particles(ctx, { count: stars, box: { x: [-500, 500], y: [140, 520], z: [-650, 100] }, drift: [0, 0, 0], wobble: 0, size: 2.4, color: [235, 230, 255], power: 1.4 * (0.6 + 0.4 * T), twinkle: 0.85, seed: seed + 41, name: 'city-stars' });
+  group.add(st.points);
+  let lit = 0;
+  ups.push(t => { sweep(t); flyAt(t); lit = 0; for (const b of beacons) { const v = b.b(t); b.m.color.setRGB(1, 0.05, 0.04).multiplyScalar(0.25 + 2.8 * v); lit += v; } });
+  return Object.assign(out, {
+    sunDir: sunDirL.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), facing), stars: st, sky, textures: texs,
+    update(dt, t) { if (ctx.reduced) return; for (const u of ups) u(t); },
+    status: () => `stars ${st.live} · searchlights ${beams.length}`,
+    dispose() { group.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) m.dispose(); }); for (const t of texs) t.dispose(); },
+  });
+}
