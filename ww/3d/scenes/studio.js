@@ -391,7 +391,7 @@ export function build(ctx) {
   return {
     labels: [{ id: 'reels', text: 'downloads ›', at: [0.98, 0.62, -3.05], covers: ['g1', 'g2', 'g3'], enter: 'g1' }],
     root, background, fog, environment, camera: { far: 900, portrait: { vfov: 96, eye: 1.8, pitch: 0 } }, spots, start: 'start', paths, things, lights, passages: {},
-    update, freezeAt: 4.2, grade: { exposure: 1.5 },   // the dot pass's exposure (?expo= for an A/B): albedos first, key:fill ~3.5:1, then this
+    update, freezeAt: 4.2, grade: { exposure: 2.35 },   // the dot pass's exposure (?expo= for an A/B): albedos first, key:fill ~3.5:1, then this
     status: () => `city ${st.city.status ? st.city.status() : ''} · film light ${st.film.color.getHexString()} · marquee ${st.bulbs} bulbs · motes ${st.motes.live}`,
     dispose() {
       root.traverse(o => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) for (const x of [].concat(m)) { for (const k in x) if (x[k] && x[k].isTexture) x[k].dispose(); x.dispose(); } });
