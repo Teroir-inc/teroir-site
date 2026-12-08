@@ -107,6 +107,7 @@ export function supported() {
 
 export async function mount(root, id, opts = {}) {
   if (!/^[a-z0-9-]+$/.test(id)) throw new Error(`ww 3d: bad scene id ${id}`);
+  const sceneId = id;
   const screen = root.querySelector('.portal-screen'), mod = await import(`./scenes/${id}.js`);
   const calm = matchMedia('(prefers-reduced-motion: reduce)'), reduced = calm.matches;
   const coarse = matchMedia('(pointer: coarse)').matches, slow = (navigator.hardwareConcurrency || 8) <= 4 && (navigator.deviceMemory || 8) <= 3;
@@ -122,6 +123,9 @@ export async function mount(root, id, opts = {}) {
   // the wall clock, for gate (f)'s 4-frame capture); a scene may pick its frozen moment with S.freezeAt (seconds)
   const MO = kit.motion(ctx), live = new URLSearchParams(location.search).get('live') === '1';
   const S = await mod.build(ctx), scene = new THREE.Scene();
+  // a place the scene keeps in 2D for now (S.flat): a door arriving there (#spot) opens the page's 2D world at it instead
+  const flat = Array.isArray(S.flat) ? S.flat : [], arrive = /^#[a-z0-9-]+$/.test(location.hash) ? location.hash.slice(1) : '';
+  if (flat.includes(arrive) && !opts.still) { location.replace(doorURL(location.href, id, arrive, true)); return; }
   const frozen = reduced || (!!opts.still && !live), FREEZE = S.freezeAt ?? 7.3, t0 = performance.now();
   let pinned = null, drawnAt = 0;   // a capture may pin the clock (api._motionAt(t)): headless frames are seconds apart
   const motionTime = (t, now) => pinned !== null ? pinned : frozen ? FREEZE : opts.still ? (now - t0) / 1000 : t;
@@ -254,6 +258,7 @@ export async function mount(root, id, opts = {}) {
     // a door into another scene: through boot.js, which opens that room in 3D when it runs in 3D here (opts.rooms3d) and
     // otherwise the page's 2D world at the place of the spot's name (12-08: a site where only some rooms are 3D)
     if (t.to) { const href = doorURL(location.href, t.to.scene, t.to.spot); if (href) { location.assign(href); return; } }
+    if (t.go && flat.includes(t.go)) { location.assign(doorURL(location.href, sceneId, t.go, true)); return; }   // a way into a place still in 2D
     if (t.go) { walkTo(t.go); return; }
     if (t.spot && t.spot !== at && spots[t.spot]) { then = id; walkTo(t.spot); return; }   // walk up to it first
     const c = new THREE.Box3().setFromObject(t.mesh).getCenter(new THREE.Vector3());
@@ -328,7 +333,8 @@ export async function mount(root, id, opts = {}) {
       if (!c.p) { const b = new THREE.Box3().setFromObject(c.t.mesh); c.p = new THREE.Vector3((b.min.x + b.max.x) / 2, b.max.y + 0.08, (b.min.z + b.max.z) / 2); }
       const seen = c.seen || (c.seen = {}); if (!walk && seen[at] === undefined) seen[at] = !blocker(new THREE.Vector3(...spots[at].pos), c.p, c.t);   // a chip shows only from where its thing can be seen
       V.copy(c.p).project(camera);
-      c.on = V.z < 1 && Math.abs(V.x) < 0.94 && Math.abs(V.y) < 0.94 && !walk && seen[at] && !!c.el.textContent;
+      // and only at its own place: a thing with a spot is that place's, even when it is in plain view from another (12-08, the street's tower view)
+      c.on = (!c.t.spot || c.t.spot === at) && V.z < 1 && Math.abs(V.x) < 0.94 && Math.abs(V.y) < 0.94 && !walk && seen[at] && !!c.el.textContent;
       if (c.on) { if (!c.w) { c.w = c.el.offsetWidth; c.h = c.el.offsetHeight; } c.x = kit.clamp((V.x + 1) / 2 * W - c.w / 2, 2, W - c.w - 2); c.y = (1 - V.y) / 2 * H - c.h; }
     }
     // no two overlap: top to bottom, a chip that would cover one already placed moves just below it
