@@ -183,17 +183,19 @@ export function build(ctx) {
 
   // ======== the buildings: fronts at x = +-LW, each its own height, tint and setback; windows, AC units with rust
   // streaks, pipes, sills; the shopfront at the foot is each segment's own (below)
-  const winRec = [], acRec = [], streakRec = [], pipeRec = [], sillRec = [];
+  const balRec = [], winRec = [], acRec = [], streakRec = [], pipeRec = [], sillRec = [];
   function bld(side, z0, z1, H, k, { set = 0, tile = null, winFrom = 4.2 } = {}) {
     const d = 7, face = side * (LW + set), x = face + side * d / 2, zc = (z0 + z1) / 2, len = z0 - z1;
     uvm(box(d, H, len, wallM[k % wallM.length], x, H / 2, zc), 4).name = 'block';
     if (tile) uvm(box(0.06, 3.2, len, tileM(tile), face + side * 0.02, 1.6, zc, { cast: false }), 1);
     box(0.3, 0.25, len + 0.05, wallM[(k + 3) % wallM.length], face - side * 0.08, H - 0.12, zc, { cast: false });   // the parapet's lip
     box(0.5, 0.12, len, M.frame, face - side * 0.22, 3.35, zc, { cast: false });   // a slab edge over the shops
+    if (z0 < 0) { const LB = [[255, 236, 200], [255, 120, 150], [120, 220, 255], [255, 200, 90], [180, 255, 160]]; box(0.1, 0.32, len * R_(0.4, 0.75), glow(LB[(rand() * 5) | 0], R_(0.35, 0.6)), face - side * 0.06, 3.05, zc + R_(-0.5, 0.5), { cast: false }); }   // a lightbox strip along the fascia
     for (let y = winFrom; y < H - 1.4; y += 3.0) for (let z = z0 - 1.0; z > z1 + 0.6; z -= R_(1.9, 2.6)) {
       const lit = rand(), warm = rand() < 0.7;
       winRec.push({ x: face - side * 0.02, y, z, side, c: lit < 0.42 ? (warm ? [255, R_(170, 210), R_(100, 140)] : [170, 205, 255]) : lit < 0.55 ? [120, 90, 160] : [70, 66, 92], k: lit < 0.42 ? R_(0.35, 0.6) : 0.5 });
       sillRec.push([face - side * 0.06, y - 0.72, z]);
+      if (y > 6 && y < H - 3 && rand() < 0.22) balRec.push([face, y - 0.75, z, side]);
       if (rand() < 0.38) { const ay = y - R_(0.2, 0.9), az = z + R_(-0.9, 0.9); acRec.push([face - side * 0.2, ay, az]); streakRec.push([face - side * 0.012, ay - 0.95, az + R_(-0.2, 0.2), side]); }
     }
     for (let i = 0; i < (rand() < 0.6 ? 2 : 1); i++) pipeRec.push([face - side * 0.08, H / 2, z0 - 0.25 - rand() * (len - 0.5), H]);
@@ -218,6 +220,14 @@ export function build(ctx) {
     const stM = new THREE.MeshBasicMaterial({ color: lin([70, 40, 26]), transparent: true, opacity: 0.55, depthWrite: false }), st = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.22, 1.5), stM, streakRec.length);
     streakRec.forEach(([x, y, z, s], i) => { q.position.set(x, y, z); q.rotation.set(0, -s * Math.PI / 2, 0); q.updateMatrix(); st.setMatrixAt(i, q.matrix); }); add(st, { cast: false, receive: false });
     const pp = named(new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.06, 1, 8), M.rust, pipeRec.length), 'pipes'); pipeRec.forEach(([x, y, z, h], i) => { q.position.set(x, y, z); q.rotation.set(0, 0, 0); q.scale.set(1, h, 1); q.updateMatrix(); pp.setMatrixAt(i, q.matrix); }); add(pp); }
+  { const n = balRec.length, q = new THREE.Object3D(), slab = new THREE.InstancedMesh(new THREE.BoxGeometry(0.85, 0.08, 1.9), M.frame, n), rail = new THREE.InstancedMesh(new THREE.BoxGeometry(0.04, 0.05, 1.9), M.iron, n * 2), bars = new THREE.InstancedMesh(new THREE.BoxGeometry(0.025, 0.95, 0.025), M.iron, n * 8);
+    const cloth = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.32, 0.5), kit.mat(ctx, { color: 0xffffff, rough: 0.9, side: 'double' }), n * 3), CL = [[230, 226, 214], [120, 150, 200], [210, 90, 80], [240, 200, 120], [150, 190, 150]];
+    let bi = 0, ci = 0; balRec.forEach(([face, y, z, side], i) => { const x = face - side * 0.43;
+      q.rotation.set(0, 0, 0); q.scale.set(1, 1, 1); q.position.set(x, y, z); q.updateMatrix(); slab.setMatrixAt(i, q.matrix);
+      q.position.set(face - side * 0.84, y + 0.95, z); q.updateMatrix(); rail.setMatrixAt(2 * i, q.matrix); q.position.set(face - side * 0.84, y + 0.5, z); q.updateMatrix(); rail.setMatrixAt(2 * i + 1, q.matrix);
+      for (let k = 0; k < 8; k++) { q.position.set(face - side * 0.84, y + 0.5, z - 0.9 + k * 0.257); q.updateMatrix(); bars.setMatrixAt(bi++, q.matrix); }
+      for (let k = 0; k < 3; k++) { const on = rand() < 0.6; q.position.set(face - side * 0.6, y + 1.35, z - 0.6 + k * 0.6); q.rotation.set(0, Math.PI / 2, 0); q.scale.setScalar(on ? 1 : 0); q.updateMatrix(); cloth.setMatrixAt(ci, q.matrix); cloth.setColorAt(ci++, lin(CL[(i + k) % 5])); } });
+    named(slab, 'balconies'); for (const m of [slab, rail, bars, cloth]) add(m, { cast: m !== bars }); named(cloth, 'laundry'); }
   const acFaces = []; { const fm = new THREE.MeshStandardMaterial({ color: 0xffffff, map: atlas, roughness: 0.7 }); acRec.forEach(([x, y, z]) => { if (z < -30) return; const f = plane(0.5, 0.5, 'acface', fm); f.position.set(x, y, z + 0.395); add(f, { cast: false }); acFaces.push(f); }); }
 
   // ======== blade signs: stacked vertical signs sticking out over the lane on both sides, different sizes and colours,
@@ -343,7 +353,7 @@ export function build(ctx) {
 
   // ======== the vending machine (right, near): a white cabinet, its lit window of cans, the drop, a bin beside it
   const vend = group('vending'); vend.position.set(LW - 0.5, 0, 0.2); vend.rotation.y = -Math.PI / 2 + 0.3;
-  box(0.95, 1.85, 0.72, kit.mat(ctx, { color: 0x8a96a8, rough: 0.4 }), 0, 0.93, 0, { to: vend });
+  box(0.95, 1.85, 0.72, kit.mat(ctx, { color: 0x687890, rough: 0.4 }), 0, 0.93, 0, { to: vend });
   const vendM = signMat(0.16, 0.25); const vf = plane(0.86, 1.72, 'vend', vendM); vf.position.set(0, 0.95, 0.365); add(vf, { to: vend, cast: false });
   box(1.0, 0.12, 0.78, M.frame, 0, 1.9, 0.02, { to: vend });
   cyl(0.2, 0.18, 0.6, kit.mat(ctx, { color: 0x3a7ac0, rough: 0.5 }), 0.75, 0.3, 0.1, { to: vend });   // the can bin
@@ -470,7 +480,7 @@ export function build(ctx) {
   if (tier >= 2) kit.shadowCaster(ctx, lampSpot);
   const pt = (c, k, d, x, y, z) => { const l = new THREE.PointLight(lin(c), k, d, 2); l.position.set(x, y, z); root.add(l); return l; };
   const shopL = pt([255, 176, 110], 14, 9, SX - 0.6, 2.2, GZ + 0.6);
-  const vendL = pt([170, 215, 255], 4, 5, LW - 1.1, 1.1, 0.0);
+  const vendL = pt([170, 215, 255], 1.2, 5, LW - 1.6, 1.3, -0.6);
   const kioskL = pt([255, 190, 200], 5, 6, LW - 1.0, 2.0, NZ);
   const izaL = pt([255, 90, 60], 9, 10, -LW + 0.9, 2.6, IZ);
   const tealL = pt([80, 230, 220], 8, 11, LW - 0.8, 4.5, S2 - 2.4);
@@ -511,7 +521,7 @@ export function build(ctx) {
     // taps: which thing is the camera leaning toward?
     const toVend = near([LW - 0.5, 1, 0.2], 0.7) || near([LW - 0.6, 1.5, NZ], 0.9), toShop = near([SX, 1.5, GZ], 0.85);
     poke.vend = kit.ease(poke.vend, toVend ? 1 : 0, dt, toVend ? 8 : 1); poke.free = kit.ease(poke.free, toShop ? 1 : 0, dt, toShop ? 8 : 0.8); poke.cat = kit.ease(poke.cat, toVend || toShop ? 1 : 0, dt, 3);
-    vendM.emissiveIntensity = 0.16 * vendFl(t) * (1 + 0.8 * poke.vend); vendL.intensity = 4 * (1 + poke.vend);
+    vendM.emissiveIntensity = 0.16 * vendFl(t) * (1 + 0.8 * poke.vend); vendL.intensity = 1.2 * (1 + 1.5 * poke.vend);
     if (poke.free > 0.05) free.group.children[0].material.color.multiplyScalar(0.4 + 0.6 * (Math.floor(t * 8) % 2) * poke.free + (1 - poke.free) * 0.6);   // the chase
     catYaw = kit.ease(catYaw, poke.cat * -0.7 + 0.25 * Math.sin(t * 0.37), dt, 3); catPitch = kit.ease(catPitch, poke.cat * 0.5, dt, 4); catHead.rotation.set(catPitch, catYaw, 0);
     trainAt(t - 2.8);
@@ -528,7 +538,7 @@ export function build(ctx) {
     background: lin([60, 44, 90]),
     fog: new THREE.Fog(lin([110, 80, 130]), 60, 800),
     environment, environmentIntensity: 0.7,
-    grade: { exposure: 2.6, shadow: [40, 30, 70], high: [255, 200, 150] },
+    grade: { exposure: 2.5, shadow: [40, 30, 70], high: [255, 200, 150] },
     freezeAt: 7.3,
     update,
     status: () => `signs ${bladeRec.length} · steam ${steam.live} · moths ${moths.live}${train.visible ? ' · train' : ''}`,
