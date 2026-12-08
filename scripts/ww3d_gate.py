@@ -14,6 +14,8 @@ A room ships only when all five pass AND the scoring judge calls its look "same 
       the 4 frames names 4+ moving things from the room's `moving` list, its `hero` among them (owner 12-07)
 
   python3 scripts/ww3d_gate.py prompt FRAME.png [FRAME.png ...]           the blind describer's prompt, to stdout
+  python3 scripts/ww3d_gate.py prompt-exterior FRAME.png [...]          the same for an exterior view: (c) asks about the
+                                                                        main facade (rooms.json "class": "exterior")
   python3 scripts/ww3d_gate.py check ROOM FRAME.png [BLIND.json]          all five (a, b without BLIND.json; c-e need it)
   python3 scripts/ww3d_gate.py motion-prompt F0.png F1.png F2.png F3.png     gate (f)'s blind motion prompt
   python3 scripts/ww3d_gate.py motion ROOM F0.png F1.png F2.png F3.png [MOTION.json]   gate (f)
@@ -113,9 +115,13 @@ def word(syn, text):
 def blind_checks(room, B):
     R = json.load(open(ROOMS))[room]
     if not isinstance(B, dict): B = {}
-    sh = B.get('floor_shadow_pattern'); sh = sh if isinstance(sh, dict) else {}
+    ext = R.get('class') == 'exterior'
+    # (c) rooms: a readable light-and-shadow pattern on the floor. Exterior views (orchestrator 12-08, exterior only): a
+    # readable cast light-and-shadow pattern on the main facade (e.g. rib or sill shadows from the low sun), named blind.
+    sh = B.get('facade_shadow_pattern' if ext else 'floor_shadow_pattern'); sh = sh if isinstance(sh, dict) else {}
     where = str(sh.get('where', '')).lower()
-    c = sh.get('readable') is True and any(word(w, where) for w in ('floor', 'rug', 'carpet', 'carpeted', 'ground', 'floorboard', 'tile', 'runner', 'street', 'pavement', 'road', 'sidewalk', 'paving', 'cobble'))
+    SURF = ('facade', 'front', 'wall', 'walls', 'building', 'tower', 'face', 'side') if ext else ('floor', 'rug', 'carpet', 'carpeted', 'ground', 'floorboard', 'tile', 'runner', 'street', 'pavement', 'road', 'sidewalk', 'paving', 'cobble')
+    c = sh.get('readable') is True and any(word(w, where) for w in SURF)
     L = B.get('layers'); L = L if isinstance(L, dict) else {}
     names = [str(L.get(k, '')).strip().lower() for k in ('near', 'middle', 'far')]
     d = all(len(x) > 2 for x in names) and len(set(names)) == 3
@@ -125,7 +131,7 @@ def blind_checks(room, B):
         k = next((k for k, syn in R['objects'].items() if k not in hit and any(word(s_, o) for s_ in syn)), None)
         if k: hit.append(k)
     e = len(hit) >= 8
-    return [('c', c, f"floor shadow pattern: {'readable' if sh.get('readable') is True else 'not readable'} ({sh.get('where', '-')}: {sh.get('what', '-')})"),
+    return [('c', c, f"{'facade' if ext else 'floor'} shadow pattern: {'readable' if sh.get('readable') is True else 'not readable'} ({sh.get('where', '-')}: {sh.get('what', '-')})"),
             ('d', d, 'depth layers: ' + ' / '.join(names)),
             ('e', e, f"{len(hit)} objects named correctly (want 8+): {', '.join(sorted(hit))}")]
 
@@ -191,6 +197,9 @@ For EACH image, reply with one JSON object on its own line, in this exact shape 
  "floor_shadow_pattern": {{"readable": <true if light falls on the floor or a rug in a pattern of light and cast shadow you can make out, else false>,
    "where": "<where in the frame>", "what": "<what casts it, if you can tell>"}}}}
 Name an object only if a stranger would name it the same way. Leave a layer as "" if there is none."""
+# exterior views (rooms.json "class": "exterior"): (c) asks about the main facade instead of the floor
+PROMPT_EXTERIOR = PROMPT.replace('"floor_shadow_pattern": {{"readable": <true if light falls on the floor or a rug in a pattern of light and cast shadow you can make out, else false>,',
+    '"facade_shadow_pattern": {{"readable": <true if light falls on the main building front in a pattern of light and cast shadow you can make out (for example shadows of ribs, ledges or sills), else false>,')
 
 
 G_PROMPT = """You are shown one still from a website, a picture of a room drawn in dots. The rounded chips with text are
@@ -229,7 +238,7 @@ def gate_g(state, answer=None):
 
 
 def main(a):
-    if not a or a[0] not in ('prompt', 'check', 'selftest', 'motion-prompt', 'motion', 'g-prompt', 'g'): print(__doc__); return 2
+    if not a or a[0] not in ('prompt', 'prompt-exterior', 'check', 'selftest', 'motion-prompt', 'motion', 'g-prompt', 'g'): print(__doc__); return 2
     if a[0] == 'g-prompt': print(G_PROMPT.format(frame=os.path.abspath(a[1]))); return 0
     if a[0] == 'g':   # g STATE.json [BLIND.json]: the capture's _state() (shot with the still)
         st = json.load(open(a[1])); ans = None
@@ -252,6 +261,7 @@ def main(a):
         for k, ok, why in res: print(f"  {'PASS' if ok else 'FAIL'} ({k}) {why}")
         print(f"{room}: motion {'PASS' if all(ok for _, ok, _ in res) else 'GATE FAILED'}"); return 0 if all(ok for _, ok, _ in res) else 1
     if a[0] == 'prompt': print(PROMPT.format(frames=', '.join(os.path.abspath(f) for f in a[1:]))); return 0
+    if a[0] == 'prompt-exterior': print(PROMPT_EXTERIOR.format(frames=', '.join(os.path.abspath(f) for f in a[1:]))); return 0
     if a[0] == 'selftest': return selftest()
     room, frame = a[1], a[2]
     res = []
