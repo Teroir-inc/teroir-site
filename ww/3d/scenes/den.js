@@ -11,7 +11,7 @@
 // Same coordinates as when it was part of the shop (the room runs z -13 .. -19.5).
 // Ids are the 2D shop's: bundle (kind guide, light g-bundle), back (the way out).
 export const meta = { id: 'den', name: 'free.street: the den' };
-export const inventory = ['way-out', 'den-vault', 'vault-wheel', 'den-fire', 'den-relief', 'den-laylight', 'shop-plinth', 'shop-chair', 'den-lamp', 'den-table', 'rug', 'pass', 'den-spot', 'key-light', 'window-light', 'city', 'den-glazing', 'den-chandelier', 'fire-light'];
+export const inventory = ['way-out', 'den-vault', 'vault-wheel', 'den-fire', 'den-relief', 'den-laylight', 'shop-plinth', 'shop-chair', 'den-lamp', 'den-table', 'rug', 'pass', 'den-spot', 'key-light', 'window-light', 'city-club', 'den-glazing', 'den-chandelier', 'fire-light'];
 export const models = ['den-glazing', 'den-chandelier', 'den-stanchion', 'den-vault', 'den-back', 'den-fire', 'den-relief', 'den-laylight', 'den-lamp', 'den-table', 'shop-chair', 'shop-plinth'];
 
 export function build(ctx) {
@@ -63,12 +63,11 @@ export function build(ctx) {
     for (let r = 2; r < W * 0.72; r += 1.5) { const v = 110 + (rnd() - 0.5) * 60; c.strokeStyle = `rgba(${v + 30 | 0},${v + 24 | 0},${v + 16 | 0},0.5)`; c.beginPath(); c.arc(W / 2, H / 2, r, 0, 6.29); c.stroke(); }
   });
   brushed.repeat.set(0.5, 0.5); brushed.offset.set(0.5, 0.5);
-  const mottle = T(256, 256, (c, W, H) => { c.fillStyle = '#9a7656'; c.fillRect(0, 0, W, H); for (let k = 0; k < 700; k++) { const l = rnd(); c.fillStyle = `rgba(${l > 0.5 ? '190,160,120' : '80,58,40'},0.12)`; const r = 3 + rnd() * 14; c.beginPath(); c.arc(rnd() * W, rnd() * H, r, 0, 6.29); c.fill(); } });
   const M = {
     panel: textured(ebony, { rough: 0.35, bump: 1.2 }),
     gold: kit.gold(ctx), bright: kit.gold(ctx, 0.2),
     goldLine: kit.mat(ctx, { color: 0xc8a050, rough: 0.3, metal: 1, emissive: [255, 190, 96], power: 0.2 }),
-    plaster: textured(mottle, { rough: 0.9, bump: 2 }),
+    plaster: kit.surface(ctx, 'plaster', { tone: [160, 124, 92], repeat: [5, 5], seed: 5 }),
     stone: textured(travertine, { rough: 0.45, bump: 2 }),   // the fireplace: travertine, so the firelight has something to warm
     steel: textured(brushed, { rough: 0.38, metal: 0.7, bump: 0.6 }),
     leather: textured(leatherT, { rough: 0.38, bump: 2.5 }),
@@ -87,7 +86,7 @@ export function build(ctx) {
   const H = 5.4;
   box(5.2, 0.1, 9, textured(marble, { rough: 0.45, bump: 0.8 }), 0, -0.05, -15, { cast: false });
   prop('den-back', { wall: M.panel, trim: M.goldLine }, 0, 0, -19.5, 0, { cast: false }); uvAll(root.getObjectByName('den-back'), 0.8);
-  { const t = ebony.clone(); t.repeat.set(7, 2); t.needsUpdate = true; const m = textured(t, { rough: 0.35, bump: 1.2 }); box(5.2, H - 3.2, 0.34, m, 0, 3.2 + (H - 3.2) / 2, -19.67, { cast: false }); }   // finer grain up there: wide streaks read as towers   // the back wall carried up to the ceiling
+  box(5.2, H - 3.2, 0.34, kit.surface(ctx, 'panel', { tone: [128, 92, 66], repeat: [5.2, 2.2], panel: [0.65, 1.0], seed: 3 }), 0, 3.2 + (H - 3.2) / 2, -19.67, { cast: false });   // the upper wall: recessed panels   // the back wall carried up to the ceiling
   for (let k = 0; k <= 8; k++) box(0.03, H - 3.3, 0.03, M.goldLine, -2.6 + k * 0.65, 3.25 + (H - 3.3) / 2, -19.49, { cast: false });   // gold beads up the upper panelling
   box(5.2, 0.12, 0.08, M.goldLine, 0, H - 0.06, -19.46, { cast: false });
   const FX = 1.38;
@@ -98,18 +97,9 @@ export function build(ctx) {
     const g = prop('den-glazing', { frame: M.bronze }, sd * 2.6, 0, -16.25, 0); if (sd > 0) g.group.scale.x = -1;
     const pane = new THREE.Mesh(new THREE.PlaneGeometry(6.5, H), glassM); pane.rotation.y = Math.PI / 2; pane.position.set(sd * 2.64, H / 2, -16.25); root.add(pane);
   }
-  // the city beyond (a stand-in panorama until kit.city lands): blue hour, towers with lit windows, the sea of lights below
-  const cityT = T(1024, 256, (c, W, H2) => {
-    const g = c.createLinearGradient ? c.createLinearGradient(0, 0, 0, H2) : null;
-    if (g) { g.addColorStop(0, '#1a1c48'); g.addColorStop(0.45, '#4a3a7a'); g.addColorStop(0.62, '#c86a6a'); g.addColorStop(0.7, '#f0a070'); g.addColorStop(0.72, '#2a2440'); g.addColorStop(1, '#141020'); c.fillStyle = g; } c.fillRect(0, 0, W, H2);
-    const base = H2 * 0.72;
-    for (let k = 0; k < 140; k++) { const w = 7 + rnd() * 25, h = 10 + Math.pow(rnd(), 2.2) * 115, x = rnd() * W, v = 30 + rnd() * 30; c.fillStyle = `rgb(${v | 0},${v * 0.9 | 0},${v * 1.4 | 0})`; c.fillRect(x, base - h, w, h + 4);
-      for (let yy = base - h + 3; yy < base; yy += 4) for (let xx = x + 2; xx < x + w - 2; xx += 3.5) if (rnd() < 0.38) { c.fillStyle = rnd() < 0.85 ? 'rgba(255,214,150,0.9)' : 'rgba(170,210,255,0.9)'; c.fillRect(xx, yy, 1.5, 2); } }
-    { const x = W * 0.3; c.fillStyle = '#2c2848'; c.fillRect(x, base - 165, 30, 167); c.fillRect(x + 9, base - 190, 12, 30); c.fillStyle = '#ff5a8a'; c.fillRect(x + 13, base - 200, 3, 11); }   // the landmark: the rooftop club's tower
-    for (let k = 0; k < 1500; k++) { c.fillStyle = rnd() < 0.8 ? 'rgba(255,200,130,0.8)' : 'rgba(150,200,255,0.8)'; c.fillRect(rnd() * W, base + 2 + Math.pow(rnd(), 0.7) * (H2 - base), 1.5, 1.5); }   // the streets below
-  }, [2, 1]);
-  const city = new THREE.Mesh(new THREE.CylinderGeometry(40, 40, 40, 64, 1, true), new THREE.MeshBasicMaterial({ map: cityT, side: THREE.BackSide, color: col([255, 255, 255]).multiplyScalar(0.85) }));
-  city.position.set(0, 2, -16); city.name = 'city'; root.add(city);
+  // the city beyond: the shared penthouse view (kit.city), seen through both glazed sides toward the back
+  const city = kit.city(ctx, { facing: 0, height: 60, time: 0.55, arc: 95, seed: 11 }); root.add(city.group);
+
 
   // ---- the ceiling: coffered plaster with gold beams, open over the rug for the laylight; the chandelier hangs from it
   const LX = 0, LZ = -16.6, LW = 1.8, LD = 1.3, CY = H + 0.05;
@@ -126,7 +116,7 @@ export function build(ctx) {
   prop('den-chandelier', { gold: M.gold, glass: frostCh }, LX, H, LZ);
   const key = new THREE.PointLight(col([255, 206, 150]), 3.2, 9, 1.4); key.position.set(LX, H - 1.75, LZ); key.name = 'key-light'; root.add(key);   // the warm practical: the chandelier
   // the window: blue hour through the left glazing, the cool fill and the pattern-maker (its mullions cross the rug)
-  const win = spot('window-light', [150, 160, 255], 2.6, 0.32, 0.35, [-9, 6.2, -19.2], [0.4, 0, -16.2]); kit.shadowCaster(ctx, win);
+  const win = spot('window-light', [150, 160, 255], 5, 0.32, 0.35, [-9, 6.2, -19.2], [0.4, 0, -16.2]); kit.shadowCaster(ctx, win);
   win.shadow.camera.near = 5; win.shadow.camera.far = 16;
 
   // the way out, in view: two brass stanchions and a velvet rope on the near left, where you came in through the curtain
@@ -152,8 +142,8 @@ export function build(ctx) {
   // ---- the fireplace on the right of the back wall, the sunburst relief over it, two uplights in cups on the mantel
   const fire = prop('den-fire', { stone: M.stone, back: M.soot, trim: M.gold, logs: M.log, flames: M.flame }, FX, 0, -19.5);
   const flames = fire.parts.flames; flames.castShadow = false; flames.receiveShadow = false;
-  prop('den-relief', { rays: M.bright }, FX, 1.3, -19.14, 0, { cast: false });
-  const ups = [-1, 1].map(s => spot('uplight', [255, 206, 140], 4, 0.55, 0.8, [FX + s * 0.75, 1.32, -19.0], [FX + s * 0.2, 2.4, -19.14]));
+  prop('den-relief', { rays: kit.mat(ctx, { color: 0xd4a640, rough: 0.45, metal: 0.5 }) }, FX, 1.3, -19.14, 0, { cast: false });   // satin gold: it takes the uplights' light, not only their glint
+  const ups = [-1, 1].map(s => spot('uplight', [255, 206, 140], 9, 0.55, 0.8, [FX + s * 0.75, 1.32, -19.0], [FX + s * 0.2, 2.4, -19.14]));
   const fireL = spot('fire-light', [255, 138, 52], 6, 1.05, 0.9, [FX, 0.42, -18.95], [FX - 0.9, 0, -14.6]); kit.shadowCaster(ctx, fireL);
   fireL.shadow.camera.near = 0.2; fireL.shadow.camera.far = 9;
   const embers = kit.particles(ctx, { count: 40, box: { x: [FX - 0.3, FX + 0.3], y: [0.3, 1.0], z: [-19.3, -19.1] }, drift: [0, 0.35, 0], wobble: 0.03, size: 0.018, color: [255, 150, 60], power: 2.4, twinkle: 0.8, fade: 'top', seed: 11, name: 'embers' });
@@ -170,6 +160,7 @@ export function build(ctx) {
     for (let x = 64; x < W - 50; x += 26) { c.fillStyle = '#e0bc70'; c.fillRect(x, 20, 10, 6); c.fillRect(x, H - 26, 10, 6); }
   });
   const rug = box(3.8, 0.02, 4.6, kit.mat(ctx, { color: 0xffffff, map: rugTex, rough: 0.95 }), 0.1, 0.01, -16.0, { cast: false }); rug.name = 'rug';
+  { const fab = kit.surface(ctx, 'fabric', { tone: [150, 60, 50], repeat: [3.8, 4.6], seed: 9 }); rug.material.bumpMap = fab.bumpMap; rug.material.bumpScale = fab.bumpScale; rug.material.roughnessMap = fab.roughnessMap; }   // the weave
 
   // ---- two club chairs facing each other across the table in front of the fire; the table; the floor lamp; sconces
   prop('shop-chair', { leather: M.leather, feet: M.gold }, 0.45, 0, -17.6, Math.PI / 2 + 0.45);
@@ -188,14 +179,14 @@ export function build(ctx) {
   const face = kit.tex(ctx, 256, 160, (c, W, H) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.fillStyle = '#141414';
     c.fillRect(10, 10, W - 20, 16); c.fillRect(10, H - 26, W - 20, 16); c.fillRect(10, 10, 16, H - 20); c.fillRect(W - 26, 10, 16, H - 20);
     c.font = 'bold 104px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('W', W / 2, H / 2 + 6); });
-  const card = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.21, 0.02), kit.mat(ctx, { map: face, color: 0xd8b04a, rough: 0.22, metal: 1, emissive: [255, 196, 80], power: 0.15 })); card.castShadow = true; pass.add(card);
+  const card = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.21, 0.02), kit.mat(ctx, { map: face, color: 0xd8b04a, rough: 0.3, metal: 0.55, emissive: [255, 196, 80], power: 0.1 })); card.castShadow = true; pass.add(card);
   const edge = new THREE.Mesh(new THREE.BoxGeometry(0.352, 0.222, 0.006), new THREE.MeshBasicMaterial({ color: col([255, 214, 120]).multiplyScalar(2.2), toneMapped: false })); pass.add(edge); edge.position.z = -0.004;
   hitBox(pass, 0.6, 0.6, 0.5, 0, -0.05, 0);
   let passOn = 0, passK = 0, near = 0, spin = 0, ang = 0; const camAt = new THREE.Vector3();
   card.onBeforeRender = (r, s, cam) => { camAt.setFromMatrixPosition(cam.matrixWorld); };   // where the visitor stands: leaning in to the pass (a tap) spins it up
   light('g-bundle', false, v => { passOn = v ? 1 : 0; });
   things.push({ id: 'bundle', kind: 'guide', mesh: pass, light: 'g-bundle', flash: [255, 205, 96], spot: 'den', label: 'the pass ›', at: [PL.x + 0.05, 0.62, PL.z + 0.2] });
-  const passSpot = spot('den-spot', [255, 226, 180], 40, 0.14, 0.5, [PL.x + 0.4, 3.15, PL.z + 0.5], [PL.x, 1.0, PL.z], 2)   // falls off with distance: the pass bright, the floor under it not;
+  const passSpot = spot('den-spot', [255, 226, 180], 20, 0.14, 0.5, [PL.x + 0.4, 3.15, PL.z + 0.5], [PL.x, 1.0, PL.z], 2)   // falls off with distance: the pass bright, the floor under it not;
   const sparkles = kit.particles(ctx, { count: 50, box: { x: [PL.x - 0.35, PL.x + 0.35], y: [0.88, 1.45], z: [PL.z - 0.3, PL.z + 0.3] }, drift: [0, 0.06, 0], wobble: 0.05, size: 0.016, color: [255, 226, 150], power: 3, twinkle: 1, seed: 17, name: 'sparkles' });
   root.add(sparkles.points);
   const motes = kit.particles(ctx, { count: 160, box: { x: [-1.0, 0.8], y: [0.2, 3.1], z: [-17.6, -15.6] }, drift: [0.01, -0.025, 0.008], wobble: 0.06, size: 0.012, color: [255, 236, 200], power: 0.9, twinkle: 0.6, seed: 19, name: 'motes' });
@@ -203,7 +194,7 @@ export function build(ctx) {
 
   // every textured surface without UVs (the raea props) gets box-projected ones, at its material's scale
   { const scale = new Map([[M.leather, 3], [M.stone, 1], [M.panel, 0.8], [M.steel, 1]]); root.traverse(o => { if (o.isMesh && !o.geometry.attributes.uv && scale.has(o.material)) boxUV(o.geometry, scale.get(o.material)); }); }
-  root.add(new THREE.HemisphereLight(0xb8b0d0, 0x3a2820, 0.5));
+  root.add(new THREE.HemisphereLight(0xb8b0d0, 0x3a2820, 0.3));
 
   // ---- motion, all on the engine's motion clock (frozen under reduced motion and in stills)
   const fl = kit.flicker({ seed: 3, rate: 7, depth: 0.45 }), fl2 = kit.flicker({ seed: 9, rate: 11, depth: 0.5 }), wob = kit.noise(21), wob2 = kit.noise(23);
@@ -230,12 +221,13 @@ export function build(ctx) {
       door: { pos: [0, 1.5, -11.0], look: [0, 1.5, -9], yaw: [-3, 3], pitch: [-3, 3] },   // the way back's fallback when the shop is not 3D here
     },
     paths: {},
-    camera: { portrait: { vfov: 97, eye: 1.5, pitch: -1 } },
+    camera: { far: 900, portrait: { vfov: 97, eye: 1.5, pitch: -1 } },
     background: new THREE.Color(0x05040a),
-    grade: { exposure: 1.7 },
-    environmentIntensity: 1.0,
-    environment: kit.envMap(ctx, { sky: [200, 170, 130], horizon: [200, 140, 90], floor: [120, 80, 50], spots: [[0.25, 0.05, 0.12, [255, 236, 200]], [0.55, 0.55, 0.08, [255, 140, 60]], [0.8, 0.4, 0.05, [255, 214, 160]]] }),   // the laylight overhead, the fire, the lamp
-    update(dt) {
+    grade: { exposure: 2.3 },
+    environmentIntensity: 0.35,
+    environment: kit.envMap(ctx, { sky: [70, 70, 110], horizon: [150, 110, 90], floor: [60, 40, 30], spots: [[0.25, 0.05, 0.12, [255, 236, 200]], [0.55, 0.55, 0.08, [255, 140, 60]], [0.8, 0.4, 0.05, [255, 214, 160]]] }),   // the laylight overhead, the fire, the lamp
+    update(dt, t) {
+      city.update(dt, t);
       passK = kit.ease(passK, passOn, dt, 4); edge.material.color.copy(col([255, 214, 120])).multiplyScalar(0.9 + 1.2 * passK);
     },
     status: () => `wheel ${reduced ? 0 : WHEEL} rev/s · fire ${fireNow.toFixed(2)} · smoke ${smoke.live}`,
