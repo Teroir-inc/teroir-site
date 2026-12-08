@@ -378,9 +378,9 @@ export function build(ctx) {
   placeChain(0);
   { const nz = kit.noise(71); if (!reduced) ups.push((dt, t) => { const sw = nz(t * 0.55) - 0.5; chainPiv.rotation.x = (1 - chainK) * 1.0 * sw; chainSag = 1 + 0.55 * sw; }); }   // it swings and its sag lifts and drops (5-8 cm: 4-5 dots)
   const blackWay = new THREE.Group(); hitBox(blackWay, 1.7, 2.5, 0.6, 0, 1.25, -12.9); root.add(blackWay);
-  const denWay = thing({ id: 'den', kind: 'way', go: 'den-door', mesh: blackWay, label: 'THE DEN ›', at: [0.7, 1.2, -12.85], flash: [255, 200, 90], spot: 'backroom' });
+  const denWay = thing({ id: 'den', kind: 'way', go: 'den-door', to: { scene: 'den', spot: 'den' }, mesh: blackWay, label: 'THE DEN ›', at: [0.7, 1.2, -12.85], flash: [255, 200, 90], spot: 'backroom' });   // THE DEN is open to all (as the live 2D): through the curtain into den.js
   light('chain', true, v => { if (v) chainTo = 0; });
-  light('chain-down', false, v => { chainTo = v ? 1 : 0; if (v) denWay.to = { scene: 'den', spot: 'den' }; else delete denWay.to; });   // the chain unhooked: through the curtain into THE DEN (den.js), when it runs in 3D; else you still look in from the threshold
+  light('chain-down', false, v => { chainTo = v ? 1 : 0; });   // the chain unhooked: through the curtain into THE DEN (den.js), when it runs in 3D; else you still look in from the threshold
   box(1.8, 2.6, 0.05, M.lacquer, 0, 1.3, -13.35, { cast: false });   // behind the curtain: dark lacquer (THE DEN itself is its own scene, den.js)
 
   { const t = new THREE.Group(), wood = M.oak, paper = M.paper;   // the reading table, near you (owner 12-08 via mentor: one thing close)
