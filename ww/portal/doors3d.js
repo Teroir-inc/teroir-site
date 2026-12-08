@@ -5,11 +5,12 @@
 // The address of a door into another room of this page: ?room=<scene>, and #<spot> for where to stand. boot.js reads
 // it: when that room runs in 3D here it mounts its scene at that spot; when it does not, the page's 2D world opens at the
 // place of that name (a 2D place or a curtain, e.g. #backroom).
-// flat: the place is not 3D yet (a scene's `flat` list), so ?3d=0 gives the page's 2D world there.
+// flat: the place is not 3D yet (a scene's `flat` list), so ?flat=1 gives the page's 2D world there (only for this room:
+// the page's other 3D rooms stay 3D, and ?3d=0 keeps meaning "3D failed, stay 2D").
 export function doorURL(href, scene, spot = '', flat = false) {
   if (!/^[a-z0-9-]+$/.test(scene || '')) return '';
   const u = new URL(href); u.searchParams.set('room', scene); u.hash = /^[a-z0-9-]+$/.test(spot || '') ? spot : '';
-  if (flat) u.searchParams.set('3d', '0'); else if (u.searchParams.get('3d') === '0') u.searchParams.delete('3d');
+  if (flat) u.searchParams.set('flat', '1'); else u.searchParams.delete('flat');
   return u.href;
 }
 
