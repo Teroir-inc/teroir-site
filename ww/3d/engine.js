@@ -81,11 +81,12 @@ export function gradeKnots(lums, g = GRADE) {   // [in, out]: 7 knots each, from
 }
 
 // PITCH: the dot pitch in CSS px, one setting for every scene, by device class (a slow device, a phone, a desktop). Only
-// the governor coarsens it, in steps, when the frame rate drops. Any 3D view may try another pitch with ?pitch=<px> (2 to 8; ?dots= is the 2D portal's).
-export const PITCH = { slow: 4.2, phone: 3.4, desktop: 4 };
+// the governor coarsens it, in steps, when the frame rate drops. Any 3D view may try another pitch with ?pitch=<px> (1.5 to 8; ?dots= is the 2D portal's).
+// 12-08, the owner chose the finer dots: a phone at 2 px (~195 across), a desktop to match, a slow device a step coarser.
+export const PITCH = { slow: 2.5, phone: 2, desktop: 2.4 };
 export function dotPitch(device, query = '') {
   const q = +new URLSearchParams(query).get('pitch');
-  return q >= 2 && q <= 8 ? q : PITCH[device] ?? PITCH.desktop;
+  return q >= 1.5 && q <= 8 ? q : PITCH[device] ?? PITCH.desktop;
 }
 
 export function framing(S, id, aspect, fov = 60) {
@@ -167,18 +168,22 @@ export async function mount(root, id, opts = {}) {
   // ---- size: the dot pitch (CSS px) sets the grid; the scene is drawn at 2 texels a dot (1 when the phone struggles)
   const DOT = dotPitch(device, location.search), LEVELS = [DOT, DOT * 1.25, DOT * 1.55, DOT * 1.9];
   let level = 0, ss = tier === 0 ? 1 : 2, W = 1, H = 1, dpr = 1, cols = 1, rows = 1;
+  // the bloom is sized by the screen, not the dots (a texel every 6.8 CSS px), so the glow's halo is the same width at any pitch
+  const BW = () => Math.max(8, Math.round(W / 6.8)), BH = () => Math.max(8, Math.round(H / 6.8));
   function fit() {
     const r = screen.getBoundingClientRect(); W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
     dpr = Math.min(devicePixelRatio || 1, 2); renderer.setPixelRatio(dpr); renderer.setSize(W, H, false);
     const pitch = LEVELS[level] * dpr; cols = Math.ceil(W * dpr / pitch); rows = Math.ceil(H * dpr / pitch);
-    rtScene.setSize(cols * ss, rows * ss); MO.rtH.value = rows * ss; rtA.setSize(Math.max(8, cols >> 1), Math.max(8, rows >> 1)); rtB.setSize(Math.max(8, cols >> 1), Math.max(8, rows >> 1));
+    rtScene.setSize(cols * ss, rows * ss); MO.rtH.value = rows * ss; rtA.setSize(BW(), BH()); rtB.setSize(BW(), BH());
     dotsMat.uniforms.uGrid.value.set(cols, rows); dotsMat.uniforms.uPitch.value = pitch;
     camera.aspect = cols / rows; camera.updateProjectionMatrix(); dirty = true;
   }
 
   // ---- where you stand and where you look: a spot, plus a drag's turn within its limits
   const V = new THREE.Vector3(), V2 = new THREE.Vector3();
-  let at = S.start, pos = new THREE.Vector3(...spots[at].pos), look = new THREE.Vector3(...spots[at].look), fov = spots[at].fov || 60;
+  // a door from another scene names where you arrive (#spot): an own spot of this scene, or the start
+  const hashSpot = /^#[a-z0-9-]+$/.test(location.hash) ? location.hash.slice(1) : '';
+  let at = Object.hasOwn(spots, hashSpot) ? hashSpot : S.start, pos = new THREE.Vector3(...spots[at].pos), look = new THREE.Vector3(...spots[at].look), fov = spots[at].fov || 60;
   let yaw = 0, pitch = 0, yawTo = 0, pitchTo = 0, walk = null, lean = null, dirty = true, held = null, then = null;
   const limits = id => { const s = spots[id]; return { yaw: s.yaw || [-35, 35], pitch: s.pitch || [-15, 15] }; };
   function aim() {
@@ -221,11 +226,14 @@ export async function mount(root, id, opts = {}) {
     if (walk.t >= 1) { const to = walk.to; walk = null; yaw = yawTo = 0; pitch = pitchTo = 0; root.dispatchEvent(new CustomEvent('portal:arrive', { detail: { spot: to } })); if (then) { const t = then; then = null; enter(t); } }
     dirty = true;
   }
+  if (at !== S.start) try { history.replaceState({ ...(history.state || {}), at }, ''); } catch {}   // so back returns here, not to the start
   addEventListener('popstate', e => { const to = (e.state && e.state.at) || S.start; if (to !== at && !(e.state && e.state.sheet)) walkTo(to, { push: false }); });
 
   // ---- a tap on a thing: a way walks you; anything else leans in a little and tells the page
   function enter(id) {
     const t = byId[id]; if (!t || walk || lean) return;
+    // a door into another scene, only when that room runs in 3D here (opts.rooms3d, from boot); else its walk in this scene (go)
+    if (t.to && /^[a-z0-9-]+$/.test(t.to.scene || '') && (opts.rooms3d || []).includes(t.to.scene)) { const u = new URL(location.href); u.searchParams.set('room', t.to.scene); u.hash = t.to.spot || ''; location.assign(u.href); return; }   // a door into another scene on this page (boot.js picks it from ?room=)
     if (t.go) { walkTo(t.go); return; }
     if (t.spot && t.spot !== at && spots[t.spot]) { then = id; walkTo(t.spot); return; }   // walk up to it first
     const c = new THREE.Box3().setFromObject(t.mesh).getCenter(new THREE.Vector3());
@@ -345,7 +353,7 @@ export async function mount(root, id, opts = {}) {
   const api = {
     enter, setLight, setLock, show, go: walkTo,
     setStep() {}, look() {}, move() {}, stepBy() {}, setRoom() {},
-    _motionAt(t) { if (live) pinned = +t; },   // gate (f): frames at exact motion times (only with ?live=1)
+    _motionAt(t) { if (live && typeof t === 'number' && Number.isFinite(t)) pinned = t; },   // gate (f): frames at exact motion times (only with ?live=1)
     get room() { return id; },
     _state: () => {
       const r = canvas.getBoundingClientRect();
