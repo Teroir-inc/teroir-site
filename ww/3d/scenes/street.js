@@ -13,7 +13,7 @@
 // lab, studio, rooftop, vip, socials; the five channels are the bright stars over the sea (instagram, tiktok, youtube,
 // x, video), as the 2D sky has them.
 export const meta = { id: 'street', name: 'free.street' };
-export const inventory = ['city-sun', 'city-sky', 'city-sea', 'city-club', 'city-searchlights', 'city-far', 'kiosk', 'magazine', 'papers', 'lamp-near', 'shop', 'awning', 'shop-window', 'exit-sign', 'arch', 'cinema', 'marquee', 'dish', 'palm', 'cat', 'cafe', 'festoon', 'postbox', 'bicycle', 'manhole', 'city-sun-road'];
+export const inventory = ['city-sun', 'city-sky', 'city-sea', 'city-club', 'city-searchlights', 'city-far', 'kiosk', 'magazine', 'papers', 'lamp-near', 'shop', 'awning', 'shop-window', 'exit-sign', 'arch', 'cinema', 'marquee', 'dish', 'palm', 'cat', 'poster', 'cafe', 'festoon', 'postbox', 'bicycle', 'manhole', 'city-sun-road'];
 
 // the lane: fronts at x = +-W2; pavements PW wide, raised KH; the road between (kerb at x = +-KX). Flat to z = RZ, then it
 // dips DROP metres to the beach at z = BZ (so the sea shows as a band over the lane's end); the water's edge at z = SEA.
@@ -22,7 +22,7 @@ const DEG = Math.PI / 180;
 const groundY = z => z >= RZ ? 0 : z <= BZ ? -DROP : -DROP * (RZ - z) / (RZ - BZ);
 // the sun: lights the lane from 8 degrees left of its axis, 19 up (shadows rake across the pavement toward you); its
 // disc sits lower, on the horizon, at the same bearing
-const SUN_AZ = -8 * DEG, SUN_EL = 19 * DEG, DISC_AZ = -10.7 * DEG, DISC_EL = 2.0 * DEG;   // (the disc on the cinema's corner)
+const SUN_AZ = -38 * DEG, SUN_EL = 14 * DEG, DISC_AZ = -2.5 * DEG, DISC_EL = 2.0 * DEG;   // (the disc sits in the lane's gap over the sea; the light rakes in from the left, so the right fronts glow and the left ones stand in cool shade)   // (the disc on the cinema's corner)
 
 export function build(ctx) {
   const { THREE, kit, tier, reduced } = ctx, root = new THREE.Group(), lights = {}, things = [], ups = [];
@@ -66,7 +66,7 @@ export function build(ctx) {
       if (B) { const g = c.createRadialGradient ? c.createRadialGradient(x + cw / 2, y + rh / 2, 2, x + cw / 2, y + rh / 2, cw * 0.6) : null; if (g) { g.addColorStop(0, '#f0f0f0'); g.addColorStop(1, '#505050'); c.fillStyle = g; } }
       else c.fillStyle = `rgb(${200 * t | 0},${188 * t | 0},${206 * t | 0})`;
       c.fillRect(x, y, cw - 4, rh - 4); }
-    blot(c, r, w, h, 40, 10, 40, B ? '0,0,0' : '40,30,50', B ? '255,255,255' : '230,210,230'); speck(c, r, w, h, 900, 0.4); }, 0.9, 0xb0a8b4, 1.0);
+    blot(c, r, w, h, 40, 10, 40, B ? '0,0,0' : '40,30,50', B ? '255,255,255' : '230,210,230'); speck(c, r, w, h, 900, 0.4); }, 0.9, 0xd4ccd6, 1.0);
   // building fronts: lime plaster, mottled and speckled, faint hairline cracks and a weathered streak or two (a 3 m tile,
   // tinted by each wall's colour)
   const plasterParts = (c, w, h, B) => { const r = ctx.rand(5);
@@ -126,7 +126,7 @@ export function build(ctx) {
     }
   }
   // left (the sun's side: kept low so the light reaches across the lane)
-  block(-1, 9, 0, 13.0, 0); block(-1, 0, -11, 11.2, 1); block(-1, -11, -19, 7.0, 2, { balcony: true }); block(-1, -19, -25.5, 8.4, 3);
+  block(-1, 9, 0, 13.0, 0); block(-1, 0, -11, 11.2, 1); block(-1, -11, -15, 7.0, 2, { balcony: true }); block(-1, -27, -33, 8.4, 3);
   // right (lit by the low sun)
   block(1, 9, -11.2, 13.6, 4, { balcony: true }); block(1, -14.8, -26, 10.5, 5, { balcony: true }); block(1, -26, -38.5, 8.2, 6);
 
@@ -232,7 +232,7 @@ export function build(ctx) {
 
   // ---- the palm (left pavement, mid-street): backlit by the sun behind it, a warm rim on its fronds; its crown's shadow
   // falls across the near pavement in front of you
-  const palm = named(new THREE.Group(), 'palm'); palm.position.set(-KX - 0.7, KH, -21.0); palm.rotation.y = 0.4; root.add(palm);
+  const palm = named(new THREE.Group(), 'palm'); palm.position.set(-KX - 0.9, KH, -29.5); palm.rotation.y = 0.4; root.add(palm);
   const bark = kit.mat(ctx, { color: 0x9a7e66, rough: 0.9 }), frondM = kit.mat(ctx, { color: 0x6aa25a, rough: 0.7, side: 'double', emissive: [255, 170, 80], power: 0.18 });
   { const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.2, 3.5, 0), new THREE.Vector3(1.1, 7.2, 0.3)); add(new THREE.Mesh(new THREE.TubeGeometry(curve, 14, 0.17, 8), bark), { to: palm });
     const crown = new THREE.Group(); crown.position.set(1.1, 7.2, 0.3); palm.add(crown);
@@ -255,24 +255,24 @@ export function build(ctx) {
 
   // ---- the teal neon arch over the right pavement: the gate to the lab's passage (a side lane, z -11.2 .. -14.8, its
   // lit door at the far end)
-  const ARZ = -16.5;
+  const ARZ = -13;
   const archM = new THREE.MeshStandardMaterial({ color: col([60, 200, 190]), emissive: col([80, 255, 230]), emissiveIntensity: 1.3, roughness: 0.4 });
-  const arch = named(new THREE.Group(), 'arch'); arch.position.set(0, KH, ARZ); root.add(arch);
-  const AW = W2 - 0.45, archPts = (w, h, k) => new THREE.CatmullRomCurve3([[-w, 0], [-w, h * 0.62], [-w * 0.72, h * 0.9], [0, h], [w * 0.72, h * 0.9], [w, h * 0.62], [w, 0]].map(([x, y]) => new THREE.Vector3(x, y, k)));
-  const archTubes = [archPts(AW, 9.0, 0), archPts(AW - 0.4, 8.45, 0)].map(c => add(new THREE.Mesh(new THREE.TubeGeometry(c, 96, 0.11, 8), archM), { to: arch, cast: false }));
+  const arch = named(new THREE.Group(), 'arch'); arch.position.set(W2 - 0.08, KH, ARZ); arch.rotation.y = -Math.PI / 2; root.add(arch);
+  const AW = 1.62, archPts = (w, h, k) => new THREE.CatmullRomCurve3([[-w, 0], [-w, h * 0.62], [-w * 0.72, h * 0.9], [0, h], [w * 0.72, h * 0.9], [w, h * 0.62], [w, 0]].map(([x, y]) => new THREE.Vector3(x, y, k)));
+  const archTubes = [archPts(AW, 5.4, 0), archPts(AW - 0.3, 5.0, 0)].map(c => add(new THREE.Mesh(new THREE.TubeGeometry(c, 96, 0.11, 8), archM), { to: arch, cast: false }));
   for (const s of [-1, 1]) box(0.5, 0.7, 0.5, W.stone, s * (AW - 0.2), 0.35, 0, { to: arch });   // its feet
-  const labSign = kit.neonText(ctx, 'THE LAB', { color: [40, 150, 135], height: 0.9, board: false }); labSign.group.position.set(0, 7.3, 0.05); arch.add(labSign.group); labSign.group.remove(labSign.light); ups.push((dt, t) => labSign.update(dt, t));
+  const labSign = kit.neonText(ctx, 'THE LAB', { color: [40, 150, 135], height: 0.9, board: false }); labSign.group.position.set(-AW - 0.1, 5.9, 1.3); labSign.group.rotation.y = Math.PI / 2; arch.add(labSign.group);   // a blade sign out over the pavement, facing down the lane labSign.group.remove(labSign.light); ups.push((dt, t) => labSign.update(dt, t));
   // the passage behind it: walls, and the lab's door lit teal at its end
   box(6, 0.1, 3.6, W.pave, W2 + 3, KH - 0.05, -13, { cast: false });
   box(0.1, 3.0, 1.6, glow([90, 255, 220], 1.0), W2 + 5.9, 1.5 + KH, -13, { cast: false });   // the lab's door, at the end of the passage beside the arch
-  const archLight = new THREE.PointLight(col([80, 255, 220]), 7, 10, 2); archLight.position.set(0.5, 6.0, ARZ + 1.2); root.add(archLight);
-  const labHit = new THREE.Group(); hitBox(labHit, 2 * AW + 0.4, 9.2, 1.0, 0, 4.6, 0); arch.add(labHit);
-  thing({ id: 'lab', kind: 'door', mesh: labHit, label: 'the lab', at: [0, 9.6, ARZ], flash: [120, 255, 214], light: 'lab' });
+  const archLight = new THREE.PointLight(col([80, 255, 220]), 7, 10, 2); archLight.position.set(W2 - 1.4, 4.2, ARZ + 0.4); root.add(archLight);
+  const labHit = new THREE.Group(); hitBox(labHit, 2 * AW + 0.4, 5.6, 1.0, 0, 2.8, 0); arch.add(labHit);
+  thing({ id: 'lab', kind: 'door', mesh: labHit, label: 'the lab', at: [W2 - 0.9, 5.4, ARZ + 1.6], flash: [120, 255, 214], light: 'lab' });
   light('lab', true, () => {});
 
   // ---- the cinema on the left (z -25.5 .. -37.5): a tall deco front, the marquee out over the pavement, STUDIO in bulbs
   const cinema = named(new THREE.Group(), 'cinema'); root.add(cinema);
-  const CZ = -31.5;
+  const CZ = -21;
   box(8, 12, 12, kit.mat(ctx, { color: 0x9c6c88, rough: 0.8 }), -W2 - 4, 6, CZ, { to: cinema });
   box(0.4, 0.4, 12.1, W.trim, -W2 - 0.1, 11.8, CZ, { to: cinema, cast: false });
   for (let k = 0; k < 5; k++) box(0.3, 7, 0.5, W.trim, -W2 - 0.1, 8.0, CZ + 4.6 - k * 2.3, { to: cinema });   // deco fins
@@ -292,18 +292,24 @@ export function build(ctx) {
 
   // ---- the city (kit.city, shared with every room's window): the sky, the sun on the bay, the sea and its sun road, the
   // far shore's skyline, and the tower at the lane's end with the rooftop club and its sweeping searchlights
-  const TX = W2 + 5, TZ = -45, TH = 27;
+  const TX = -13, TZ = -41, TH = 32;
   const city = kit.city(ctx, { facing: 0, height: DROP, sea: true, shore: -SEA, arc: 70, mid: { count: 22, near: 300, far: 430 }, far: [480, 640], club: { at: [TX, TZ], h: TH + DROP, w: 10, d: 12 }, sunAz: DISC_AZ, seed: 12 });
   root.add(city.group);
-  const roofSign = kit.neonText(ctx, 'ROOFTOP', { color: [255, 120, 220], height: 1.3, board: false }); roofSign.group.position.set(TX - 3.05, TH + 4.6, TZ + 1); roofSign.group.rotation.y = -Math.PI / 2; root.add(roofSign.group); roofSign.group.remove(roofSign.light); ups.push((dt, t) => roofSign.update(dt, t));
+  // the far skyline cards stand low here (a street-level eye): at full height they hide the low sun in the lane's gap
+  { const mid = city.group.getObjectByName('city-mid'), m4 = new THREE.Matrix4(), v = new THREE.Vector3(), zero = new THREE.Matrix4().makeScale(0, 0, 0);   // and no mid tower stands in front of the sun
+    for (let i = 0; i < mid.count; i++) { mid.getMatrixAt(i, m4); v.setFromMatrixPosition(m4); if (Math.abs(Math.atan2(v.x, -v.z) - DISC_AZ) < 7 * DEG) mid.setMatrixAt(i, zero); } mid.instanceMatrix.needsUpdate = true; }
+  city.sky.material.fragmentShader = city.sky.material.fragmentShader.replace('gl_FragColor = vec4(c * 0.95, 1.0);', 'gl_FragColor = vec4(c * 0.52, 1.0);');   // (the street's exposure is high: the sky keeps its colour)
+  { const d = city.group.getObjectByName('city-sun'); d.material.color.copy(lin([255, 120, 50]).multiplyScalar(0.9)); d.scale.setScalar(1.7); d.position.y -= 8; }   // a big low orange sun, half into the far shore
+  for (const p of city.group.getObjectByName('city-far').children) { const h = p.geometry.parameters.height; p.scale.y = 0.12; p.position.y = -DROP + h * 0.06 - 1; }
+  city.searchlights && city.searchlights.traverse(o => { if (o.isMesh && o.material.blending === THREE.AdditiveBlending) o.material.color.multiplyScalar(0.45); });
+  const roofSign = kit.neonText(ctx, 'ROOFTOP', { color: [255, 120, 220], height: 1.3, board: false }); roofSign.group.position.set(TX + 1.5, TH - 2.2, TZ + 6.1); roofSign.group.scale.setScalar(1.7); root.add(roofSign.group); roofSign.group.remove(roofSign.light); ups.push((dt, t) => roofSign.update(dt, t));
 
 
   // ---- the tower's doors, at the top of the dip: the lift to the rooftop (lit pink), the vip door (gold canopy, a rope)
   const roofDoor = new THREE.Group(); root.add(roofDoor);
-  box(0.06, 2.6, 2.0, glow([255, 150, 220], 1.1), W2 - 0.02, 1.3 + KH, -39.6, { cast: false, to: roofDoor });
-  box(0.3, 0.3, 2.6, W.trim, W2 - 0.1, 2.8 + KH, -39.6, { to: roofDoor });
+  box(2.0, 2.6, 0.06, glow([255, 150, 220], 1.1), TX + 3, 1.3 - DROP * 0.0, TZ + 6.04, { cast: false, to: roofDoor });
   const roofHit = new THREE.Group(); hitBox(roofHit, 7, 6, 7, TX, TH + 2.5, TZ); roofDoor.add(roofHit);
-  thing({ id: 'rooftop', kind: 'door', mesh: roofHit, label: 'rooftop', at: [TX - 3, TH + 7.0, TZ + 3], flash: [255, 130, 220], light: 'roofdoor' });
+  thing({ id: 'rooftop', kind: 'door', mesh: roofHit, label: 'rooftop', at: [TX + 1.5, TH - 2.5, TZ + 6.5], flash: [255, 130, 220], light: 'roofdoor' });
   light('roofdoor', true, () => {});
   const vip = named(new THREE.Group(), 'vip'); vip.position.set(W2, groundY(-43), -43); root.add(vip);
   const goldM = kit.gold(ctx);
@@ -319,7 +325,14 @@ export function build(ctx) {
   const dishLampM = glow([120, 255, 255], 2.5);
   cyl(0.08, 0.08, 0.12, dishLampM, 0, 3.4, 0, { to: dish, cast: false });
   const dishHit = new THREE.Group(); hitBox(dishHit, 2.4, 4, 2.4, 0, 2, 0); dish.add(dishHit);
-  thing({ id: 'socials', kind: 'way', go: 'sea', mesh: dishHit, label: 'socials', at: [W2 + 1.1, 16.6, -21.5], flash: [120, 255, 255] });
+  const poster = named(new THREE.Group(), 'poster'); poster.position.set(W2 - 1.0, 3.0, -9.0); root.add(poster);
+  const postTex = kit.tex(ctx, 128, 160, (c, w, h) => { c.fillStyle = '#1c1a2c'; c.fillRect(0, 0, w, h); c.fillStyle = '#62e6ff'; c.fillRect(0, 0, w, 5); c.fillRect(0, h - 5, w, 5);
+    c.fillStyle = '#f4f0ff'; c.font = 'bold 22px monospace'; c.fillText('@wyatt', 18, 34); c.font = 'bold 13px monospace'; c.fillStyle = '#9ad8ff'; c.fillText('follow along', 16, 54);
+    [['#e9508c', 'IG'], ['#f2f2f2', 'TT'], ['#ff3030', 'YT'], ['#c8c8d8', 'X'], ['#ffb040', 'VID']].forEach(([col_, t], i) => { const x = 10 + (i % 3) * 38, y = 70 + Math.floor(i / 3) * 42; c.fillStyle = col_; c.fillRect(x, y, 32, 32); c.fillStyle = '#1c1a2c'; c.font = 'bold 12px monospace'; c.fillText(t, x + 4, y + 21); }); });
+  const postM = kit.mat(ctx, { color: 0xffffff, map: postTex, rough: 0.5, emissive: 0xffffff, power: 0.55 }); postM.emissiveMap = postTex;
+  box(1.6, 2.0, 0.08, postM, 0, 4.4, 0, { to: poster }); box(1.2, 0.08, 0.08, W.iron, 0.6, 5.45, 0, { to: poster }); box(1.2, 0.08, 0.08, W.iron, 0.6, 3.35, 0, { to: poster });
+  const posterHit = new THREE.Group(); hitBox(posterHit, 1.8, 2.2, 0.4, 0, 4.4, 0); poster.add(posterHit);
+  thing({ id: 'socials', kind: 'way', go: 'sea', mesh: posterHit, label: 'socials', at: [W2 - 1.0, 8.75, -9.0], flash: [120, 255, 255] });
   const CH = [['instagram', 'instagram', -62, 9, -96, [255, 110, 190]], ['tiktok', 'tiktok', -52, 15, -104, [110, 240, 255]], ['youtube', 'youtube', -40, 10, -110, [255, 96, 84]], ['x', 'x', -28, 16, -116, [255, 240, 220]], ['video', 'latest video', -16, 9, -120, [255, 200, 110]]];
   CH.forEach(([id, label, x, y, z, c]) => {
     const g = new THREE.Group(); g.position.set(x, y, z); g.lookAt(0.5, -1.6, BZ - 3); g.name = `star-${id}`; root.add(g);
@@ -338,10 +351,10 @@ export function build(ctx) {
   const switchers = wins.map((w, i) => i).filter(() => rand() < 0.12).map(i => ({ i, b: kit.blink({ seed: 100 + i, on: 14, off: 9, jitter: 0.8 }) }));
 
   const SD = new THREE.Vector3(Math.sin(SUN_AZ) * Math.cos(SUN_EL), Math.sin(SUN_EL), -Math.cos(SUN_AZ) * Math.cos(SUN_EL));
-  const sun = new THREE.DirectionalLight(col([255, 180, 110]), 6); sun.target.position.set(0, 0, -14); sun.position.copy(SD).multiplyScalar(70).add(sun.target.position); root.add(sun, sun.target);
+  const sun = new THREE.DirectionalLight(col([255, 176, 104]), 8.5); sun.target.position.set(0, 0, -14); sun.position.copy(SD).multiplyScalar(70).add(sun.target.position); root.add(sun, sun.target);
   if (kit.shadowCaster(ctx, sun)) { const c = sun.shadow.camera; c.left = -17; c.right = 17; c.top = 22; c.bottom = -14; c.near = 1; c.far = 160; c.updateProjectionMatrix(); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04; }
   if (tier >= 2) kit.shadowCaster(ctx, lampSpot);
-  const hemi = new THREE.HemisphereLight(col([150, 130, 230]), col([190, 130, 110]), 2.0); root.add(hemi);
+  const hemi = new THREE.HemisphereLight(col([150, 130, 230]), col([170, 116, 100]), 1.45); root.add(hemi);
   // ---- alive: stars, moths round the near lamp, steam from a grate, sparkles on the water
   const moths = kit.particles(ctx, { count: 24, box: { x: [KX - 0.8, KX + 0.3], y: [3.5, 4.6], z: [-6.7, -5.7] }, drift: [0.15, 0.1, -0.12], wobble: 0.25, size: 0.04, color: [255, 236, 200], power: 1.6, twinkle: 0.3, seed: 42, name: 'moths' });
   root.add(moths.points);
@@ -349,11 +362,11 @@ export function build(ctx) {
   root.add(steam.points);
   box(1.0, 0.02, 1.0, W.iron, -0.7, 0.005, -9.1, { cast: false });   // the grate the steam comes from
   // the zebra crossing just ahead, and a puddle by the kerb that mirrors the arch's neon (it shimmers)
-  for (let k = 0; k < 7; k++) box(0.5, 0.012, 2.6, W.trim, -KX + 0.35 + k * (2 * KX - 0.7) / 6, 0.006, -1.6, { cast: false });
-  const puddle = new THREE.Mesh(new THREE.CircleGeometry(1, 28), kit.mat(ctx, { color: 0x404a6a, rough: 0.06, metal: 0.6 })); puddle.scale.set(0.9, 1.8, 1); puddle.rotation.x = -Math.PI / 2; puddle.position.set(1.0, 0.008, -5.2); add(puddle, { cast: false });
+  for (let k = 0; k < 7; k++) box(0.5, 0.012, 2.6, W.trim, -KX + 0.35 + k * (2 * KX - 0.7) / 6, 0.006, 2.2, { cast: false });
+  const puddle = new THREE.Mesh(new THREE.CircleGeometry(1, 28), kit.mat(ctx, { color: 0x404a6a, rough: 0.06, metal: 0.6 })); puddle.scale.set(0.9, 1.8, 1); puddle.rotation.x = -Math.PI / 2; puddle.position.set(-0.7, 0.008, 4.4); add(puddle, { cast: false });
   const smearTex = kit.tex(ctx, 64, 128, (c, w, h) => { c.clearRect(0, 0, w, h); for (let x = 0; x < w; x++) { const tl = Math.exp(-Math.pow((x - 22) / 6, 2)), pk = Math.exp(-Math.pow((x - 44) / 5, 2)); for (let y = 0; y < h; y++) { const f = Math.sin(y * 0.7 + x * 0.3) * 0.25 + 0.75, e = Math.sin(Math.PI * y / h); c.fillStyle = `rgba(${(90 * tl + 255 * pk) | 0},${(255 * tl + 110 * pk) | 0},${(230 * tl + 190 * pk) | 0},${(Math.max(tl, pk) * f * e).toFixed(3)})`; c.fillRect(x, y, 1, 1); } } });
   const smearM = new THREE.MeshBasicMaterial({ map: smearTex, color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: 0.8 });
-  const smear = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 3.2), smearM); smear.rotation.x = -Math.PI / 2; smear.position.set(1.0, 0.012, -5.2); add(smear, { cast: false, receive: false }); smear.name = 'puddle';
+  const smear = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 3.2), smearM); smear.rotation.x = -Math.PI / 2; smear.position.set(-0.7, 0.012, 4.4); add(smear, { cast: false, receive: false }); smear.name = 'puddle';
 
   // ---- where you stand, and the walks between (eye 1.6 on the pavement; the doors are places you walk to)
   const E = 1.6 + KH;
@@ -374,15 +387,15 @@ export function build(ctx) {
   // two chairs and a chalk board on the left, a planter of flowers; a bicycle against a postbox on the right; a manhole
   const near = named(new THREE.Group(), 'cafe'); root.add(near);
   const cafeM = kit.mat(ctx, { color: 0xd8d0c4, rough: 0.5, metal: 0.3 }), seatM = kit.mat(ctx, { color: 0x3a8a8c, rough: 0.6 });
-  const TXc = -3.1, TZc = 0.4;
+  const TXc = -2.6, TZc = 0.4;
   cyl(0.38, 0.38, 0.04, cafeM, TXc, KH + 0.74, TZc, { to: near }); cyl(0.03, 0.03, 0.72, W.iron, TXc, KH + 0.37, TZc, { to: near, seg: 8 }); cyl(0.2, 0.22, 0.03, W.iron, TXc, KH + 0.015, TZc, { to: near });
   for (const [dx, dz, ry] of [[0.62, 0.15, -1.3], [-0.2, 0.62, 0.3]]) { const ch = new THREE.Group(); ch.position.set(TXc + dx, KH, TZc + dz); ch.rotation.y = ry; near.add(ch);
     box(0.42, 0.04, 0.42, seatM, 0, 0.46, 0, { to: ch }); box(0.42, 0.42, 0.04, seatM, 0, 0.7, -0.2, { to: ch });
     for (const [lx, lz] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) box(0.03, 0.46, 0.03, W.iron, lx, 0.23, lz, { to: ch }); }
   const cup = cyl(0.04, 0.035, 0.08, kit.mat(ctx, { color: 0xf0ece4, rough: 0.4 }), TXc + 0.1, KH + 0.8, TZc - 0.05, { to: near });
-  const board = new THREE.Group(); board.position.set(-2.55, KH, 2.3); board.rotation.y = 0.6; near.add(board);   // a chalk board: OPEN
-  const chalk = kit.tex(ctx, 64, 96, (c, w, h) => { c.fillStyle = '#585e5a'; c.fillRect(0, 0, w, h); c.fillStyle = '#8a6040'; c.fillRect(0, 0, w, 4); c.fillRect(0, h - 4, w, 4); c.fillRect(0, 0, 4, h); c.fillRect(w - 4, 0, 4, h); c.fillStyle = '#f2ecd8'; c.font = 'bold 15px monospace'; c.fillText('OPEN', 13, 30); c.fillStyle = '#f0b0c8'; c.fillText('free', 13, 54); c.fillStyle = '#b0e0f0'; c.fillText('read', 13, 76); });
-  for (const s_ of [1, -1]) { const b = box(0.5, 0.8, 0.03, kit.mat(ctx, { color: 0xffffff, rough: 0.9, map: chalk }), 0, 0.42, s_ * 0.12, { to: board }); b.rotation.x = s_ * 0.17; if (s_ < 0) b.rotation.y = Math.PI; }
+  const board = new THREE.Group(); board.position.set(-2.6, KH, -1.6); board.rotation.y = 0.6; near.add(board);   // a chalk board: OPEN
+  const chalk = null;
+  for (const s_ of [1, -1]) { const b = box(0.5, 0.8, 0.03, kit.mat(ctx, { color: 0x6a706c, rough: 0.9 }), 0, 0.42, s_ * 0.12, { to: board }); b.rotation.x = s_ * 0.17; if (s_ < 0) b.rotation.y = Math.PI; }
   const planter = box(1.4, 0.5, 0.5, kit.mat(ctx, { color: 0x9a6a4c, rough: 0.9, map: plaster.map }), -W2 + 0.4, KH + 0.25, 4.6, { to: near });
   const blooms = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 6, 4), kit.mat(ctx, { color: 0xffffff, rough: 0.7 }), 22); { const q = new THREE.Object3D(), C = [[230, 90, 120], [250, 200, 90], [240, 150, 200], [120, 190, 110]];
     for (let i = 0; i < 22; i++) { q.position.set(-W2 + 0.4 + (rand() - 0.5) * 1.3, KH + 0.55 + rand() * 0.2, 4.6 + (rand() - 0.5) * 0.4); q.scale.setScalar(0.7 + rand() * 0.8); q.updateMatrix(); blooms.setMatrixAt(i, q.matrix); blooms.setColorAt(i, lin(C[i % 4])); } }
@@ -398,7 +411,7 @@ export function build(ctx) {
   tube([-0.52, 0.34, 0], [-0.05, 0.34, 0]); tube([-0.05, 0.34, 0], [-0.16, 0.8, 0]); tube([-0.52, 0.34, 0], [-0.16, 0.8, 0]); tube([-0.05, 0.34, 0], [0.4, 0.82, 0]); tube([-0.16, 0.8, 0], [0.4, 0.82, 0]); tube([0.52, 0.34, 0], [0.4, 0.95, 0]);
   box(0.2, 0.04, 0.08, W.iron, -0.18, 0.84, 0, { to: bike }); box(0.04, 0.04, 0.46, W.iron, 0.4, 0.96, 0, { to: bike });
   const basket = box(0.3, 0.2, 0.3, kit.mat(ctx, { color: 0xb08a5a, rough: 0.9 }), 0.62, 0.86, 0, { to: bike });
-  const manhole = cyl(0.36, 0.36, 0.02, kit.mat(ctx, { color: 0x5a5462, rough: 0.85 }), 0.9, 0.01, 0.6, { cast: false });
+  const manhole = cyl(0.36, 0.36, 0.02, kit.mat(ctx, { color: 0x5a5462, rough: 0.85 }), 0.9, 0.01, -1.4, { cast: false });
   manhole.name = 'manhole';
 
   // festoon lights strung across the lane between the fronts: warm fBulbs on a sagging wire (a tight halo each)
@@ -416,9 +429,9 @@ export function build(ctx) {
     root, spots, start: 'street', paths, things, lights,
     camera: { near: 0.1, far: 1500, portrait: { vfov: 102 } },   // the street sees to the horizon; a tall phone gets the tower and the sky
     background: col([40, 30, 70]),
-    fog: new THREE.Fog(col([130, 84, 120]), 60, 420),
+    fog: new THREE.Fog(col([190, 104, 84]), 160, 1400),
     environment, environmentIntensity: 0.8,
-    grade: { exposure: 1.7 },
+    grade: { exposure: 2.35 },
     freezeAt: 7.3,
     update(dt, t) {
       for (const u of ups) u(dt, t);
