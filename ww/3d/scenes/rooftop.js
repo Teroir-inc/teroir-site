@@ -12,6 +12,7 @@ import { canvasTex, gradient, merge, put, beamMaterial, beamGeo, switchable, pla
 
 export const meta = { id: 'rooftop', name: 'rooftop.hq' };
 
+const FLOOR = [0xff2bd6, 0xffa040];
 const NEON = [0xff2bd6, 0x2be8ff, 0x9d4bff, 0xffb02b, 0x3bff9e, 0xff4b6e];
 const DROP = 180;   // how far below the deck the streets are
 
@@ -34,8 +35,10 @@ export function build(ctx) {
   // the sky: the city's glow climbs high (magenta to violet), then deep blue-violet overhead: a gradient that holds through the dots
   // v2 (the new bar, 12-08): BLUE HOUR, not night. The sky is the light source: a luminous teal band on the horizon, then
   // magenta, rising through violet to a deep but never black blue; the towers stand as darker shapes against it
-  root.add(skyDome(ctx, [[0, '#94dcd4'], [0.035, '#d892c4'], [0.1, '#b072ca'], [0.26, '#7062c8'], [0.5, '#424eb4'], [1, '#283084']], { stars: 0.0015, starsFrom: 0.45 }));   // luminous, a step under the lit deck and the neon (mentor 12-08)
-  const fog = new THREE.FogExp2(0x8a7ac8, 0.0008), background = new THREE.Color(0x2c3494);
+  // v12 (mentor 12-08): the band at the horizon stays luminous; above the ring the sky falls to a deep navy, so the top of
+  // the frame goes dark (the stops are the sine of the height: the portrait frame's top is about 0.42)
+  root.add(skyDome(ctx, [[0, '#c4f6e6'], [0.04, '#f6bed8'], [0.09, '#da92d2'], [0.15, '#8a64c8'], [0.22, '#4a40a0'], [0.3, '#242668'], [0.42, '#14163e'], [1, '#0c0e2c']], { stars: 0.004, starsFrom: 0.18 }));
+  const fog = new THREE.FogExp2(0xb08ccc, 0.00045), background = new THREE.Color(0x14163e);
   // what metal reflects: the night sky above, the lit city all round the horizon, the moon, the club's pink and cyan
   const environment = envGlow(ctx, [[0, '#202860'], [0.42, '#3a3a78'], [0.5, '#9070b0'], [0.56, '#3a2a58'], [1, '#1a1426']],
     [[0.62, 0.2, 0.05, '#fff6e0'], [0.25, 0.5, 0.12, '#ff40c0'], [0.75, 0.48, 0.1, '#30e0ff'], [0.5, 0.5, 0.15, '#ffb060']]);
@@ -52,7 +55,7 @@ export function build(ctx) {
   const sun = new THREE.DirectionalLight(0xb8c4ff, 0.5);
   sun.position.set(-12, 30, -20); sun.target.position.set(0, 0, 0);
   root.add(sun, sun.target);
-  root.add(new THREE.HemisphereLight(0x9aa8f0, 0x5a4060, 1.6));
+  root.add(new THREE.HemisphereLight(0xb0a4d4, 0x806050, 1.15));   // v12: a softer, warmer fill: the slat shadows read as shade on warm boards, not mauve paint
   const M = kit.motion(ctx);
 
   // ---------------------------------------------------------------- v2 key: a slatted pergola over the stairs head, its warm
@@ -95,11 +98,11 @@ export function build(ctx) {
   const towerMat = basic({ map: winTex, vertexColors: true });   // v2: unlit, so the towers hold their value under the sky's, whatever the fill
   const crowns = [], blinks = [], bigs = [], towers = [];
   const parts = [];
-  const tower = (x, z, w, d, top) => {
+  const tower = (x, z, w, d, top, into = parts) => {
     const h = top + DROP, g = boxM(ctx, w, h, d, 1), uv = g.attributes.uv, ou = r(), ov = r();
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 50 + ou, uv.getY(i) / 100 + ov);   // a window every 6 m: big enough to survive the dots
     const t = 0.85 + r() * 0.2, tint = r() < 0.2 ? [t * 0.9, t * 0.7, t * 1.2] : [t, t, t * 1.05];
-    parts.push(put(g, x, top - h / 2, z, { tint })); towers.push([x, z, w, d, top]);
+    into.push(put(g, x, top - h / 2, z, { tint })); towers.push([x, z, w, d, top]);
     if (r() < 0.32) crowns.push([x, z, w, d, top, NEON[(r() * NEON.length) | 0]]);
     if (top > 60 && r() < 0.6) blinks.push([x, top + 2, z]);
   };
@@ -124,11 +127,40 @@ export function build(ctx) {
     bigs.push([x, z, top]);
   }
   const city = mesh(merge(ctx, parts), towerMat, { cast: false, receive: false }); city.matrixAutoUpdate = false; root.add(city);
+  // v12 (mentor 12-08): the skyline the ring frames. A wall of towers straight ahead, taller than our roof, so they stand
+  // up past the horizon inside the hoop and on both sides of it: dark faces against the luminous band, lit floors, and a
+  // neon crown on every one. The tallest stand outside the ring, the middle ones step down so the band shows between them.
+  {
+    const skyTex = canvasTex(ctx, 256, 512, (g, w, h) => {
+      g.fillStyle = '#3a384c'; g.fillRect(0, 0, w, h);
+      const cw = w / 8, ch = h / 32;
+      for (let y = 0; y < 32; y++) {
+        if (r() > 0.3) continue;
+        const k = r(), c = k < 0.5 ? [255, 200, 130] : k < 0.75 ? [190, 225, 255] : k < 0.88 ? [255, 110, 210] : [120, 255, 235], br = 0.6 + r() * 0.35;
+        g.fillStyle = `rgb(${c.map(v => v * br | 0)})`;
+        for (let x = 0; x < 8; x++) if (r() < 0.85) g.fillRect(x * cw + 2, y * ch + 3, cw - 3, ch - 5);
+      }
+    }, { repeat: true });
+    const sp = [], T = Math.PI / 180;
+    // [azimuth (deg, + is right), distance, height above the horizon (deg), width]
+    const plan = [[-16, 300, 26, 30], [-12.5, 340, 20, 24], [14, 320, 25, 28], [17.5, 380, 20, 30],   // outside the ring, both sides: tall
+      [-8, 380, 7, 22], [-4.5, 450, 4, 20], [-1, 360, 9.5, 20], [3, 470, 3, 24], [6.5, 400, 6, 20], [10, 350, 11, 22],   // through it, near: stepping, with gaps
+      [-6, 800, 3, 34], [1.5, 860, 4.5, 40], [8, 760, 2.5, 30], [-2.5, 700, 2, 30]];   // through it, far: low, paler in the haze
+    for (const [az, dist, up, w] of plan) {
+      const a = (az - 1.5) * T, x = Math.sin(a) * dist, z = 3.2 - Math.cos(a) * dist, top = 1.6 + Math.tan(up * T) * dist;
+      tower(x, z, w, w * (0.8 + r() * 0.4), top, sp);
+      crowns.push([x, z, w, w, top, NEON[(r() * NEON.length) | 0]]);
+      if (up > 8) crowns.push([x, z, w, w, top - Math.tan(up * T) * dist * 0.35, NEON[(r() * 3) | 0]]);
+      if (top > 60) blinks.push([x, top + 2, z]);
+    }
+    const skyMat = basic({ map: skyTex, vertexColors: true, color: 0x6c6a7c });   // (unlit, like the rest of the city: a face at dusk, a little under the far blocks' value)
+    const skyline = mesh(merge(ctx, sp), skyMat, { cast: false, receive: false }); skyline.matrixAutoUpdate = false; skyline.name = 'skyline'; root.add(skyline);
+  }
   // neon crowns: a glowing band around the top of a tower
   {
     const cp = [];
     for (const [x, z, w, d, top, c] of crowns) {
-      const col = new THREE.Color(c), tint = [col.r * 3, col.g * 3, col.b * 3], tk = 1.2;
+      const col = new THREE.Color(c), tint = [col.r * 1.7, col.g * 1.7, col.b * 1.7], tk = 1.2;   // (v12: 3x bloomed into blobs inside the ring)
       cp.push(put(new THREE.BoxGeometry(w + 0.6, tk, 0.6), x, top - 1.5, z + d / 2, { tint }), put(new THREE.BoxGeometry(w + 0.6, tk, 0.6), x, top - 1.5, z - d / 2, { tint }));
       cp.push(put(new THREE.BoxGeometry(0.6, tk, d + 0.6), x + w / 2, top - 1.5, z, { tint }), put(new THREE.BoxGeometry(0.6, tk, d + 0.6), x - w / 2, top - 1.5, z, { tint }));
       if (r() < 0.4) cp.push(put(new THREE.BoxGeometry(0.8, Math.min(90, top + DROP - 10), 0.8), x + w / 2, top - Math.min(90, top + DROP - 10) / 2 - 3, z + d / 2, { tint }));   // a strip down one corner
@@ -172,7 +204,7 @@ export function build(ctx) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 4), basic({ map: keep(tex), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }));
     m.position.set(x, y, z); m.rotation.y = ry; root.add(m); return m;
   };
-  const signs = [sign('HOTEL', '#ff3bd0', -120, -20, -205, 60, 0.3), sign('W', '#2be8ff', 95, 40, -265, 70, -0.2), sign('NIGHT', '#ffb02b', 160, -60, -150, 50, -0.6), sign('OPEN', '#3bff9e', -210, -70, -150, 46, 0.7)];
+  const signs = [sign('HOTEL', '#ff3bd0', -120, -20, -205, 60, 0.3), sign('W', '#2be8ff', 12, 14, -454, 18, 0), sign('NIGHT', '#ffb02b', -63, 30, -360, 20, 0.1), sign('OPEN', '#3bff9e', -210, -70, -150, 46, 0.7)];
   { const fl = signs.map((_, i) => kit.flicker({ seed: 50 + i, rate: 5 + i * 1.7, depth: 0.3, drop: i === 2 ? 0.5 : 0.05 })), base = signs.map(m => m.material.color.clone());
     tickers.push((dt, t) => signs.forEach((m, i) => m.material.color.copy(base[i]).multiplyScalar(fl[i](t)))); }   // neon buzzes on noise; NIGHT drops out
   // the searchlights: from the streets, sweeping the sky
@@ -182,17 +214,18 @@ export function build(ctx) {
     const piv = new THREE.Group(); piv.position.set(x, -DROP, z); piv.add(b); root.add(piv);
     beams.push({ piv, phase, lean, speed: 0.17 + r() * 0.1 }); disposables.push(b.material);
   };
-  beamAt(-260, -330, 0xbcd4ff, 0); beamAt(140, -440, 0xd8c8ff, 2.1); beamAt(-40, -620, 0xff9ad8, 4.0, 0.22); beamAt(330, -260, 0xbcd4ff, 1.2, 0.4); beamAt(-420, -470, 0xb8c4ff, 3.1, 0.3);
+  // v12: behind the skyline, straight ahead: they sweep through the ring and up into the dark top of the sky
+  beamAt(-110, -470, 0xbcd4ff, 0); beamAt(60, -600, 0xd8c8ff, 2.1); beamAt(-30, -820, 0xff9ad8, 4.0, 0.24); beamAt(170, -520, 0xbcd4ff, 1.2, 0.36); beamAt(-240, -640, 0xb8c4ff, 3.1, 0.3);
   tickers.push((dt, t) => { for (const b of beams) { b.piv.rotation.z = Math.sin(t * b.speed + b.phase) * b.lean; b.piv.rotation.x = -0.25 + Math.cos(t * b.speed * 0.7 + b.phase) * 0.18; } });
   // planes, far off, blinking as they cross
   const planes = motes(ctx, 6, [-700, 160, -900, 700, 320, -400], { color: 0xffffff, size: 4, drift: [22, 0, 0], twinkle: 9, seed: 31 });
   root.add(planes.points); tickers.push((dt, t) => planes.update(t));
-  const stars = kit.particles(ctx, { count: 140, box: { x: [-900, 900], y: [320, 700], z: [-900, -520] }, drift: [0, 0, 0], wobble: 0, size: 7, color: [230, 236, 255], power: 1.1, twinkle: 0.9, seed: 61, name: 'stars' });
+  const stars = kit.particles(ctx, { count: 160, box: { x: [-500, 500], y: [170, 520], z: [-900, -600] }, drift: [0, 0, 0], wobble: 0, size: 7, color: [230, 236, 255], power: 1.1, twinkle: 0.9, seed: 61, name: 'stars' });
   root.add(stars.points);
 
   // ---------------------------------------------------------------- our roof: the deck and its edge
-  const wood = planks(ctx, { tone: [214, 198, 172], seed: 7 }); wood.repeat.set(10, 10); keep(wood);
-  const deck = mesh(new THREE.PlaneGeometry(30, 28), std({ map: wood, roughness: 0.75, metalness: 0.0, color: 0xa8a8a8 }), { cast: false });   // v2: pale bleached teak, so the slat shadows read
+  const wood = planks(ctx, { tone: [232, 194, 148], seed: 7 });   // v12: warm teak wood.repeat.set(10, 10); keep(wood);
+  const deck = mesh(new THREE.PlaneGeometry(30, 28), std({ map: wood, roughness: 0.75, metalness: 0.0, color: 0xb8b0a4 }), { cast: false });   // v2: pale teak, so the slat shadows read; v12 warmer
   deck.rotation.x = -Math.PI / 2; deck.position.set(0, 0, -0.5); root.add(deck);
   const concrete = std({ color: 0x6a6478, roughness: 0.9 }), steel = std({ color: 0x9a9aac, roughness: 0.3, metalness: 0.8 });
   // the edge: a low concrete wall, glass, and a steel rail on posts (front and both sides), with a neon line along the wall's foot
@@ -229,7 +262,7 @@ export function build(ctx) {
       const beat = Math.floor(t * 124 / 60 / 4);   // v2: the colours step every bar, not every beat (gate f: the whole floor flipping each second was 17% of the dots)
       for (let i = 0; i < n * n; i++) {
         const x = i % n, y = Math.floor(i / n), w = Math.sin(x * 0.9 + y * 0.6 - t * 0.9) + Math.sin(beat * 1.7 + x * y);
-        c.set(NEON[(beat + x + y) % 2]).multiplyScalar(w > 0.6 ? 0.42 : w > -0.2 ? 0.1 : 0.03);   // two hues, magenta and cyan, in a checker: through the dots four read as confetti
+        c.set(FLOOR[(beat + x + y) % 2]).multiplyScalar(w > 0.6 ? 0.42 : w > -0.2 ? 0.1 : 0.03);   // two hues in a checker (four read as confetti); v12 magenta and amber: the cyan read as painted teal stripes
         im.setColorAt(i, c);
       }
       im.instanceColor.needsUpdate = true;
@@ -252,25 +285,18 @@ export function build(ctx) {
     const dm = kit.model(ctx, ctx.models['rooftop-decks'], { gear: std({ color: 0x3c3c46, roughness: 0.55, metalness: 0.3 }), metal: std({ color: 0xb8bcc8, roughness: 0.25, metalness: 0.9 }),
       lit: std({ color: 0x383838, emissive: 0x2be8ff, emissiveIntensity: 1.2 }) });
     disposables.push(...dm.geos); dm.group.position.set(0, 1.05, 0); booth.add(dm.group);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.14, 8, 72), basic({ color: 0xff2bd6, toneMapped: false })); ring.position.set(0, 3.3, -0.4); booth.add(ring);
-    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(3.0, 0.08, 8, 72), basic({ color: 0x2be8ff, toneMapped: false })); ring2.position.set(0, 3.3, -0.4); booth.add(ring2);
-    // inside the ring, the club's LED wall: a low sun, magenta to gold, cut by bars across its lower half: one bold bright
-    // shape for the eye to land on, the way the homepage's sun holds its frame
-    const sunTex = canvasTex(ctx, 256, 256, (g, w, h) => {
-      g.fillStyle = '#40203e'; g.fillRect(0, 0, w, h);
-      g.fillStyle = gradient(g, 0, 0, 0, h, [[0, '#ff2bd6'], [0.5, '#ff5a8e'], [1, '#ffb02b']]); g.fillRect(0, 0, w, h);
-      g.fillStyle = '#40203e'; for (let k = 0; k < 6; k++) { const y = h * (0.52 + k * 0.08), t = 3 + k * 2.2; g.fillRect(0, y, w, t); }
-    });
-    const backdrop = mesh(new THREE.CircleGeometry(2.95, 48), basic({ map: keep(sunTex), color: new THREE.Color(0.85, 0.85, 0.85), toneMapped: false }), { cast: false, receive: false }); backdrop.position.set(0, 3.3, -0.55); booth.add(backdrop);
-    // a soft halo round the ring, so the sun glows into the night and is not a flat sticker
-    const haloTex = canvasTex(ctx, 128, 128, (g, w, h) => { const rg = g.createRadialGradient ? g.createRadialGradient(w / 2, h / 2, w * 0.3, w / 2, h / 2, w / 2) : null; if (rg) { rg.addColorStop(0, 'rgba(255,60,170,0.55)'); rg.addColorStop(1, 'rgba(255,60,170,0)'); g.fillStyle = rg; } else g.fillStyle = 'rgba(0,0,0,0)'; g.fillRect(0, 0, w, h); });
-    const ringHalo = mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshBasicMaterial({ map: keep(haloTex), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), { cast: false, receive: false }); ringHalo.position.set(0, 3.3, -0.7); booth.add(ringHalo);
-    // the sun on the deck: after the rain its streak runs toward you, the homepage hero's sun path, in neon
-    // (v2: no neon streak on the deck: it drowned the pergola's stripes)
-    for (const dx of [-3.4, 3.4]) { const leg = mesh(new THREE.BoxGeometry(0.18, 3.4, 0.18), steel); leg.position.set(dx, 1.7, -0.4); booth.add(leg); }
+    // v12 (mentor 12-08): an open hoop, a thin bright tube with nothing in it, so the skyline is seen through it and the
+    // ring frames it (the LED sun, its bars and its glow are gone). 38% of the frame's height; its foot dips behind the desk.
+    const RY = 3.9, RR = 2.85;
+    const ringMat = basic({ color: new THREE.Color(0xff2bd6).multiplyScalar(0.95), toneMapped: false });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(RR, 0.1, 10, 96), ringMat); ring.position.set(0, RY, -0.4); booth.add(ring);
+    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(RR - 0.2, 0.03, 6, 96), basic({ color: new THREE.Color(0x2be8ff).multiplyScalar(0.9), toneMapped: false })); ring2.position.set(0, RY, -0.38); booth.add(ring2);
+    // the ring breathes on the bass (its own noise, never in step with the floor)
+    { const nb = kit.noise(83), base = ringMat.color.clone(); tickers.push((dt, t) => ringMat.color.copy(base).multiplyScalar(0.8 + 0.35 * nb(t * 1.3))); }
+    for (const dx of [-RR, RR]) { const leg = mesh(new THREE.BoxGeometry(0.12, RY, 0.12), steel); leg.position.set(dx, RY / 2, -0.4); booth.add(leg); }
     // speakers either side: a raea model (ww/3d/models/src/rooftop-speaker.ts), cabinet, drivers in their recesses, steel trim
     const spMats = { cabinet: std({ color: 0x3a3844, roughness: 0.8 }), driver: std({ color: 0x4a4858, roughness: 0.6 }), trim: steel };
-    [-5.6, 5.6].forEach(dx => {   // outside the ring, so they don't chop the sun's lower edge
+    [-5.6, 5.6].forEach(dx => {   // outside the ring
       const sm = kit.model(ctx, ctx.models['rooftop-speaker'].clone(), spMats); /* (always a clone: model() replaces the geometry it is given) */ disposables.push(...sm.geos); sm.group.position.set(dx, 0, 0.2); booth.add(sm.group); });
     // the club's backlight: high behind the booth, shining out across the floor toward you, so the booth, the speakers and
     // the ring's legs throw long shadows over the dance floor (the second shadow-casting light; the moon is the first)
@@ -278,18 +304,21 @@ export function build(ctx) {
     kit.shadowCaster(ctx, djLamp); root.add(djLamp, djLamp.target);
     tickers.push((dt, t) => { djLamp.color.setHSL((0.86 + 0.08 * Math.sin(t * 0.8)) % 1, 1, 0.62); djLamp.intensity = 34 + 16 * Math.max(0, Math.sin(t * 124 / 60 * Math.PI * 2)); });
   }
-  // the lasers: a fan of thin green and pink beams from the booth, out over the city
+  // the lasers: thin green and pink beams fanning up and out from the speaker stacks (v12: outside the ring, so the hoop
+  // stays open; each fan sweeps on its own clock)
   {
-    const lz = new THREE.Group(); lz.position.set(0, 3.3, -11.9); root.add(lz);
     const L = [];
-    for (let i = 0; i < 10; i++) {
-      const b = new THREE.Mesh(keep(beamGeo(ctx, 260, 0.02, 0.6, 6)), beamMaterial(ctx, i % 2 ? 0x3bff9e : 0xff2bd6, { strength: 0.7, fall: 0.5 }));
-      disposables.push(b.material); const p = new THREE.Group(); p.add(b); lz.add(p); L.push(p);
+    for (const side of [-1, 1]) {
+      const lz = new THREE.Group(); lz.position.set(side * 5.6, 2.7, -11.4); root.add(lz);
+      for (let i = 0; i < 3; i++) {
+        const b = new THREE.Mesh(keep(beamGeo(ctx, 260, 0.02, 0.6, 6)), beamMaterial(ctx, (i + (side > 0)) % 2 ? 0x3bff9e : 0xff2bd6, { strength: 0.4, fall: 0.5 }));
+        disposables.push(b.material); const p = new THREE.Group(); p.add(b); lz.add(p); L.push([p, side, i]);
+      }
     }
-    tickers.push((dt, t) => L.forEach((p, i) => { const s = (i - 4.5) / 4.5; p.rotation.set(-1.32 + 0.12 * Math.sin(t * 1.1 + i), 0, s * 0.9 + 0.25 * Math.sin(t * 0.6)); }));
+    tickers.push((dt, t) => L.forEach(([p, side, i]) => { const w = t * (side > 0 ? 0.53 : 0.71) + i * 0.9; p.rotation.set(-0.7 + 0.15 * Math.sin(w * 1.3), 0, -side * (0.35 + i * 0.3 + 0.18 * Math.sin(w))); }));
   }
   // haze over the club: dust and confetti in the light
-  const dust = motes(ctx, Math.round(700 * q), [-6, 0.2, -13, 6, 5, -3], { color: 0xffc8f0, size: 0.03, drift: [0.05, 0.1, 0.02], seed: 12 });
+  const dust = motes(ctx, Math.round(220 * q), [-6, 0.2, -13, 6, 5, -3], { color: 0xffe0c8, size: 0.03, drift: [0.05, 0.1, 0.02], seed: 12 });
   root.add(dust.points); tickers.push((dt, t) => dust.update(t));
 
   // ---------------------------------------------------------------- the sky lounge (left): bar, sofas, fire table, string lights
@@ -327,7 +356,7 @@ export function build(ctx) {
     tickers.push((dt, t) => { fire.intensity = 8 + 2.5 * Math.sin(t * 13) * Math.sin(t * 7.3); flames.forEach((f, i) => f.scale.set(1, 0.7 + 0.5 * Math.abs(Math.sin(t * (6 + i) + i)), 1)); });
     // planters with small trees by the rail
     const pot = std({ color: 0x5a5662, roughness: 0.7 }), leaf = std({ color: 0x3e7a5a, roughness: 0.9 });
-    for (const [x, z] of [[-13.4, 0.6], [-3.4, -11.9], [5.0, -11.9]]) {
+    for (const [x, z] of [[-13.4, 0.6], [-3.7, -8.0], [5.0, -11.9]]) {   // (v12: the middle one off the ring's left side)
       const p = mesh(new THREE.BoxGeometry(1, 0.8, 1), pot); p.position.set(x, 0.4, z); root.add(p);
       const trunk = mesh(new THREE.CylinderGeometry(0.06, 0.09, 1.4, 6), std({ color: 0x6a5040 })); trunk.position.set(x, 1.4, z); root.add(trunk);
       for (let k = 0; k < 4; k++) { const b = mesh(new THREE.IcosahedronGeometry(0.55 - k * 0.07, 1), leaf); b.position.set(x + (r() - 0.5) * 0.5, 2.0 + k * 0.3, z + (r() - 0.5) * 0.5); root.add(b); }
@@ -414,10 +443,7 @@ export function build(ctx) {
     const nav = [[0.5, 1.0, 0.92, 0x40ff60], [0.5, 1.0, -0.92, 0xff3030], [-5.33, 2.76, 0, 0xffffff]].map(([x, y, z, c]) => { const m = new THREE.Mesh(keep(new THREE.SphereGeometry(0.06, 8, 6)), basic({ color: c, toneMapped: false })); m.position.set(x, y, z); heli.add(m); return m; });
     tickers.push((dt, t) => { rotor.rotation.y += dt * 0.9; tailRotor.rotation.z += dt * 3; nav[2].visible = (t % 1.4) < 0.15; });
     // the floodlight on a pole: the second shadow-casting light, so the helicopter throws its shadow across the pad
-    const flood = new THREE.SpotLight(0xdfe8ff, 140, 26, 0.55, 0.5, 1.5);
-    flood.position.set(14, 7.5, -1.5); flood.target.position.set(9.6, 0, -6.5);
-    flood.castShadow = false;   // (the two shadow casters are the moon and the club's backlight)
-    root.add(flood, flood.target);
+    // (v12: the flood's own lamp gave its place in the 8-light budget to the bar's; its head and cone still glow)
     const fpole = mesh(new THREE.CylinderGeometry(0.08, 0.1, 7.5, 8), steel); fpole.position.set(14, 3.75, -1.5); root.add(fpole);
     const fhead = mesh(new THREE.BoxGeometry(0.6, 0.4, 0.3), steel); fhead.position.set(13.8, 7.5, -1.7); fhead.lookAt(9.6, 0, -6.5); root.add(fhead);
     const flens = new THREE.Mesh(new THREE.CircleGeometry(0.22, 20), basic({ color: 0xffffff, toneMapped: false })); flens.position.set(0, 0, 0.16); fhead.add(flens);
@@ -427,10 +453,10 @@ export function build(ctx) {
 
   // a bistro table just ahead of you, between the hatch and the terminal: two coupes and a candle
   {
-    const g = new THREE.Group(); g.position.set(-0.62, 0, 1.55); root.add(g); g.name = 'bistro-table';   // v2: the near thing, lower left, over the deck and the bar
+    const g = new THREE.Group(); g.position.set(-0.48, 0, 0.95); root.add(g); g.name = 'bistro-table';   /* v12: in the lower left, its top and glasses in frame */   // v2: the near thing, lower left, over the deck and the bar
     const prof = [[0, 0], [0.26, 0], [0.26, 0.03], [0.05, 0.06], [0.035, 0.7], [0.05, 0.74], [0.36, 0.74], [0.36, 0.78], [0, 0.78]].map(([x, y]) => new THREE.Vector2(x, y));
     g.add(mesh(new THREE.LatheGeometry(prof, 32), std({ color: 0x4a4854, roughness: 0.25, metalness: 0.9 })));
-    const top = mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.02, 32), std({ color: 0x7a6e66, roughness: 0.45, metalness: 0.1 }));   /* v2: mid stone: white blew out under the key */ top.position.y = 0.785; g.add(top);
+    const top = mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.02, 32), std({ color: 0xd8cec0, roughness: 0.6, metalness: 0 }));   /* v2: mid stone: white blew out under the key (v12 a step lighter: it read as a dark blob) */ top.position.y = 0.785; g.add(top);
     const coupe = [[0, 0], [0.04, 0], [0.04, 0.008], [0.006, 0.02], [0.006, 0.11], [0.05, 0.13], [0.065, 0.16], [0.06, 0.162], [0.045, 0.135], [0, 0.13]].map(([x, y]) => new THREE.Vector2(x, y));
     const glassM = kit.glass(ctx, 0xffe8f4);
     for (const [x, z] of [[0.12, 0.08], [-0.1, -0.12]]) { const c = mesh(new THREE.LatheGeometry(coupe, 20), glassM, { cast: false }); c.position.set(x, 0.795, z); g.add(c); const drink = mesh(new THREE.CylinderGeometry(0.05, 0.03, 0.02, 16), std({ color: 0x400818, emissive: 0xff3b8a, emissiveIntensity: 0.6, roughness: 0.1 }), { cast: false }); drink.position.set(x, 0.795 + 0.145, z); g.add(drink); }
@@ -442,16 +468,38 @@ export function build(ctx) {
 
   // ---------------------------------------------------------------- v2: the bar (left of the walk), the cabana (right), the palm (near)
   {
-    const g = new THREE.Group(); g.position.set(-2.1, 0, -2.1); root.add(g); g.name = 'bar';
-    const body = mesh(boxM(ctx, 0.7, 1.08, 3.0, 1), std({ color: 0x6a5466, roughness: 0.4, metalness: 0.2 })); body.position.y = 0.54; g.add(body);
-    const top = mesh(new THREE.BoxGeometry(0.95, 0.06, 3.2), std({ color: 0xeee6da, roughness: 0.2, metalness: 0.05 })); top.position.y = 1.11; g.add(top);
-    const strip = mesh(new THREE.BoxGeometry(0.03, 0.04, 3.0), basic({ color: new THREE.Color(0xffb060).multiplyScalar(1.4), toneMapped: false }), { cast: false }); strip.position.set(0.37, 1.02, 0); g.add(strip);
-    const back = mesh(boxM(ctx, 0.3, 2.2, 3.0, 1), std({ color: 0x6a4a56, emissive: 0xff9a50, emissiveIntensity: 0.35 })); back.position.set(-0.9, 1.1, 0); g.add(back);
-    const bot = [], bc = new THREE.Color();
-    for (let k = 0; k < 3; k++) for (let i = 0; i < 9; i++) { bc.setHSL(r(), 0.75, 0.5); const h = 0.22 + r() * 0.12; bot.push(put(new THREE.CylinderGeometry(0.035, 0.05, h, 7), -0.72, 0.6 + k * 0.6 + h / 2, -1.3 + i * 0.32, { tint: [bc.r * 2, bc.g * 2, bc.b * 2] })); }
-    g.add(mesh(merge(ctx, bot), std({ vertexColors: true, emissive: 0x302018, roughness: 0.1 }), { cast: false }));
-    for (let i = 0; i < 3; i++) { const st = mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.07, 16), std({ color: 0xe8b070, roughness: 0.6 })); st.position.set(0.75, 0.78, -1.0 + i * 1.0); g.add(st);
-      const leg = mesh(new THREE.CylinderGeometry(0.03, 0.12, 0.76, 8), steel); leg.position.set(0.75, 0.38, -1.0 + i * 1.0); g.add(leg); }
+    // v12 (mentor 12-08): the bar turned to face you across the deck, so its front edge reads: a pale counter with a lip,
+    // a warm strip under the lip washing down a fluted front, a dark plinth, and a warm pool on the boards at its foot (its
+    // own lamp). Bottles stand on the counter against a lit riser, each glass glowing in its colour with a bright cap.
+    const g = new THREE.Group(); g.position.set(-1.4, 0, -2.8); root.add(g); g.name = 'bar';
+    const BL = 2.0;
+    const fluteTex = canvasTex(ctx, 64, 128, (c, w, h) => { c.fillStyle = gradient(c, 0, 0, 0, h, [[0, '#b8b8b8'], [0.3, '#7a7a7a'], [1, '#262626']]); c.fillRect(0, 0, w, h);
+      for (let x = 0; x < w; x += 8) { c.fillStyle = 'rgba(0,0,0,0.45)'; c.fillRect(x, 0, 2, h); } }, { repeat: true });
+    const front = mesh(boxM(ctx, BL, 0.92, 0.6, 1), std({ color: 0x42322a, roughness: 0.6, map: fluteTex, emissive: 0xff8a3a, emissiveMap: fluteTex, emissiveIntensity: 0.14 })); front.position.y = 0.56; g.add(front);
+    const plinth = mesh(new THREE.BoxGeometry(BL - 0.06, 0.1, 0.5), std({ color: 0x3c3434, roughness: 0.8 })); plinth.position.set(0, 0.05, -0.04); g.add(plinth);
+    const top = mesh(new THREE.BoxGeometry(BL + 0.08, 0.06, 0.82), std({ color: 0xece2d2, roughness: 0.22, metalness: 0.05 })); top.position.set(0, 1.05, 0.06); g.add(top);
+    const warm = c => basic({ color: new THREE.Color(0xffa850).multiplyScalar(c), toneMapped: false });
+    const strip = mesh(new THREE.BoxGeometry(BL, 0.025, 0.025), warm(1.4), { cast: false }); strip.position.set(0, 1.0, 0.33); g.add(strip);
+    const toe = mesh(new THREE.BoxGeometry(BL - 0.06, 0.02, 0.02), warm(1.2), { cast: false }); toe.position.set(0, 0.1, 0.22); g.add(toe);
+    // the pool of warm light on the boards in front (a soft additive wash) and the lamp that makes it real on the stools
+    const poolTex = canvasTex(ctx, 16, 64, (c, w, h) => { c.fillStyle = gradient(c, 0, 0, 0, h, [[0, 'rgba(255,150,70,0.35)'], [0.5, 'rgba(255,130,60,0.1)'], [1, 'rgba(255,120,60,0)']]); c.fillRect(0, 0, w, h); }, { mip: false });
+    const wash = mesh(new THREE.PlaneGeometry(BL + 0.4, 1.3), new THREE.MeshBasicMaterial({ map: keep(poolTex), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), { cast: false, receive: false });
+    keep(wash.material); wash.rotation.x = -Math.PI / 2; wash.position.set(0, 0.006, 0.95); g.add(wash);
+    const barLamp = new THREE.PointLight(0xff9a50, 1.4, 3.0, 1.8); barLamp.position.set(0.3, 0.22, 0.5); g.add(barLamp);
+    const riser = mesh(new THREE.BoxGeometry(BL - 0.1, 0.34, 0.04), basic({ color: new THREE.Color(0xffb878).multiplyScalar(0.1) }), { cast: false }); riser.position.set(0, 1.25, -0.3); g.add(riser);
+    const bprof = [[0, 0], [0.042, 0], [0.042, 0.19], [0.03, 0.23], [0.014, 0.25], [0.014, 0.32], [0, 0.32]].map(([x, y]) => new THREE.Vector2(x, y));
+    const glassC = [0xff9a30, 0x4ad070, 0xbfe8ff, 0xff5a8a, 0xffd060, 0x5a9aff, 0xff9a30, 0x9ae8c0, 0xff5a8a];
+    const bot = [], caps = [], bc = new THREE.Color();
+    glassC.forEach((col, i) => { const x = -0.84 + i * 0.21, sc = 0.85 + r() * 0.3; bc.set(col).multiplyScalar(0.6);
+      const bg = new THREE.LatheGeometry(bprof, 10); bg.scale(1, sc, 1); bot.push(put(bg, x, 1.08, -0.16, { tint: [bc.r, bc.g, bc.b] }));
+      caps.push(put(new THREE.CylinderGeometry(0.017, 0.017, 0.02, 8), x, 1.08 + 0.32 * sc + 0.01, -0.16)); });
+    g.add(mesh(merge(ctx, bot), basic({ vertexColors: true }), { cast: false }));   // backlit glass: each bottle glows in its own colour
+    g.add(mesh(merge(ctx, caps), warm(2.2), { cast: false }));   // the bright rim on each neck
+    // two stools in front, warm leather seats on dark chrome (bright steel blew out to white lines), a footrest ring
+    const chrome = std({ color: 0x5a5a66, roughness: 0.4, metalness: 0.6 });
+    for (const sx of [0.2, 0.85]) { const st = mesh(new THREE.CylinderGeometry(0.19, 0.17, 0.08, 18), std({ color: 0xc8804a, roughness: 0.5 })); st.position.set(sx, 0.78, 0.72); g.add(st);
+      const leg = mesh(new THREE.CylinderGeometry(0.03, 0.13, 0.74, 10), chrome); leg.position.set(sx, 0.37, 0.72); g.add(leg);
+      const foot = mesh(new THREE.TorusGeometry(0.16, 0.012, 6, 20), chrome); foot.rotation.x = Math.PI / 2; foot.position.set(sx, 0.3, 0.72); g.add(foot); }
   }
   {
     const g = new THREE.Group(); g.position.set(3.0, 0, -1.9); root.add(g); g.name = 'cabana';
@@ -579,7 +627,7 @@ export function build(ctx) {
 
   // where you stand. The stairs come up behind you at z = 0 (SCENE-API: a place starts at z = 0 and runs along -z), so
   // everything above, laid out round the club's middle, moves back by Z0. yaw and pitch: degrees each way from `look`.
-  spots.start = { pos: [0, 1.6, 3.2], look: [-1.6, 2.2, -14], yaw: [-75, 75], pitch: [-30, 45], fov: 72, portrait: { vfov: 54, eye: 1.6, pitch: -3 } };   // the club on the right third, 40%+ of the height
+  spots.start = { pos: [0, 1.6, 3.2], look: [-0.45, 2.2, -14], yaw: [-75, 75], pitch: [-30, 45], fov: 72, portrait: { vfov: 54, eye: 1.6, pitch: -3 } };   // the club on the right third, 40%+ of the height
   spots.club = { pos: [0, 1.65, -4.6], look: [0, 4, -30], yaw: [-60, 60], pitch: [-25, 45] };
   spots.edge = { pos: [3.2, 1.65, -11.4], look: [20, 30, -300], yaw: [-70, 70], pitch: [-50, 50] };
   spots.helipad = { pos: [3.0, 1.7, 1.2], look: [9.6, 1.6, -6.5], yaw: [-50, 50], pitch: [-25, 35] };
@@ -597,6 +645,7 @@ export function build(ctx) {
     'start>up': [back([2.6, 1.65, 4.6]), back([5.2, 1.7, 1.4])],
     'start>helipad': [back([2.6, 1.65, 4.6])],
     'start>pool': [back([-1.2, 1.65, 3.0]), back([-1.4, 1.65, 1.0]), back([-3.1, 1.65, 0.6]), back([-3.1, 1.65, -4.2])],
+    'start>club': [back([0.55, 1.65, 1.0])],   // (v12: round the bistro table's right)
     'start>edge': [back([4.4, 1.65, 2.0]), back([4.6, 1.65, -3.0]), back([4.4, 1.65, -6.0])],
   };
 
@@ -615,7 +664,7 @@ export function build(ctx) {
   for (const f of tickers) f(0, 0);   // the first picture, also under reduced motion
   update(0, 0);
   return {
-    root: place, background, fog, environment, grade: { exposure: 1.55 }, camera: { near: 0.1, far: 2000, portrait: { vfov: 66, eye: 1.7, pitch: 12 } }, spots, start: 'start', paths, things, lights, passages: {},
+    root: place, background, fog, environment, grade: { exposure: 1.75 }, camera: { near: 0.1, far: 2000, portrait: { vfov: 66, eye: 1.7, pitch: 12 } }, spots, start: 'start', paths, things, lights, passages: {},
     update,
     status: () => `searchlights ${beams.length} · 124 bpm · stars ${stars.live} · wind ${wind.toFixed(2)}`,
     dispose() {

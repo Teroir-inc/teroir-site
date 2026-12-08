@@ -41,7 +41,7 @@ export function build(ctx) {
   // what the gold reflects: a warm dark hall, the bright screen ahead, the chandelier above, the fan lights along the walls
   const environment = envGlow(ctx, [[0, '#7a6a58'], [0.2, '#5e4c3c'], [0.5, '#42302a'], [0.55, '#32221e'], [1, '#201612']],
     [[0.75, 0.45, 0.09, '#fff8ec'], [0.5, 0.05, 0.12, '#ffd890'], [0.25, 0.42, 0.06, '#ffb060'], [0.0, 0.42, 0.06, '#ffb060'], [0.5, 0.42, 0.06, '#ffb060']]);
-  root.add(new THREE.HemisphereLight(0xffe0bc, 0x9a7048, 2.2));   // the ground colour is the sunlit floor's bounce, which lights the ceiling   // v2: low; the foyer's light is the sun through its window
+  root.add(new THREE.HemisphereLight(0xa8c0e8, 0x7a4a40, 2.9));   // v9: a cool sky fill against the gold (mentor: everything was yellow-brown)
   const carpetTex = canvasTex(ctx, 256, 256, (g, w, h) => {   // a deco carpet: dark red with gold fans in a lattice
     g.fillStyle = '#6a1c26'; g.fillRect(0, 0, w, h);   // v2: a red carpet at 0x6a (no black paint; night is falloff, not paint)
     g.strokeStyle = '#7a4a24'; g.lineWidth = 3;   // faint: bright rings shimmered (moire) through the dots
@@ -77,7 +77,7 @@ export function build(ctx) {
       put(new THREE.BoxGeometry(0.3, WY0, WZ1 - WZ0), -FX - 0.15, WY0 / 2, WHZ), put(new THREE.BoxGeometry(0.3, FH - WY1, WZ1 - WZ0), -FX - 0.15, (FH + WY1) / 2, WHZ));
     fs.push(put(new THREE.BoxGeometry(0.3, FH, FZ1 - FZ0), FX + 0.15, FH / 2, (FZ0 + FZ1) / 2), put(new THREE.BoxGeometry(2 * FX + 0.6, FH, 0.3), 0, FH / 2, FZ1 + 0.15));
     const walls = mesh(merge(ctx, fs), (() => { const silk = canvasTex(ctx, 256, 512, (g, w, h) => {
-      g.fillStyle = gradient(g, 0, 0, 0, h, [[0, '#8e7442'], [1, '#7a5e34']]); g.fillRect(0, 0, w, h);
+      g.fillStyle = gradient(g, 0, 0, 0, h, [[0, '#b89a62'], [1, '#a08250']]); g.fillRect(0, 0, w, h);
       g.strokeStyle = 'rgba(60,30,10,0.35)'; g.lineWidth = 3;
       for (let y = 0; y < h; y += 40) { g.beginPath(); g.moveTo(0, y + 20); g.lineTo(w / 2, y); g.lineTo(w, y + 20); g.stroke(); } }, { repeat: true });
       silk.repeat.set(3, 1.5); return std({ map: silk, roughness: 0.6 }); })());
@@ -88,17 +88,23 @@ export function build(ctx) {
     for (const x of [-FX + 1.07, FX - 1.07]) coff.push(put(new THREE.BoxGeometry(0.22, 0.3, FZ1 - FZ0), x, FH - 0.15, (FZ0 + FZ1) / 2));
     root.add(mesh(merge(ctx, coff), gold, { cast: false }));
     // the terrazzo floor: cream chips, a black-green border, a brass fan spreading from the doors and a medallion
+    // v9 (mentor 12-08): a deco terrazzo in oxblood and gold, big diamonds a dot pass can hold, a gold fan from the doors
     const terr = canvasTex(ctx, 512, 1024, (g, w, h) => {
-      g.fillStyle = '#a08c66'; g.fillRect(0, 0, w, h);
-      const rr = ctx.rand(9); for (let i = 0; i < 2600; i++) { g.fillStyle = ['#8a7450', '#b8a47c', '#7c6040', '#a8906a'][i % 4]; g.fillRect(rr() * w, rr() * h, 3, 3); }
-      g.fillStyle = '#3e4a42'; g.fillRect(0, 0, w, 26); g.fillRect(0, h - 26, w, 26); g.fillRect(0, 0, 26, h); g.fillRect(w - 26, 0, 26, h);
-      g.strokeStyle = '#b8892e'; g.lineWidth = 8;
-      if (g.beginPath) {
-        for (let k = 0; k <= 12; k++) { const a = Math.PI * k / 12; g.beginPath(); g.moveTo(w / 2, 26); g.lineTo(w / 2 + Math.cos(a) * w * 0.42, 26 + Math.sin(a) * w * 0.42); g.stroke(); }
-        for (const rad of [0.22, 0.42]) { g.beginPath(); g.arc(w / 2, 26, rad * w, 0, Math.PI); g.stroke(); }
+      g.fillStyle = '#6e1a26'; g.fillRect(0, 0, w, h);
+      const rr = ctx.rand(9); for (let i = 0; i < 1800; i++) { g.fillStyle = ['#5a1420', '#86283a', '#4a1018', '#7a2232'][i % 4]; g.fillRect(rr() * w, rr() * h, 3, 3); }
+      const D = 128;   // a diamond 1.6 m across: alternate dark oxblood and gold-ringed red
+      if (g.beginPath) for (let y = -D; y < h + D; y += D) for (let x = -D; x < w + D; x += D) {
+        const odd = ((x + y) / D) % 2 !== 0, cx = x + D / 2, cy = y + D / 2;
+        g.beginPath(); g.moveTo(cx, cy - D / 2); g.lineTo(cx + D / 2, cy); g.lineTo(cx, cy + D / 2); g.lineTo(cx - D / 2, cy); g.closePath && g.closePath();
+        g.fillStyle = odd ? '#4c1018' : '#7e2230'; g.fill && g.fill();
+        g.strokeStyle = '#c8962e'; g.lineWidth = 9; g.stroke && g.stroke();
+        g.beginPath(); g.moveTo(cx, cy - D / 5); g.lineTo(cx + D / 5, cy); g.lineTo(cx, cy + D / 5); g.lineTo(cx - D / 5, cy); g.closePath && g.closePath();
+        g.fillStyle = odd ? '#b8862a' : '#3e0c14'; g.fill && g.fill();
       }
+      g.fillStyle = '#c8962e'; g.fillRect(0, 0, w, 22); g.fillRect(0, h - 22, w, 22); g.fillRect(0, 0, 22, h); g.fillRect(w - 22, 0, 22, h);
+      g.fillStyle = '#3e0c14'; g.fillRect(22, 22, w - 44, 14); g.fillRect(22, h - 36, w - 44, 14); g.fillRect(22, 22, 14, h - 44); g.fillRect(w - 36, 22, 14, h - 44);
     });
-    const ff = mesh(new THREE.PlaneGeometry(2 * FX, FZ1 - FZ0), std({ map: terr, roughness: 0.32, metalness: 0.05 }), { cast: false });
+    const ff = mesh(new THREE.PlaneGeometry(2 * FX, FZ1 - FZ0), std({ map: terr, roughness: 0.6, metalness: 0.05 }), { cast: false });
     ff.rotation.x = -Math.PI / 2; ff.position.set(0, 0.002, (FZ0 + FZ1) / 2); ff.name = 'terrazzo'; root.add(ff);
     // fluted gold pilasters along both walls, and a gold skirting
     const pil = [];
@@ -164,7 +170,7 @@ export function build(ctx) {
       const bulbs = new THREE.InstancedMesh(keep(new THREE.SphereGeometry(0.075, 10, 8)), basic({ color: 0xffffff, toneMapped: false }), pts.length);
       bulbs.name = 'marquee';
       pts.forEach(([x, y], i) => bulbs.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x, y, 0.82)));
-      const lit = new THREE.Color(0xffd890).multiplyScalar(0.9), dim = new THREE.Color(0xffb060).multiplyScalar(0.22), c = new THREE.Color();
+      const lit = new THREE.Color(0xffd890).multiplyScalar(0.9), dim = new THREE.Color(0xffb060).multiplyScalar(0.35), c = new THREE.Color();
       const chase = t => { const head = t * 7; for (let i = 0; i < pts.length; i++) { const d = ((head - i) % 5 + 5) % 5; c.copy(dim).lerp(lit, Math.max(0, 1 - d / 1.6)); bulbs.setColorAt(i, c); } bulbs.instanceColor.needsUpdate = true; };
       chase(0); M.ticks.push(chase); root.add(bulbs);
       foyer.bulbs = pts.length;
@@ -182,8 +188,8 @@ export function build(ctx) {
       const sky = mesh(new THREE.PlaneGeometry(14, 9), basic({ color: new THREE.Color(0xffd6a0).multiplyScalar(0.85), toneMapped: false }), { cast: false, receive: false });
       sky.position.set(-FX - 3, 3, WHZ); sky.rotation.y = Math.PI / 2; root.add(sky);
       // the sun: low, warm, from the left, through the grille: its fan of shadow bars lies across the terrazzo (the one shadow caster)
-      const sun = new THREE.DirectionalLight(0xffcf94, 16.0); sun.target.position.set(0.4, 0, WHZ + 0.6); sun.position.set(0.4 - 13, 9.5, WHZ + 0.6 - 2.0);
-      if (kit.shadowCaster(ctx, sun)) { const c = sun.shadow.camera; c.left = -7; c.right = 7; c.top = 7; c.bottom = -7; c.near = 2; c.far = 40; sun.shadow.normalBias = 0.03; }
+      const sun = new THREE.DirectionalLight(0xffcf94, 6.5); sun.target.position.set(0.2, 0, WHZ - 1.2); sun.position.set(0.2 - 13, 11, WHZ - 1.2 + 4.0);   // v9: angled toward the doors, so its fan lies mid-floor and the near floor is in shade
+      if (kit.shadowCaster(ctx, sun)) { const c = sun.shadow.camera; c.left = -5.5; c.right = 5.5; c.top = 5.5; c.bottom = -5.5; c.near = 2; c.far = 40; sun.shadow.normalBias = 0.03; }
       root.add(sun, sun.target); foyer.sun = sun;
       // dust turning in the sunbeam
       const motes = kit.particles(ctx, { count: 240, box: { x: [-FX + 0.2, 1.5], y: [0.3, 4.6], z: [WZ0, WZ1 + 0.6] }, drift: [0.06, 0.04, -0.03], wobble: 0.08, size: 0.02, color: [255, 226, 170], power: 0.5, twinkle: 0.7, seed: 12, name: 'motes' });
@@ -194,24 +200,19 @@ export function build(ctx) {
       const st = [], P = [[1.65, 8.9], [1.65, 6.5], [1.65, 4.1]];
       for (const [x, z] of P) st.push(put(new THREE.CylinderGeometry(0.2, 0.22, 0.05, 20), x, 0.025, z), put(new THREE.CylinderGeometry(0.03, 0.035, 0.95, 10), x, 0.5, z), put(new THREE.SphereGeometry(0.075, 14, 10), x, 1.0, z));
       root.add(mesh(merge(ctx, st), gold));
-      const ropeM = kit.sway(ctx, kit.velvet(ctx, 0xa01428), { amp: 0.05, speed: 1.1, wave: 3, hang: 'none', dir: [1, 0, 0], across: 2, seed: 4 });
+      const ropeM = kit.sway(ctx, kit.velvet(ctx, 0xc8102a), { amp: 0.05, speed: 1.1, wave: 3, hang: 'none', dir: [1, 0, 0], across: 2, seed: 4 });
       const ropes = [];
       for (let i = 0; i < P.length - 1; i++) { const [x, z0] = P[i], z1 = P[i + 1][1];
         const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(x, 0.95, z0), new THREE.Vector3(x, 0.45, (z0 + z1) / 2), new THREE.Vector3(x, 0.95, z1));
         ropes.push(keep(new THREE.TubeGeometry(curve, 24, 0.035, 8, false))); }
       const rope = mesh(merge(ctx, ropes), ropeM); rope.name = 'velvet-rope'; root.add(rope);
     }
-    // a small chandelier in the foyer: tiers of warm glass, its light breathing
+    // (v9: no foyer chandelier; its cropped arcs didn't read, mentor 12-08) the clouds over the sun, the popcorn's glow
     {
-      const ch = new THREE.Group(); ch.position.set(0, FH - 1.3, 5.8); root.add(ch);
-      const glowM = std({ color: 0x6a5238, emissive: 0xffd590, emissiveIntensity: 0.55, roughness: 0.2 });
-      [[0.75, 0], [0.5, -0.35], [0.26, -0.66]].forEach(([rad, y]) => { const t = mesh(new THREE.TorusGeometry(rad, 0.035, 8, 40), gold, { cast: false }); t.rotation.x = Math.PI / 2; t.position.y = y; ch.add(t);
-        const band = mesh(new THREE.CylinderGeometry(rad, rad * 0.9, 0.2, 32, 1, true), glowM, { cast: false }); band.position.y = y - 0.1; ch.add(band); });
-      const rod = mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.3, 6), gold, { cast: false }); rod.position.y = 0.65; ch.add(rod);
       const fl = kit.flicker({ seed: 7, rate: 3, depth: 0.3 }), fl2 = kit.flicker({ seed: 19, rate: 0.3, depth: 0.45 });
-      M.ticks.push(t => { const k = fl(t); glowM.emissiveIntensity = 0.55 * k;
+      M.ticks.push(t => {
         // clouds passing the sun: slow, deep dips (noise, not a sine), so the grille's shadows fade and return
-        foyer.sun.intensity = 16.0 * (0.72 + 0.28 * fl2(t)); if (foyer.popM) foyer.popM.emissiveIntensity = 0.7 * (0.8 + 0.2 * fl(t + 3.1)); });
+        foyer.sun.intensity = 6.5 * (0.72 + 0.28 * fl2(t)); if (foyer.popM) foyer.popM.emissiveIntensity = 0.7 * (0.8 + 0.2 * fl(t + 3.1)); });
     }
   }
   // the ceiling: coffers, and a great gold sunburst ring round the chandelier
@@ -236,7 +237,7 @@ export function build(ctx) {
     });
     const rod = mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.4, 6), gold, { cast: false }); rod.position.y = 1.2; ch.add(rod);
     const drop = mesh(new THREE.ConeGeometry(0.22, 0.6, 16), glowMat, { cast: false }); drop.rotation.x = Math.PI; drop.position.y = -1.9; ch.add(drop);
-    const lamp = new THREE.PointLight(0xffc880, 20, 26, 1.5); lamp.position.set(0, -3.4, 0); ch.add(lamp);   // below the tiers, so it lights the hall and not its own bands
+    // (v9: no lamp; the light budget goes to the film's light)
   }
 
   // ---------------------------------------------------------------- the walls: fluted gold pilasters and fan uplights
@@ -276,38 +277,50 @@ export function build(ctx) {
     for (let i = 0; i <= 18; i++) { const a = Math.PI * (i / 18), len = i % 2 ? 1.4 : 2.2; rays.push(put(new THREE.BoxGeometry(0.1, len, 0.06), Math.cos(a) * (0.6 + len / 2), STAGE_H + OH + 1.55 + Math.sin(a) * (0.6 + len / 2), STAGE_Z + 0.08, { rz: a - Math.PI / 2 })); }
     root.add(mesh(merge(ctx, rays), gold, { cast: false }));
     const sun = mesh(new THREE.CircleGeometry(0.55, 32, 0, Math.PI), std({ color: 0xffe0a0, emissive: 0xffb050, emissiveIntensity: 0.45 }), { cast: false }); sun.position.set(0, STAGE_H + OH + 1.55, STAGE_Z + 0.1); root.add(sun);
-    // the screen, with the film leader counting down on it
-    const leader = ctx.canvas(256, 160), lg = leader.getContext('2d');
-    const screenTex = new THREE.CanvasTexture(leader); screenTex.colorSpace = THREE.SRGBColorSpace; keep(screenTex);
-    let shownN = -1, shownA = -1;
-    const drawLeader = (n, a) => {
-      if (n === shownN && Math.abs(a - shownA) < 0.05) return; shownN = n; shownA = a;
-      const w = 256, h = 160;
-      lg.fillStyle = '#d8d0c0'; lg.fillRect(0, 0, w, h);
-      lg.fillStyle = '#8a8478'; if (lg.beginPath) { lg.beginPath(); lg.moveTo(w / 2, h / 2); lg.arc && lg.arc(w / 2, h / 2, 120, -Math.PI / 2, -Math.PI / 2 + a * Math.PI * 2); lg.closePath && lg.closePath(); lg.fill && lg.fill(); }
-      lg.strokeStyle = '#2a2620'; lg.lineWidth = 9; for (const rr of [52, 66]) { lg.beginPath && lg.beginPath(); lg.arc && lg.arc(w / 2, h / 2, rr, 0, Math.PI * 2); lg.stroke && lg.stroke(); }
-      lg.fillRect(w / 2 - 2, 0, 4, h); lg.fillRect(0, h / 2 - 2, w, 4);
-      lg.fillStyle = '#1a1814'; lg.font = 'bold 84px Georgia, serif'; lg.textAlign = 'center'; lg.textBaseline = 'middle'; lg.fillText(String(n), w / 2, h / 2 + 4);
+    // the screen (the hero, v9): a teal-and-orange film. Two shots cross-fade: a sunset sea (orange sky, a low sun, teal
+    // swells rolling, a boat crossing) and a teal night street (orange windows sliding past); its light follows the shot
+    const film = ctx.canvas(256, 160), lg = film.getContext('2d');
+    const screenTex = new THREE.CanvasTexture(film); screenTex.colorSpace = THREE.SRGBColorSpace; keep(screenTex);
+    const shotW = t => { const u = (t % 9) / 9; return u < 0.4 ? 0 : u < 0.5 ? (u - 0.4) / 0.1 : u < 0.9 ? 1 : 1 - (u - 0.9) / 0.1; };   // 0 sea, 1 street
+    const drawFilm = t => {
+      const w = 256, h = 160, k = shotW(t);
+      lg.globalAlpha = 1;
+      // the sea
+      lg.fillStyle = gradient(lg, 0, 0, 0, h * 0.55, [[0, '#ff6a1a'], [1, '#ffc060']]); lg.fillRect(0, 0, w, h * 0.56);
+      lg.fillStyle = '#fff0b0'; if (lg.beginPath) { lg.beginPath(); lg.arc && lg.arc(w * 0.62, h * 0.52, 22, Math.PI, 0); lg.fill && lg.fill(); }
+      lg.fillStyle = '#0a7a80'; lg.fillRect(0, h * 0.56, w, h * 0.44);
+      for (let i = 0; i < 7; i++) { const y = h * 0.6 + i * 9 + i * i, off = (t * (18 + i * 6) + i * 37) % 64; lg.fillStyle = i % 2 ? '#18b0b0' : '#ff9a40';
+        for (let x = -64 + off; x < w; x += 64) lg.fillRect(x, y, 30 - i * 2, 3 + (i >> 1)); }
+      const bx = ((t * 14) % (w + 80)) - 40; lg.fillStyle = '#20141a'; lg.fillRect(bx, h * 0.5, 42, 8); lg.fillRect(bx + 16, h * 0.34, 4, 18);
+      // the street, over it
+      if (k > 0) { lg.globalAlpha = k;
+        lg.fillStyle = gradient(lg, 0, 0, 0, h, [[0, '#0e6a78'], [1, '#20c8c0']]); lg.fillRect(0, 0, w, h);
+        const off = (t * 30) % 48;
+        for (let x = -48 + off, n = 0; x < w; x += 48, n++) { lg.fillStyle = '#102830'; lg.fillRect(x, h * 0.18 + (n % 3) * 10, 40, h); lg.fillStyle = '#ff9a30';
+          for (let r = 0; r < 5; r++) for (let c2 = 0; c2 < 3; c2++) if ((n * 7 + r * 3 + c2) % 4) lg.fillRect(x + 5 + c2 * 12, h * 0.26 + (n % 3) * 10 + r * 20, 7, 10); }
+        lg.globalAlpha = 1; }
       screenTex.needsUpdate = true;
     };
-    drawLeader(3, 0);
-    const screenMat = std({ color: 0x606060, emissive: 0xffffff, emissiveMap: screenTex, emissiveIntensity: 0.85, roughness: 1 });
+    drawFilm(20);
+    const screenMat = std({ color: 0x606060, emissive: 0xffffff, emissiveMap: screenTex, emissiveIntensity: 1.6, roughness: 1 });
     const screen = mesh(new THREE.PlaneGeometry(10.4, 6.5), screenMat, { cast: false }); screen.position.set(0, STAGE_H + 4.4, STAGE_Z - 4.5); root.add(screen);
     screen.name = 'screen';
     // the screen's light down the polished aisle toward you: the hall's glitter path
     { const gp = glitterPath(ctx, { at: [0, STAGE_Z - 4.5], low: 1.2, top: 8.6, width: 2.0, color: 0xffd8a0, strength: 0.16, reach: 26, grain: 3 }); disposables.push(...gp.geos, ...gp.mats); root.add(gp.mesh); }
     const screenBorder = mesh(new THREE.PlaneGeometry(10.7, 6.8), std({ color: 0x605860, roughness: 0.7 }), { cast: false }); screenBorder.position.set(0, STAGE_H + 4.4, STAGE_Z - 4.52); root.add(screenBorder);
-    tickers.push((dt, t) => { const s = t % 4.5; drawLeader(3 - Math.floor(s / 1.5) % 3, (s % 1.5) / 1.5); });
     // the great curtain, drawn back to both sides (a kit curtain, held open), and a pelmet swag across the top
-    const cur = kit.curtain(ctx, { width: OW + 0.6, height: OH + 0.2, color: 0x7a1424, folds: 11 });
+    const cur = kit.curtain(ctx, { width: OW + 0.6, height: OH + 0.2, color: 0xc0101e, folds: 11 });
     // fully drawn: at 0.82 the hems masked the screen's lower corners and it read as a trapezoid
     cur.open(1); cur.group.position.set(0, STAGE_H + (OH + 0.2) / 2, STAGE_Z - 1.2); root.add(cur.group);
     cur.group.name = 'curtains';
     kit.sway(ctx, cur.halves[0].mesh.material, { amp: 0.12, speed: 0.7, wave: 1.3, hang: 'top', dir: [0, 0, 1], across: 0, seed: 23 });
-    // the film's light: the screen's colour drifts warm, cool and rose (noise), so the light through the doors changes
-    { const nh = kit.noise(41), base = new THREE.Color(), A = new THREE.Color(0xfff0d8), B = new THREE.Color(0xa8c8ff), C = new THREE.Color(0xffb0c8);
-      kit.motion(ctx).ticks.push(t => { const v = nh(t * 0.35); base.copy(A).lerp(v < 0.5 ? B : C, Math.abs(v - 0.5) * 1.6); screenMat.emissive.copy(base); }); }
-    const swag = mesh(new THREE.CylinderGeometry(0.7, 0.7, OW + 0.6, 24, 1, false, Math.PI / 2, Math.PI), kit.velvet(ctx, 0x8a0e1e)); swag.rotation.z = Math.PI / 2; swag.scale.set(1, 1, 0.6); swag.position.set(0, STAGE_H + OH - 0.3, STAGE_Z - 1.0); root.add(swag);
+    // the film's light (the hero motion): the screen's colour thrown down the hall and out through the doors, orange on
+    // the sea shot and teal on the street, flickering like a projector, on the seats, the rope and the terrazzo
+    { const glow = new THREE.PointLight(0xff8a30, 26, 22, 1.2); glow.position.set(0, 2.2, -1.2); root.add(glow); foyer.film = glow;
+      const fl = kit.flicker({ seed: 53, rate: 5, depth: 0.4, drop: 0.12, dropLen: 0.1, floor: 0.35 }), ORANGE = new THREE.Color(0xff7a20), TEALL = new THREE.Color(0x10d8d0);
+      const tick = t => { drawFilm(t); const k = shotW(t); glow.color.copy(ORANGE).lerp(TEALL, k); glow.intensity = 26 * fl(t) * (1 + 0.35 * k); };
+      tick(20); M.ticks.push(tick); }
+    const swag = mesh(new THREE.CylinderGeometry(0.7, 0.7, OW + 0.6, 24, 1, false, Math.PI / 2, Math.PI), kit.velvet(ctx, 0xb00c1c)); swag.rotation.z = Math.PI / 2; swag.scale.set(1, 1, 0.6); swag.position.set(0, STAGE_H + OH - 0.3, STAGE_Z - 1.0); root.add(swag);
     const tassels = []; for (let i = 0; i < 28; i++) tassels.push(put(new THREE.ConeGeometry(0.05, 0.22, 6), -OW / 2 + i * (OW / 27), STAGE_H + OH - 1.05, STAGE_Z - 0.62));
     root.add(mesh(merge(ctx, tassels), gold, { cast: false }));
     // a stage spot on the curtain and the screen: the second shadow-casting light
@@ -486,15 +499,15 @@ export function build(ctx) {
   }
 
   // where you stand: in from the doors, past the balcony's edge, the aisle running ahead to the stage
-  spots.start = { pos: [0.95, 1.6, 10.3], look: [0.55, 1.9, 0.0], yaw: [-80, 80], pitch: [-30, 45], fov: 72, portrait: { vfov: 70, eye: 1.6, pitch: -5 } };   // the doors and the screen on the left third, 40%+ of the frame's height (mentor 12-08)
+  spots.start = { pos: [1.2, 1.6, 9.8], look: [1.02, 1.9, 0.0], yaw: [-80, 80], pitch: [-30, 45], fov: 72, portrait: { vfov: 70, eye: 1.6, pitch: -5 } };   // the doors and the screen on the left third, 40%+ of the frame's height (mentor 12-08)
   spots.hall = { pos: [0, 1.65, -3.8], look: [0, 2.4, -26], yaw: [-80, 80], pitch: [-30, 45] };
   spots.aisle = { pos: [0, 1.65, -17.5], look: [0, 4.2, -30], yaw: [-70, 70], pitch: [-25, 50] };
   spots.stage = { pos: [2.4, 1.65, -22.8], look: [-1, 3.4, -29], yaw: [-80, 80], pitch: [-25, 45] };
   for (const k of ['l1', 'g1', 'lock', 'up', 'down']) Object.assign(spots[k], { yaw: [-40, 40], pitch: [-30, 30], ...spots[k] });
   spots.g2 = { ...spots.g1 }; spots.g3 = { ...spots.g1 };
   const paths = {
-    'start>g1': [[0.1, 1.65, 9.0], [0, 1.65, 0.6], [0, 1.65, -13], [-0.6, 1.65, -19.5]],
-    'start>stage': [[0.1, 1.65, 9.0], [0, 1.65, 0.6], [0, 1.65, -18.5]],
+    'start>g1': [[0.3, 1.65, 8.6], [0, 1.65, 0.6], [0, 1.65, -13], [-0.6, 1.65, -19.5]],
+    'start>stage': [[0.3, 1.65, 8.6], [0, 1.65, 0.6], [0, 1.65, -18.5]],
     'aisle>g1': [[-0.6, 1.65, -19.5]],
   };
 
@@ -513,8 +526,8 @@ export function build(ctx) {
   // portrait phones: a tighter vertical view, the eye a touch higher and tipped up, so the floor is about a fifth of the frame (SCENE-API camera.portrait)
   return {
     root, background, fog, environment, camera: { portrait: { vfov: 66, eye: 1.7, pitch: 1 } }, spots, start: 'start', paths, things, lights, passages: {},
-    update, freezeAt: 4.2, grade: { exposure: 1.0 },   // the dot pass's exposure (?expo= for an A/B): albedos first, key:fill ~3.5:1 on the floor, then this
-    status: () => `marquee ${foyer.bulbs} bulbs · motes ${foyer.motes.live} · projector 24 fps`,
+    update, freezeAt: 4.2, grade: { exposure: 1.8 },   // the dot pass's exposure (?expo= for an A/B): albedos first, key:fill ~3.5:1 on the floor, then this
+    status: () => `film light ${foyer.film.color.getHexString()} · marquee ${foyer.bulbs} bulbs · motes ${foyer.motes.live} · projector 24 fps`,
     dispose() {
       root.traverse(o => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) for (const x of [].concat(m)) { for (const k in x) if (x[k] && x[k].isTexture) x[k].dispose(); x.dispose(); } });
       for (const d of disposables) d.dispose && d.dispose();
