@@ -927,5 +927,486 @@
    ]
   },
   "hero": "screen film and its light"
+ },
+ "street": {
+  "note": "the hub: the building the rooms live in, seen from across the square at dusk (site-street)",
+  "objects": {
+   "festoon lights": [
+    "festoon",
+    "string lights",
+    "string of lights",
+    "fairy lights",
+    "bulbs"
+   ],
+   "kiosk": [
+    "kiosk",
+    "newsstand",
+    "news stand",
+    "stall",
+    "booth"
+   ],
+   "magazines": [
+    "magazine",
+    "newspaper",
+    "papers"
+   ],
+   "postbox": [
+    "postbox",
+    "mailbox",
+    "post box",
+    "pillar box",
+    "letterbox"
+   ],
+   "bicycle": [
+    "bicycle",
+    "bike"
+   ],
+   "cafe table": [
+    "cafe",
+    "table",
+    "chair"
+   ],
+   "lamp post": [
+    "lamp post",
+    "streetlight",
+    "street light",
+    "street lamp",
+    "lamppost"
+   ],
+   "tower": [
+    "tower",
+    "skyscraper",
+    "high-rise",
+    "highrise"
+   ],
+   "searchlights": [
+    "searchlight",
+    "spotlight",
+    "beam",
+    "light beam"
+   ],
+   "sun": [
+    "sun",
+    "sunset"
+   ],
+   "sea": [
+    "sea",
+    "ocean",
+    "water",
+    "horizon"
+   ],
+   "stars": [
+    "star"
+   ],
+   "windows": [
+    "window"
+   ],
+   "awning": [
+    "awning",
+    "canopy"
+   ],
+   "paving": [
+    "cobble",
+    "paving",
+    "pavement",
+    "sidewalk",
+    "setts",
+    "bricks",
+    "street"
+   ],
+   "bollards": [
+    "bollard",
+    "post"
+   ],
+   "buildings": [
+    "building",
+    "facade",
+    "storefront"
+   ],
+   "neon": [
+    "neon"
+   ],
+   "sky": [
+    "sky",
+    "dusk",
+    "twilight"
+   ],
+   "building": [
+    "building",
+    "facade",
+    "storefront",
+    "shopfront",
+    "house",
+    "block"
+   ],
+   "helix": [
+    "helix",
+    "dna",
+    "spiral",
+    "double spiral"
+   ],
+   "tube": [
+    "tube",
+    "cylinder",
+    "column of light"
+   ],
+   "cinema screen": [
+    "screen",
+    "cinema",
+    "film",
+    "movie",
+    "projection"
+   ],
+   "curtain": [
+    "curtain",
+    "drape"
+   ],
+   "bookshelves": [
+    "bookshel",
+    "bookcase",
+    "books",
+    "shelves",
+    "shelf",
+    "bookshop",
+    "bookstore"
+   ],
+   "vault ring": [
+    "ring",
+    "vault",
+    "safe",
+    "wheel"
+   ],
+   "chandelier": [
+    "chandelier"
+   ],
+   "neon hoop": [
+    "hoop",
+    "ring of neon",
+    "neon ring",
+    "circle"
+   ],
+   "billboard": [
+    "billboard",
+    "poster",
+    "sign board",
+    "signboard"
+   ],
+   "mullions": [
+    "mullion",
+    "window frame",
+    "frames",
+    "glazing",
+    "glass"
+   ],
+   "cornice": [
+    "cornice",
+    "parapet",
+    "ledge"
+   ],
+   "neighbour": [
+    "neighbo"
+   ]
+  },
+  "hero": "searchlights sweep",
+  "moving": {
+   "searchlights sweep": [
+    "searchlight",
+    "spotlight",
+    "beam",
+    "sweep"
+   ],
+   "neon flicker": [
+    "neon",
+    "flicker",
+    "sign"
+   ],
+   "stars twinkle": [
+    "star",
+    "twinkle"
+   ],
+   "windows switch": [
+    "window"
+   ],
+   "magazine glow": [
+    "magazine",
+    "kiosk"
+   ],
+   "steam": [
+    "steam",
+    "smoke",
+    "vapour",
+    "vapor",
+    "mist"
+   ],
+   "moths": [
+    "moth",
+    "insect",
+    "bug",
+    "fireflies",
+    "firefly"
+   ],
+   "awning sway": [
+    "awning",
+    "canopy",
+    "sway",
+    "flutter"
+   ],
+   "beacons blink": [
+    "beacon",
+    "blink",
+    "red light"
+   ],
+   "aircraft": [
+    "plane",
+    "aircraft",
+    "airplane"
+   ],
+   "sea glitter": [
+    "glitter",
+    "sparkle",
+    "shimmer",
+    "sea",
+    "water"
+   ],
+   "puddle shimmer": [
+    "puddle",
+    "reflection"
+   ],
+   "helix turning": [
+    "helix",
+    "spiral",
+    "dna",
+    "turn",
+    "rotat",
+    "spin"
+   ],
+   "screen flicker": [
+    "screen",
+    "film",
+    "flicker",
+    "cinema",
+    "movie"
+   ]
+  },
+  "class": "exterior"
+ },
+ "alley": {
+  "note": "the hub as a Tokyo backstreet: the fixed view down a narrow lane at dusk, the tower looming in the sky slot (mentor-alley, 3d-alley)",
+  "objects": {
+   "vending machine": [
+    "vending",
+    "drinks machine",
+    "soda machine"
+   ],
+   "crates": [
+    "crate",
+    "box"
+   ],
+   "cat": [
+    "cat"
+   ],
+   "bookshop": [
+    "bookshop",
+    "book shop",
+    "bookstore",
+    "books",
+    "shelves",
+    "shelf"
+   ],
+   "kiosk": [
+    "kiosk",
+    "newsstand",
+    "news stand",
+    "stall",
+    "booth"
+   ],
+   "magazines": [
+    "magazine",
+    "newspaper",
+    "papers"
+   ],
+   "posters": [
+    "poster",
+    "flyer",
+    "billboard"
+   ],
+   "blade signs": [
+    "sign",
+    "signage",
+    "signboard"
+   ],
+   "neon": [
+    "neon"
+   ],
+   "lanterns": [
+    "lantern"
+   ],
+   "curtain": [
+    "curtain",
+    "noren",
+    "drape"
+   ],
+   "counter": [
+    "counter",
+    "bar",
+    "stools",
+    "stool"
+   ],
+   "shutter": [
+    "shutter",
+    "roller"
+   ],
+   "air conditioners": [
+    "air condition",
+    "ac unit",
+    "a/c",
+    "condenser"
+   ],
+   "pipes": [
+    "pipe"
+   ],
+   "utility pole": [
+    "pole",
+    "utility",
+    "telephone pole",
+    "power pole",
+    "transformer"
+   ],
+   "cables": [
+    "cable",
+    "wire",
+    "power line"
+   ],
+   "string lights": [
+    "string light",
+    "festoon",
+    "fairy light",
+    "bulbs"
+   ],
+   "lamp": [
+    "lamp",
+    "streetlight",
+    "street light"
+   ],
+   "bicycle": [
+    "bicycle",
+    "bike"
+   ],
+   "plants": [
+    "plant",
+    "pot"
+   ],
+   "sandwich board": [
+    "sandwich board",
+    "a-frame",
+    "chalkboard"
+   ],
+   "drain": [
+    "drain",
+    "grate",
+    "manhole"
+   ],
+   "puddles": [
+    "puddle",
+    "wet",
+    "reflection"
+   ],
+   "exit sign": [
+    "exit",
+    "road sign",
+    "highway sign"
+   ],
+   "train": [
+    "train",
+    "railway",
+    "viaduct",
+    "tram"
+   ],
+   "tower": [
+    "tower",
+    "skyscraper",
+    "high-rise",
+    "highrise"
+   ],
+   "searchlights": [
+    "searchlight",
+    "spotlight",
+    "beam"
+   ],
+   "windows": [
+    "window"
+   ],
+   "buildings": [
+    "building",
+    "facade",
+    "storefront"
+   ],
+   "alley": [
+    "alley",
+    "lane",
+    "street",
+    "asphalt"
+   ],
+   "sky": [
+    "sky",
+    "dusk",
+    "twilight"
+   ]
+  },
+  "hero": "searchlights sweep",
+  "moving": {
+   "searchlights sweep": [
+    "searchlight",
+    "spotlight",
+    "beam",
+    "sweep"
+   ],
+   "train": [
+    "train",
+    "tram",
+    "railway"
+   ],
+   "neon flicker": [
+    "neon",
+    "flicker",
+    "sign"
+   ],
+   "lanterns sway": [
+    "lantern",
+    "sway"
+   ],
+   "steam": [
+    "steam",
+    "smoke",
+    "vapour",
+    "vapor",
+    "mist"
+   ],
+   "moths": [
+    "moth",
+    "insect",
+    "bug"
+   ],
+   "windows switch": [
+    "window"
+   ],
+   "cables sway": [
+    "cable",
+    "wire"
+   ],
+   "curtain sway": [
+    "curtain",
+    "noren"
+   ],
+   "beacon blinks": [
+    "beacon",
+    "blink",
+    "red light"
+   ],
+   "cat": [
+    "cat"
+   ]
+  },
+  "class": "exterior"
  }
 }
