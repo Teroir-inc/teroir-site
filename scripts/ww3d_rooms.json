@@ -200,7 +200,67 @@
   }
  },
  "shop-den": {
-  "note": "THE DEN: the vault in a lounge wall",
+  "note": "THE DEN: a panelled lounge, the vault set into the back wall",
+  "hero": "vault wheel",
+  "moving": {
+   "vault wheel": [
+    "wheel",
+    "vault",
+    "dial",
+    "handle",
+    "spoke",
+    "turning",
+    "rotat"
+   ],
+   "bolt glint": [
+    "bolt",
+    "rivet",
+    "stud",
+    "glint",
+    "catch"
+   ],
+   "fire flicker": [
+    "fire",
+    "flame",
+    "fireplace",
+    "hearth",
+    "flicker"
+   ],
+   "embers": [
+    "ember",
+    "spark"
+   ],
+   "smoke": [
+    "smoke",
+    "cigar",
+    "wisp",
+    "haze"
+   ],
+   "pass turning": [
+    "card",
+    "pass",
+    "ticket",
+    "plaque"
+   ],
+   "sparkles": [
+    "sparkle",
+    "glitter",
+    "twinkle"
+   ],
+   "dust motes": [
+    "dust",
+    "mote",
+    "particle",
+    "speck"
+   ],
+   "shadows moving": [
+    "shadow"
+   ],
+   "curtain sway": [
+    "curtain",
+    "drape"
+   ]
+  },
   "objects": {
    "vault door": [
     "vault",
@@ -216,17 +276,23 @@
     "rivet",
     "stud"
    ],
-   "sunburst": [
+   "relief": [
     "sunburst",
     "rays",
     "fan",
-    "burst"
+    "burst",
+    "relief"
+   ],
+   "fireplace": [
+    "fireplace",
+    "hearth",
+    "mantel",
+    "fire"
    ],
    "pass": [
     "card",
     "pass",
     "ticket",
-    "bill",
     "plaque"
    ],
    "plinth": [
@@ -239,33 +305,39 @@
     "chair",
     "armchair"
    ],
-   "sconce": [
-    "sconce",
-    "lamp",
-    "light"
+   "table": [
+    "table"
    ],
-   "spotlight": [
-    "spotlight",
-    "spot light",
-    "beam"
+   "lamp": [
+    "lamp",
+    "sconce"
+   ],
+   "rug": [
+    "rug",
+    "carpet"
+   ],
+   "skylight": [
+    "skylight",
+    "laylight",
+    "stained glass",
+    "ceiling light"
    ],
    "floor": [
-    "floor"
+    "floor",
+    "tile",
+    "checker",
+    "marble"
    ],
    "wall": [
     "wall",
     "panel"
    ],
-   "ceiling": [
-    "ceiling"
-   ],
-   "table": [
-    "table"
-   ],
-   "gold lines": [
+   "gold trim": [
     "inlay",
     "gold line",
-    "trim"
+    "trim",
+    "moulding",
+    "molding"
    ]
   }
  }
