@@ -90,7 +90,7 @@ export function build(ctx) {
 
   // 7 the sign atlas (1024): 16 blade strips (64 x 512) and the lane's printed things, in invented words, numbers and pictograms
   const A = 1024, REG = {}, reg = (n, x, y, w, h) => { REG[n] = [x, y, w, h]; };
-  const BLADE = [['K', 'O', 'B', 'A'], ['2', '4', 'H'], ['N', 'I', 'M', 'O'], ['@', 'Z', 'E', 'N'], ['R', 'A', 'M', 'U'], ['8', '8', '~'], ['T', 'O', 'K', 'I'], ['B', 'A', 'R', '*'], ['O', 'R', 'B', 'I'], ['3', 'F', '↑'], ['M', 'O', 'C', 'H'], ['Y', 'U', 'Z', 'U'], ['☾', 'Y', 'O', 'R', 'U'], ['K', 'A', 'I', '5'], ['P', 'O', 'P', 'O'], ['W', '·', 'W']];
+  const BLADE = [['Q', 'U', 'V', 'O'], ['2', '4', 'H'], ['X', 'I', 'M', 'O'], ['@', 'Z', 'E', 'V'], ['R', 'A', 'X', 'U'], ['8', '8', '~'], ['V', 'O', 'K', 'E'], ['☆', '8', '☆'], ['O', 'R', 'B', 'X'], ['3', 'F', '↑'], ['M', 'O', 'X', 'Y'], ['Y', 'U', 'V', 'Q'], ['☾', 'Q', 'O', 'R'], ['K', 'X', 'I', '5'], ['P', 'O', 'Q', 'O'], ['W', '·', 'W']];   // invented syllables, numbers, arrows, pictograms
   const BCOL = [['#c81e3c', '#ffe9d0'], ['#f2d040', '#2a1a10'], ['#1aa0b4', '#f0fff8'], ['#e85ca8', '#fff0f8'], ['#ffffff', '#c81e3c'], ['#ff8a20', '#2a1408'], ['#3c3cd0', '#e8f0ff'], ['#30b060', '#f6fff0'], ['#fff2c8', '#1a3a8a'], ['#d02a2a', '#ffffff'], ['#7a2ac0', '#ffe0ff'], ['#f4f4f0', '#1a1a1a'], ['#202a60', '#ffd860'], ['#ffd0a0', '#7a1a10'], ['#20c0c0', '#102020'], ['#ff6a9a', '#ffffff']];
   for (let i = 0; i < 16; i++) reg(`blade${i}`, i * 64, 0, 64, 512);
   reg('noren', 0, 512, 256, 128); reg('menu', 256, 512, 128, 128); reg('vend', 384, 512, 128, 256); reg('exit', 512, 512, 512, 160);
@@ -111,10 +111,10 @@ export function build(ctx) {
     c.fillStyle = '#f2e6c8'; c.fillRect(256, 512, 128, 128); c.fillStyle = '#b4282c'; c.fillRect(256, 512, 128, 26); txt('MENU', 320, 526, 18, '#fff4e0', 'Arial, sans-serif');
     for (let k = 0; k < 6; k++) { c.fillStyle = '#3a2a20'; c.fillRect(264, 548 + k * 14, 60 + r() * 20, 5); txt(`${(3 + k * 2) * 10 + 8}`, 368, 550 + k * 14, 11, '#3a2a20', 'Arial, sans-serif'); }
     // the vending machine's face: a lit window of cans in rows, coin slot, buttons, the drop
-    c.fillStyle = '#9aa6b8'; c.fillRect(384, 512, 128, 256); c.fillStyle = '#dce6f2'; c.fillRect(392, 520, 112, 150);
+    c.fillStyle = '#2c4a7a'; c.fillRect(384, 512, 128, 256); c.fillStyle = '#e8f2ff'; c.fillRect(394, 524, 108, 146); { const rr = ctx.rand(39); for (let k = 0; k < 9; k++) { c.fillStyle = ['#ffd84a', '#ff5ab0', '#7af0ff', '#ffffff', '#90e070'][k % 5]; c.fillRect(388 + rr() * 110, 676 + rr() * 80, 8 + rr() * 12, 6 + rr() * 10); } }
     const CAN = ['#d02020', '#2050c0', '#f0c020', '#20a060', '#f07020', '#8030b0', '#ffffff', '#202020'];
     for (let row = 0; row < 4; row++) for (let k = 0; k < 6; k++) { c.fillStyle = CAN[(row * 3 + k * 5) % 8]; c.fillRect(396 + k * 18, 528 + row * 36, 12, 24); c.fillStyle = '#ff3040'; c.fillRect(397 + k * 18, 555 + row * 36, 10, 3); }
-    c.fillStyle = '#c0ccd8'; c.fillRect(392, 680, 112, 30); c.fillStyle = '#303840'; c.fillRect(400, 724, 96, 30); c.fillStyle = '#40ff90'; c.fillRect(470, 686, 20, 8);
+    c.fillStyle = '#4a6a9a'; c.fillRect(392, 680, 112, 30); c.fillStyle = '#303840'; c.fillRect(400, 724, 96, 30); c.fillStyle = '#40ff90'; c.fillRect(470, 686, 20, 8);
     // the exit sign, from EXITS: road green, a white border, its name, a small line, an arrow up and right, the exit number
     { const [X, Y] = [512, 512], col = `rgb(${ex.colour})`; c.fillStyle = '#16704c'; c.fillRect(X, Y, 512, 160); c.fillStyle = col; c.globalAlpha = 0.25; c.fillRect(X, Y, 512, 160); c.globalAlpha = 1;
       c.strokeStyle = '#eef6ee'; c.lineWidth = 8; c.strokeRect(X + 10, Y + 10, 492, 140);
@@ -146,7 +146,7 @@ export function build(ctx) {
     // a second menu: dark, lit prices in yellow, a bowl pictogram
     c.fillStyle = '#2a2430'; c.fillRect(896, 768, 128, 128); c.strokeStyle = '#ffd860'; c.lineWidth = 3; c.beginPath(); c.arc(960, 800, 22, 0, Math.PI); c.stroke(); c.fillStyle = '#ffd860'; for (let k = 0; k < 4; k++) { c.fillRect(906, 834 + k * 14, 50, 4); txt(`${5 + k}${k}0`, 1000, 836 + k * 14, 12, '#ffd860', 'Arial, sans-serif'); }
     // the izakaya's fascia: plank brown, cream lettering, two lantern pictograms
-    c.fillStyle = '#5a3420'; c.fillRect(0, 960, 512, 64); txt('NOMI · 88', 256, 992, 40, '#f6e6c0', 'Arial Narrow, Arial, sans-serif'); c.fillStyle = '#e83a2a'; c.fillRect(20, 972, 20, 40); c.fillRect(472, 972, 20, 40);
+    c.fillStyle = '#5a3420'; c.fillRect(0, 960, 512, 64); txt('QOVI · 88', 256, 992, 40, '#f6e6c0', 'Arial Narrow, Arial, sans-serif'); c.fillStyle = '#e83a2a'; c.fillRect(20, 972, 20, 40); c.fillRect(472, 972, 20, 40);
   });
   const uvOf = (n, flipX = false) => { const [x, y, w, h] = REG[n]; return [flipX ? (x + w) / A : x / A, 1 - (y + h) / A, flipX ? x / A : (x + w) / A, 1 - y / A]; };
   const plane = (w, h, n, matl, { flipX = false } = {}) => { const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv, [u0, v0, u1, v1] = uvOf(n, flipX);
@@ -250,7 +250,7 @@ export function build(ctx) {
   const streakTex = kit.tex(ctx, 32, 128, (c, w, h) => { for (let y = 0; y < h; y++) { const a = Math.pow(1 - y / h, 1.5) * (0.7 + 0.3 * Math.sin(y * 0.9)); for (let x = 0; x < w; x++) { const e = 1 - Math.pow(Math.abs(x / (w - 1) - 0.5) * 2, 1.6); c.fillStyle = `rgba(255,255,255,${(a * e).toFixed(3)})`; c.fillRect(x, y, 1, 1); } } });
   const reflMats = [], refl = (x, z, len, wdt, col, k, gk = -1) => { const m = new THREE.MeshBasicMaterial({ map: streakTex, color: lin(col, k), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
     const p = new THREE.Mesh(new THREE.PlaneGeometry(wdt, len), m); p.rotation.x = -Math.PI / 2; p.position.set(x, 0.008, z + len / 2); add(p, { cast: false, receive: false }); if (gk >= 0) reflMats.push({ m, gk, k, col }); return p; };
-  for (const b of bladeRec) if (b.z > -34 && b.y < 9) refl(b.x * 0.75, b.z, Math.min(7, b.y * 0.9), b.w * 0.7, BCOL[b.strip][0] === '#ffffff' || BCOL[b.strip][0] === '#f4f4f0' ? [255, 230, 210] : hexRgb(BCOL[b.strip][0]), 0.45, b.gk);
+  for (const b of bladeRec) if (b.z > -34 && b.y < 9) refl(b.x * 0.75, b.z, Math.min(7, b.y * 0.9), b.w * 0.7, BCOL[b.strip][0] === '#ffffff' || BCOL[b.strip][0] === '#f4f4f0' ? [255, 230, 210] : hexRgb(BCOL[b.strip][0]), b.z > -12 ? 0.8 : 0.45, b.gk);
 
   // ======== the guide shop (STREET.slots guides, left): a lit window full of books, the red curtain at the back, FREE
   // in neon in the window, the door with its cloth half-curtain (noren), the fascia, a sandwich board and potted plants
@@ -289,7 +289,7 @@ export function build(ctx) {
     const m = plane(0.42, 0.42, 'menu', printM); m.rotation.y = Math.PI / 2; m.position.set(-LW + 0.03, 1.5, z - 1.25); add(m, { to: nf, cast: false });
     cyl(0.16, 0.16, 0.05, M.curtain, -LW + 0.7, 0.62, z + 0.3, { to: nf }); cyl(0.03, 0.04, 0.6, M.iron, -LW + 0.7, 0.3, z + 0.3, { to: nf, seg: 6 }); }
   const guidesHit = new THREE.Group(); hitBox(guidesHit, 0.8, 2.8, 3.6, SX + 0.3, 1.4, GZ + 0.4); shop.add(guidesHit);
-  thing({ id: 'guides', kind: 'door', mesh: guidesHit, label: TOWER.floors[0].chip || 'guides', at: [SX + 0.5, 3.75, GZ + 0.6], flash: [255, 190, 120], light: 'shop' });
+  thing({ id: 'guides', kind: 'door', mesh: guidesHit, label: TOWER.floors[0].chip || 'guides', at: [SX + 0.35, 2.75, GZ - 1.2], flash: [255, 190, 120], light: 'shop' });
   light('shop', true, () => {});
 
   // ======== the kiosk (STREET.slots news, right): a narrow newsstand against the wall: racks of magazines, the one big
@@ -304,16 +304,16 @@ export function build(ctx) {
   const magM = signMat(0.9, 0.3); const magazine = named(plane(0.46, 0.6, 'mag', magM), 'magazine'); magazine.position.set(0.05, 1.62, 0.12); magazine.rotation.x = -0.15; add(magazine, { to: kiosk, cast: false });
   box(0.06, 0.4, 0.06, glow([255, 214, 150], 2.0), 0.5, 1.9, 0.3, { to: kiosk, cast: false });
   const newsHit = new THREE.Group(); hitBox(newsHit, 1.7, 2.2, 1.2, 0, 1.1, 0.1); kiosk.add(newsHit);
-  thing({ id: 'news', kind: 'news', mesh: newsHit, label: 'newsletter', at: [LW - 0.9, 2.45, NZ + 0.3], flash: [255, 150, 200], light: 'magazine' });
+  thing({ id: 'news', kind: 'news', mesh: newsHit, label: 'newsletter', at: [LW - 0.35, 1.25, NZ + 0.7], flash: [255, 150, 200], light: 'magazine' });
   let magOn = 1; light('magazine', true, v => { magOn = v ? 1 : 0; }); light('news', true, () => {});
 
   // ======== the poster wall (STREET.slots socials, right): layers of pasted flyers, the big W poster with the handle,
   // a lamp over it; a phone booth's worth of stickers on the pipe beside it
-  const posters = group('poster-wall'); posters.position.set(LW - 0.03, 0, SZ);
+  const posters = group('poster-wall'); posters.position.set(LW - 0.03, 1.5, -1.1);   // (on the near right wall over the crates: the data's depth would put it on the lane's vanishing line)
   { const p = plane(2.6, 2.4, 'flyers', signMat(0.22, 0.85)); p.rotation.y = -Math.PI / 2; p.position.set(0, 1.55, 0); add(p, { to: posters, cast: false });
     box(0.08, 0.06, 2.8, M.frame, -0.02, 2.82, 0, { to: posters }); box(0.4, 0.06, 0.06, M.iron, -0.2, 2.95, 0, { to: posters, cast: false }); box(0.12, 0.08, 0.4, glow([220, 240, 255], 1.6), -0.38, 2.9, 0, { to: posters, cast: false }); }
   const socialsHit = new THREE.Group(); hitBox(socialsHit, 0.5, 2.6, 2.8, -0.2, 1.5, 0); posters.add(socialsHit);
-  thing({ id: 'socials', kind: 'link', mesh: socialsHit, label: 'socials', at: [LW - 0.3, 3.6, SZ - 0.6], flash: [120, 255, 255] });
+  thing({ id: 'socials', kind: 'link', mesh: socialsHit, label: 'socials', at: [LW - 0.2, 4.45, -1.0], flash: [120, 255, 255] });
 
   // ======== the empty fronts (STREET.slots, tenant null): slot-1 shuttered with a dim transom; slot-2's shutter half up
   // on warm light and shelves. Real fronts, unlabelled, waiting for a tenant.
@@ -346,18 +346,18 @@ export function build(ctx) {
     for (const yy of [-0.1, -0.6]) cyl(0.17 * s, 0.17 * s, 0.05, kit.mat(ctx, { color: 0x403030, rough: 0.6 }), 0, yy * s, 0, { to: piv, cast: false });
     cyl(0.008, 0.008, 0.2, M.iron, 0, 0.0, 0, { to: g, cast: false }); lanternList.push({ piv, seed: lanternList.length * 1.7 + 0.3 }); return g; };
   for (const z of [IZ + 1.4, IZ - 0.2, IZ - 1.6]) lantern(-LW + 0.55, z, 2.75, 1);
-  lantern(LW - 0.5, S2 + 2.3, 3.0, 0.9); lantern(-LW + 0.5, -27.0, 3.1, 1.1); lantern(LW - 0.5, -31.5, 3.0, 1.0);
+  lantern(LW - 0.5, S2 + 2.3, 3.0, 0.9); lantern(LW - 0.45, NZ - 3.0, 2.6, 0.8); lantern(-LW + 0.5, S1 + 0.6, 2.7, 0.9); lantern(LW - 0.5, -12.6, 2.9, 1.0); lantern(-LW + 0.5, -19.8, 3.0, 0.9); lantern(-LW + 0.5, -27.0, 3.1, 1.1); lantern(LW - 0.5, -31.5, 3.0, 1.0);
   for (const l of lanternList) refl(l.piv.parent.position.x * 0.8, l.piv.parent.position.z, 3.2, 0.5, [255, 80, 50], 0.35);
   // an awning over the izakaya: corrugated plastic, sloped
   { const aw = box(1.3, 0.04, 3.8, corr(0xb8c0a0), -LW + 0.62, 3.3, IZ); aw.rotation.z = -0.22; }
 
   // ======== the vending machine (right, near): a white cabinet, its lit window of cans, the drop, a bin beside it
   const vend = group('vending'); vend.position.set(LW - 0.5, 0, 0.2); vend.rotation.y = -Math.PI / 2 + 0.3;
-  box(0.95, 1.85, 0.72, kit.mat(ctx, { color: 0x687890, rough: 0.4 }), 0, 0.93, 0, { to: vend });
-  const vendM = signMat(0.16, 0.25); const vf = plane(0.86, 1.72, 'vend', vendM); vf.position.set(0, 0.95, 0.365); add(vf, { to: vend, cast: false });
+  box(0.95, 1.85, 0.72, kit.mat(ctx, { color: 0x4a6a9a, rough: 0.4 }), 0, 0.93, 0, { to: vend });
+  const vendM = signMat(0.4, 0.25); const vf = plane(0.86, 1.72, 'vend', vendM); vf.position.set(0, 0.95, 0.365); add(vf, { to: vend, cast: false });
   box(1.0, 0.12, 0.78, M.frame, 0, 1.9, 0.02, { to: vend });
   cyl(0.2, 0.18, 0.6, kit.mat(ctx, { color: 0x3a7ac0, rough: 0.5 }), 0.75, 0.3, 0.1, { to: vend });   // the can bin
-  refl(LW - 0.9, -0.3, 2.6, 1.4, [190, 220, 255], 0.3);
+  refl(LW - 0.9, -0.3, 4.6, 1.6, [190, 220, 255], 0.55);
 
   // ======== crates, a bicycle, the cat
   { const cr = group('crates'), COLS = [0xd8b030, 0x3a70c0, 0xc83a30, 0x50a060], q = new THREE.Object3D(); const pos = [[0.0, 0.16, 0, 0], [0.0, 0.48, 0.02, 1], [0.48, 0.16, 0.05, 2], [0.0, 0.8, -0.02, 3], [0.48, 0.48, 0.0, 0]];
@@ -409,11 +409,11 @@ export function build(ctx) {
   const steam = kit.particles(ctx, { count: 140, box: { x: [LW - 1.0, LW - 0.1], y: [0.5, 3.6], z: [VZ - 0.5, VZ + 0.5] }, drift: [-0.08, 0.55, 0.02], wobble: 0.18, size: 0.09, color: [210, 200, 220], power: 0.2, twinkle: 0.4, fade: 'top', seed: 16, name: 'steam' }); root.add(steam.points);
 
   // ======== the exit sign (EXITS): road green on an arm over the lane near its end, from a pole on the right
-  const exitG = group('exit-sign'), EZ = -37.5;
-  cyl(0.11, 0.13, 6.4, M.iron, LW - 0.35, 3.2, EZ, { to: exitG }); box(3.0, 0.1, 0.1, M.iron, LW - 1.7, 6.1, EZ, { to: exitG });
-  const exitM = signMat(0.42, 0.45); { const p = plane(3.0, 0.94, 'exit', exitM); p.position.set(LW - 1.85, 5.45, EZ + 0.05); add(p, { to: exitG, cast: false }); box(3.06, 1.0, 0.06, M.frame, LW - 1.85, 5.45, EZ - 0.01, { to: exitG }); }
-  const exitHit = new THREE.Group(); hitBox(exitHit, 3.2, 1.4, 0.5, LW - 1.85, 5.45, EZ); exitG.add(exitHit);
-  thing({ id: ex.spot || ex.id, kind: 'link', mesh: exitHit, label: ex.name, at: [LW - 1.85, 6.35, EZ], flash: ex.colour });
+  const exitG = group('exit-sign'), EZ = -21;
+  cyl(0.11, 0.13, 7.4, M.iron, -LW + 0.35, 3.7, EZ, { to: exitG }); box(3.0, 0.1, 0.1, M.iron, -LW + 1.7, 7.1, EZ, { to: exitG });
+  const exitM = signMat(0.42, 0.45); { const p = plane(3.0, 0.94, 'exit', exitM); p.position.set(-LW + 1.85, 6.45, EZ + 0.05); add(p, { to: exitG, cast: false }); box(3.06, 1.0, 0.06, M.frame, -LW + 1.85, 6.45, EZ - 0.01, { to: exitG }); }
+  const exitHit = new THREE.Group(); hitBox(exitHit, 3.2, 1.4, 0.5, -LW + 1.85, 6.45, EZ); exitG.add(exitHit);
+  thing({ id: ex.spot || ex.id, kind: 'link', mesh: exitHit, label: ex.name, at: [-LW + 0.4, 5.6, EZ + 0.2], flash: ex.colour });
 
   // ======== the far end: the cross street's lit shop row (a card), the viaduct over it, the train
   const farTex = kit.tex(ctx, 512, 256, (c, w, h) => { const r = ctx.rand(37); c.fillStyle = '#6a5a70'; c.fillRect(0, 0, w, h);
@@ -421,6 +421,13 @@ export function build(ctx) {
       for (let y = h - bh + 8; y < h - 70; y += 18) for (let q = x + 5; q < x + bw - 8; q += 12) { c.fillStyle = r() < 0.45 ? (r() < 0.7 ? '#ffc888' : '#b0d0ff') : '#3a3448'; c.fillRect(q, y, 7, 10); }
       c.fillStyle = ['#ffd890', '#ff9a70', '#ffe8c0', '#a0f0e0'][r() * 4 | 0]; c.fillRect(x + 4, h - 60, bw - 8, 52); c.fillStyle = 'rgba(60,40,40,0.5)'; for (let k = 0; k < 3; k++) c.fillRect(x + 8 + k * (bw / 3), h - 52, 3, 44);
       c.fillStyle = ['#ff3a5a', '#3ad0ff', '#ffd020', '#ff70c0', '#60ff90'][r() * 5 | 0]; c.fillRect(x + bw * 0.3, h - bh - 4 + 10, bw * 0.4, 14); x += bw + 2; } });
+  { const ng = group('near-ground'), paint = kit.mat(ctx, { color: 0xd8d2c4, rough: 0.7, map: concMap });   // worn paint, a manhole, glossy puddles with a bright rim
+    box(3.8, 0.006, 0.3, paint, 0, 0.004, 2.6, { to: ng, cast: false }); for (const [x, z, w_, d] of [[-0.9, 0.6, 0.18, 1.6], [-0.9, -0.5, 0.6, 0.18], [1.0, -3.5, 0.18, 1.4]]) box(w_, 0.006, d, paint, x, 0.004, z, { to: ng, cast: false });
+    cyl(0.34, 0.34, 0.025, kit.mat(ctx, { color: 0x7a7480, rough: 0.35, metal: 0.6, map: corrMap }), 0.75, 0.012, 1.2, { to: ng, cast: false, seg: 28 });
+    const pm = new THREE.MeshStandardMaterial({ color: 0x9a96aa, roughness: 0.04, metalness: 0.95 }), rimM = glow([255, 200, 170], 0.35);
+    for (const [x, z, sx, sz] of [[0.15, 2.0, 0.9, 0.45], [-0.6, -1.6, 0.7, 0.5], [1.2, -0.9, 0.5, 0.8], [-0.2, -5.0, 1.1, 0.5], [0.6, -8.5, 0.8, 0.6]]) {
+      const pd = new THREE.Mesh(new THREE.CircleGeometry(1, 28), pm); pd.rotation.x = -Math.PI / 2; pd.scale.set(sx, sz, 1); pd.position.set(x, 0.006, z); add(pd, { to: ng, cast: false });
+      const rim = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 28), rimM); rim.rotation.x = -Math.PI / 2; rim.scale.set(sx, sz, 1); rim.position.set(x, 0.007, z); add(rim, { to: ng, cast: false, receive: false }); } }
   const far = named(new THREE.Mesh(new THREE.PlaneGeometry(64, 16), new THREE.MeshBasicMaterial({ map: farTex, color: lin([255, 240, 230], 0.75), toneMapped: false })), 'far-street'); far.position.set(0, 8, -62); add(far, { cast: false, receive: false });
   box(64, 0.1, 18, kit.mat(ctx, { color: 0x6a6070, rough: 0.6, map: groundMap }), 0, -0.04, -53, { cast: false });
   refl(0, -60, 14, 22, [255, 190, 140], 0.25);
@@ -440,8 +447,11 @@ export function build(ctx) {
   // ======== the city (shared) and the looming tower (a stand-in from TOWER.floors; the tower view is site-street's)
   const city = kit.city(ctx, { facing: 0, height: 0, sea: false, arc: 60, mid: { count: 16, near: 240, far: 420 }, far: [480, 620], club: { at: [0, TZ - 4], h: TH + 9, w: 18, d: 18 }, sunAz: 0.22, stars: 160, seed: 21 });
   root.add(city.group);
+  city.sky.material.fragmentShader = city.sky.material.fragmentShader.replace('smoothstep(0.0, 0.09, h)', 'smoothstep(0.05, 0.42, h)').replace('smoothstep(0.07, 0.32, h)', 'smoothstep(0.38, 0.75, h)');   // the orange and rose band rides up behind the tower (a street-level eye sees the sky from ~10 degrees up)
+  { const ht = kit.tex(ctx, 16, 128, (c, w, h) => { const g = lg(c, 0, 0, 0, h, [[0, 'rgba(255,255,255,0)'], [0.6, 'rgba(255,255,255,0.45)'], [1, 'rgba(255,255,255,0.8)']]); if (g) { c.fillStyle = g; c.fillRect(0, 0, w, h); } });   // haze between the lane and the tower
+    const hz = named(new THREE.Mesh(new THREE.PlaneGeometry(220, 90), new THREE.MeshBasicMaterial({ map: ht, color: lin([200, 120, 130], 0.5), transparent: true, depthWrite: false, toneMapped: false, fog: false })), 'haze'); hz.position.set(0, 45, -110); add(hz, { cast: false, receive: false }); }
   const towerTex = kit.tex(ctx, 256, 1024, (c, w, h) => { const r = ctx.rand(38), n = TOWER.floors.length, bh = h / n;
-    c.fillStyle = '#4a4660'; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#2c2a3c'; c.fillRect(0, 0, w, h);
     TOWER.floors.forEach((f, i) => { const y0 = h - (i + 1) * bh, g = f.window.glow;
       if (f.kind === 'anchor' || f.kind === 'suite') { const k = f.kind === 'suite' ? 0.55 : 1; c.fillStyle = `rgb(${g.map(v => v * k | 0)})`; c.fillRect(6, y0 + 6, w - 12, bh - 12);
         c.fillStyle = 'rgba(30,24,40,0.55)'; for (let x = 6; x < w; x += f.kind === 'suite' ? 10 : 16) c.fillRect(x, y0 + 6, 2, bh - 12); c.fillRect(6, y0 + bh * 0.55, w - 12, 2);
@@ -451,15 +461,15 @@ export function build(ctx) {
         if (f.window.hero === 'helix') for (let x = 0; x < 60; x++) { c.fillRect(cx - 30 + x, cy + Math.sin(x * 0.3) * bh * 0.25, 3, 3); c.fillRect(cx - 30 + x, cy - Math.sin(x * 0.3) * bh * 0.25, 3, 3); }
         if (f.window.hero === 'screen') { c.fillStyle = 'rgba(255,240,200,0.9)'; c.fillRect(cx - 50, y0 + 12, 100, bh * 0.45); }
         if (f.window.hero === 'hoop' && c.beginPath) { c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = 4; c.beginPath(); c.arc(cx, cy, bh * 0.28, 0, Math.PI * 2); c.stroke(); } }
-      else for (let row = 0; row < 3; row++) for (let x = 8; x < w - 8; x += 12) { const on = r() < 0.4; c.fillStyle = on ? `rgba(${g},${(0.35 + r() * 0.3).toFixed(2)})` : '#2e2c40'; c.fillRect(x, y0 + 8 + row * (bh - 12) / 3, 8, (bh - 12) / 3 - 6); }
-      c.fillStyle = '#8a86a0'; c.fillRect(0, y0, w, 4); });
-    for (let x = 0; x < w; x += 64) { c.fillStyle = '#6a6680'; c.fillRect(x, 0, 6, h); } });
+      else for (let row = 0; row < 3; row++) for (let x = 8; x < w - 8; x += 12) { if (r() < 0.12) continue; const on = r() < 0.3, wm = r() < 0.8 ? [255, 190 + r() * 40 | 0, 120 + r() * 40 | 0] : g; c.fillStyle = on ? `rgba(${wm},${(0.45 + r() * 0.5).toFixed(2)})` : (r() < 0.5 ? '#26242f' : '#34303e'); c.fillRect(x + (r() * 2 | 0), y0 + 8 + row * (bh - 12) / 3, 7 + (r() * 3 | 0), (bh - 12) / 3 - 6); }
+      c.fillStyle = '#4a4658'; c.fillRect(0, y0, w, 3); });
+    for (let x = 0; x < w; x += 64) { c.fillStyle = '#3a3848'; c.fillRect(x, 0, 4, h); } });
   const towerM = new THREE.MeshStandardMaterial({ color: 0x8a84a8, roughness: 0.6, map: towerTex, emissive: 0xffffff, emissiveMap: towerTex, emissiveIntensity: 0.85 });
   const towerSide = new THREE.MeshStandardMaterial({ color: 0x8a84a8, roughness: 0.6, map: towerTex, emissive: 0xffffff, emissiveMap: towerTex, emissiveIntensity: 0.35 });
   const tower = group('tower'); tower.position.set(0, 0, TZ);
   const tb = new THREE.Mesh(new THREE.BoxGeometry(TW, TH, 30), [towerSide, towerSide, towerSide, towerSide, towerM, towerSide]); tb.position.y = TH / 2; add(tb, { to: tower, cast: false, receive: false });
-  for (const s of [-1, 1]) box(2.2, TH + 4, 31, kit.mat(ctx, { color: 0x9a96b0, rough: 0.6 }), s * (TW / 2 + 0.6), (TH + 4) / 2, 0, { to: tower, cast: false, receive: false });   // the piers up its corners
-  for (let i = 1; i < TOWER.floors.length; i++) box(TW + 1.4, 0.8, 31.4, kit.mat(ctx, { color: 0xa8a2bc, rough: 0.6 }), 0, i * LEVEL_H, 0, { to: tower, cast: false, receive: false });   // slab lines
+  for (const s of [-1, 1]) box(2.2, TH + 4, 31, kit.mat(ctx, { color: 0x6a6680, rough: 0.6 }), s * (TW / 2 + 0.6), (TH + 4) / 2, 0, { to: tower, cast: false, receive: false });   // the piers up its corners
+  for (let i = 1; i < TOWER.floors.length; i++) box(TW + 1.4, 0.8, 31.4, kit.mat(ctx, { color: 0x6a6680, rough: 0.6 }), 0, i * LEVEL_H, 0, { to: tower, cast: false, receive: false });   // slab lines
   box(TW - 8, 6, 24, kit.mat(ctx, { color: 0x8a84a8, rough: 0.6 }), 0, TH + 3, 0, { to: tower, cast: false, receive: false });   // the crown's step
   const hoop = named(new THREE.Mesh(new THREE.TorusGeometry(9, 0.7, 10, 56), glow(TOWER.floors[TOWER.floors.length - 1].window.glow, 1.4)), 'tower-hoop'); hoop.position.set(0, TH + 14, 6); add(hoop, { to: tower, cast: false, receive: false });
   cyl(0.6, 0.6, 26, M.iron, 0, TH + 13, -4, { to: tower, cast: false, receive: false }); const tip = cyl(0.9, 0.9, 1.2, glow([255, 60, 50], 2.5), 0, TH + 26.5, -4, { to: tower, cast: false, receive: false });
@@ -469,7 +479,7 @@ export function build(ctx) {
   { const q = new THREE.Object3D(); twinRec.forEach((w, i) => { q.position.set(w.x, w.y, 15.05); q.updateMatrix(); twin.setMatrixAt(i, q.matrix); twin.setColorAt(i, lin(w.c, w.b(7.3) ? 0.9 : 0.08)); }); }
   add(twin, { to: tower, cast: false, receive: false });
   const towerHit = new THREE.Group(); hitBox(towerHit, TW, TH, 4, 0, TH / 2, 16); tower.add(towerHit);
-  thing({ id: 'tower', kind: 'way', go: 'up', mesh: towerHit, label: 'the tower ›', at: [0, TH * 0.62, TZ + 16], flash: [255, 150, 220] });
+  thing({ id: 'tower', kind: 'way', go: 'up', mesh: towerHit, label: 'the tower ›', at: [TW / 2 - 4, TH * 0.86, TZ + 16], flash: [255, 150, 220] });
 
   // ======== lights (8): the dusk sky from the gap (a shadow caster), the lamp's spot (the second, top tier), and six
   // small coloured sources where the emissive things would light their surroundings. Hemisphere fill is free.
@@ -480,7 +490,7 @@ export function build(ctx) {
   if (tier >= 2) kit.shadowCaster(ctx, lampSpot);
   const pt = (c, k, d, x, y, z) => { const l = new THREE.PointLight(lin(c), k, d, 2); l.position.set(x, y, z); root.add(l); return l; };
   const shopL = pt([255, 176, 110], 14, 9, SX - 0.6, 2.2, GZ + 0.6);
-  const vendL = pt([170, 215, 255], 1.2, 5, LW - 1.6, 1.3, -0.6);
+  const vendL = pt([170, 215, 255], 3.5, 6, LW - 1.3, 0.5, 0.9);   // (low: its light spills on the wet ground in front)
   const kioskL = pt([255, 190, 200], 5, 6, LW - 1.0, 2.0, NZ);
   const izaL = pt([255, 90, 60], 9, 10, -LW + 0.9, 2.6, IZ);
   const tealL = pt([80, 230, 220], 8, 11, LW - 0.8, 4.5, S2 - 2.4);
@@ -521,7 +531,7 @@ export function build(ctx) {
     // taps: which thing is the camera leaning toward?
     const toVend = near([LW - 0.5, 1, 0.2], 0.7) || near([LW - 0.6, 1.5, NZ], 0.9), toShop = near([SX, 1.5, GZ], 0.85);
     poke.vend = kit.ease(poke.vend, toVend ? 1 : 0, dt, toVend ? 8 : 1); poke.free = kit.ease(poke.free, toShop ? 1 : 0, dt, toShop ? 8 : 0.8); poke.cat = kit.ease(poke.cat, toVend || toShop ? 1 : 0, dt, 3);
-    vendM.emissiveIntensity = 0.16 * vendFl(t) * (1 + 0.8 * poke.vend); vendL.intensity = 1.2 * (1 + 1.5 * poke.vend);
+    vendM.emissiveIntensity = 0.4 * vendFl(t) * (1 + 0.8 * poke.vend); vendL.intensity = 3.5 * (1 + poke.vend);
     if (poke.free > 0.05) free.group.children[0].material.color.multiplyScalar(0.4 + 0.6 * (Math.floor(t * 8) % 2) * poke.free + (1 - poke.free) * 0.6);   // the chase
     catYaw = kit.ease(catYaw, poke.cat * -0.7 + 0.25 * Math.sin(t * 0.37), dt, 3); catPitch = kit.ease(catPitch, poke.cat * 0.5, dt, 4); catHead.rotation.set(catPitch, catYaw, 0);
     trainAt(t - 2.8);
