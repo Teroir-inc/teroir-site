@@ -313,6 +313,15 @@ export function build(ctx) {
       for (let i = 0; i < n; i++) { const a = (-26 + 52 * (i + R() * 0.6) / n) * Math.PI / 180, D = 120 + R() * 150, h = 38 + 80 * Math.pow(R(), 1.2), w = 12 + R() * 16;
         q2.position.set(Math.sin(a) * D, -45, -5.3 - Math.cos(a) * D); q2.rotation.set(0, (R() - 0.5) * 0.6, 0); q2.scale.set(w, h, w); q2.updateMatrix(); ti.setMatrixAt(i, q2.matrix); }
       ti.name = 'backroom-towers'; ti.frustumCulled = false; root.add(ti); } }
+  { // the backroom's own searchlights: three long beams from behind its towers, sweeping across the tall back glass (the
+    // big mover in this view; the shared city's beams stand off to the side, out of this window)
+    const bt = kit.tex(ctx, 32, 256, (c, W, H) => { for (let y = 0; y < H; y++) { const a = 0.15 + 0.85 * Math.pow(1 - y / H, 1.3); for (let x = 0; x < W; x++) { const e = 1 - Math.pow(Math.abs(x / (W - 1) - 0.5) * 2, 2); c.fillStyle = `rgba(255,255,255,${(a * e).toFixed(3)})`; c.fillRect(x, y, 1, 1); } } });
+    const bm = new THREE.MeshBasicMaterial({ map: bt, color: col([200, 212, 255]).multiplyScalar(0.55), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false });
+    const g = new THREE.ConeGeometry(16, 420, 18, 1, true); g.translate(0, -210, 0); g.rotateX(Math.PI);
+    const sweeps = [[-130, 0.0, 0.83], [10, 2.2, 0.67], [140, 4.1, 0.95]].map(([x, ph, sp]) => {
+      const pv = new THREE.Group(); pv.position.set(x, -40, -5.3 - 330); pv.add(new THREE.Mesh(g, bm)); pv.name = 'backroom-searchlight'; root.add(pv); return { pv, ph, sp }; });
+    const sw = t => { for (const b of sweeps) b.pv.rotation.set(-0.12 + 0.08 * Math.sin(t * b.sp * 0.6 + b.ph), 0, 0.5 * Math.sin(t * b.sp + b.ph)); };
+    sw(7.3); if (!reduced) ups.push((dt, t) => sw(t)); }
   brMark(brN);
   { // the probe: as the camera crosses the red curtain, the shop's two shadow slots move to the room you stand in, and the
     // backroom's tall shell (over the free room's clerestory sill) is hidden from the free room, which looks over it
