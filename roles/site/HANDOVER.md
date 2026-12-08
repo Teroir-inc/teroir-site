@@ -72,8 +72,15 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   `street_still.py ... room`. Lesson text: addresses become links (api/_linkify.js). Start page read: localStorage ww-walk.
 
 ## W in real 3D (12-07; brief /root/orchestration/briefs/2026-12-07-ww-3d.md; owner: walk INTO places, fine dots, raea ALWAYS)
-- Live is still 2D. 3D runs only on ?3d=1 or a *.pages.dev preview (data-3d on the section, WebGL2); ?3d=0 forces 2D.
-  Flip the default only when the judge rates 3D at least equal to the old dusk hero (git show dc5b826:ww/dusk/tall.jpg).
+- LIVE IN 3D (12-08, data-3d-on per page): FREE + den (#216), studio (#218), lab (#221 c29bbf5, after chip fix #220
+  18bfe2d: a chip hides only for a thing with `place` naming another place), rooftop (#219 1827518). Prod Chromium walks
+  pass (FREE 6 chips, den 2, studio 5, lab 4, rooftop 5; lab<->studio, lab<->guides, rooftop<->studio). BACKROOM stays
+  2D (flat: ['backroom'] in shop.js; ?flat=1 doors). ?3d=0 forces all 2D. Doors take two taps (walk up, then go).
+- BACKROOM: branch 3d-backroom-v2 (6a4bea1), worktree site-backroom. Gates DPR 3: a-e + g PASS; f FAILS (median 1.8%
+  dots change, want 3%; 3 movers named, want 4). Stronger buzz/flicker/chain moved only 0.76% of the frame: needs a
+  big mover (e.g. searchlights across the tall window). Branch base c0e6886 is old: rebase on main before any PR.
+  Clip capture needs "&live=1#backroom" as shot3d's 4th arg, or the motion clock stays frozen.
+- Previews: wrangler is tools/node_modules/.bin/wrangler; bao needs -mount=secret.
 - Contract ww/3d/SCENE-API.md (not published). three 0.187 + GLTFLoader vendored (scripts/three_vendor.sh). Engine
   ww/3d/engine.js (HDR, bloom, round-dot pass, walks, curtains, page API = the 2D portal's). Kit ww/3d/kit.js. Test
   cloudflare/test_3d.mjs (chained from test_world). Scenes ww/3d/scenes/<id>.js; shop = FREE / BACKROOM / THE DEN (mine);
