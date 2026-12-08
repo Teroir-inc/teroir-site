@@ -529,5 +529,223 @@
     "movie"
    ]
   }
+ },
+ "alley": {
+  "note": "the hub as a Tokyo backstreet: the fixed view down a narrow lane at dusk, the tower looming in the sky slot (mentor-alley, 3d-alley)",
+  "objects": {
+   "vending machine": [
+    "vending",
+    "drinks machine",
+    "soda machine"
+   ],
+   "crates": [
+    "crate",
+    "box"
+   ],
+   "cat": [
+    "cat"
+   ],
+   "bookshop": [
+    "bookshop",
+    "book shop",
+    "bookstore",
+    "books",
+    "shelves",
+    "shelf"
+   ],
+   "kiosk": [
+    "kiosk",
+    "newsstand",
+    "news stand",
+    "stall",
+    "booth"
+   ],
+   "magazines": [
+    "magazine",
+    "newspaper",
+    "papers"
+   ],
+   "posters": [
+    "poster",
+    "flyer",
+    "billboard"
+   ],
+   "blade signs": [
+    "sign",
+    "signage",
+    "signboard"
+   ],
+   "neon": [
+    "neon"
+   ],
+   "lanterns": [
+    "lantern"
+   ],
+   "curtain": [
+    "curtain",
+    "noren",
+    "drape"
+   ],
+   "counter": [
+    "counter",
+    "bar",
+    "stools",
+    "stool"
+   ],
+   "shutter": [
+    "shutter",
+    "roller"
+   ],
+   "air conditioners": [
+    "air condition",
+    "ac unit",
+    "a/c",
+    "condenser"
+   ],
+   "pipes": [
+    "pipe"
+   ],
+   "utility pole": [
+    "pole",
+    "utility",
+    "telephone pole",
+    "power pole",
+    "transformer"
+   ],
+   "cables": [
+    "cable",
+    "wire",
+    "power line"
+   ],
+   "string lights": [
+    "string light",
+    "festoon",
+    "fairy light",
+    "bulbs"
+   ],
+   "lamp": [
+    "lamp",
+    "streetlight",
+    "street light"
+   ],
+   "bicycle": [
+    "bicycle",
+    "bike"
+   ],
+   "plants": [
+    "plant",
+    "pot"
+   ],
+   "sandwich board": [
+    "sandwich board",
+    "a-frame",
+    "chalkboard"
+   ],
+   "drain": [
+    "drain",
+    "grate",
+    "manhole"
+   ],
+   "puddles": [
+    "puddle",
+    "wet",
+    "reflection"
+   ],
+   "exit sign": [
+    "exit",
+    "road sign",
+    "highway sign"
+   ],
+   "train": [
+    "train",
+    "railway",
+    "viaduct",
+    "tram"
+   ],
+   "tower": [
+    "tower",
+    "skyscraper",
+    "high-rise",
+    "highrise"
+   ],
+   "searchlights": [
+    "searchlight",
+    "spotlight",
+    "beam"
+   ],
+   "windows": [
+    "window"
+   ],
+   "buildings": [
+    "building",
+    "facade",
+    "storefront"
+   ],
+   "alley": [
+    "alley",
+    "lane",
+    "street",
+    "asphalt"
+   ],
+   "sky": [
+    "sky",
+    "dusk",
+    "twilight"
+   ]
+  },
+  "hero": "searchlights sweep",
+  "moving": {
+   "searchlights sweep": [
+    "searchlight",
+    "spotlight",
+    "beam",
+    "sweep"
+   ],
+   "train": [
+    "train",
+    "tram",
+    "railway"
+   ],
+   "neon flicker": [
+    "neon",
+    "flicker",
+    "sign"
+   ],
+   "lanterns sway": [
+    "lantern",
+    "sway"
+   ],
+   "steam": [
+    "steam",
+    "smoke",
+    "vapour",
+    "vapor",
+    "mist"
+   ],
+   "moths": [
+    "moth",
+    "insect",
+    "bug"
+   ],
+   "windows switch": [
+    "window"
+   ],
+   "cables sway": [
+    "cable",
+    "wire"
+   ],
+   "curtain sway": [
+    "curtain",
+    "noren"
+   ],
+   "beacon blinks": [
+    "beacon",
+    "blink",
+    "red light"
+   ],
+   "cat": [
+    "cat"
+   ]
+  }
  }
 }
