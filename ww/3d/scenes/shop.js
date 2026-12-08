@@ -255,7 +255,7 @@ export function build(ctx) {
   const redWay = new THREE.Group(); hitBox(redWay, 1.7, 2.5, 0.3, 0, 1.25, -5); root.add(redWay);
   thing({ id: 'backroom', kind: 'way', go: 'backroom', mesh: redWay, label: 'BACKROOM ›', at: [0.0, 1.25, -4.9], flash: [255, 64, 112], spot: 'front' });
   const redBack = new THREE.Group(); hitBox(redBack, 1.7, 2.5, 0.3, 0, 1.25, -5.25); root.add(redBack);
-  thing({ id: 'front', kind: 'way', go: 'front', mesh: redBack, label: '‹ free', at: [-0.3, 0.85, -7.2], flash: [255, 220, 170], spot: 'backroom' });
+  thing({ id: 'front', kind: 'way', go: 'front', mesh: redBack, label: '‹ free', at: [-0.45, 0.6, -7.0], flash: [255, 220, 170], spot: 'backroom' });
 
   // ================= THE BACKROOM =================
   brN = root.children.length;
@@ -280,11 +280,11 @@ export function build(ctx) {
     // its cover lit from inside the case: the cover sheet's cell, unlit, brighter once the guide is opened or owned
     const cell = COVERS.indexOf(c), fg = new THREE.PlaneGeometry(0.297, 0.396), uv = fg.attributes.uv, u0 = (cell % 8) / 8, v0 = Math.floor(cell / 8) === 0 ? 0.5 : 0;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) / 8, v0 + uv.getY(i) / 2);
-    const lit = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ map: COVER, color: 0x606060, toneMapped: false })); lit.position.z = 0.0185; book.add(lit);
-    const back = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.46), new THREE.MeshBasicMaterial({ color: col([255, 196, 130]).multiplyScalar(0.15), toneMapped: false })); back.position.set(0, 0.25, -0.17); back.name = 'case-glow'; cb.inner.add(back);
+    const lit = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ map: COVER, color: 0xb0b0b0, toneMapped: false })); lit.position.z = 0.0185; book.add(lit);
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.46), new THREE.MeshBasicMaterial({ color: col([255, 196, 130]).multiplyScalar(0.32), toneMapped: false })); back.position.set(0, 0.25, -0.17); back.name = 'case-glow'; cb.inner.add(back);
     const easel = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.02, 0.12), M.brass); easel.position.set(0, 0.01, 0); cb.inner.add(easel);
     // a brass pendant on a rod from the high ceiling, its glowing lens, a cone of warm light down to the case, 
-    let lensM = null, coneM = null; if (cs.j >= 2) { const PY = 3.0, rod = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, BH - PY, 6), M.brass); rod.position.set(X, PY + (BH - PY) / 2, cs.z); root.add(rod);
+    let lensM = null, coneM = null; if (cs.j >= 2) { const PY = 3.0, rod = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, BH - PY, 6), M.trim); rod.position.set(X, PY + (BH - PY) / 2, cs.z); root.add(rod);
     const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.1, 0.12, 20, 1, true), shadeM); shade.material.side = THREE.DoubleSide; shade.position.set(X, PY - 0.08, cs.z); root.add(shade);
     lensM = new THREE.MeshBasicMaterial({ color: col([255, 220, 170]).multiplyScalar(1.3), toneMapped: false }); const lens = new THREE.Mesh(new THREE.CircleGeometry(0.09, 20), lensM); lens.rotation.x = Math.PI / 2; lens.position.set(X, PY - 0.115, cs.z); root.add(lens);
     coneM = new THREE.MeshBasicMaterial({ color: col([255, 200, 140]).multiplyScalar(0.5), vertexColors: true, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
@@ -304,7 +304,7 @@ export function build(ctx) {
   const brCast = [];
   for (const s of [-1, 1]) { const sp = new THREE.SpotLight(col([255, 196, 140]), 34, 13, 0.7, 0.6, 2); sp.position.set(s * 0.5, 3.6, -6.0); sp.target.position.set(s * CX, 0.9, -9.8); root.add(sp, sp.target); }
   for (const sd of [-1]) { const w = new THREE.SpotLight(col([255, 200, 150]), 60, 9, 1.1, 0.9, 2); w.position.set(sd * 0.4, 3.6, -9); w.target.position.set(sd * BW / 2, 1.8, -9); w.intensity = 16; root.add(w, w.target); }   // the panelled walls, washed warm
-  { const k2 = new THREE.SpotLight(col([255, 214, 160]), 26, 12, 0.62, 0.4, 2); k2.position.set(0, 3.45, -12.7); k2.target.position.set(0, 0, -8.2); k2.name = 'chain-light'; root.add(k2, k2.target); brCast.push(k2); }   // above and just behind the chain: the posts, ropes and chain throw long shadows down the runner toward you
+  { const k2 = new THREE.SpotLight(col([255, 214, 160]), 95, 12, 0.62, 0.4, 2); k2.position.set(0, 3.45, -12.7); k2.target.position.set(0, 0, -8.2); k2.name = 'chain-light'; root.add(k2, k2.target); brCast.push(k2); }   // above and just behind the chain: the posts, ropes and chain throw long shadows down the runner toward you
   root.traverse(o => { if (o.isLight && o.name === 'window-light' && o.position.z < -5) brCast.push(o); });   // and the right glass's: its mullions across the aisle (shared loop above)
   { // the shared city is thin dead ahead, so the backroom's back glass gets its own towers (the city's tower material: lit and
     // dark windows), hidden from the free room's clerestory with the rest of the backroom's tall shell
@@ -369,7 +369,7 @@ export function build(ctx) {
   placeChain(0);
   { const nz = kit.noise(71); if (!reduced) ups.push((dt, t) => { const sw = nz(t * 0.55) - 0.5; chainPiv.rotation.x = (1 - chainK) * 0.7 * sw; chainSag = 1 + 0.55 * sw; }); }   // it swings and its sag lifts and drops (5-8 cm: 4-5 dots)
   const blackWay = new THREE.Group(); hitBox(blackWay, 1.7, 2.5, 0.6, 0, 1.25, -12.9); root.add(blackWay);
-  const denWay = thing({ id: 'den', kind: 'way', go: 'den-door', mesh: blackWay, label: 'THE DEN ›', at: [0.62, 1.8, -12.85], flash: [255, 200, 90], spot: 'backroom' });
+  const denWay = thing({ id: 'den', kind: 'way', go: 'den-door', mesh: blackWay, label: 'THE DEN ›', at: [0.7, 1.2, -12.85], flash: [255, 200, 90], spot: 'backroom' });
   light('chain', true, v => { if (v) chainTo = 0; });
   light('chain-down', false, v => { chainTo = v ? 1 : 0; if (v) denWay.to = { scene: 'den', spot: 'den' }; else delete denWay.to; });   // the chain unhooked: through the curtain into THE DEN (den.js), when it runs in 3D; else you still look in from the threshold
   box(1.8, 2.6, 0.05, M.lacquer, 0, 1.3, -13.35, { cast: false });   // behind the curtain: dark lacquer (THE DEN itself is its own scene, den.js)
@@ -433,7 +433,7 @@ export function build(ctx) {
     // one chip for a cluster (each guide stays tappable): the free guides on the shelf, the upgrades in their cases
     labels: [
       { id: 'free-guides', text: 'free guides ›', at: [-1.68, 1.45, -4.4], covers: FREE, enter: FREE[0] },
-      { id: 'upgrades', text: 'upgrades ›', at: [0.86, 2.05, -8.1], covers: PAID, enter: PAID[0] },
+      { id: 'upgrades', text: 'upgrades ›', at: [0.7, 1.0, -7.6], covers: PAID, enter: PAID[0] },
     ],   // (three rooms in one place: each has its own lamps and neon)
     camera: { portrait: { vfov: 58, eye: 1.65, pitch: 0 }, far: 900 },   // a tall phone: the subject large; far enough for the city's sky (700 m)
     // one fixed exposure for the scene, set so gate (b) lands at 130-148 a dot (mentor-aa 12-08)
