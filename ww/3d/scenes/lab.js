@@ -14,7 +14,7 @@ import { canvasTex, gradient, merge, put, beamMaterial, beamGeo, switchable, mot
 export const meta = { id: 'lab', name: 'the.lab' };
 
 const W = 15, L = 15.5, H = 4.2;
-const RH = 7.2, WZ = -9.6, XL = -0.1, XR = 6.1, WX1 = 3.9, WTOP = 6.5, WSILL = 0.35;   // the penthouse: room height, the window wall's z, the side walls, the glass's right edge, top and sill   // the room: x -7.5..7.5, z 0..-15.5, ceiling 4.2 m
+const RH = 7.2, WZ = -9.6, XL = -0.1, XR = 6.1, WX1 = 3.9, WTOP = 7.05, WSILL = 0.35;   // the penthouse: room height, the window wall's z, the side walls, the glass's right edge, top and sill   // the room: x -7.5..7.5, z 0..-15.5, ceiling 4.2 m
 const LABC = [120, 255, 214], CYAN = [43, 232, 255], PINK = [255, 79, 176], WARM = [255, 180, 100], GOLDC = [255, 205, 96];
 const LESSONS = 16;
 
@@ -49,7 +49,7 @@ export function build(ctx) {
     g.fillStyle = '#8c7454'; g.fillRect(0, 0, w, 3); g.fillRect(0, 0, 3, h);
   }, { repeat: true });
   hexTex.repeat.set(W / 0.9, (L + 3) / 0.9);
-  const floor = mesh(new THREE.PlaneGeometry(W, L + 3), kit.surface(ctx, 'panel', { tone: [214, 190, 150], repeat: [W, L + 3], panel: [0.9, 0.9], seed: 3 })   /* texture (owner 12-08): resin tiles with joints and relief */, { cast: false });
+  const floor = mesh(new THREE.PlaneGeometry(W, L + 3), kit.surface(ctx, 'panel', { tone: [196, 170, 132], repeat: [W, L + 3], panel: [0.9, 0.9], seed: 3 })   /* texture (owner 12-08): resin tiles with joints and relief */, { cast: false });
   floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, -L / 2 + 1.5); root.add(floor);
   const panelTex = canvasTex(ctx, 256, 256, (g, w, h) => {
     g.fillStyle = '#e6ecee'; g.fillRect(0, 0, w, h);
@@ -75,12 +75,12 @@ export function build(ctx) {
     root.add(mesh(merge(ctx, foot), basic({ color: col(LABC).multiplyScalar(1.8), toneMapped: false }), { cast: false, receive: false }));
   }
   // light: a cool sky through the strips (hemisphere), and the key: a ceiling spot on the helix (the one that throws shadows)
-  root.add(new THREE.HemisphereLight(0x9ab4ff, 0x6a5a58, 0.75));
+  root.add(new THREE.HemisphereLight(0x9ab4ff, 0x6a5a58, 0.45));
   // the key: the sun through the skylight, high and from behind you, so the lattice's hexagons fall on the aisle's floor
-  const key = new THREE.DirectionalLight(0xc8c8ff, 2.4); key.position.set(2.4, 24, -45); key.target.position.set(3.0, 0, -5.0);   /* the penthouse: the dusk sky through the window, the mullions' lattice on the floor */   /* v2: from the far end, so the hexagons fall toward you, backlit */
+  const key = new THREE.DirectionalLight(0xc8c8ff, 3.4); key.position.set(2.4, 24, -45); key.target.position.set(3.0, 0, -5.0);   /* the penthouse: the dusk sky through the window, the mullions' lattice on the floor */   /* v2: from the far end, so the hexagons fall toward you, backlit */
   if (kit.shadowCaster(ctx, key)) { const c = key.shadow.camera; c.left = -6; c.right = 6; c.top = 8; c.bottom = -8; c.near = 25; c.far = 75; key.shadow.normalBias = 0.03; }
   root.add(key, key.target);
-  const benchKey = new THREE.SpotLight(0xffc890, 10, 10, 0.9, 0.7, 1.4);   /* the warm practical: the pendant over the aisle */   /* v2: was 35, a hot spot through the dots */ benchKey.position.set(3.95, 3.2, -5.6); benchKey.target.position.set(3.6, 0, -6.6);
+  const benchKey = new THREE.SpotLight(0xffc890, 4, 10, 0.9, 0.7, 1.4);   /* the warm practical: the pendant over the aisle */   /* v2: was 35, a hot spot through the dots */ benchKey.position.set(3.95, 3.2, -5.6); benchKey.target.position.set(3.6, 0, -6.6);
   root.add(benchKey, benchKey.target);
 
   // ---------------------------------------------------------------- the helix: DNA turning in a tall glass column
@@ -98,6 +98,8 @@ export function build(ctx) {
     // its underside a dim lit disc: from below, a dark one read as an open hole (judges u3)
     { const under = mesh(new THREE.CircleGeometry(0.8, 40), basic({ color: col(LABC).multiplyScalar(0.3), toneMapped: false }), { cast: false, receive: false }); under.rotation.x = Math.PI / 2; under.position.y = H - 0.31; g.add(under); }
     const capRing = mesh(new THREE.TorusGeometry(0.96, 0.03, 8, 48), basic({ color: col(LABC).multiplyScalar(1.1), toneMapped: false }), { cast: false }); capRing.rotation.x = Math.PI / 2; capRing.position.y = H - 0.31; g.add(capRing);   // a lit rim, so the cap reads against the dark ceiling
+    // a dark tinted core behind the strands (mentor p4: the hero lost its separation against the bright glass)
+    { const core = mesh(new THREE.CylinderGeometry(0.74, 0.74, H - 0.9, 40, 1, true), std({ color: 0x60687a, roughness: 0.9, side: THREE.BackSide }), { cast: false }); core.position.y = H / 2; g.add(core); }
     const glassCol = mesh(new THREE.CylinderGeometry(0.8, 0.8, H - 0.8, 40, 1, true), (() => { const m = kit.glass(ctx, 0xbff8ec); m.opacity = 0.07; m.clearcoat = 0; m.specularIntensity = 0; m.envMapIntensity = 0.3; return m; })()   /* no highlight: the helix's own light made a white blob on it (judges u5) */, { cast: false, receive: false }); glassCol.position.y = H / 2 + 0.1; g.add(glassCol);
     const helix = new THREE.Group(); helix.position.y = 0.7; g.add(helix);
     // its teal on the gloss floor: a streak toward you, like the sun's path on the sea (the homepage's hero)
@@ -105,8 +107,8 @@ export function build(ctx) {
     // the twist reads through the dots (judges u1: sixty-four beads each a dot wide blew out to a white smear)
     const TURNS = 3.2, RR = 0.42, HH = 3.6;
     const strand = ph => keep(new THREE.TubeGeometry(new (class extends THREE.Curve { getPoint(t, o = new THREE.Vector3()) { const a = t * TURNS * Math.PI * 2 + ph; return o.set(Math.cos(a) * RR, t * HH, Math.sin(a) * RR); } })(), 160, 0.04, 8, false));
-    const strandA = new THREE.Mesh(strand(0), std({ color: 0x3a6a70, emissive: col(CYAN), emissiveIntensity: 0.55, roughness: 0.3 }));
-    const strandB = new THREE.Mesh(strand(Math.PI), std({ color: 0x6a3a5a, emissive: col(PINK), emissiveIntensity: 0.5, roughness: 0.3 }));
+    const strandA = new THREE.Mesh(strand(0), std({ color: 0x3a6a70, emissive: col(CYAN), emissiveIntensity: 0.95, roughness: 0.3 }));
+    const strandB = new THREE.Mesh(strand(Math.PI), std({ color: 0x6a3a5a, emissive: col(PINK), emissiveIntensity: 0.9, roughness: 0.3 }));
     const NR = 22, rungG = keep(new THREE.CylinderGeometry(0.028, 0.028, 1, 6)); rungG.rotateZ(Math.PI / 2);
     const rungs = new THREE.InstancedMesh(rungG, std({ color: 0x18302c, emissive: new THREE.Color(0xd8fff0), emissiveIntensity: 0.9, roughness: 0.4 }), NR);   /* bright: judges u3 saw no rungs */
     const m = new THREE.Matrix4(), qq = new THREE.Quaternion(), s = new THREE.Vector3();
@@ -314,7 +316,7 @@ export function build(ctx) {
     // and the padlock sit in the recess in its face
     const st = kit.model(ctx, ctx.models['room-stand'].clone(), { body: white, band: basic({ color: col(LABC).multiplyScalar(1.2), toneMapped: false }) }); disposables.push(...st.geos); g.add(st.group);
     const head = new THREE.Group(); head.position.set(0, 1.28, 0); head.rotation.x = -16 * Math.PI / 180; g.add(head);
-    const screenMat = std({ color: 0x3c3830, emissive: 0xffcd60, emissiveIntensity: 0.45, roughness: 0.2 });
+    const screenMat = std({ color: 0x3c3830, emissive: 0xffcd60, emissiveIntensity: 0.2, roughness: 0.2 });
     const screen = mesh(new THREE.PlaneGeometry(0.64, 0.42), screenMat, { cast: false }); screen.position.z = 0.032; head.add(screen);
     const padMat = std({ color: 0x3c3830, emissive: 0x2a1a06, emissiveIntensity: 1, roughness: 0.3 });
     const pad = new THREE.Group(); pad.position.set(0, -0.02, 0.042); head.add(pad);
@@ -325,7 +327,7 @@ export function build(ctx) {
     lights.lock = switchable(ctx, 'lock', { mats: [screenMat], lamps: [lamp], on: true, pulse: 0.12 });
     lights['lock-pad'] = switchable(ctx, 'lock-pad', { objs: [pad], on: true });
     lights['lock-key'] = switchable(ctx, 'lock-key', { objs: [keyhole], on: true });
-    thing('lock', 'buy', hitBox(ctx, g, 1.1, 1.9, 0.9), { label: '', at: [g.position.x, 1.95, g.position.z], flash: GOLDC });
+    thing('lock', 'buy', hitBox(ctx, g, 1.1, 1.9, 0.9), { label: 'unlock ›', at: [g.position.x, 2.05, g.position.z], flash: GOLDC });
     spots.lock = { pos: [3.8, 1.65, -5.0], look: [4.45, 1.15, -7.4] };
   }
   // up: the glass lift on the left wall, the studio's pink light in its shaft
@@ -335,25 +337,25 @@ export function build(ctx) {
     const ringsG = []; for (const y of [0.04, 2.5, H - 0.05]) ringsG.push(put(new THREE.TorusGeometry(0.96, 0.04, 8, 48), 0, y, 0, { rx: Math.PI / 2 }));
     g.add(mesh(merge(ctx, ringsG), steel));
     const car = mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.08, 40), dark); car.position.y = 0.05; g.add(car);
-    const shaftLight = new THREE.Mesh(keep(beamGeo(ctx, H, 0.85, 0.85, 32)), beamMaterial(ctx, col(PINK), { strength: 0.3, fall: 0.25 })); shaftLight.rotation.x = Math.PI; shaftLight.position.y = H; g.add(shaftLight); disposables.push(shaftLight.material);
-    const lamp = new THREE.PointLight(col(PINK), 6, 6, 1.6); lamp.position.set(0, 2.8, 0); g.add(lamp);
-    const arrow = mesh(new THREE.ConeGeometry(0.12, 0.2, 3), basic({ color: col(PINK).multiplyScalar(2), toneMapped: false }), { cast: false }); arrow.position.set(0.4, 2.6, 0.92); g.add(arrow);
+    const shaftLight = new THREE.Mesh(keep(beamGeo(ctx, H, 0.85, 0.85, 32)), beamMaterial(ctx, col(WARM), { strength: 0.14, fall: 0.25 })); shaftLight.rotation.x = Math.PI; shaftLight.position.y = H; g.add(shaftLight); disposables.push(shaftLight.material);
+    const lamp = new THREE.PointLight(col(WARM), 3, 5, 1.6); lamp.position.set(0, 2.8, 0); g.add(lamp);   /* amber, half: the lift stops competing with the helix (mentor p4) */
+    const arrow = mesh(new THREE.ConeGeometry(0.12, 0.2, 3), basic({ color: col(WARM).multiplyScalar(1.4), toneMapped: false }), { cast: false }); arrow.position.set(0.4, 2.6, 0.92); g.add(arrow);
     lights.up = switchable(ctx, 'up', { lamps: [lamp], on: true, pulse: 0.12 });
     thing('up', 'up', hitBox(ctx, g, 2.2, 3.0, 2.2, 0, 1.5, 0), { label: '↑ the studio', at: [g.position.x + 0.3, 2.4, g.position.z + 1.0], flash: PINK });
     spots.up = { pos: [1.8, 1.65, -6.6], look: [0.85, 1.6, -8.8] };
   }
   // down: the hatch in the floor, the guide shop's warm light coming up
   {
-    const g = new THREE.Group(); g.position.set(3.15, 0, -6.3); root.add(g);   // fixed view: in the floor beyond the sun's stripes
+    const g = new THREE.Group(); g.position.set(3.25, 0, -5.0); root.add(g);   // fixed view: in the floor beyond the sun's stripes
     const rim = mesh(new THREE.BoxGeometry(1.5, 0.06, 1.2), steel); g.add(rim);
-    const holeMat = std({ color: 0x40302a, emissive: col(LABC), emissiveIntensity: 0.32 });
+    const holeMat = std({ color: 0x40302a, emissive: col(LABC), emissiveIntensity: 0.7 });
     for (let k = 0; k < 3; k++) { const rung = mesh(new THREE.BoxGeometry(0.9, 0.04, 0.05), white, { cast: false }); rung.position.set(0, -0.05 - k * 0.22, -0.3 + k * 0.28); g.add(rung); }   /* a ladder going down */
     const hole = mesh(new THREE.PlaneGeometry(1.3, 1.0), holeMat, { cast: false }); hole.rotation.x = -Math.PI / 2; hole.position.y = 0.035; g.add(hole);
     for (const x of [-0.55, 0.55]) { const rail = mesh(new THREE.TorusGeometry(0.28, 0.022, 8, 20, Math.PI), white); rail.position.set(x, 0.04, 0.1); rail.rotation.y = Math.PI / 2; g.add(rail); }   /* ladder hoops, low: the tall rails read as black poles */
     const glow = new THREE.Mesh(keep(beamGeo(ctx, 2.0, 0.6, 0.8, 16)), beamMaterial(ctx, col(LABC), { strength: 0.06, fall: 1.8 })); g.add(glow); disposables.push(glow.material);
     lights.down = switchable(ctx, 'down', { mats: [holeMat], on: true, pulse: 0.1 });
     thing('down', 'down', hitBox(ctx, g, 2.0, 1.6, 1.8), { label: '↓ guides', at: [g.position.x, 0.45, g.position.z], flash: WARM });
-    spots.down = { pos: [2.8, 1.65, -3.8], look: [3.15, 0, -6.3] };
+    spots.down = { pos: [2.9, 1.65, -2.6], look: [3.25, 0, -5.0] };
   }
 
   // ---------------------------------------------------------------- v2: the island bench, the cart
@@ -399,7 +401,7 @@ export function build(ctx) {
   {
     // the sun drifts as clouds pass and the hour turns: the skylight's hexagons slide across the aisle, the light breathes
     const nx = kit.noise(71), nz = kit.noise(73), ni = kit.noise(79), base = key.position.clone();
-    M.ticks.push(t => { key.position.set(base.x + (nx(t * 0.08) - 0.5) * 3, base.y, base.z + (nz(t * 0.07) - 0.5) * 2); key.intensity = 2.4 * (0.85 + 0.25 * ni(t * 0.15)); });
+    M.ticks.push(t => { key.position.set(base.x + (nx(t * 0.08) - 0.5) * 3, base.y, base.z + (nz(t * 0.07) - 0.5) * 2); key.intensity = 3.4 * (0.85 + 0.25 * ni(t * 0.15)); });
     // dust in the sun under the skylight
     const dust = kit.particles(ctx, { count: 140, box: { x: [0.2, 4.4], y: [0.4, 3.2], z: [-9.2, -2.0] }, drift: [0.03, -0.04, 0.02], wobble: 0.12, size: 0.018, color: [255, 236, 200], power: 0.45, twinkle: 0.7, seed: 31, name: 'dust' });
     root.add(dust.points); counts.dust = dust;
@@ -449,7 +451,7 @@ export function build(ctx) {
 
   // v11 the near thing: a bench end by you, lower left, its flasks glowing (overlaps the mid-ground)
   {
-    const g = new THREE.Group(); g.position.set(1.95, 0, -2.7); root.add(g); g.name = 'flask-bench';
+    const g = new THREE.Group(); g.position.set(0.9, 0, -2.7); root.add(g); g.name = 'flask-bench';   // out of the frame's left edge (mentor p4: the black wedge)
     const body = mesh(boxM(ctx, 0.75, 0.86, 0.9, 1), std({ color: 0xe6e2da, roughness: 0.5 })); body.position.y = 0.45; g.add(body);
     const top = mesh(boxM(ctx, 0.8, 0.05, 0.95, 1), std({ color: 0xc4ccd0, roughness: 0.35, metalness: 0.1 })); top.position.y = 0.905; g.add(top);
     const kick = mesh(new THREE.BoxGeometry(0.7, 0.1, 0.85), std({ color: 0x3a3c3e, roughness: 0.9 })); kick.position.set(0, 0.05, 0.03); g.add(kick);
@@ -472,11 +474,11 @@ export function build(ctx) {
   {
     const fm = kit.surface(ctx, 'metal', { tone: [112, 120, 126], repeat: [1, 4], seed: 9 }), fr = [];
     for (let k = 0; k <= 5; k++) fr.push(put(new THREE.BoxGeometry(0.1, WTOP - WSILL, 0.16), XL + k * (WX1 - XL) / 5, (WTOP + WSILL) / 2, WZ));
-    for (const y of [WSILL, 2.4, 4.1, WTOP]) fr.push(put(new THREE.BoxGeometry(WX1 - XL, 0.09, 0.16), (XL + WX1) / 2, y, WZ));
+    for (const y of [WSILL, 2.4, 4.7, WTOP]) fr.push(put(new THREE.BoxGeometry(WX1 - XL, 0.09, 0.16), (XL + WX1) / 2, y, WZ));
     const f = mesh(merge(ctx, fr), fm); f.name = 'window'; root.add(f);
     const gm = kit.glass(ctx, 0xd8e8ff); gm.opacity = 0.08;
     const pane = mesh(new THREE.PlaneGeometry(WX1 - XL, WTOP - WSILL), gm, { cast: false, receive: false }); pane.position.set((XL + WX1) / 2, (WTOP + WSILL) / 2, WZ - 0.03); root.add(pane);
-    const C = kit.city(ctx, { facing: 0, height: 60, time: 0.35 }); root.add(C.group); cityTick = C.update;
+    const C = kit.city(ctx, { facing: 0, height: 26, time: 0.15, mid: { count: 36, near: 90, far: 230 }, club: { at: [-14, -150], h: 78 } }); root.add(C.group); cityTick = C.update;
   }
   // v16 pendant lamps over the aisle: the top band gets nameable lights (judges: an empty dark top quarter); emissive only (light budget 8)
   {
