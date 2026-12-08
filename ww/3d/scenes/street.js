@@ -314,7 +314,7 @@ export function build(ctx) {
   city.sky.material.fragmentShader = city.sky.material.fragmentShader.replace('smoothstep(0.0, 0.09, h)', 'smoothstep(0.0, 0.22, h)').replace('smoothstep(0.07, 0.32, h)', 'smoothstep(0.16, 0.5, h)').replace('gl_FragColor = vec4(c * 0.95, 1.0);', 'gl_FragColor = vec4(c * mix(1.9, 1.05, smoothstep(0.0, 0.3, h)) + vec3(0.05, 0.028, 0.11), 1.0);');   // (the street's exposure is high: the sky keeps its colour)
   { const d = city.group.getObjectByName('city-sun'); d.material.color.copy(lin([255, 120, 50]).multiplyScalar(1.4)); d.scale.setScalar(2.6); d.position.y -= 8; }   // a big low orange sun, half into the far shore
   for (const p of city.group.getObjectByName('city-far').children) { const h = p.geometry.parameters.height; p.scale.y = 0.12; p.position.y = -DROP + h * 0.06 - 1; }
-  city.searchlights && city.searchlights.traverse(o => { if (o.isMesh && o.material.blending === THREE.AdditiveBlending) o.material.color.multiplyScalar(0.45); });
+  city.searchlights && city.searchlights.traverse(o => { if (o.isMesh && o.material.blending === THREE.AdditiveBlending) o.material.color.multiplyScalar(0.9); });
   const roofSign = kit.neonText(ctx, 'ROOFTOP', { color: [255, 120, 220], height: 1.3, board: false }); roofSign.group.position.set(HXc + 1.6, 14.3, HZ + 0.32); roofSign.group.scale.setScalar(0.75); root.add(roofSign.group); roofSign.group.remove(roofSign.light); ups.push((dt, t) => roofSign.update(dt, t));
 
 
@@ -500,7 +500,7 @@ export function build(ctx) {
   const WARM = lin([255, 190, 120]).multiplyScalar(1.25), COOL = lin([150, 200, 255]).multiplyScalar(1.0), DARK = lin([34, 30, 54]);
   const paintWin = (i, on) => winI.setColorAt(i, on ? (wins[i].c || (wins[i].warm ? WARM : COOL)) : (wins[i].d || DARK));
   wins.forEach((w, i) => paintWin(i, w.on)); winI.castShadow = false; winI.name = 'windows'; root.add(winI);
-  const switchers = wins.map((w, i) => i).filter(() => rand() < 0.12).map(i => ({ i, b: kit.blink({ seed: 100 + i, on: 14, off: 9, jitter: 0.8 }) }));
+  const switchers = wins.map((w, i) => i).filter(() => rand() < 0.45).map(i => ({ i, b: kit.blink({ seed: 100 + i, on: 2.6, off: 1.7, jitter: 0.8 }) }))   // (people coming and going: a window every few seconds);
 
   const SD = new THREE.Vector3(Math.sin(SUN_AZ) * Math.cos(SUN_EL), Math.sin(SUN_EL), -Math.cos(SUN_AZ) * Math.cos(SUN_EL));
   const sun = new THREE.DirectionalLight(col([255, 156, 80]), 11); sun.target.position.set(0, 0, -14); sun.position.copy(SD).multiplyScalar(70).add(sun.target.position); root.add(sun, sun.target);

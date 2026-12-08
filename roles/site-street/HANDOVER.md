@@ -22,12 +22,20 @@ shows the 2D page. The owner allows a mixed site (places flip one by one as they
 - THE STREET VIEW (the Tokyo lane with the tower looming) is NOT here. It lives in `ww/3d/scenes/alley.js` on branch `3d-alley` (mentor-aa's worker). It reads world-data.js.
 - `scripts/ww3d_rooms.json` "street" lists objects for the building (helix, screen, bookshelves, vault ring, hoop…).
 
-## Gates (last frame t16, /mnt/data/ww-3d/site-street/tower-t16-dpr3.png, commit d6c4c1d)
+## Gates (last still t17, commit after 371ec07; files in /mnt/data/ww-3d/site-street/gates/)
 - (a) 260 PASS.
-- (b) mean 92, 18% dark: "exterior window".
+- (b) mean 103, 14% dark: inside the "exterior window".
   - mentor-aa 12-08: exteriors use per-dot mean 88–125, dark up to 35%, and nothing a chip points at may be dark.
-  - scripts/ww3d_gate.py still gates 109–148, so it prints FAIL until it gets an exterior class (asked of the orchestrator by mentor-aa).
-- (c), (d), (e), (f), (g) and the pairwise vs 2D: NOT re-run on the tower. Last full run was on the pre-building street (i4).
+  - scripts/ww3d_gate.py still gates 109–148 and prints FAIL until it gets an exterior class.
+- (f) motion FAILS on two counts:
+  - Dots changed per second: 2.2% median (want 3–15%). It was 0.7% before the windows switched faster (30–45% of windows on a 2.6 s / 1.7 s blink) and the searchlights went back to ×0.9. Tuning stopped for budget.
+  - The blind describer named 6 changes; the gate matched only 2 (windows switch, searchlights sweep). Its answer is in gates/motion-blind.json.
+  - Fix: update the `moving` list in ww3d_rooms.json for the tower (beacon blink, helix turning, screen flicker), then add visible motion big enough to cross 3%, e.g. a swaying blade sign, steam from the setback plant, or a traffic light at the base.
+- Pairwise vs the 2D capture (live2d.png): 3 of 3 blind judges (sonnet; order swapped for one) prefer the 3D tower, confidence 4, 5 and 4.
+  - All three gave the same reason: the tappable chips are clear, and the 2D frame shows almost nothing to tap.
+  - Their shared weak point for the 3D: a busy, muddy brown tower and no site title.
+  - Caveat: live2d.png is a local capture that looks like the home page (the gulf at dusk, the WYATT WORLDWIDE title, the teroir.com sign), not the 2D hub's labelled view. Re-run against a fresh capture of the live 2D hub before trusting it.
+- (c), (d), (e), (g) not re-run on the tower.
 - test_3d: 479 checks pass.
 
 ## What reads wrong next (mentor-aa on t16, in order)
