@@ -110,6 +110,19 @@ for (const f of files) {
     for (const m of [].concat(o.material || [])) for (const v of Object.values(m)) if (v && v.isTexture) texs.add(v);
   });
   ok(tris <= 150e3, `${id}: ${Math.round(tris / 1e3)}k triangles (budget 150k)`);
+  // the albedo floor (mentor-aa 12-08): a surface painted near-black gives light nothing to bounce off. Every lit,
+  // non-metal material's base colour has a brightest sRGB channel of 0x38 or more; a big surface (two sides 1.5 m or more:
+  // walls, floors, ceilings, curtains) 0x60 or more. Textured materials are judged by their tint only.
+  { const low = new Set(), big = new Set(), bb = new THREE.Box3(), sz = new THREE.Vector3();
+    S.root.updateMatrixWorld(true);
+    S.root.traverse(o => { if (!o.isMesh || o.isInstancedMesh) return;
+      for (const m of [].concat(o.material)) { if (!m || !m.isMeshStandardMaterial || (m.metalness ?? 0) >= 0.9 || !m.color) continue;
+        const h = m.color.getHex(), v = Math.max(h >> 16, (h >> 8) & 255, h & 255), nm = `${o.name || o.parent?.name || o.geometry.type} #${h.toString(16).padStart(6, '0')}`;
+        if (v < 0x38) low.add(nm);
+        if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); bb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld).getSize(sz);
+        if ([sz.x, sz.y, sz.z].filter(d => d >= 1.5).length >= 2 && v < 0x60) big.add(nm); } });
+    ok(!low.size, `${id}: no base colour under sRGB 0x38 (${[...low].slice(0, 6).join(', ')})`);
+    ok(!big.size, `${id}: walls, floors, ceilings and curtains 0x60 or lighter (${[...big].slice(0, 6).join(', ')})`); }
   ok(lights <= 8 + (S.extraLights || 0) && (S.extraLights || 0) <= 4, `${id}: ${lights} lights (budget 8)`);
   ok(texs.size <= 24, `${id}: ${texs.size} textures (budget 24)`);
   ok(!S.environment || S.environment.isTexture, `${id}: its environment (what metal reflects) is a texture`);

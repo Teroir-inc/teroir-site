@@ -80,7 +80,7 @@ export function neonText(ctx, text, { color = [255, 64, 112], height = 0.3, boar
   const letters = new THREE.Mesh(new THREE.PlaneGeometry(w, height), new THREE.MeshBasicMaterial({ map: t, color: col.clone().multiplyScalar(3), transparent: true, alphaTest: 0.2, toneMapped: false }));
   const group = new THREE.Group(); group.add(letters); letters.position.z = 0.012;
   if (board) {
-    const b = new THREE.Mesh(new THREE.BoxGeometry(w * 1.06, height * 1.15, 0.02), mat(ctx, { color: 0x0c0a10, rough: 0.8 }));
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w * 1.06, height * 1.15, 0.02), mat(ctx, { color: 0x3a3440, rough: 0.8 }));
     b.receiveShadow = true; group.add(b);
   }
   const light = new THREE.PointLight(col, 1.2, 3.5, 2); light.position.set(0, 0, 0.3); group.add(light);
@@ -237,7 +237,7 @@ export function model(ctx, group, mats, { deg = 35, cast = true, receive = true 
 export function neonModel(ctx, group, { color = [255, 64, 112], buzz = 0, word = 'neon', power = 1.8, spill = 0 } = {}) {
   const { THREE } = ctx, col = new THREE.Color(rgb(color));
   const tube = new THREE.MeshStandardMaterial({ color: col.clone().multiplyScalar(0.35), emissive: col, emissiveIntensity: power, roughness: 0.35 });
-  const board = mat(ctx, { color: 0x0c0a10, rough: 0.7, metal: 0.3 });
+  const board = mat(ctx, { color: 0x3a3440, rough: 0.7, metal: 0.3 });   // dark slate, not black: the albedo floor
   model(ctx, group, { tube, board }, { cast: false });
   const light = spill ? new THREE.PointLight(col, spill, 3.5, 2) : null; if (light) { light.position.set(0, 0, 0.3); group.add(light); }   // a spill on the wall only if asked (it washes the letters out in the dots)
   let on = 1, k = 1;

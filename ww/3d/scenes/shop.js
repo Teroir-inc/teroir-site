@@ -11,7 +11,7 @@
 export const meta = { id: 'shop', name: 'free.street' };
 // the modelled props: raea Manifold solids (ww/3d/models/src/shop-*.ts), loaded by the engine before build()
 // what a silent miss would hurt (test_3d checks each is built, attached and visible)
-export const inventory = ['curtain-red', 'curtain-black', 'neon-free', 'neon-backroom', 'neon-den', 'shop-vault', 'shop-plinth', 'shop-sconce', 'shop-bookcase', 'shop-counter', 'pass', 'den-spot', 'vault-light', 'sunburst'];
+export const inventory = ['curtain-red', 'curtain-black', 'neon-free', 'neon-backroom', 'neon-den', 'shop-vault', 'shop-plinth', 'shop-sconce', 'shop-bookcase', 'shop-counter', 'lantern', 'counter-lamp', 'pass', 'den-spot', 'vault-light', 'sunburst'];
 export const models = ['shop-bookcase', 'shop-counter', 'shop-bell', 'shop-vault', 'shop-chair', 'shop-plinth', 'shop-neon-free', 'shop-neon-backroom', 'shop-neon-den', 'shop-case', 'shop-sconce'];
 export const FREE = ['repeat-task', 'run-while-out', 'get-paid', 'ai-starter-kit', 'prompts-small-business', 'maintenance-intake'];
 export const PAID = ['prompting-101', 'voice-and-brand', 'learning-materials', 'personal-newsline', 'claude-artifacts', 'content-pipeline', 'computer-use', 'harness-engineering', 'agent-engineering', 'remote-dev-setup'];
@@ -29,8 +29,8 @@ export function build(ctx) {
 
   // ---- materials
   const M = {
-    plaster: kit.mat(ctx, { color: 0x6e4648, rough: 0.92 }),
-    floor: kit.mat(ctx, { color: 0x8a8a8a, rough: 0.55, map: kit.tex(ctx, 512, 512, (c, W, H) => {   // oak boards: six to a tile, each its own tone, seams and grain
+    plaster: kit.mat(ctx, { color: 0xa47c64, rough: 0.92 }),
+    floor: kit.mat(ctx, { color: 0xb4b4b4, rough: 0.55, map: kit.tex(ctx, 512, 512, (c, W, H) => {   // oak boards: six to a tile, each its own tone, seams and grain
       const r = ctx.rand(21);
       for (let i = 0; i < 6; i++) { const x = i * W / 6, t = 0.8 + r() * 0.35; c.fillStyle = `rgb(${126 * t | 0},${74 * t | 0},${40 * t | 0})`; c.fillRect(x, 0, W / 6, H);
         c.strokeStyle = 'rgba(40,20,8,0.25)'; c.lineWidth = 1; for (let k = 0; k < 9; k++) { const gx = x + 6 + r() * (W / 6 - 12); c.beginPath(); for (let y = 0; y <= H; y += 16) c.lineTo(gx + Math.sin(y / 37 + k) * 3, y); c.stroke(); }
@@ -38,15 +38,15 @@ export function build(ctx) {
     }, { repeat: [3, 5] }) }),
     oak: kit.wood(ctx, [92, 56, 32], { rough: 0.55 }),
     plum: kit.mat(ctx, { color: 0xffffff, rough: 0.8, map: kit.tex(ctx, 256, 256, (c, W, H) => {   // plum damask: a quiet lighter lozenge on deep plum
-      c.fillStyle = '#3e1830'; c.fillRect(0, 0, W, H); c.fillStyle = '#542442';
+      c.fillStyle = '#6a2c50'; c.fillRect(0, 0, W, H); c.fillStyle = '#7e3a62';
       for (const [cx, cy] of [[W / 2, H / 2], [0, 0], [W, 0], [0, H], [W, H]]) { c.beginPath(); c.moveTo(cx, cy - 46); c.quadraticCurveTo(cx + 30, cy, cx, cy + 46); c.quadraticCurveTo(cx - 30, cy, cx, cy - 46); c.fill(); }
-      c.fillStyle = '#5e2a4a'; for (const [cx, cy] of [[W / 2, 0], [0, H / 2], [W, H / 2], [W / 2, H]]) { c.beginPath(); c.arc(cx, cy, 6, 0, 7); c.fill(); }
+      c.fillStyle = '#8c4670'; for (const [cx, cy] of [[W / 2, 0], [0, H / 2], [W, H / 2], [W / 2, H]]) { c.beginPath(); c.arc(cx, cy, 6, 0, 7); c.fill(); }
     }, { repeat: [10, 4] }) }),
-    plumDark: kit.mat(ctx, { color: 0x170a13, rough: 0.6 }),
-    marble: kit.mat(ctx, { color: 0x0c0b0e, rough: 0.3, metal: 0.1 }),
-    lacquer: kit.mat(ctx, { color: 0x16121a, rough: 0.45, metal: 0.05 }),
+    plumDark: kit.mat(ctx, { color: 0x62284a, rough: 0.6 }),
+    marble: kit.mat(ctx, { color: 0x6a6070, rough: 0.3, metal: 0.1 }),
+    lacquer: kit.mat(ctx, { color: 0x604a3c, rough: 0.45, metal: 0.05 }),
     gold: kit.gold(ctx), goldSoft: kit.gold(ctx, 0.45), goldLine: kit.mat(ctx, { color: 0xc8a050, rough: 0.3, metal: 1, emissive: [255, 190, 96], power: 0.45 }), brass: kit.mat(ctx, { color: 0xb98a3a, rough: 0.35, metal: 1 }),
-    red: kit.velvet(ctx, 0x9e1a2a), black: kit.velvet(ctx, 0x1e181e), rope: kit.velvet(ctx, 0x8a1020),
+    red: kit.velvet(ctx, 0x9e1a2a), black: kit.velvet(ctx, 0x483c6c), rope: kit.velvet(ctx, 0x8a1020),
     trim: kit.mat(ctx, { color: 0x3a2618, rough: 0.6 }), paper: kit.mat(ctx, { color: 0xf3ead8, rough: 0.9 }),
   };
   M.floor.map.wrapS = M.floor.map.wrapT = THREE.RepeatWrapping; M.floor.map.repeat.set(2, 4);
@@ -56,8 +56,9 @@ export function build(ctx) {
   kit.glint(ctx, M.gold, { dir: [1, 0.35, 0], from: -3, to: 3, width: 0.3, cross: 1.1, every: 7, seed: 5 });
   M.red.map = folds; M.black.map = folds;   // five folds a half, shaded light to dark
   const rug = kit.tex(ctx, 512, 512, (c, W, H) => {   // a patterned rug like the reference's: cream field, blue border, a lattice
-    c.fillStyle = '#d6c8ae'; c.fillRect(0, 0, W, H); c.strokeStyle = '#8a6a52'; c.lineWidth = 26; c.strokeRect(24, 24, W - 48, H - 48);
-    c.strokeStyle = '#c9b48e'; c.lineWidth = 4; c.strokeRect(54, 54, W - 108, H - 108);
+    c.fillStyle = '#e2d4b8'; c.fillRect(0, 0, W, H); c.strokeStyle = '#33528a'; c.lineWidth = 12;
+    for (let k = -6; k <= 6; k++) { c.beginPath(); c.moveTo(k * 86, 0); c.lineTo(k * 86 + H, H); c.stroke(); c.beginPath(); c.moveTo(k * 86 + H, 0); c.lineTo(k * 86, H); c.stroke(); }
+    c.lineWidth = 34; c.strokeStyle = '#2a3f6e'; c.strokeRect(17, 17, W - 34, H - 34); c.lineWidth = 6; c.strokeStyle = '#c8a050'; c.strokeRect(44, 44, W - 88, H - 88);
   });
 
   // ---- the shell: three rooms in a line, each a floor, a ceiling, walls; doorways in the walls between them
@@ -74,7 +75,7 @@ export function build(ctx) {
     if (face) for (const s of [-1, 1]) { box(0.08, dh, 0.3, face, s * (dw / 2 + 0.04), dh / 2, z); } if (face) box(dw + 0.16, 0.1, 0.3, face, 0, dh + 0.05, z);   // the doorway's frame
   }
   room({ z0: 1.5, z1: -5, w: 5, h: 3.2, floor: M.floor, wall: M.plaster, ceil: M.plaster });
-  room({ z0: -5, z1: -13, w: 6, h: 3.4, floor: kit.mat(ctx, { color: 0x2a1a1c, rough: 0.3 }), wall: M.plum, ceil: M.plumDark });
+  room({ z0: -5, z1: -13, w: 6, h: 3.4, floor: kit.mat(ctx, { color: 0x7e4a56, rough: 0.3 }), wall: M.plum, ceil: M.plumDark });
   { const run = kit.tex(ctx, 128, 512, (c, W, H) => { c.fillStyle = '#6e1424'; c.fillRect(0, 0, W, H); c.fillStyle = '#7a5a30'; c.fillRect(8, 0, 6, H); c.fillRect(W - 14, 0, 6, H); c.fillStyle = '#5a0f1c'; for (let y = 20; y < H; y += 40) { c.beginPath(); c.moveTo(W / 2, y); c.lineTo(W / 2 + 18, y + 18); c.lineTo(W / 2, y + 36); c.lineTo(W / 2 - 18, y + 18); c.fill(); } }, { repeat: [1, 4] });
     const runner = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 7.6), kit.mat(ctx, { map: run, color: 0xa8a8a8, rough: 0.95 })); runner.rotation.x = -Math.PI / 2; runner.position.set(0, 0.006, -9); add(runner, { cast: false }); }   // a red runner down the aisle
   room({ z0: -13, z1: -19.5, w: 5.2, h: 3.2, floor: M.marble, wall: M.lacquer, ceil: M.lacquer });
@@ -87,7 +88,7 @@ export function build(ctx) {
   const beamM = new THREE.MeshBasicMaterial({ map: beam, color: col([255, 200, 110]).multiplyScalar(1.6), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
   for (let k = 0; k < 7; k++) { const a = (54 + k * 12) * Math.PI / 180, r = 1.38; const ray = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.13), beamM);   // an art-deco sunburst over the vault
     ray.position.set(Math.cos(a) * r, 1.55 + Math.sin(a) * r, -19.492); ray.rotation.z = a; ray.name = 'sunburst'; add(ray, { cast: false }); }
-  const rugM = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 2.6), kit.mat(ctx, { map: rug, color: 0x9a8e7c, rough: 0.95 })); rugM.rotation.x = -Math.PI / 2; rugM.position.set(0.1, 0.005, -2.3); add(rugM, { cast: false });
+  const rugM = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.8), kit.mat(ctx, { map: rug, color: 0xd8ccb8, rough: 0.95 })); rugM.rotation.x = -Math.PI / 2; rugM.position.set(-0.4, 0.005, -2.6); add(rugM, { cast: false });
   // oak panelling to dado height on the side walls of the free room
   for (const s of [-1, 1]) { box(0.03, 0.95, 6.4, M.oak, s * 2.485, 0.475, -1.75, { cast: false }); box(0.05, 0.04, 6.4, M.trim, s * 2.475, 0.97, -1.75, { cast: false }); for (let z = 1.0; z > -4.6; z -= 0.8) box(0.04, 0.7, 0.03, M.trim, s * 2.47, 0.48, z, { cast: false }); }
   // skirting and a picture rail in the free room
@@ -95,15 +96,19 @@ export function build(ctx) {
 
   // ================= THE FREE ROOM =================
   // a bookcase against the back wall, left of the curtain: filler books, and the six free guides face-out on the middle shelf
-  const BC = { x: -1.62, z: -4.72, w: 1.5, h: 2.3, d: 0.36 };
-  prop('shop-bookcase', { oak: M.oak, trim: M.oak }, BC.x, 0, BC.z);
+  // (in the shelf unit's own space; the unit stands against the left wall, facing into the room)
+  const BC = { x: 0, z: 0, w: 1.5, h: 2.3, d: 0.36 };
+  const shelfA = new THREE.Group(); shelfA.position.set(-2.3, 0, -2.4); shelfA.rotation.y = Math.PI / 2; root.add(shelfA);
+  shelfA.add(prop('shop-bookcase', { oak: M.oak, trim: M.oak }, BC.x, 0, BC.z));
   const SH = [0.108, 0.628, 1.168, 1.708, 2.228];   // the model's shelf tops, less the 2 cm the books are set down by
   { // filler books on the top and bottom shelves (instanced)
     const spine = kit.tex(ctx, 32, 256, (c, W, H) => { c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(0, 14, W, 10); c.fillRect(0, H - 26, W, 10); c.fillStyle = 'rgba(255,236,190,0.95)'; c.fillRect(W / 2 - 3, 60, 6, 110); c.fillRect(4, 36, W - 8, 4); });   // bands and a gilt title line
     const g = new THREE.BoxGeometry(1, 1, 1), m = new THREE.MeshStandardMaterial({ roughness: 0.7, map: spine }), n = 110, inst = new THREE.InstancedMesh(g, m, n), q = new THREE.Object3D();
     let k = 0;
     for (const sy of [SH[0], SH[2], SH[3]]) { let x = BC.x - BC.w / 2 + 0.07; while (x < BC.x + BC.w / 2 - 0.08 && k < n) { const w = 0.03 + rand() * 0.035, h = 0.3 + rand() * 0.16; q.position.set(x + w / 2, sy + 0.02 + h / 2, BC.z + 0.02); q.rotation.z = rand() < 0.08 ? 0.18 : 0; q.scale.set(w, h, 0.22 + rand() * 0.06); q.updateMatrix(); inst.setMatrixAt(k, q.matrix); inst.setColorAt(k, col(COVERS[Math.floor(rand() * COVERS.length)]).multiplyScalar(0.55)); k++; x += w + 0.004; } }
-    inst.count = k; inst.castShadow = inst.receiveShadow = true; root.add(inst);
+    inst.count = k; inst.castShadow = inst.receiveShadow = true; shelfA.add(inst);
+    const shelfB = new THREE.Group(); shelfB.add(prop('shop-bookcase', { oak: M.oak, trim: M.oak }, 0, 0, 0), inst.clone());   // its twin further down the wall
+    shelfB.position.set(-2.3, 0, -3.95); shelfB.rotation.y = Math.PI / 2; root.add(shelfB);
   }
   // a guide: a book with a hard cover and pages, face-out, and its glow (a lit frame behind it) and its owned light
   const COVER = kit.tex(ctx, 1024, 512, (c, W, H) => {   // sixteen covers, 8 x 2 cells: each its own colour and design (no words: a title is two pale bars)
@@ -133,22 +138,30 @@ export function build(ctx) {
   }
   FREE.forEach((id, k) => {
     const c = COVERS[k], x = BC.x - BC.w / 2 + 0.16 + k * 0.236, g = guideBook(id, c);
-    g.position.set(x, SH[1] + 0.02 + 0.135, BC.z + 0.06); g.rotation.x = -0.12; root.add(g);
+    g.position.set(x, SH[1] + 0.02 + 0.135, BC.z + 0.06); g.rotation.x = -0.12; shelfA.add(g);
     hitBox(g, 0.23, 0.42, 0.2);
     thing({ id, kind: 'guide', mesh: g, light: `g-${id}`, flash: c, spot: 'front' });
   });
   // the FREE sign over the bookcase
-  const free = kit.neonModel(ctx, ctx.models['shop-neon-free'].clone(), { color: [255, 110, 150], word: 'FREE', power: 1.2 }); free.group.name = 'neon-free'; free.group.scale.setScalar(1.2); free.group.position.set(-2.47, 2.45, -3.75); free.group.rotation.y = Math.PI / 2; root.add(free.group); ups.push((dt, t) => free.update(dt, t));
+  const free = kit.neonModel(ctx, ctx.models['shop-neon-free'].clone(), { color: [255, 110, 150], word: 'FREE', power: 1.2 }); free.group.name = 'neon-free'; free.group.scale.setScalar(1.2); free.group.position.set(-2.47, 2.74, -2.4); free.group.rotation.y = Math.PI / 2; root.add(free.group); ups.push((dt, t) => free.update(dt, t));
   // the counter right of the curtain: a bell (the newsletter) and a card on a little stand (start here)
-  const CT = { x: 1.75, z: -3.9, w: 1.5, h: 1.0, d: 0.6 };
-  prop('shop-counter', { oak: M.oak, trim: M.trim }, CT.x, 0, CT.z);
-  { const g = prop('shop-bell', { base: M.trim, brass: M.brass }, CT.x + 0.35, CT.h, CT.z + 0.05); hitBox(g, 0.3, 0.3, 0.3, 0, 0.08, 0);
+  const CT = { x: 2.05, z: -0.95, w: 1.5, h: 1.0, d: 0.6 };   // along the right wall, its front to the room
+  prop('shop-counter', { oak: M.oak, trim: M.trim }, CT.x, 0, CT.z, -Math.PI / 2);
+  { // a banker's lamp at the counter's near end: brass, a green glass shade lit from inside, a warm pool (the near object)
+    const g = new THREE.Group(), base = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.03, 20), M.brass), stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.34, 8), M.brass);
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.12, 24, 1, true), new THREE.MeshStandardMaterial({ color: 0x1f6a3a, roughness: 0.3, emissive: 0x3aa85c, emissiveIntensity: 0.7, side: THREE.DoubleSide }));
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), new THREE.MeshBasicMaterial({ color: col([255, 214, 160]).multiplyScalar(2), toneMapped: false }));
+    base.position.y = 0.015; stem.position.y = 0.19; shade.position.y = 0.38; bulb.position.y = 0.33; g.add(base, stem, shade, bulb);
+    const l = new THREE.PointLight(col([255, 206, 150]), 1.6, 3.2, 2); l.position.y = 0.3; g.add(l);
+    g.position.set(CT.x - 0.05, CT.h, CT.z + 0.55); g.name = 'counter-lamp'; root.add(g);
+  }
+  { const g = prop('shop-bell', { base: M.trim, brass: M.brass }, CT.x - 0.05, CT.h, CT.z - 0.35); hitBox(g, 0.3, 0.3, 0.3, 0, 0.08, 0);
     thing({ id: 'news', kind: 'news', mesh: g, flash: [255, 230, 190], spot: 'front' }); }
   { const g = new THREE.Group(), card = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.15, 0.006), M.paper), stand = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.08, 0.06), M.brass);
     card.position.y = 0.1; card.rotation.x = -0.25; stand.position.y = 0.04; card.castShadow = true; g.add(card, stand);
     for (let k = 0; k < 3; k++) { const l = new THREE.Mesh(new THREE.PlaneGeometry(k === 1 ? 0.12 : 0.16, 0.012), kit.mat(ctx, { color: 0x6a5a4a })); l.position.set(0, 0.125 - k * 0.03, 0.0035); l.rotation.x = -0.25; g.add(l); }
-    g.position.set(CT.x - 0.25, CT.h + 0.05, CT.z + 0.08); root.add(g); hitBox(g, 0.32, 0.3, 0.25, 0, 0.1, 0);
-    thing({ id: 'note', kind: 'note', mesh: g, label: 'start here', at: [CT.x - 0.25, CT.h + 0.38, CT.z + 0.08], flash: [255, 230, 190], spot: 'front' }); }
+    g.position.set(CT.x - 0.1, CT.h + 0.05, CT.z + 0.2); g.rotation.y = 0.5; root.add(g); hitBox(g, 0.32, 0.3, 0.25, 0, 0.1, 0);
+    thing({ id: 'note', kind: 'note', mesh: g, label: 'start here', at: [CT.x - 0.1, CT.h + 0.38, CT.z + 0.2], flash: [255, 230, 190], spot: 'front' }); }
   // the street door, left wall near the front: wood with a glass panel, the street's neon glowing through
   { const g = new THREE.Group(), DZ = -0.35;
     const door = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.2, 1.0), M.oak); door.position.y = 1.1; g.add(door);
@@ -167,15 +180,21 @@ export function build(ctx) {
     const teal = new THREE.SpotLight(col([120, 255, 214]), 3, 5, 0.6, 0.6, 2); teal.position.set(LX, H - 0.05, LZ); teal.target.position.set(LX, 0, LZ); root.add(teal, teal.target);
     thing({ id: 'up', kind: 'up', mesh: g, label: '↑ the lab', at: [LX, 2.7, LZ], flash: [120, 255, 214] }); }
   // the free room's light: two pendant lamps (warm), one casting shadows, and a cool night fill from the door
-  for (const [x, z, cast, tx, tz] of [[-0.9, -0.4, true, -1.6, -4.6], [1.1, -0.4, false, 1.5, -3.9]]) {   // over the bookcase and the counter
-    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.4, 6), M.trim); cord.position.set(x, 3.0, z); root.add(cord);
-    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.2, 28, 1, true), kit.mat(ctx, { color: 0x2b4f8a, rough: 0.6 })); shade.position.set(x, 2.72, z); add(shade, { receive: false });
-    const inner = new THREE.Mesh(new THREE.ConeGeometry(0.235, 0.195, 28, 1, true), kit.mat(ctx, { color: 0xf0dcc0, rough: 0.7, emissive: [255, 200, 140], power: 0.5, side: 'back' })); inner.position.set(x, 2.72, z); root.add(inner);
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 8), new THREE.MeshBasicMaterial({ color: col([255, 200, 140]).multiplyScalar(1.6), toneMapped: false })); bulb.position.set(x, 2.7, z); root.add(bulb);
-    const sp = new THREE.SpotLight(col([255, 206, 150]), 14, 10, 0.5, 0.7, 2); sp.position.set(x, 2.62, z); sp.target.position.set(tx, 0.7, tz); root.add(sp, sp.target);
-    if (cast) kit.shadowCaster(ctx, sp);
-  }
-  root.add(new THREE.HemisphereLight(0xb8a090, 0x3a2418, 0.4));
+  // the key light: a pierced brass lantern over the rug. Its light throws the piercing's lattice across the rug and the
+  // boards, and it swings a little in the draught from the street door, so the pattern drifts (the room's hero motion)
+  const cookie = kit.tex(ctx, 256, 256, (c, W, H) => { c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.fillStyle = '#fff';
+    for (let j = 0; j < 11; j++) for (let i = -1; i < 11; i++) { const x = (i + 0.5 + (j % 2) * 0.5) * W / 11, y = (j + 0.5) * H / 11; c.beginPath(); c.moveTo(x, y - 9); c.lineTo(x + 7, y); c.lineTo(x, y + 9); c.lineTo(x - 7, y); c.closePath(); c.fill(); }
+  }, { srgb: false });
+  const pivot = new THREE.Group(); pivot.position.set(-0.45, 3.2, -2.5); pivot.name = 'lantern'; root.add(pivot);
+  const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.55, 6), M.trim); cord.position.y = -0.275; pivot.add(cord);
+  const lanternM = new THREE.MeshStandardMaterial({ color: 0xb98a3a, metalness: 1, roughness: 0.4, emissive: 0xffc88a, emissiveMap: cookie, emissiveIntensity: 3 });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.12, 0.32, 8), lanternM); body.position.y = -0.72; pivot.add(body);
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.12, 8), M.brass); cap.position.y = -0.5; pivot.add(cap);
+  const key = new THREE.SpotLight(col([255, 210, 160]), 46, 9, 0.95, 0.3, 2); key.position.y = -0.74; key.map = cookie; pivot.add(key);
+  key.target.position.set(0.15, -3.2, 0.3); pivot.add(key.target); kit.shadowCaster(ctx, key);
+  { const a = kit.noise(17), b = kit.noise(23);   // a slow, uneven swing (never a pendulum's beat)
+    kit.motion(ctx).ticks.push(t => { pivot.rotation.z = 0.16 * (a(t * 0.33) - 0.5); pivot.rotation.x = 0.12 * (b(t * 0.27) - 0.5); }); }
+  root.add(new THREE.HemisphereLight(0xc8b0a0, 0x4a3020, 0.8));
 
   // ---- the red curtain, under the buzzing BACKROOM neon
   const red = kit.curtain(ctx, { width: 1.7, height: 2.55, material: M.red, folds: 10 }); red.group.position.set(0, 1.275, -5.02); red.group.name = 'curtain-red'; root.add(red.group);
@@ -253,13 +272,13 @@ export function build(ctx) {
     box(0.015, 0.04, 6.3, M.goldLine, sd * 2.593, 2.62, -16.3, { cast: false }); box(0.015, 0.03, 6.3, M.goldLine, sd * 2.593, 0.2, -16.3, { cast: false });
   }
   // the vault door on the back wall: a heavy round door in a gold ring, bolts, a wheel
-  prop('shop-vault', { frame: M.gold, door: kit.mat(ctx, { color: 0x221e1b, rough: 0.45, metal: 0.5 }), trim: M.gold }, 0, 1.55, -19.49);   // 1 cm proud of the wall (flush, the collar's back fights the wall's face)
+  prop('shop-vault', { frame: M.gold, door: kit.mat(ctx, { color: 0x645c54, rough: 0.45, metal: 0.5 }), trim: M.gold }, 0, 1.55, -19.49);   // 1 cm proud of the wall (flush, the collar's back fights the wall's face)
   // two club chairs and a low table, in black leather with gold feet
-  const leather = kit.mat(ctx, { color: 0x15110f, rough: 0.45 });
+  const leather = kit.mat(ctx, { color: 0x4a2c1e, rough: 0.45 });
   prop('shop-chair', { leather, feet: M.gold }, -1.5, 0, -17.7, 0.6); prop('shop-chair', { leather, feet: M.gold }, 1.9, 0, -15.6, -0.7);
   // the plinth and on it the pass: a gold card, edged in light, turning slowly in the spotlight
   const PL = new THREE.Vector3(0, 0, -16.9); prop('shop-plinth', { stone: M.lacquer, gold: M.gold }, PL.x, 0, PL.z);
-  const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 0.32), kit.velvet(ctx, 0x0e0b10)); cushion.position.set(PL.x, 1.03, PL.z); add(cushion);
+  const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 0.32), kit.velvet(ctx, 0x3a2c48)); cushion.position.set(PL.x, 1.03, PL.z); add(cushion);
   const pass = new THREE.Group(); pass.position.set(PL.x, 1.27, PL.z); pass.scale.setScalar(1.3); pass.rotation.x = -0.38; pass.name = 'pass'; root.add(pass);   // a third bigger than life, tilted up to a viewer above it
   const face = kit.tex(ctx, 256, 160, (c, W, H) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.fillStyle = '#141414';
     c.fillRect(10, 10, W - 20, 16); c.fillRect(10, H - 26, W - 20, 16); c.fillRect(10, 10, 16, H - 20); c.fillRect(W - 26, 10, 16, H - 20);   // an engraved border
@@ -280,13 +299,14 @@ export function build(ctx) {
   }
 
 
+  prop('shop-chair', { leather: kit.mat(ctx, { color: 0x6a3a22, rough: 0.5 }), feet: M.brass }, -1.45, 0, -1.55, 1.9);
   // dust motes turning in the warm light in front of the curtain (shed first when the phone is slow)
-  const motes = kit.particles(ctx, { count: 90, box: { x: [-1.1, 1.1], y: [0.6, 2.5], z: [-4.6, -2.2] }, drift: [0.02, 0.04, -0.01], wobble: 0.05, size: 0.018, color: [255, 214, 160], power: 0.4, seed: 11, name: 'motes' });
+  const motes = kit.particles(ctx, { count: 90, box: { x: [-1.5, 0.6], y: [0.5, 2.3], z: [-3.6, -1.4] }, drift: [0.02, 0.04, -0.01], wobble: 0.05, size: 0.018, color: [255, 214, 160], power: 0.4, seed: 11, name: 'motes' });
   root.add(motes.points);
 
   // ---- where you stand, and the walks between
   const spots = {
-    front: { pos: [0, 1.6, -0.2], look: [0, 1.55, -5], yaw: [-62, 62], pitch: [-25, 20], portrait: { pitch: -2 } },
+    front: { pos: [1.95, 1.6, 1.15], look: [-0.8, 1.25, -5], yaw: [-62, 62], pitch: [-25, 20], portrait: { vfov: 72, pitch: -5 } },   // a wide lens
     backroom: { pos: [0, 1.6, -6.0], look: [0, 1.3, -13], yaw: [-165, 165], pitch: [-25, 20], portrait: { pitch: -4 } },   // you can turn round to the way back
     'den-door': { pos: [0, 1.6, -12.15], look: [-0.25, 1.3, -17], yaw: [-30, 30], pitch: [-25, 15] },
     den: { pos: [0, 1.6, -14.5], look: [0, 1.75, -17.5], yaw: [-65, 65], pitch: [-25, 20], portrait: { vfov: 50, eye: 2.2, pitch: -9 } },   // from above: the pass on its plinth sits clear below the vault's ring
