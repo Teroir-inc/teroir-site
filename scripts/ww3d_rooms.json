@@ -268,5 +268,210 @@
     "trim"
    ]
   }
+ },
+ "street": {
+  "note": "the hub: the fixed view down the seaside lane at dusk (site-street)",
+  "objects": {
+   "festoon lights": [
+    "festoon",
+    "string lights",
+    "string of lights",
+    "fairy lights",
+    "bulbs"
+   ],
+   "bookshop": [
+    "bookshop",
+    "book shop",
+    "bookstore",
+    "books",
+    "shelves",
+    "shelf"
+   ],
+   "kiosk": [
+    "kiosk",
+    "newsstand",
+    "news stand",
+    "stall",
+    "booth"
+   ],
+   "magazines": [
+    "magazine",
+    "newspaper",
+    "papers"
+   ],
+   "postbox": [
+    "postbox",
+    "mailbox",
+    "post box",
+    "pillar box",
+    "letterbox"
+   ],
+   "bicycle": [
+    "bicycle",
+    "bike"
+   ],
+   "cafe table": [
+    "cafe",
+    "table",
+    "chair"
+   ],
+   "lamp post": [
+    "lamp post",
+    "streetlight",
+    "street light",
+    "street lamp",
+    "lamppost"
+   ],
+   "arch": [
+    "arch",
+    "archway",
+    "gate"
+   ],
+   "cinema": [
+    "cinema",
+    "theater",
+    "theatre",
+    "marquee",
+    "movie"
+   ],
+   "tower": [
+    "tower",
+    "skyscraper",
+    "high-rise",
+    "highrise"
+   ],
+   "searchlights": [
+    "searchlight",
+    "spotlight",
+    "beam",
+    "light beam"
+   ],
+   "sun": [
+    "sun",
+    "sunset"
+   ],
+   "sea": [
+    "sea",
+    "ocean",
+    "water",
+    "horizon"
+   ],
+   "stars": [
+    "star"
+   ],
+   "windows": [
+    "window"
+   ],
+   "balconies": [
+    "balcon"
+   ],
+   "awning": [
+    "awning",
+    "canopy"
+   ],
+   "paving": [
+    "cobble",
+    "paving",
+    "pavement",
+    "sidewalk",
+    "setts",
+    "bricks",
+    "street"
+   ],
+   "crossing": [
+    "crossing",
+    "zebra",
+    "crosswalk"
+   ],
+   "poster": [
+    "poster",
+    "billboard",
+    "sign board",
+    "signboard"
+   ],
+   "bollards": [
+    "bollard",
+    "post"
+   ],
+   "buildings": [
+    "building",
+    "facade",
+    "storefront"
+   ],
+   "neon": [
+    "neon"
+   ],
+   "sky": [
+    "sky",
+    "dusk",
+    "twilight"
+   ]
+  },
+  "hero": "searchlights sweep",
+  "moving": {
+   "searchlights sweep": [
+    "searchlight",
+    "spotlight",
+    "beam",
+    "sweep"
+   ],
+   "neon flicker": [
+    "neon",
+    "flicker",
+    "sign"
+   ],
+   "stars twinkle": [
+    "star",
+    "twinkle"
+   ],
+   "windows switch": [
+    "window"
+   ],
+   "magazine glow": [
+    "magazine",
+    "kiosk"
+   ],
+   "steam": [
+    "steam",
+    "smoke",
+    "vapour",
+    "vapor",
+    "mist"
+   ],
+   "moths": [
+    "moth",
+    "insect",
+    "bug",
+    "fireflies",
+    "firefly"
+   ],
+   "awning sway": [
+    "awning",
+    "canopy",
+    "sway",
+    "flutter"
+   ],
+   "beacons blink": [
+    "beacon",
+    "blink",
+    "red light"
+   ],
+   "aircraft": [
+    "plane",
+    "aircraft",
+    "airplane"
+   ],
+   "sea glitter": [
+    "glitter",
+    "sparkle",
+    "shimmer",
+    "sea",
+    "water"
+   ],
+   "puddle shimmer": [
+    "puddle",
+    "reflection"
+   ]
+  }
  }
 }
