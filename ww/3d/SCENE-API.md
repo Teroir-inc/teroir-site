@@ -162,3 +162,9 @@ The helpers live in kit.js. They all run on the engine's motion clock, `kit.moti
 The governor thins particles first, halving them each time the frame rate stays under 24. Hero motion is never thinned: don't build it from `kit.particles`.
 
 `status()` should show live numbers tied to the real motion, e.g. `motes 212 · wheel 0.05 rev/s`.
+
+## Pages, rooms and the flip to 3D (12-08)
+
+- **Which scenes a page can run:** `data-3d="shop den"` lists them. The first is where the page starts, and `?room=<id>` picks another.
+- **Which run in 3D by default:** `data-3d-on="shop"` lists the rooms that do. Each room flips on its own once it passes the gates (`scripts/ww3d_gate.py`) and a judge round. Any other room is 3D only on a preview or with `?3d=1`; `?3d=0` always gives the 2D world.
+- **Doors into other scenes:** a thing with `to: { scene, spot }` (kind `way`) is a door into another scene on the same page. The page reloads with `?room=<scene>#<spot>`, and a scene starts at the spot its URL hash names, if that spot exists. Whether the other room is 3D or 2D is up to its own flip.

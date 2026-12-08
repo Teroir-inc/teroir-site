@@ -347,7 +347,7 @@ export async function mount(root, id, opts = {}) {
   const api = {
     enter, setLight, setLock, show, go: walkTo,
     setStep() {}, look() {}, move() {}, stepBy() {}, setRoom() {},
-    _motionAt(t) { if (live) pinned = +t; },   // gate (f): frames at exact motion times (only with ?live=1)
+    _motionAt(t) { if (live && Number.isFinite(+t)) pinned = +t; },   // gate (f): frames at exact motion times (only with ?live=1)
     get room() { return id; },
     _state: () => {
       const r = canvas.getBoundingClientRect();
