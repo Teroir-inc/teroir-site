@@ -88,6 +88,13 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   Next loop's first fixes: start spot back to r3's (pos z -0.3; r4's z -1.0 crops FREE), pendant shade out of the frame,
   den sconce blooms, then the grade (small fixed palette, no clipping) and one bright subject per frame.
 - Engine: camera.portrait / spot.portrait { vfov, eye, pitch } for tall phones (site-qa-e7 uses vfov 66, eye 1.7).
+- THE DEN (site-den, 12-08; #212 d44b648): ww/3d/scenes/den.js, a double-height black-and-gold penthouse lounge. One fixed view:
+  eye 2.5 m, tilted 12 degrees down (the spot's pitch range must allow it, or the engine clamps it). Vault in the back
+  wall, wheel at 0.09 rev/s (0.16 strobed still on its six spokes in 1-second judge frames), the pass on its plinth
+  against the rug, and kit.city through the glazing. Gates (a)-(g) pass; pairwise 3/3 over the 2D den; owner: "den looks
+  great". Doors on a mixed site (#213): ww/portal/doors3d.js; the 2D curtain goes to ?room=den, and the 3D way back goes
+  to ?room=shop#backroom. Flip = data-3d-on="den" on ww/free.html. Captures: scratch shotden.py, DPR 3; judge frames and
+  answers in /mnt/data/ww-3d/site-den/. Follow-ups: /root/orchestration/handoff/UPGRADES.md, "THE DEN in 3D".
 
 ## The W world (12-06; brief /root/orchestration/briefs/2026-12-06-ww-world.md; reports to the orchestrator)
 - ONE renderer, two backends: ww/dots/gl.js (WebGL2, one point per dot, at most 8 layers; refuses a software GPU) and
