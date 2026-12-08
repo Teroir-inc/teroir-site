@@ -26,7 +26,7 @@ const LW = 2.15;            // the lane's half width: fronts at x = +-LW
 const END = -44;            // the lane's end: the cross street beyond
 const DEPTH_K = 0.75;       // STREET.slots depth (plan) -> metres down this lane
 const CAM = [0.25, 1.55, 4.6];
-const TZ = -150, TW = 50, LEVEL_H = 11, TH = TOWER.floors.length * LEVEL_H;   // the stand-in tower
+const TZ = -150, TW = 50, LEVEL_H = 9, TH = TOWER.floors.length * LEVEL_H;   // the stand-in tower
 
 export function build(ctx) {
   const { THREE, kit, tier, reduced } = ctx, root = new THREE.Group(), lights = {}, things = [], ups = [];
@@ -245,7 +245,7 @@ export function build(ctx) {
   // ======== the guide shop (STREET.slots guides, left): a lit window full of books, the red curtain at the back, FREE
   // in neon in the window, the door with its cloth half-curtain (noren), the fascia, a sandwich board and potted plants
   const shop = group('guide-shop'), SX = -LW;
-  const interiorM = kit.mat(ctx, { color: 0xd8b088, rough: 0.9, emissive: [255, 170, 100], power: 0.35 });
+  const interiorM = kit.mat(ctx, { color: 0xd8b088, rough: 0.9, emissive: [255, 170, 100], power: 0.7 });
   box(2.2, 3.0, 0.1, interiorM, SX - 2.2, 1.6, GZ + 0.2, { to: shop, cast: false }).rotation.y = Math.PI / 2;   // the back wall, warm
   box(2.2, 0.1, 3.2, interiorM, SX - 1.1, 0.05, GZ + 0.5, { to: shop, cast: false });   // its floor
   named(box(0.08, 2.4, 1.1, M.curtain, SX - 2.1, 1.5, GZ - 0.6, { to: shop }), 'shop-curtain');   // the red curtain to the back room
@@ -258,7 +258,7 @@ export function build(ctx) {
   named(box(0.04, 2.3, 2.3, M.glass, SX + 0.02, 1.55, GZ + 1.0, { to: shop, cast: false, receive: false }), 'shop-window');
   for (const z of [GZ + 2.2, GZ - 0.2]) box(0.14, 2.6, 0.1, M.darkwood, SX + 0.05, 1.3, z, { to: shop });
   box(0.16, 0.12, 2.5, M.darkwood, SX + 0.05, 2.7, GZ + 1.0, { to: shop }); box(0.3, 0.4, 2.5, M.darkwood, SX + 0.1, 0.2, GZ + 1.0, { to: shop });   // header, stall riser
-  const free = kit.neonText(ctx, slotOf('guides').sign || 'FREE', { color: [255, 70, 140], height: 0.34, board: false, buzz: 0.03 }); free.group.position.set(SX + 0.07, 2.25, GZ + 1.0); free.group.rotation.y = Math.PI / 2; free.group.remove(free.light); shop.add(free.group); ups.push((dt, t) => free.update(dt, t));
+  const free = kit.neonText(ctx, slotOf('guides').sign || 'FREE', { color: [255, 70, 140], height: 0.34, board: false, buzz: 0.03 }); free.group.position.set(SX + 0.07, 2.25, GZ + 1.0); free.group.rotation.y = 0.75; free.group.remove(free.light); shop.add(free.group); ups.push((dt, t) => free.update(dt, t));
   // the door: dark frame, a lit opening, the noren in five strips swaying in the draught
   box(0.06, 2.3, 1.0, glow([255, 196, 130], 0.55), SX - 0.25, 1.15, GZ - 1.2, { to: shop, cast: false });
   for (const dz of [-0.55, 0.55]) box(0.18, 2.6, 0.1, M.darkwood, SX + 0.05, 1.3, GZ - 1.2 + dz, { to: shop });
@@ -342,9 +342,9 @@ export function build(ctx) {
   { const aw = box(1.3, 0.04, 3.8, corr(0xb8c0a0), -LW + 0.62, 3.3, IZ); aw.rotation.z = -0.22; }
 
   // ======== the vending machine (right, near): a white cabinet, its lit window of cans, the drop, a bin beside it
-  const vend = group('vending'); vend.position.set(LW - 0.5, 0, 0.2); vend.rotation.y = -Math.PI / 2 + 0.55;
-  box(0.95, 1.85, 0.72, kit.mat(ctx, { color: 0xe4e8ee, rough: 0.4 }), 0, 0.93, 0, { to: vend });
-  const vendM = signMat(1.0, 0.25); const vf = plane(0.86, 1.72, 'vend', vendM); vf.position.set(0, 0.95, 0.365); add(vf, { to: vend, cast: false });
+  const vend = group('vending'); vend.position.set(LW - 0.5, 0, 0.2); vend.rotation.y = -Math.PI / 2 + 0.3;
+  box(0.95, 1.85, 0.72, kit.mat(ctx, { color: 0xb8c0cc, rough: 0.4 }), 0, 0.93, 0, { to: vend });
+  const vendM = signMat(0.42, 0.25); const vf = plane(0.86, 1.72, 'vend', vendM); vf.position.set(0, 0.95, 0.365); add(vf, { to: vend, cast: false });
   box(1.0, 0.12, 0.78, M.frame, 0, 1.9, 0.02, { to: vend });
   cyl(0.2, 0.18, 0.6, kit.mat(ctx, { color: 0x3a7ac0, rough: 0.5 }), 0.75, 0.3, 0.1, { to: vend });   // the can bin
   refl(LW - 0.9, -0.3, 2.6, 1.4, [190, 220, 255], 0.3);
@@ -414,6 +414,11 @@ export function build(ctx) {
   const far = named(new THREE.Mesh(new THREE.PlaneGeometry(64, 16), new THREE.MeshBasicMaterial({ map: farTex, color: lin([255, 240, 230], 0.75), toneMapped: false })), 'far-street'); far.position.set(0, 8, -62); add(far, { cast: false, receive: false });
   box(64, 0.1, 18, kit.mat(ctx, { color: 0x6a6070, rough: 0.6, map: groundMap }), 0, -0.04, -53, { cast: false });
   refl(0, -60, 14, 22, [255, 190, 140], 0.25);
+  refl(0.1, -46, 49, 1.8, [255, 170, 110], 0.32);   // the cross street's light down the wet lane, toward you
+  { const nl = group('near-litter'), cm = kit.mat(ctx, { color: 0xe86a2a, rough: 0.6 });   // knee height, near: a cone, a bucket, crates on the left
+    const cone = cyl(0.03, 0.17, 0.5, cm, -1.35, 0.27, 2.2, { to: nl, seg: 14 }); box(0.36, 0.04, 0.36, cm, -1.35, 0.02, 2.2, { to: nl }); cyl(0.105, 0.13, 0.08, kit.mat(ctx, { color: 0xe8e4dc, rough: 0.6 }), -1.35, 0.3, 2.2, { to: nl, seg: 14 });
+    cyl(0.16, 0.13, 0.32, kit.mat(ctx, { color: 0x4a7ab0, rough: 0.5 }), -1.75, 0.16, 1.2, { to: nl, seg: 14 });
+    for (let k = 0; k < 3; k++) { const w = box(0.5, 0.32, 0.4, kit.mat(ctx, { color: [0xd8b030, 0x3a70c0, 0xd8b030][k], rough: 0.6 }), -1.75, 0.16 + (k > 1 ? 0.32 : 0), 0.4 - (k % 2) * 0.5, { to: nl }); w.rotation.y = k * 0.15; } }
   const via = group('viaduct'); box(90, 1.2, 4, conc(0x8a8490), 0, 9.6, -54, { to: via }); for (const x of [-12, 12]) box(1.6, 9, 3, conc(0x8a8490), x, 4.5, -54, { to: via });
   box(90, 0.6, 0.1, M.iron, 0, 10.5, -52.1, { to: via, cast: false });
   const train = group('train'); train.position.set(-80, 11.4, -54);
@@ -436,7 +441,7 @@ export function build(ctx) {
         if (f.window.hero === 'helix') for (let x = 0; x < 60; x++) { c.fillRect(cx - 30 + x, cy + Math.sin(x * 0.3) * bh * 0.25, 3, 3); c.fillRect(cx - 30 + x, cy - Math.sin(x * 0.3) * bh * 0.25, 3, 3); }
         if (f.window.hero === 'screen') { c.fillStyle = 'rgba(255,240,200,0.9)'; c.fillRect(cx - 50, y0 + 12, 100, bh * 0.45); }
         if (f.window.hero === 'hoop' && c.beginPath) { c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = 4; c.beginPath(); c.arc(cx, cy, bh * 0.28, 0, Math.PI * 2); c.stroke(); } }
-      else for (let row = 0; row < 3; row++) for (let x = 8; x < w - 8; x += 12) { const on = r() < 0.4; c.fillStyle = on ? `rgba(${g},${(0.55 + r() * 0.35).toFixed(2)})` : '#2e2c40'; c.fillRect(x, y0 + 8 + row * (bh - 12) / 3, 8, (bh - 12) / 3 - 6); }
+      else for (let row = 0; row < 3; row++) for (let x = 8; x < w - 8; x += 12) { const on = r() < 0.4; c.fillStyle = on ? `rgba(${g},${(0.35 + r() * 0.3).toFixed(2)})` : '#2e2c40'; c.fillRect(x, y0 + 8 + row * (bh - 12) / 3, 8, (bh - 12) / 3 - 6); }
       c.fillStyle = '#8a86a0'; c.fillRect(0, y0, w, 4); });
     for (let x = 0; x < w; x += 64) { c.fillStyle = '#6a6680'; c.fillRect(x, 0, 6, h); } });
   const towerM = new THREE.MeshStandardMaterial({ color: 0x8a84a8, roughness: 0.6, map: towerTex, emissive: 0xffffff, emissiveMap: towerTex, emissiveIntensity: 0.85 });
@@ -446,7 +451,7 @@ export function build(ctx) {
   for (const s of [-1, 1]) box(2.2, TH + 4, 31, kit.mat(ctx, { color: 0x9a96b0, rough: 0.6 }), s * (TW / 2 + 0.6), (TH + 4) / 2, 0, { to: tower, cast: false, receive: false });   // the piers up its corners
   for (let i = 1; i < TOWER.floors.length; i++) box(TW + 1.4, 0.8, 31.4, kit.mat(ctx, { color: 0xa8a2bc, rough: 0.6 }), 0, i * LEVEL_H, 0, { to: tower, cast: false, receive: false });   // slab lines
   box(TW - 8, 6, 24, kit.mat(ctx, { color: 0x8a84a8, rough: 0.6 }), 0, TH + 3, 0, { to: tower, cast: false, receive: false });   // the crown's step
-  const hoop = named(new THREE.Mesh(new THREE.TorusGeometry(9, 0.7, 10, 56), glow(TOWER.floors[TOWER.floors.length - 1].window.glow, 1.4)), 'tower-hoop'); hoop.position.set(0, TH + 17, 6); add(hoop, { to: tower, cast: false, receive: false });
+  const hoop = named(new THREE.Mesh(new THREE.TorusGeometry(9, 0.7, 10, 56), glow(TOWER.floors[TOWER.floors.length - 1].window.glow, 1.4)), 'tower-hoop'); hoop.position.set(0, TH + 14, 6); add(hoop, { to: tower, cast: false, receive: false });
   cyl(0.6, 0.6, 26, M.iron, 0, TH + 13, -4, { to: tower, cast: false, receive: false }); const tip = cyl(0.9, 0.9, 1.2, glow([255, 60, 50], 2.5), 0, TH + 26.5, -4, { to: tower, cast: false, receive: false });
   // windows that switch on and off over the evening: small lit patches on the between floors (instanced, own colours)
   const twinRec = []; TOWER.floors.forEach((f, i) => { if (f.kind !== 'between') return; for (let k = 0; k < 3; k++) twinRec.push({ x: R_(-TW / 2 + 3, TW / 2 - 3), y: i * LEVEL_H + R_(3, LEVEL_H - 3), c: f.window.glow, b: kit.blink({ seed: 40 + twinRec.length * 3, on: R_(4, 9), off: R_(3, 8), jitter: 0.6 }) }); });
@@ -458,13 +463,13 @@ export function build(ctx) {
 
   // ======== lights (8): the dusk sky from the gap (a shadow caster), the lamp's spot (the second, top tier), and six
   // small coloured sources where the emissive things would light their surroundings. Hemisphere fill is free.
-  const hemi = new THREE.HemisphereLight(lin([150, 130, 200]), lin([70, 50, 50]), 0.4); root.add(hemi);
-  const sky = new THREE.DirectionalLight(lin([170, 160, 230]), 1.4); sky.position.set(6, 40, -70); sky.target.position.set(0, 0, -14); root.add(sky, sky.target);
+  const hemi = new THREE.HemisphereLight(lin([150, 130, 200]), lin([70, 50, 50]), 0.22); root.add(hemi);
+  const sky = new THREE.DirectionalLight(lin([150, 160, 240]), 2.2); sky.position.set(6, 40, -70); sky.target.position.set(0, 0, -14); root.add(sky, sky.target);
   if (kit.shadowCaster(ctx, sky)) { const c = sky.shadow.camera; c.left = -14; c.right = 14; c.top = 30; c.bottom = -30; c.near = 1; c.far = 140; c.updateProjectionMatrix(); sky.shadow.bias = -0.0005; sky.shadow.normalBias = 0.03; }
   const lampSpot = new THREE.SpotLight(lin([255, 200, 140]), 28, 14, 0.9, 0.6, 2); lampSpot.position.set(LMP[0], LMP[1] - 0.1, LMP[2]); lampSpot.target.position.set(0.6, 0, LMP[2] + 1.5); root.add(lampSpot, lampSpot.target);
   if (tier >= 2) kit.shadowCaster(ctx, lampSpot);
   const pt = (c, k, d, x, y, z) => { const l = new THREE.PointLight(lin(c), k, d, 2); l.position.set(x, y, z); root.add(l); return l; };
-  const shopL = pt([255, 176, 110], 9, 9, SX - 0.9, 2.2, GZ + 0.6);
+  const shopL = pt([255, 176, 110], 14, 9, SX - 0.6, 2.2, GZ + 0.6);
   const vendL = pt([170, 215, 255], 4, 5, LW - 1.1, 1.1, 0.0);
   const kioskL = pt([255, 190, 200], 5, 6, LW - 1.0, 2.0, NZ);
   const izaL = pt([255, 90, 60], 9, 10, -LW + 0.9, 2.6, IZ);
@@ -506,7 +511,7 @@ export function build(ctx) {
     // taps: which thing is the camera leaning toward?
     const toVend = near([LW - 0.5, 1, 0.2], 0.7) || near([LW - 0.6, 1.5, NZ], 0.9), toShop = near([SX, 1.5, GZ], 0.85);
     poke.vend = kit.ease(poke.vend, toVend ? 1 : 0, dt, toVend ? 8 : 1); poke.free = kit.ease(poke.free, toShop ? 1 : 0, dt, toShop ? 8 : 0.8); poke.cat = kit.ease(poke.cat, toVend || toShop ? 1 : 0, dt, 3);
-    vendM.emissiveIntensity = 1.0 * vendFl(t) * (1 + 0.8 * poke.vend); vendL.intensity = 4 * (1 + poke.vend);
+    vendM.emissiveIntensity = 0.42 * vendFl(t) * (1 + 0.8 * poke.vend); vendL.intensity = 4 * (1 + poke.vend);
     if (poke.free > 0.05) free.group.children[0].material.color.multiplyScalar(0.4 + 0.6 * (Math.floor(t * 8) % 2) * poke.free + (1 - poke.free) * 0.6);   // the chase
     catYaw = kit.ease(catYaw, poke.cat * -0.7 + 0.25 * Math.sin(t * 0.37), dt, 3); catPitch = kit.ease(catPitch, poke.cat * 0.5, dt, 4); catHead.rotation.set(catPitch, catYaw, 0);
     trainAt(t - 2.8);
