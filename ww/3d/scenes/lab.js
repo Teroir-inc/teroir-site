@@ -20,7 +20,7 @@ const LESSONS = 16;
 export const models = ['lab-bioreactor', 'room-stand'];   // raea models (ww/3d/models/src), preloaded by the engine into ctx.models
 // inventory: the named objects the build must contain (cloudflare/test_3d.mjs fails if one is missing: a line of
 // code hidden behind a trailing comment once dropped the studio's curtains without a sound)
-export const inventory = ['helix-column', 'hologram', 'hologram-pedestal', 'skylight', 'partition', 'island-bench', 'sample-cart'];
+export const inventory = ['helix-column', 'hologram', 'hologram-pedestal', 'skylight', 'partition', 'island-bench', 'sample-cart', 'clock', 'plant', 'stool', 'extinguisher'];
 
 export function build(ctx) {
   const reactorModel = ctx.models['lab-bioreactor'];
@@ -33,7 +33,7 @@ export function build(ctx) {
   const basic = o => keep(new THREE.MeshBasicMaterial(o));
   const mesh = (geo, mat, { cast = true, receive = true } = {}) => { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = receive; return m; };
   const white = std({ color: 0xe8eef2, roughness: 0.45, metalness: 0.05 }), steel = std({ color: 0xb8c4cc, roughness: 0.25, metalness: 0.85 });
-  const dark = std({ color: 0x1a2630, roughness: 0.4, metalness: 0.5 }), rubber = std({ color: 0x2a3238, roughness: 0.9 });
+  const dark = std({ color: 0x646e76, roughness: 0.4, metalness: 0.5 }), rubber = std({ color: 0x484e52, roughness: 0.9 });
   const col = c => new THREE.Color(`rgb(${c.join(',')})`);
 
   // ---------------------------------------------------------------- the room: hex floor, white panelled walls, light strips
@@ -117,8 +117,8 @@ export function build(ctx) {
     // the twist reads through the dots (judges u1: sixty-four beads each a dot wide blew out to a white smear)
     const TURNS = 3.2, RR = 0.42, HH = 3.6;
     const strand = ph => keep(new THREE.TubeGeometry(new (class extends THREE.Curve { getPoint(t, o = new THREE.Vector3()) { const a = t * TURNS * Math.PI * 2 + ph; return o.set(Math.cos(a) * RR, t * HH, Math.sin(a) * RR); } })(), 160, 0.04, 8, false));
-    const strandA = new THREE.Mesh(strand(0), std({ color: 0x0a2a30, emissive: col(CYAN), emissiveIntensity: 0.55, roughness: 0.3 }));
-    const strandB = new THREE.Mesh(strand(Math.PI), std({ color: 0x2a0a20, emissive: col(PINK), emissiveIntensity: 0.5, roughness: 0.3 }));
+    const strandA = new THREE.Mesh(strand(0), std({ color: 0x3a6a70, emissive: col(CYAN), emissiveIntensity: 0.55, roughness: 0.3 }));
+    const strandB = new THREE.Mesh(strand(Math.PI), std({ color: 0x6a3a5a, emissive: col(PINK), emissiveIntensity: 0.5, roughness: 0.3 }));
     const NR = 22, rungG = keep(new THREE.CylinderGeometry(0.028, 0.028, 1, 6)); rungG.rotateZ(Math.PI / 2);
     const rungs = new THREE.InstancedMesh(rungG, std({ color: 0x18302c, emissive: new THREE.Color(0xd8fff0), emissiveIntensity: 0.9, roughness: 0.4 }), NR);   /* bright: judges u3 saw no rungs */
     const m = new THREE.Matrix4(), qq = new THREE.Quaternion(), s = new THREE.Vector3();
@@ -138,7 +138,7 @@ export function build(ctx) {
     tickers.push((dt, t) => { helix.rotation.y = t * 0.5; });   /* the hero: 4.8 rpm, the rungs sweep several dots a second */
     // the particles rising in the column
     // bubbles rising up the column, wobbling, fading at the cap (alive: the hero's company)
-    const bub = kit.particles(ctx, { count: 90, box: { x: [HX - 0.6, HX + 0.6], y: [0.6, H - 0.5], z: [HZ - 0.6, HZ + 0.6] }, drift: [0, 0.45, 0], wobble: 0.05, size: 0.05, color: [190, 255, 236], power: 0.9, twinkle: 0.4, fade: 'top', seed: 21, name: 'bubbles' });
+    const bub = kit.particles(ctx, { count: 90, box: { x: [HX - 0.6, HX + 0.6], y: [0.6, H - 0.5], z: [HZ - 0.6, HZ + 0.6] }, drift: [0, 0.45, 0], wobble: 0.06, size: 0.1, color: [190, 255, 236], power: 1.1, twinkle: 0.4, fade: 'top', seed: 21, name: 'bubbles' });
     root.add(bub.points); counts.bubbles = bub;
   }
 
@@ -159,7 +159,7 @@ export function build(ctx) {
     for (let k = -2; k <= 2; k++) { const rr = 0.44 * Math.cos(k * 0.5); const ring = new THREE.Mesh(keep(new THREE.TorusGeometry(rr, 0.004, 4, 48)), ringMat); ring.rotation.x = Math.PI / 2; ring.position.y = 0.44 * Math.sin(k * 0.5); cell.add(ring); }
     const orgMat = add(col(LABC).multiplyScalar(0.7)), orgG = keep(new THREE.SphereGeometry(0.035, 10, 8));
     for (let k = 0; k < 9; k++) { const o = new THREE.Mesh(orgG, orgMat), a = k * 2.4, rr = 0.18 + 0.12 * ((k * 7) % 3) / 2; o.position.set(Math.cos(a) * rr, ((k * 5) % 7) / 7 * 0.4 - 0.2, Math.sin(a) * rr); o.scale.set(1.6, 0.8, 1); cell.add(o); }
-    const nucleus = new THREE.Mesh(keep(new THREE.SphereGeometry(0.15, 24, 16)), std({ color: 0x000000, emissive: col(PINK), emissiveIntensity: 1.4, transparent: true, opacity: 0.85 })); nucleus.position.y = 1.75; g.add(nucleus);
+    const nucleus = new THREE.Mesh(keep(new THREE.SphereGeometry(0.15, 24, 16)), std({ color: 0x5a3050, emissive: col(PINK), emissiveIntensity: 1.4, transparent: true, opacity: 0.85 })); nucleus.position.y = 1.75; g.add(nucleus);
     const cone = new THREE.Mesh(keep(beamGeo(ctx, 0.8, 0.4, 0.5, 24)), beamMaterial(ctx, col(CYAN), { strength: 0.12, fall: 1.2 })); cone.position.y = 0.94; g.add(cone); disposables.push(cone.material);
     tickers.push((dt, t) => { cell.rotation.set(t * 0.2, t * 0.31, 0); nucleus.rotation.y = -t * 0.5; cell.position.y = nucleus.position.y = 1.75 + 0.05 * Math.sin(t * 1.3); });
   }
@@ -167,7 +167,7 @@ export function build(ctx) {
   // ---------------------------------------------------------------- the bench (right): bioreactors (g1..g3), a robot arm, petri dishes
   {
     const BX = 5.2, BZ = -7.0, BL = 5.6;
-    const top = mesh(boxM(ctx, 1.3, 0.06, BL, 1), std({ color: 0x1c2a32, roughness: 0.2, metalness: 0.3 })); top.position.set(BX, 0.93, BZ); root.add(top);
+    const top = mesh(boxM(ctx, 1.3, 0.06, BL, 1), std({ color: 0x4a5860, roughness: 0.2, metalness: 0.3 })); top.position.set(BX, 0.93, BZ); root.add(top);
     const body = mesh(boxM(ctx, 1.2, 0.9, BL - 0.1, 1), white); body.position.set(BX + 0.02, 0.45, BZ); root.add(body);
     const handles = []; for (let k = 0; k < 5; k++) handles.push(put(new THREE.BoxGeometry(0.03, 0.03, 0.5), BX - 0.62, 0.72, BZ - BL / 2 + 0.7 + k * 1.25));
     root.add(mesh(merge(ctx, handles), steel));
@@ -221,7 +221,7 @@ export function build(ctx) {
   {
     const g = new THREE.Group(); g.position.set(-W / 2 + 0.55, 0, -11.6); g.rotation.y = Math.PI / 2; root.add(g);
     const box = mesh(boxM(ctx, 2.4, 2.4, 0.9, 1), white); box.position.y = 1.2; g.add(box);
-    const inner = mesh(new THREE.PlaneGeometry(2.2, 2.1), std({ color: 0x18221e, emissive: 0xffd0f0, emissiveIntensity: 0.25 }), { cast: false }); inner.position.set(0, 1.2, 0.455); g.add(inner);
+    const inner = mesh(new THREE.PlaneGeometry(2.2, 2.1), std({ color: 0x60706a, emissive: 0xffd0f0, emissiveIntensity: 0.25 }), { cast: false }); inner.position.set(0, 1.2, 0.455); g.add(inner);
     const leaves = [];
     for (let shelf = 0; shelf < 3; shelf++) for (let k = 0; k < 7; k++) {
       const x = -0.95 + k * 0.32, y = 0.3 + shelf * 0.7;
@@ -237,7 +237,7 @@ export function build(ctx) {
   // wall, a reagent shelf over it with its bottles, a centrifuge and a microscope; what makes the room a working lab
   {
     const X = -6.95, Z0 = -2.2, Z1 = -7.4, D = 0.75, len = Z0 - Z1, zc = (Z0 + Z1) / 2;
-    const top = mesh(boxM(ctx, D + 0.05, 0.05, len, 1), std({ color: 0x24323a, roughness: 0.18, metalness: 0.2 })); top.position.set(X + 0.02, 0.92, zc); root.add(top);
+    const top = mesh(boxM(ctx, D + 0.05, 0.05, len, 1), std({ color: 0x4a5a62, roughness: 0.18, metalness: 0.2 })); top.position.set(X + 0.02, 0.92, zc); root.add(top);
     const body = mesh(boxM(ctx, D, 0.88, len - 0.04, 1), white); body.position.set(X, 0.44, zc); root.add(body);
     const doors = []; for (let k = 0; k < 6; k++) doors.push(put(new THREE.BoxGeometry(0.02, 0.6, len / 6 - 0.06), X + D / 2 + 0.01, 0.48, Z0 - (k + 0.5) * len / 6));
     root.add(mesh(merge(ctx, doors), std({ color: 0xd6dee4, roughness: 0.5 })));
@@ -290,7 +290,7 @@ export function build(ctx) {
       const x = Math.sin(a) * R, z = CZ - Math.cos(a) * R, y = 3.55 - cy * (PH + 0.1);
       const geo = new THREE.PlaneGeometry(PW, PH), uv = geo.attributes.uv;
       for (let i = 0; i < uv.count; i++) uv.setXY(i, ((n % 4) + uv.getX(i)) / 4, 1 - (Math.floor(n / 4) + 1 - uv.getY(i)) / 4);
-      const m = std({ color: 0x050a0e, emissive: 0xffffff, emissiveMap: atlas, emissiveIntensity: 1.4, roughness: 0.2 });
+      const m = std({ color: 0x3a3e42, emissive: 0xffffff, emissiveMap: atlas, emissiveIntensity: 1.4, roughness: 0.2 });
       const p = mesh(geo, m, { cast: false }); p.position.set(x, y, z); p.lookAt(0, y, CZ); root.add(p);
       frames.push(put(new THREE.BoxGeometry(PW + 0.08, PH + 0.08, 0.05), x, y, z, { ry: -a }));
       const id = `l${n + 1}`;
@@ -312,7 +312,7 @@ export function build(ctx) {
     const foot = mesh(new THREE.CylinderGeometry(0.25, 0.28, 0.04, 24), dark); foot.position.y = 0.02; g.add(foot);
     const tab = mesh(new THREE.BoxGeometry(0.5, 0.34, 0.025), dark); tab.position.set(0, 1.22, 0); tab.rotation.x = -0.6; g.add(tab);
     const listTex = canvasTex(ctx, 128, 96, (c, w, h) => { c.fillStyle = '#03100c'; c.fillRect(0, 0, w, h); c.fillStyle = '#9affe0'; for (let k = 0; k < 7; k++) c.fillRect(10, 10 + k * 12, k % 2 ? 70 : 100, 5); });
-    const scrMat = std({ color: 0x000000, emissive: 0xffffff, emissiveMap: listTex, emissiveIntensity: 1.8 });
+    const scrMat = std({ color: 0x383a3c, emissive: 0xffffff, emissiveMap: listTex, emissiveIntensity: 1.8 });
     const scr = mesh(new THREE.PlaneGeometry(0.44, 0.28), scrMat, { cast: false }); scr.position.z = 0.014; tab.add(scr);
     lights.list = switchable(ctx, 'list', { mats: [scrMat], pulse: 0.06 });
     thing('list', 'list', hitBox(ctx, g, 0.9, 1.6, 0.9), { flash: LABC });
@@ -325,9 +325,9 @@ export function build(ctx) {
     // and the padlock sit in the recess in its face
     const st = kit.model(ctx, ctx.models['room-stand'].clone(), { body: white, band: basic({ color: col(LABC).multiplyScalar(1.2), toneMapped: false }) }); disposables.push(...st.geos); g.add(st.group);
     const head = new THREE.Group(); head.position.set(0, 1.28, 0); head.rotation.x = -16 * Math.PI / 180; g.add(head);
-    const screenMat = std({ color: 0x050403, emissive: 0xffcd60, emissiveIntensity: 0.45, roughness: 0.2 });
+    const screenMat = std({ color: 0x3c3830, emissive: 0xffcd60, emissiveIntensity: 0.45, roughness: 0.2 });
     const screen = mesh(new THREE.PlaneGeometry(0.64, 0.42), screenMat, { cast: false }); screen.position.z = 0.032; head.add(screen);
-    const padMat = std({ color: 0x050403, emissive: 0x2a1a06, emissiveIntensity: 1, roughness: 0.3 });
+    const padMat = std({ color: 0x3c3830, emissive: 0x2a1a06, emissiveIntensity: 1, roughness: 0.3 });
     const pad = new THREE.Group(); pad.position.set(0, -0.02, 0.042); head.add(pad);
     pad.add(mesh(new THREE.BoxGeometry(0.16, 0.13, 0.015), padMat, { cast: false }));
     const shackle = mesh(new THREE.TorusGeometry(0.052, 0.014, 8, 20, Math.PI), padMat, { cast: false }); shackle.position.y = 0.065; pad.add(shackle);
@@ -357,7 +357,7 @@ export function build(ctx) {
   {
     const g = new THREE.Group(); g.position.set(-3.6, 0, -1.4); root.add(g);   // by the door, behind the first view
     const rim = mesh(new THREE.BoxGeometry(1.5, 0.06, 1.2), steel); g.add(rim);
-    const holeMat = std({ color: 0x100a06, emissive: col(WARM), emissiveIntensity: 1.1 });
+    const holeMat = std({ color: 0x40302a, emissive: col(WARM), emissiveIntensity: 1.1 });
     const hole = mesh(new THREE.PlaneGeometry(1.3, 1.0), holeMat, { cast: false }); hole.rotation.x = -Math.PI / 2; hole.position.y = 0.035; g.add(hole);
     const lid = mesh(new THREE.BoxGeometry(1.3, 0.05, 1.0), white); lid.position.set(0, 0.5, -0.55); lid.rotation.x = -1.35; g.add(lid);
     for (const x of [-0.3, 0.3]) { const rail = mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.1, 8), steel); rail.position.set(x, 0.55, 0.3); rail.rotation.x = -0.25; g.add(rail); }
@@ -389,19 +389,19 @@ export function build(ctx) {
   // the island bench: the aisle's left side, white benching with monitors, racks and a microscope
   {
     const X = 0.9, Z0 = -3.0, Z1 = -8.6, D = 1.2, len = Z0 - Z1, zc = (Z0 + Z1) / 2;
-    const top = mesh(boxM(ctx, D + 0.06, 0.05, len, 1), std({ color: 0x31424a, roughness: 0.2, metalness: 0.2 })); top.position.set(X, 0.93, zc); top.name = 'island-bench'; root.add(top);
+    const top = mesh(boxM(ctx, D + 0.06, 0.05, len, 1), std({ color: 0x56666e, roughness: 0.2, metalness: 0.2 })); top.position.set(X, 0.93, zc); top.name = 'island-bench'; root.add(top);
     const body = mesh(boxM(ctx, D, 0.9, len - 0.04, 1), white); body.position.set(X, 0.45, zc); root.add(body);
     const doors = []; for (let k = 0; k < 6; k++) doors.push(put(new THREE.BoxGeometry(0.02, 0.62, len / 6 - 0.06), X + D / 2 + 0.01, 0.5, Z0 - (k + 0.5) * len / 6));
     root.add(mesh(merge(ctx, doors), std({ color: 0xd2dade, roughness: 0.5 })));
     // a shelf over it on two posts, and two monitors facing the aisle
     const posts = [put(new THREE.BoxGeometry(0.05, 1.0, 0.05), X, 1.45, Z0 - 0.3), put(new THREE.BoxGeometry(0.05, 1.0, 0.05), X, 1.45, Z1 + 0.3), put(new THREE.BoxGeometry(0.4, 0.03, len - 0.4), X, 1.95, zc)];
     root.add(mesh(merge(ctx, posts), steel));
-    const monTex = canvasTex(ctx, 256, 160, (c, w, h) => { c.fillStyle = '#e8fbf6'; c.fillRect(0, 0, w, h); c.strokeStyle = '#18a890'; c.lineWidth = 4; if (c.beginPath) { c.beginPath(); for (let k = 0; k <= 24; k++) { const x = 12 + k * (w - 24) / 24, y = h * 0.6 - Math.sin(k * 0.7) * h * 0.25; k ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); } c.fillStyle = '#ff4fb0'; c.fillRect(14, 14, 60, 10); c.fillStyle = '#2b9be8'; c.fillRect(14, 30, 90, 8); });
+    const monTex = canvasTex(ctx, 256, 160, (c, w, h) => { c.fillStyle = '#062226'; c.fillRect(0, 0, w, h); c.strokeStyle = '#5cffd8'; c.lineWidth = 6; if (c.beginPath) { c.beginPath(); for (let k = 0; k <= 24; k++) { const x = 12 + k * (w - 24) / 24, y = h * 0.6 - Math.sin(k * 0.7) * h * 0.25; k ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); } c.fillStyle = '#ff4fb0'; c.fillRect(14, 14, 60, 10); c.fillStyle = '#2b9be8'; c.fillRect(14, 30, 90, 8); });
     monTex.wrapS = THREE.RepeatWrapping; M.ticks.push(t => { monTex.offset.x = (t * 0.12) % 1; });
     for (const z of [Z0 - 1.4, Z0 - 3.6]) {
       const m = new THREE.Group(); m.position.set(X + 0.25, 0.96, z); m.rotation.y = Math.PI / 2 - 0.25; root.add(m);
       const scr = mesh(new THREE.BoxGeometry(0.9, 0.55, 0.04), dark); scr.position.y = 0.55; m.add(scr);
-      const face = mesh(new THREE.PlaneGeometry(0.84, 0.49), std({ color: 0x000000, emissive: 0xffffff, emissiveMap: monTex, emissiveIntensity: 0.9 }), { cast: false }); face.position.set(0, 0.55, 0.021); m.add(face);
+      const face = mesh(new THREE.PlaneGeometry(0.84, 0.49), std({ color: 0x383a3c, emissive: 0xffffff, emissiveMap: monTex, emissiveIntensity: 1.1 }), { cast: false }); face.position.set(0, 0.55, 0.021); m.add(face);
       const st = mesh(new THREE.BoxGeometry(0.05, 0.3, 0.05), steel); st.position.y = 0.15; m.add(st);
     }
     // racks of coloured tubes along the aisle edge
@@ -415,12 +415,13 @@ export function build(ctx) {
     const parts = [put(new THREE.BoxGeometry(0.62, 0.04, 0.9), 0, 0.92, 0), put(new THREE.BoxGeometry(0.62, 0.04, 0.9), 0, 0.5, 0), put(new THREE.BoxGeometry(0.62, 0.04, 0.9), 0, 0.14, 0)];
     for (const x of [-0.29, 0.29]) for (const z of [-0.42, 0.42]) parts.push(put(new THREE.BoxGeometry(0.035, 0.9, 0.035), x, 0.53, z));
     g.add(mesh(merge(ctx, parts), std({ color: 0xf4f7f8, roughness: 0.4, metalness: 0.2 })));
-    const handle = mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.6, 8), steel); handle.rotation.z = Math.PI / 2; handle.position.set(0, 1.02, 0.47); g.add(handle);
+    const handle = mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.62, 8), steel); handle.rotation.z = Math.PI / 2; handle.position.set(0, 1.12, 0.5); g.add(handle);
+    for (const x of [-0.3, 0.3]) { const up = mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.24, 8), steel); up.position.set(x, 1.0, 0.5); g.add(up); }
     const trays = [], cols = [[0.95, 0.35, 0.6], [0.2, 0.75, 0.95], [0.95, 0.8, 0.35]];
     for (let k = 0; k < 3; k++) trays.push(put(new THREE.BoxGeometry(0.5, 0.08, 0.24), 0, 0.98, -0.3 + k * 0.29, { tint: cols[k] }));
     g.add(mesh(merge(ctx, trays), std({ vertexColors: true, roughness: 0.5 })));
     const box = mesh(new THREE.BoxGeometry(0.4, 0.22, 0.5), std({ color: 0x3aa0c8, roughness: 0.5 })); box.position.set(0, 0.63, 0); g.add(box);
-    for (const x of [-0.27, 0.27]) for (const z of [-0.4, 0.4]) { const w = mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 12), rubber); w.rotation.z = Math.PI / 2; w.position.set(x, 0.05, z); g.add(w); }
+    for (const x of [-0.27, 0.27]) for (const z of [-0.4, 0.4]) { const w = mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.05, 14), rubber); w.rotation.z = Math.PI / 2; w.position.set(x, 0.05, z); g.add(w); }
   }
 
   // ---------------------------------------------------------------- v2 alive (owner 12-07): moving light first
@@ -439,11 +440,40 @@ export function build(ctx) {
     for (let k = 0; k < 14; k++) {
       const onR = k < 7, x = onR ? 4.56 : 1.51, z = -3.6 - (k % 7) * 0.75;
       const m = basic({ color: col(LEDC[k % 4]).multiplyScalar(1.6), toneMapped: false });
-      const led = mesh(new THREE.BoxGeometry(0.02, 0.05, 0.12), m, { cast: false, receive: false }); led.position.set(x, 0.8, z); root.add(led);
+      const led = mesh(new THREE.BoxGeometry(0.03, 0.09, 0.26), m, { cast: false, receive: false }); led.position.set(x, 0.8, z); root.add(led);
       const b = kit.blink({ seed: 100 + k, on: 0.3 + (k % 3) * 0.4, off: 0.6 + (k % 5) * 0.5, jitter: 0.6 });
       M.ticks.push(t => { led.visible = b(t) > 0; });
     }
     // the island's monitors scroll their traces
+  }
+
+  // v2: things a stranger names at a glance, in the first view (gate (e))
+  {
+    // a big wall clock over the open door, on the partition's head
+    const clk = new THREE.Group(); clk.position.set(5.2, 3.0, -9.82); root.add(clk); clk.name = 'clock';
+    const face = mesh(new THREE.CircleGeometry(0.34, 40), basic({ color: 0xf6f4ee }), { cast: false }); clk.add(face);
+    const rim = mesh(new THREE.TorusGeometry(0.34, 0.035, 8, 40), dark, { cast: false }); clk.add(rim);
+    const hands = [put(new THREE.BoxGeometry(0.03, 0.22, 0.01), 0, 0.1, 0.01), put(new THREE.BoxGeometry(0.025, 0.28, 0.01), 0.1, 0.06, 0.012, { rz: -1.1 })];
+    for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; hands.push(put(new THREE.BoxGeometry(0.02, 0.06, 0.01), Math.sin(a) * 0.28, Math.cos(a) * 0.28, 0.008, { rz: -a })); }
+    clk.add(mesh(merge(ctx, hands), basic({ color: 0x1a1a1a }), { cast: false }));
+    const sec = mesh(new THREE.BoxGeometry(0.012, 0.3, 0.01), basic({ color: 0xd02040 }), { cast: false }); sec.geometry.translate(0, 0.12, 0); sec.position.z = 0.016; clk.add(sec);
+    M.ticks.push(t => { sec.rotation.z = -Math.floor(t) / 60 * Math.PI * 2; });
+    // a tall potted plant in the corner by the partition, right of the aisle
+    const pl = new THREE.Group(); pl.position.set(4.55, 0, -9.3); root.add(pl); pl.name = 'plant';
+    const pot = mesh(new THREE.CylinderGeometry(0.3, 0.24, 0.55, 20), std({ color: 0xe8e2d6, roughness: 0.6 })); pot.position.y = 0.28; pl.add(pot);
+    const leafM = kit.sway(ctx, std({ color: 0x3f8a4a, roughness: 0.7, side: THREE.DoubleSide }), { amp: 0.06, speed: 0.9, wave: 1.6, hang: 'bottom', dir: [1, 0, 0.4], seed: 9 });
+    const lv = []; for (let k = 0; k < 11; k++) { const a = k * 2.4, h = 0.9 + (k % 4) * 0.28; lv.push(put(new THREE.SphereGeometry(0.22, 8, 6), Math.cos(a) * 0.22, h, Math.sin(a) * 0.22, { tint: [0.8 + (k % 3) * 0.1, 1, 0.8] })); }
+    const leaves = mesh(merge(ctx, lv), leafM); leaves.scale.set(1, 1.15, 0.55); pl.add(leaves);
+    // two lab stools along the island, in the aisle
+    for (const z of [-4.2, -6.4]) { const st = new THREE.Group(); st.position.set(1.85, 0, z); root.add(st);
+      const seat = mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.07, 20), std({ color: 0x2a6a8a, roughness: 0.5 })); seat.position.y = 0.66; st.add(seat);
+      const post = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.62, 8), steel); post.position.y = 0.33; st.add(post);
+      const base = mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.03, 20), steel); base.position.y = 0.02; st.add(base); if (z === -4.2) st.name = 'stool'; }
+    // a red fire extinguisher on the right-hand wall bench's end, by the partition
+    const fx = new THREE.Group(); fx.position.set(5.0, 0, -9.65); root.add(fx); fx.name = 'extinguisher';
+    const can = mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.55, 14), std({ color: 0xd81e28, roughness: 0.4 })); can.position.y = 0.6; fx.add(can);
+    const top = mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.1, 10), dark); top.position.y = 0.92; fx.add(top);
+    const sign = mesh(new THREE.PlaneGeometry(0.3, 0.3), basic({ color: 0xd81e28 }), { cast: false }); sign.position.set(0, 1.35, 0.01); fx.add(sign);
   }
 
   function thing(tid, kind, m, o = {}) { things.push({ id: tid, kind, mesh: m, light: tid, ...o }); }
