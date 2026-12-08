@@ -16,6 +16,21 @@ const KINDS = new Set(['lesson', 'files', 'list', 'buy', 'up', 'down', 'guide', 
 const NEEDS = { rooftop: ['lock', 'up', 'down', 'l1', 'g1'], studio: ['lock', 'up', 'down', 'l1', 'g1', 'g2', 'g3'], lab: ['lock', 'up', 'down', 'list', 'l1', 'l16', 'g1', 'g2', 'g3'], den: ['bundle'] };
 const { GLTFLoader } = await import(pathToFileURL(path.join(ROOT, 'ww/3d/vendor/gltf.min.js')).href);
 const load = name => { const f = path.join(ROOT, 'ww/3d/models', `${name}.glb`); if (!/^[a-z0-9-]+$/.test(name) || !fs.existsSync(f)) return Promise.reject(new Error(`no model ${name}`)); const b = fs.readFileSync(f); return new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '').then(g => g.scene); };
+{ // the doors between the 2D world and the 3D rooms (12-08: only some rooms run in 3D), both ways
+  const { doorURL, panInto3d } = await import(pathToFileURL(path.join(ROOT, 'ww/portal/doors3d.js')).href);
+  const den = doorURL('https://www.wyattworldwide.com/free', 'den');
+  ok(new URL(den).searchParams.get('room') === 'den' && new URL(den).hash === '', '2D to 3D: the den curtain opens /free?room=den');
+  ok(panInto3d('den', ['den'], true) && !panInto3d('den', ['den'], false) && !panInto3d('backroom', ['den'], true) && !panInto3d('den', [], true) && !panInto3d('den', ['den'], true, 'den'),
+    '2D to 3D: only a curtain into a room that runs in 3D here, only with WebGL2, never the room the address already names');
+  const back = new URL(doorURL('https://www.wyattworldwide.com/free?room=den', 'shop', 'backroom'));
+  ok(back.searchParams.get('room') === 'shop' && back.hash === '#backroom', '3D to 2D: the den way back opens /free?room=shop#backroom (boot gives the 2D shop at its backroom curtain)');
+  ok(doorURL('https://x.test/free?3d=1&room=shop', 'den', 'den').includes('3d=1') && doorURL('https://x.test/free', 'Den!') === '' && new URL(doorURL('https://x.test/free', 'den', 'x y')).hash === '',
+    'doors keep the rest of the address, refuse a bad scene name, and drop a bad spot');
+  const boot = fs.readFileSync(path.join(ROOT, 'ww/portal/boot.js'), 'utf8'), engine = fs.readFileSync(path.join(ROOT, 'ww/3d/engine.js'), 'utf8'), portal = fs.readFileSync(path.join(ROOT, 'ww/portal/portal.js'), 'utf8');
+  ok(/addEventListener\('portal:pan'[\s\S]{0,200}panInto3d\(id, rooms3d, webgl2\(\)[\s\S]{0,120}location\.assign\(doorURL\(location\.href, id\)\)/.test(boot), 'boot: the 2D world sends a curtain into a 3D room through doors3d');
+  ok(/if \(t\.to\) \{ const href = doorURL\(location\.href, t\.to\.scene, t\.to\.spot\); if \(href\) \{ location\.assign\(href\); return; \} \}/.test(engine), 'engine: every door into another scene goes through doors3d (3D there, or the 2D world at that place)');
+  ok(/else if \(opts\.place && S\.cam\) \{ const h = hot\.find\(x => x\.id === opts\.place && x\.pan !== undefined\); if \(h\) cam = camTo = clamp\(h\.pan, S\.cam\.min, S\.cam\.max\); \}/.test(portal), 'portal: a room of curtains opens looking through the curtain the address names');
+}
 { // the engine's framing: 50 degrees across by default, a portrait override only on a portrait screen
   const { framing } = await import(pathToFileURL(path.join(ROOT, 'ww/3d/engine.js')).href);
   const S0 = { spots: { a: {} } }, S1 = { camera: { portrait: { vfov: 66, eye: 1.7, pitch: 6 } }, spots: { a: {}, b: { portrait: { vfov: 70 } } } };
