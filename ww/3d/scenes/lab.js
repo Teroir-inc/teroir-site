@@ -316,7 +316,7 @@ export function build(ctx) {
   }
   // lock: the terminal by the door, right
   {
-    const g = new THREE.Group(); g.position.set(6.4, 0, -1.8); g.rotation.y = -1.45; root.add(g);   // v2: on the right wall by the door, out of the first view
+    const g = new THREE.Group(); g.position.set(3.8, 0, -5.7); g.rotation.y = -0.2; root.add(g);   // fixed view: right of the aisle, in frame
     // the stand: a raea model (ww/3d/models/src/room-stand.ts); its head is tipped back 16 degrees at 1.28 m, the screen
     // and the padlock sit in the recess in its face
     const st = kit.model(ctx, ctx.models['room-stand'].clone(), { body: white, band: basic({ color: col(LABC).multiplyScalar(1.2), toneMapped: false }) }); disposables.push(...st.geos); g.add(st.group);
@@ -333,11 +333,11 @@ export function build(ctx) {
     lights['lock-pad'] = switchable(ctx, 'lock-pad', { objs: [pad], on: true });
     lights['lock-key'] = switchable(ctx, 'lock-key', { objs: [keyhole], on: true });
     thing('lock', 'buy', hitBox(ctx, g, 1.1, 1.9, 0.9), { label: '', at: [g.position.x, 1.95, g.position.z], flash: GOLDC });
-    spots.lock = { pos: [4.6, 1.65, -1.4], look: [6.4, 1.15, -1.8] };
+    spots.lock = { pos: [3.4, 1.65, -3.4], look: [3.8, 1.15, -5.7] };
   }
   // up: the glass lift on the left wall, the studio's pink light in its shaft
   {
-    const g = new THREE.Group(); g.position.set(-W / 2 + 1.1, 0, -4.8); root.add(g);
+    const g = new THREE.Group(); g.position.set(0.2, 0, -12.2); root.add(g);   // fixed view: behind the glass, left of the window
     const tube = mesh(new THREE.CylinderGeometry(0.95, 0.95, H, 40, 1, true), kit.glass(ctx, 0xffd8f0), { cast: false, receive: false }); tube.position.y = H / 2; g.add(tube);
     const ringsG = []; for (const y of [0.04, 2.5, H - 0.05]) ringsG.push(put(new THREE.TorusGeometry(0.96, 0.04, 8, 48), 0, y, 0, { rx: Math.PI / 2 }));
     g.add(mesh(merge(ctx, ringsG), steel));
@@ -347,20 +347,19 @@ export function build(ctx) {
     const arrow = mesh(new THREE.ConeGeometry(0.12, 0.2, 3), basic({ color: col(PINK).multiplyScalar(2), toneMapped: false }), { cast: false }); arrow.position.set(0.4, 2.6, 0.92); g.add(arrow);
     lights.up = switchable(ctx, 'up', { lamps: [lamp], on: true, pulse: 0.12 });
     thing('up', 'up', hitBox(ctx, g, 2.2, 3.0, 2.2, 0, 1.5, 0), { label: '↑ the studio', at: [g.position.x, 3.2, g.position.z], flash: PINK });
-    spots.up = { pos: [-3.8, 1.65, -3.6], look: [-W / 2 + 1.1, 1.6, -4.8] };
+    spots.up = { pos: [1.2, 1.65, -10.4], look: [0.2, 1.6, -12.2] };
   }
   // down: the hatch in the floor, the guide shop's warm light coming up
   {
-    const g = new THREE.Group(); g.position.set(-3.6, 0, -1.4); root.add(g);   // by the door, behind the first view
+    const g = new THREE.Group(); g.position.set(3.2, 0, -4.3); root.add(g);   // fixed view: in the floor, front right
     const rim = mesh(new THREE.BoxGeometry(1.5, 0.06, 1.2), steel); g.add(rim);
     const holeMat = std({ color: 0x40302a, emissive: col(WARM), emissiveIntensity: 1.1 });
     const hole = mesh(new THREE.PlaneGeometry(1.3, 1.0), holeMat, { cast: false }); hole.rotation.x = -Math.PI / 2; hole.position.y = 0.035; g.add(hole);
-    const lid = mesh(new THREE.BoxGeometry(1.3, 0.05, 1.0), white); lid.position.set(0, 0.5, -0.55); lid.rotation.x = -1.35; g.add(lid);
-    for (const x of [-0.3, 0.3]) { const rail = mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.1, 8), steel); rail.position.set(x, 0.55, 0.3); rail.rotation.x = -0.25; g.add(rail); }
+    for (const x of [-0.55, 0.55]) { const rail = mesh(new THREE.TorusGeometry(0.28, 0.022, 8, 20, Math.PI), white); rail.position.set(x, 0.04, 0.1); rail.rotation.y = Math.PI / 2; g.add(rail); }   /* ladder hoops, low: the tall rails read as black poles */
     const glow = new THREE.Mesh(keep(beamGeo(ctx, 2.0, 0.6, 0.8, 16)), beamMaterial(ctx, col(WARM), { strength: 0.16, fall: 1.8 })); g.add(glow); disposables.push(glow.material);
     lights.down = switchable(ctx, 'down', { mats: [holeMat], on: true, pulse: 0.1 });
-    thing('down', 'down', hitBox(ctx, g, 2.0, 1.6, 1.8), { label: '↓ guides', at: [g.position.x, 1.3, g.position.z], flash: WARM });
-    spots.down = { pos: [-2.6, 1.65, -3.6], look: [-3.6, 0, -1.4] };
+    thing('down', 'down', hitBox(ctx, g, 2.0, 1.6, 1.8), { label: '↓ guides', at: [g.position.x, 0.45, g.position.z], flash: WARM });
+    spots.down = { pos: [2.6, 1.65, -2.2], look: [3.2, 0, -4.3] };
   }
 
   // ---------------------------------------------------------------- v2: the glass partition, the island bench, the cart
@@ -473,7 +472,7 @@ export function build(ctx) {
 
   // v11 the near thing: a bench end by you, lower left, its flasks glowing (overlaps the mid-ground)
   {
-    const g = new THREE.Group(); g.position.set(3.25, 0, -2.3); root.add(g); g.name = 'flask-bench';
+    const g = new THREE.Group(); g.position.set(1.95, 0, -2.7); root.add(g); g.name = 'flask-bench';
     const body = mesh(boxM(ctx, 0.75, 0.86, 0.9, 1), std({ color: 0xe6e2da, roughness: 0.5 })); body.position.y = 0.45; g.add(body);
     const top = mesh(boxM(ctx, 0.8, 0.05, 0.95, 1), std({ color: 0xc4ccd0, roughness: 0.35, metalness: 0.1 })); top.position.y = 0.905; g.add(top);
     const kick = mesh(new THREE.BoxGeometry(0.7, 0.1, 0.85), std({ color: 0x3a3c3e, roughness: 0.9 })); kick.position.set(0, 0.05, 0.03); g.add(kick);
@@ -523,7 +522,7 @@ export function build(ctx) {
   // where you stand: the first view is a designed still (orchestrator 12-07): the helix's glass column, floor to ceiling,
   // a little right of centre, its teal streak on the gloss floor leading in (the bar's sun over the sea, standing up). The
   // hologram, the bench and the screens are off to the right, for walking in to find.
-  spots.start = { pos: [3.9, 1.55, -0.6], look: [2.8, 1.2, -7.9], yaw: [-80, 80], pitch: [-30, 45], fov: 72, portrait: { vfov: 56, eye: 1.55, pitch: 0 } };
+  spots.start = { pos: [3.0, 1.5, -1.0], look: [3.0, 0.6, -15], yaw: [-80, 80], pitch: [-30, 45], fov: 72, portrait: { vfov: 66, eye: 1.5, pitch: 0 } };   // the fixed view (owner 12-08): square to the back wall
   spots.middle = { pos: [3.8, 1.65, -5.6], look: [2.6, 2.2, -15], yaw: [-75, 75], pitch: [-25, 45] };
   for (const k of ['g1', 'list', 'lock', 'up', 'down']) Object.assign(spots[k], { yaw: [-40, 40], pitch: [-30, 30], ...spots[k] });
   const paths = {
