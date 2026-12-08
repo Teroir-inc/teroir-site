@@ -20,7 +20,7 @@ const LESSONS = 16;
 export const models = ['lab-bioreactor', 'room-stand'];   // raea models (ww/3d/models/src), preloaded by the engine into ctx.models
 // inventory: the named objects the build must contain (cloudflare/test_3d.mjs fails if one is missing: a line of
 // code hidden behind a trailing comment once dropped the studio's curtains without a sound)
-export const inventory = ['helix-column', 'hologram', 'hologram-pedestal', 'skylight', 'partition', 'island-bench', 'sample-cart', 'clock', 'plant', 'stool', 'extinguisher'];
+export const inventory = ['helix-column', 'hologram', 'hologram-pedestal', 'skylight', 'partition', 'island-bench', 'sample-cart', 'clock', 'plant', 'stool', 'extinguisher', 'flask-bench'];
 
 export function build(ctx) {
   const reactorModel = ctx.models['lab-bioreactor'];
@@ -43,8 +43,8 @@ export function build(ctx) {
     [[0.25, 0.02, 0.08, '#e8f8ff'], [0.75, 0.02, 0.08, '#e8f8ff'], [0.5, 0.45, 0.07, '#40c8a8'], [0.1, 0.45, 0.04, '#c04898']]);
   // the floor: big pale square tiles with fine seams (v2: hex tiles under hex shadows read as one muddle)
   const hexTex = canvasTex(ctx, 256, 256, (g, w, h) => {
-    g.fillStyle = '#d4dbde'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#a8b3b8'; g.fillRect(0, 0, w, 3); g.fillRect(0, 0, 3, h);
+    g.fillStyle = '#dcc49c'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#ae9470'; g.fillRect(0, 0, w, 3); g.fillRect(0, 0, 3, h);
   }, { repeat: true });
   hexTex.repeat.set(W / 0.9, L / 0.9);
   const floor = mesh(new THREE.PlaneGeometry(W, L), std({ map: hexTex, roughness: 0.6, metalness: 0.05, color: 0xffffff }), { cast: false });
@@ -55,13 +55,13 @@ export function build(ctx) {
     g.fillStyle = '#f2f6f7'; g.fillRect(3, 3, w - 6, 40);
   }, { repeat: true });
   panelTex.repeat.set(L / 1.6, H / 1.6);
-  const wallMat = std({ map: panelTex, roughness: 0.6, color: 0xdcd6cc });   // v2: a white, daylit room (the new bar: mean 85-115)
+  const wallMat = std({ map: panelTex, roughness: 0.6, color: 0x4f8a92 });   // v11: deep teal walls against the warm floor (mentor: the reference's blue sea and orange wood)   // v2: a white, daylit room (the new bar: mean 85-115)
   for (const sx of [-1, 1]) { const wl = mesh(new THREE.PlaneGeometry(L, H), wallMat); wl.position.set(sx * W / 2, H / 2, -L / 2); wl.rotation.y = -sx * Math.PI / 2; root.add(wl); }
   const back = mesh(new THREE.PlaneGeometry(W, H), wallMat); back.position.set(0, H / 2, 0.2); back.rotation.y = Math.PI; root.add(back);
   const end = mesh(new THREE.PlaneGeometry(W, H), wallMat); end.position.set(0, H / 2, -L); root.add(end);
   // the ceiling, white, round a hex-lattice skylight over the aisle: the sun through it lays hexagons on the floor (v2 key)
   const SKX0 = 0.2, SKX1 = 6.2, SKZ0 = -1.2, SKZ1 = -8.6;   // the skylight's opening, over the aisle
-  { const cm = std({ color: 0xf0f4f5, roughness: 0.8 });
+  { const cm = std({ color: 0x6f969c, roughness: 0.8 });
     const slab = (x0, x1, z0, z1) => { const m = mesh(new THREE.BoxGeometry(x1 - x0, 0.12, z0 - z1), cm, { cast: true }); m.position.set((x0 + x1) / 2, H + 0.06, (z0 + z1) / 2); root.add(m); };
     slab(-W / 2, W / 2, 0.2, SKZ0); slab(-W / 2, W / 2, SKZ1, -L); slab(-W / 2, SKX0, SKZ0, SKZ1); slab(SKX1, W / 2, SKZ0, SKZ1);
     // the lattice: hexagon edges as bars, deep enough to throw a crisp pattern
@@ -76,7 +76,7 @@ export function build(ctx) {
     bars.push(put(new THREE.BoxGeometry(0.1, 0.3, SKZ0 - SKZ1), SKX0, H + 0.1, (SKZ0 + SKZ1) / 2), put(new THREE.BoxGeometry(0.1, 0.3, SKZ0 - SKZ1), SKX1, H + 0.1, (SKZ0 + SKZ1) / 2));
     const lat = mesh(merge(ctx, bars), cm); lat.name = 'skylight'; root.add(lat);
     // the sky over it
-    const sky = mesh(new THREE.PlaneGeometry(SKX1 - SKX0 + 2, SKZ0 - SKZ1 + 2), basic({ color: new THREE.Color(0xe4f2ff).multiplyScalar(0.88), toneMapped: false }), { cast: false, receive: false });
+    const sky = mesh(new THREE.PlaneGeometry(SKX1 - SKX0 + 2, SKZ0 - SKZ1 + 2), basic({ color: new THREE.Color(0x9cd0ff).multiplyScalar(0.8), toneMapped: false }), { cast: false, receive: false });
     sky.rotation.x = Math.PI / 2; sky.position.set((SKX0 + SKX1) / 2, H + 1.4, (SKZ0 + SKZ1) / 2); root.add(sky);
   }
   // a teal line along the foot of each wall
@@ -87,16 +87,16 @@ export function build(ctx) {
     root.add(mesh(merge(ctx, foot), basic({ color: col(LABC).multiplyScalar(1.8), toneMapped: false }), { cast: false, receive: false }));
   }
   // light: a cool sky through the strips (hemisphere), and the key: a ceiling spot on the helix (the one that throws shadows)
-  root.add(new THREE.HemisphereLight(0xfff6ea, 0xc0a888, 0.6));
+  root.add(new THREE.HemisphereLight(0x8fb8ff, 0x5a6a78, 0.42));
   // the key: the sun through the skylight, high and from behind you, so the lattice's hexagons fall on the aisle's floor
-  const key = new THREE.DirectionalLight(0xffd8a0, 1.15); key.position.set(3.4, 16, -13.5); key.target.position.set(3.0, 0, -4.0);   /* v2: from the far end, so the hexagons fall toward you, backlit */
-  if (kit.shadowCaster(ctx, key)) { const c = key.shadow.camera; c.left = -7; c.right = 7; c.top = 7; c.bottom = -7; c.near = 4; c.far = 30; key.shadow.normalBias = 0.03; }
+  const key = new THREE.DirectionalLight(0xffcf8a, 1.9); key.position.set(3.4, 16, -13.5); key.target.position.set(3.0, 0, -4.0);   /* v2: from the far end, so the hexagons fall toward you, backlit */
+  if (kit.shadowCaster(ctx, key)) { const c = key.shadow.camera; c.left = -5; c.right = 5; c.top = 5; c.bottom = -5; c.near = 4; c.far = 30; key.shadow.normalBias = 0.03; }
   root.add(key, key.target);
   const benchKey = new THREE.SpotLight(0xffffff, 7, 12, 0.7, 0.6, 1.4);   /* v2: was 35, a hot spot through the dots */ benchKey.position.set(4.0, H - 0.1, -5.6); benchKey.target.position.set(5.0, 0.9, -7);
   root.add(benchKey, benchKey.target);
 
   // ---------------------------------------------------------------- the helix: DNA turning in a tall glass column
-  const HX = 2.7, HZ = -12.5;   // v2: in the clean room, at the end of the aisle, seen through the partition's door
+  const HX = 2.2, HZ = -7.9;   // v11: forward of the partition, the hero at ~43% of the frame (mentor 12-08)   // v2: in the clean room, at the end of the aisle, seen through the partition's door
   {
     const g = new THREE.Group(); g.position.set(HX, 0, HZ); root.add(g);
     g.name = 'helix-column';
@@ -133,7 +133,8 @@ export function build(ctx) {
     { const edge = basic({ color: col(LABC).multiplyScalar(0.9), toneMapped: false }), dx = 0.968 * 0.8, dz = 0.249 * 0.8;
       for (const k of [-1, 1]) { const e = mesh(new THREE.CylinderGeometry(0.035, 0.035, H - 0.8, 6), edge, { cast: false, receive: false }); e.position.set(k * dx, 0.5 + (H - 0.8) / 2, k * dz); g.add(e); }
     }
-    const glow = new THREE.PointLight(col(LABC), 1.5, 7, 1.6); glow.position.set(0, 2.4, 0); g.add(glow);
+    const glow = new THREE.PointLight(col(CYAN), 5, 6, 1.6); glow.position.set(0.9, 1.0, 0.9); g.add(glow);
+    const glow2 = new THREE.PointLight(col(PINK), 4, 5, 1.6); glow2.position.set(-0.9, 0.9, 0.6); g.add(glow2);   /* teal and magenta pools on the floor (mentor) */
     const shaft = new THREE.Mesh(keep(beamGeo(ctx, H - 1, 0.75, 0.75, 32)), beamMaterial(ctx, col(LABC), { strength: 0.004, fall: 0.3 })); shaft.position.y = 0.5; g.add(shaft); disposables.push(shaft.material);
     tickers.push((dt, t) => { helix.rotation.y = t * 0.5; });   /* the hero: 4.8 rpm, the rungs sweep several dots a second */
     // the particles rising in the column
@@ -171,7 +172,7 @@ export function build(ctx) {
     const body = mesh(boxM(ctx, 1.2, 0.9, BL - 0.1, 1), white); body.position.set(BX + 0.02, 0.45, BZ); root.add(body);
     const handles = []; for (let k = 0; k < 5; k++) handles.push(put(new THREE.BoxGeometry(0.03, 0.03, 0.5), BX - 0.62, 0.72, BZ - BL / 2 + 0.7 + k * 1.25));
     root.add(mesh(merge(ctx, handles), steel));
-    const strip = mesh(new THREE.BoxGeometry(0.02, 0.02, BL), basic({ color: col(LABC).multiplyScalar(1.6), toneMapped: false }), { cast: false }); strip.position.set(BX - 0.66, 0.9, BZ); root.add(strip);
+    const strip = mesh(new THREE.BoxGeometry(0.02, 0.02, BL), basic({ color: col(LABC).multiplyScalar(0.45), toneMapped: false }), { cast: false }); strip.position.set(BX - 0.66, 0.9, BZ); root.add(strip);
     // petri dishes, a rack of tubes
     const dishes = [];
     for (let k = 0; k < 6; k++) dishes.push(put(new THREE.CylinderGeometry(0.09, 0.09, 0.025, 20), BX + (k % 2) * 0.22 - 0.2, 0.975, BZ + 2.0 + Math.floor(k / 2) * 0.22, { tint: [0.9, 1, 0.95] }));
@@ -388,7 +389,7 @@ export function build(ctx) {
   }
   // the island bench: the aisle's left side, white benching with monitors, racks and a microscope
   {
-    const X = 0.9, Z0 = -3.0, Z1 = -8.6, D = 1.2, len = Z0 - Z1, zc = (Z0 + Z1) / 2;
+    const X = 0.9, Z0 = -2.6, Z1 = -5.9, D = 1.2, len = Z0 - Z1, zc = (Z0 + Z1) / 2;
     const top = mesh(boxM(ctx, D + 0.06, 0.05, len, 1), std({ color: 0x56666e, roughness: 0.2, metalness: 0.2 })); top.position.set(X, 0.93, zc); top.name = 'island-bench'; root.add(top);
     const body = mesh(boxM(ctx, D, 0.9, len - 0.04, 1), white); body.position.set(X, 0.45, zc); root.add(body);
     const doors = []; for (let k = 0; k < 6; k++) doors.push(put(new THREE.BoxGeometry(0.02, 0.62, len / 6 - 0.06), X + D / 2 + 0.01, 0.5, Z0 - (k + 0.5) * len / 6));
@@ -398,7 +399,7 @@ export function build(ctx) {
     root.add(mesh(merge(ctx, posts), steel));
     const monTex = canvasTex(ctx, 256, 160, (c, w, h) => { c.fillStyle = '#062226'; c.fillRect(0, 0, w, h); c.strokeStyle = '#5cffd8'; c.lineWidth = 6; if (c.beginPath) { c.beginPath(); for (let k = 0; k <= 24; k++) { const x = 12 + k * (w - 24) / 24, y = h * 0.6 - Math.sin(k * 0.7) * h * 0.25; k ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); } c.fillStyle = '#ff4fb0'; c.fillRect(14, 14, 60, 10); c.fillStyle = '#2b9be8'; c.fillRect(14, 30, 90, 8); });
     monTex.wrapS = THREE.RepeatWrapping; M.ticks.push(t => { monTex.offset.x = (t * 0.12) % 1; });
-    for (const z of [Z0 - 1.4, Z0 - 3.6]) {
+    for (const z of [Z0 - 0.9, Z0 - 2.4]) {
       const m = new THREE.Group(); m.position.set(X + 0.25, 0.96, z); m.rotation.y = Math.PI / 2 - 0.25; root.add(m);
       const scr = mesh(new THREE.BoxGeometry(0.9, 0.55, 0.04), dark); scr.position.y = 0.55; m.add(scr);
       const face = mesh(new THREE.PlaneGeometry(0.84, 0.49), std({ color: 0x383a3c, emissive: 0xffffff, emissiveMap: monTex, emissiveIntensity: 1.1 }), { cast: false }); face.position.set(0, 0.55, 0.021); m.add(face);
@@ -406,12 +407,12 @@ export function build(ctx) {
     }
     // racks of coloured tubes along the aisle edge
     const tubes = [], cols = [PINK, CYAN, GOLDC, LABC];
-    for (let k = 0; k < 28; k++) tubes.push(put(new THREE.CylinderGeometry(0.02, 0.02, 0.16, 8), X + 0.45, 1.04, Z0 - 2.2 - k * 0.05, { tint: cols[k % 4].map(v => v / 255) }));
+    for (let k = 0; k < 14; k++) tubes.push(put(new THREE.CylinderGeometry(0.02, 0.02, 0.16, 8), X + 0.45, 1.04, Z0 - 1.6 - k * 0.05, { tint: cols[k % 4].map(v => v / 255) }));
     root.add(mesh(merge(ctx, tubes), std({ vertexColors: true, emissive: 0x101818, roughness: 0.2 })));
   }
   // the near thing: a sample cart parked at the aisle's left, cut by the frame
   {
-    const g = new THREE.Group(); g.position.set(2.85, 0, -2.0); g.rotation.y = 0.15; root.add(g); g.name = 'sample-cart';
+    const g = new THREE.Group(); g.position.set(0.2, 0, -1.4); g.rotation.y = 0.15; root.add(g); g.name = 'sample-cart';
     const parts = [put(new THREE.BoxGeometry(0.62, 0.04, 0.9), 0, 0.92, 0), put(new THREE.BoxGeometry(0.62, 0.04, 0.9), 0, 0.5, 0), put(new THREE.BoxGeometry(0.62, 0.04, 0.9), 0, 0.14, 0)];
     for (const x of [-0.29, 0.29]) for (const z of [-0.42, 0.42]) parts.push(put(new THREE.BoxGeometry(0.035, 0.9, 0.035), x, 0.53, z));
     g.add(mesh(merge(ctx, parts), std({ color: 0xf4f7f8, roughness: 0.4, metalness: 0.2 })));
@@ -428,7 +429,7 @@ export function build(ctx) {
   {
     // the sun drifts as clouds pass and the hour turns: the skylight's hexagons slide across the aisle, the light breathes
     const nx = kit.noise(71), nz = kit.noise(73), ni = kit.noise(79), base = key.position.clone();
-    M.ticks.push(t => { key.position.set(base.x + (nx(t * 0.08) - 0.5) * 5, base.y, base.z + (nz(t * 0.07) - 0.5) * 4); key.intensity = 1.15 * (0.82 + 0.3 * ni(t * 0.15)); });
+    M.ticks.push(t => { key.position.set(base.x + (nx(t * 0.08) - 0.5) * 5, base.y, base.z + (nz(t * 0.07) - 0.5) * 4); key.intensity = 1.9 * (0.85 + 0.25 * ni(t * 0.15)); });
     // dust in the sun under the skylight
     const dust = kit.particles(ctx, { count: 140, box: { x: [SKX0 + 0.3, SKX1 - 0.3], y: [0.4, H - 0.3], z: [SKZ1 + 0.3, SKZ0 - 0.3] }, drift: [0.03, -0.04, 0.02], wobble: 0.12, size: 0.018, color: [255, 236, 200], power: 0.45, twinkle: 0.7, seed: 31, name: 'dust' });
     root.add(dust.points); counts.dust = dust;
@@ -451,8 +452,8 @@ export function build(ctx) {
   {
     // a big wall clock over the open door, on the partition's head
     const clk = new THREE.Group(); clk.position.set(5.2, 3.0, -9.82); root.add(clk); clk.name = 'clock';
-    const face = mesh(new THREE.CircleGeometry(0.34, 40), basic({ color: 0xf6f4ee }), { cast: false }); clk.add(face);
-    const rim = mesh(new THREE.TorusGeometry(0.34, 0.035, 8, 40), dark, { cast: false }); clk.add(rim);
+    const face = mesh(new THREE.CircleGeometry(0.34, 40), std({ color: 0xd8d2c4, roughness: 0.5 }), { cast: false }); clk.add(face);
+    const rim = mesh(new THREE.TorusGeometry(0.35, 0.06, 8, 40), std({ color: 0x3c3a38, roughness: 0.4 }), { cast: false }); clk.add(rim);
     const hands = [put(new THREE.BoxGeometry(0.03, 0.22, 0.01), 0, 0.1, 0.01), put(new THREE.BoxGeometry(0.025, 0.28, 0.01), 0.1, 0.06, 0.012, { rz: -1.1 })];
     for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; hands.push(put(new THREE.BoxGeometry(0.02, 0.06, 0.01), Math.sin(a) * 0.28, Math.cos(a) * 0.28, 0.008, { rz: -a })); }
     clk.add(mesh(merge(ctx, hands), basic({ color: 0x1a1a1a }), { cast: false }));
@@ -461,14 +462,14 @@ export function build(ctx) {
     // a tall potted plant in the corner by the partition, right of the aisle
     const pl = new THREE.Group(); pl.position.set(4.55, 0, -9.3); root.add(pl); pl.name = 'plant';
     const pot = mesh(new THREE.CylinderGeometry(0.3, 0.24, 0.55, 20), std({ color: 0xe8e2d6, roughness: 0.6 })); pot.position.y = 0.28; pl.add(pot);
-    const leafM = kit.sway(ctx, std({ color: 0x3f8a4a, roughness: 0.7, side: THREE.DoubleSide }), { amp: 0.06, speed: 0.9, wave: 1.6, hang: 'bottom', dir: [1, 0, 0.4], seed: 9 });
-    const lv = []; for (let k = 0; k < 11; k++) { const a = k * 2.4, h = 0.9 + (k % 4) * 0.28; lv.push(put(new THREE.SphereGeometry(0.22, 8, 6), Math.cos(a) * 0.22, h, Math.sin(a) * 0.22, { tint: [0.8 + (k % 3) * 0.1, 1, 0.8] })); }
-    const leaves = mesh(merge(ctx, lv), leafM); leaves.scale.set(1, 1.15, 0.55); pl.add(leaves);
+    const leafM = kit.sway(ctx, std({ color: 0x7ac05a, roughness: 0.6, side: THREE.DoubleSide }), { amp: 0.06, speed: 0.9, wave: 1.6, hang: 'bottom', dir: [1, 0, 0.4], seed: 9 });
+    const lv = []; for (let k = 0; k < 13; k++) { const a = k * 2.4, h = 0.75 + (k % 5) * 0.22; lv.push(put(new THREE.SphereGeometry(0.2, 10, 6).scale(1.7, 0.18, 0.7).translate(0.3, 0, 0), 0, h, 0, { ry: -a, rz: 0.35 + (k % 3) * 0.15, tint: [0.75 + (k % 3) * 0.15, 1, 0.7 + (k % 2) * 0.2] })); }
+    const leaves = mesh(merge(ctx, lv), leafM); pl.add(leaves);
     // two lab stools along the island, in the aisle
-    for (const z of [-4.2, -6.4]) { const st = new THREE.Group(); st.position.set(1.85, 0, z); root.add(st);
+    for (const z of [-3.5, -5.0]) { const st = new THREE.Group(); st.position.set(1.85, 0, z); root.add(st);
       const seat = mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.07, 20), std({ color: 0x2a6a8a, roughness: 0.5 })); seat.position.y = 0.66; st.add(seat);
       const post = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.62, 8), steel); post.position.y = 0.33; st.add(post);
-      const base = mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.03, 20), steel); base.position.y = 0.02; st.add(base); if (z === -4.2) st.name = 'stool'; }
+      const base = mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.03, 20), steel); base.position.y = 0.02; st.add(base); if (z === -3.5) st.name = 'stool'; }
     // a red fire extinguisher on the right-hand wall bench's end, by the partition
     const fx = new THREE.Group(); fx.position.set(5.0, 0, -9.65); root.add(fx); fx.name = 'extinguisher';
     const can = mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.55, 14), std({ color: 0xd81e28, roughness: 0.4 })); can.position.y = 0.6; fx.add(can);
@@ -476,18 +477,37 @@ export function build(ctx) {
     const sign = mesh(new THREE.PlaneGeometry(0.3, 0.3), basic({ color: 0xd81e28 }), { cast: false }); sign.position.set(0, 1.35, 0.01); fx.add(sign);
   }
 
+  // v11 the near thing: a bench end by you, lower left, its flasks glowing (overlaps the mid-ground)
+  {
+    const g = new THREE.Group(); g.position.set(3.0, 0, -2.3); root.add(g); g.name = 'flask-bench';
+    const body = mesh(boxM(ctx, 0.75, 0.86, 0.9, 1), std({ color: 0xe6e2da, roughness: 0.5 })); body.position.y = 0.45; g.add(body);
+    const top = mesh(boxM(ctx, 0.8, 0.05, 0.95, 1), std({ color: 0x5a6a72, roughness: 0.25, metalness: 0.2 })); top.position.y = 0.905; g.add(top);
+    const kick = mesh(new THREE.BoxGeometry(0.7, 0.1, 0.85), std({ color: 0x3a3c3e, roughness: 0.9 })); kick.position.set(0, 0.05, 0.03); g.add(kick);
+    const FC = [PINK, CYAN, GOLDC];
+    FC.forEach((c, k) => {
+      const f = new THREE.Group(); f.position.set(0.18 - k * 0.04, 0.93, 0.25 - k * 0.28); g.add(f);
+      const liq = std({ color: col(c).multiplyScalar(0.35), emissive: col(c), emissiveIntensity: 0.55, roughness: 0.2 });
+      const body = mesh(new THREE.ConeGeometry(0.13, 0.22, 20, 1, true), liq, { cast: false }); body.position.y = 0.11; f.add(body);
+      const neck = mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.16, 12), kit.glass(ctx, 0xffffff), { cast: false, receive: false }); neck.position.y = 0.3; f.add(neck);
+      const fl = kit.flicker({ seed: 40 + k, rate: 0.7, depth: 0.35 }); M.ticks.push(t => { liq.emissiveIntensity = 0.55 * fl(t); });
+    });
+  }
+  // darks with depth: a recessed toe-kick under each bench, so the room has small rich shadows (mentor: 8-15% dark)
+  { const kickM = std({ color: 0x606264, roughness: 0.9 }), ks = [put(new THREE.BoxGeometry(0.08, 0.12, 5.5), 4.6, 0.06, -7.0), put(new THREE.BoxGeometry(0.08, 0.12, 3.2), 1.52, 0.06, -4.25)];
+    root.add(mesh(merge(ctx, ks), kickM, { cast: false })); }
+
   function thing(tid, kind, m, o = {}) { things.push({ id: tid, kind, mesh: m, light: tid, ...o }); }
 
   // where you stand: the first view is a designed still (orchestrator 12-07): the helix's glass column, floor to ceiling,
   // a little right of centre, its teal streak on the gloss floor leading in (the bar's sun over the sea, standing up). The
   // hologram, the bench and the screens are off to the right, for walking in to find.
-  spots.start = { pos: [3.7, 1.6, -0.3], look: [2.5, 1.45, -12.5], yaw: [-80, 80], pitch: [-30, 45], fov: 72, portrait: { vfov: 70, eye: 1.6, pitch: -3 } };
-  spots.middle = { pos: [3.0, 1.65, -6.0], look: [2.6, 2.2, -15], yaw: [-75, 75], pitch: [-25, 45] };
+  spots.start = { pos: [3.9, 1.55, -0.6], look: [2.8, 1.5, -7.9], yaw: [-80, 80], pitch: [-30, 45], fov: 72, portrait: { vfov: 56, eye: 1.55, pitch: 0 } };
+  spots.middle = { pos: [3.8, 1.65, -5.6], look: [2.6, 2.2, -15], yaw: [-75, 75], pitch: [-25, 45] };
   for (const k of ['g1', 'list', 'lock', 'up', 'down']) Object.assign(spots[k], { yaw: [-40, 40], pitch: [-30, 30], ...spots[k] });
   const paths = {
-    'start>l1': [[3.3, 1.65, -5.0], [2.9, 1.65, -10.4], [1.0, 1.65, -10.7]],
-    'start>list': [[3.3, 1.65, -5.0], [3.6, 1.65, -9.9]],
-    'start>g1': [[3.4, 1.65, -3.0]],
+    'start>l1': [[3.8, 1.65, -5.0], [3.6, 1.65, -9.0], [2.9, 1.65, -10.4], [1.0, 1.65, -10.7]],
+    'start>list': [[3.8, 1.65, -5.0], [3.6, 1.65, -9.9]],
+    'start>g1': [[3.9, 1.65, -3.0]],
   };
 
   // a tap walks you to the thing's own spot first (SCENE-API: `spot`), then leans in
@@ -504,7 +524,7 @@ export function build(ctx) {
   update(0, 0);
   // portrait phones: a tighter vertical view, the eye a touch higher and tipped up, so the floor is about a fifth of the frame (SCENE-API camera.portrait)
   return {
-    root, background, fog, environment, camera: { portrait: { vfov: 66, eye: 1.7, pitch: 3 } }, spots, start: 'start', paths, things, lights, passages: {},
+    root, background, fog, environment, grade: { exposure: 1.15 }, camera: { portrait: { vfov: 66, eye: 1.7, pitch: 3 } }, spots, start: 'start', paths, things, lights, passages: {},
     update,
     status: () => { let on = 0; for (let n = 1; n <= LESSONS; n++) if (lights[`l${n}`].on) on++; return `helix 4.8 rpm · bubbles ${counts.bubbles.live} · dust ${counts.dust.live} · screens ${on}/${LESSONS}`; },
     dispose() {
