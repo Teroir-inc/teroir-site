@@ -81,6 +81,14 @@ const SHARE = new Set(['og.png', 'og.jpg', 'emblem.png']);
 const VENDOR = 'ww/3d/vendor/three.min.js';
 if (fs.existsSync(path.join(ROOT, VENDOR))) { const raw = fs.statSync(path.join(ROOT, VENDOR)).size, z = gz(path.join(ROOT, VENDOR)); ok(raw <= 800e3 && z <= 200e3, `${VENDOR} is ${(raw / 1e3).toFixed(0)} kB, ${(z / 1e3).toFixed(0)} kB compressed (its own budget: 800 / 200)`); }
 const VENDORS = new Set([path.join(ROOT, VENDOR)]);
+// 12-08 (same brief, the rooms' models): a 3D room's models (ww/3d/models/*.glb) load only in 3D and only for the room
+// that lists them, so a visitor fetches one room's share, never the folder. They get their own limits, as three.js does:
+// each at most 200 kB (the raea cap), all of them at most 1.5 MB; the rest of ww/ keeps the 2.2 MB budget.
+const MODELS = all.filter(f => path.relative(ROOT, f).startsWith(path.join('ww', '3d', 'models') + path.sep) && f.endsWith('.glb'));
+const modelsTotal = MODELS.reduce((s, f) => s + fs.statSync(f).size, 0);
+for (const f of MODELS) ok(fs.statSync(f).size <= 200e3, `${path.relative(ROOT, f)} is ${(fs.statSync(f).size / 1e3).toFixed(0)} kB (a model, at most 200)`);
+ok(modelsTotal <= 1.5e6, `the 3D models hold ${(modelsTotal / 1e6).toFixed(2)} MB (their own budget: 1.5)`);
+for (const f of MODELS) VENDORS.add(f);
 for (const f of all) if (!SHARE.has(path.basename(f)) && !VENDORS.has(f)) ok(fs.statSync(f).size <= 260e3, `${path.relative(ROOT, f)} is ${(fs.statSync(f).size / 1e3).toFixed(0)} kB (no file over 260)`);
 const total = all.filter(f => !SHARE.has(path.basename(f)) && !VENDORS.has(f)).reduce((s, f) => s + fs.statSync(f).size, 0);
 ok(total <= 2.2e6, `ww/ holds ${(total / 1e6).toFixed(2)} MB without the share images (budget 2.2)`);
