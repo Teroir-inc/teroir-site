@@ -13,7 +13,7 @@ const ok = (cond, what) => { n++; if (!cond) { bad++; console.error('FAIL', what
 
 ok(THREE.REVISION === '187', `three.js is the pinned 0.187 (${THREE.REVISION})`);
 const KINDS = new Set(['lesson', 'files', 'list', 'buy', 'up', 'down', 'guide', 'pick', 'news', 'note', 'door', 'link', 'out']);
-const NEEDS = { rooftop: ['lock', 'up', 'down', 'l1', 'g1'], studio: ['lock', 'up', 'down', 'l1', 'g1', 'g2', 'g3'], lab: ['lock', 'up', 'down', 'list', 'l1', 'l16', 'g1', 'g2', 'g3'], shop: ['bundle'] };
+const NEEDS = { rooftop: ['lock', 'up', 'down', 'l1', 'g1'], studio: ['lock', 'up', 'down', 'l1', 'g1', 'g2', 'g3'], lab: ['lock', 'up', 'down', 'list', 'l1', 'l16', 'g1', 'g2', 'g3'], den: ['bundle'] };
 const { GLTFLoader } = await import(pathToFileURL(path.join(ROOT, 'ww/3d/vendor/gltf.min.js')).href);
 const load = name => { const f = path.join(ROOT, 'ww/3d/models', `${name}.glb`); if (!/^[a-z0-9-]+$/.test(name) || !fs.existsSync(f)) return Promise.reject(new Error(`no model ${name}`)); const b = fs.readFileSync(f); return new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '').then(g => g.scene); };
 { // the engine's framing: 50 degrees across by default, a portrait override only on a portrait screen
@@ -94,7 +94,8 @@ for (const f of files) {
   const things = S.things || [], seen = new Set(), inRoot = new Set(); S.root.traverse(o => inRoot.add(o));
   for (const t of things) {
     ok(typeof t.id === 'string' && !seen.has(t.id), `${id}: thing ${t.id} has a unique id`); seen.add(t.id);
-    ok(t.go ? t.kind === 'way' : KINDS.has(t.kind), `${id}: thing ${t.id} has a known kind (${t.kind}; a thing with go is a way)`);
+    ok(t.to ? t.kind === 'way' && fs.existsSync(path.join(dir, `${t.to.scene}.js`)) : true, `${id}: thing ${t.id} leads to a scene that exists (${t.to && t.to.scene})`);
+    ok(t.go || t.to ? t.kind === 'way' : KINDS.has(t.kind), `${id}: thing ${t.id} has a known kind (${t.kind}; a thing with go is a way)`);
     ok(!t.spot || spots[t.spot], `${id}: thing ${t.id} is seen from a spot that exists (${t.spot})`);
     ok(t.mesh && inRoot.has(t.mesh), `${id}: thing ${t.id}'s mesh is in the place`);
     ok(!t.go || spots[t.go], `${id}: thing ${t.id} leads to a spot that exists (${t.go})`);
