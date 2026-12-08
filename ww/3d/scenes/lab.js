@@ -75,7 +75,7 @@ export function build(ctx) {
     root.add(mesh(merge(ctx, foot), basic({ color: col(LABC).multiplyScalar(1.8), toneMapped: false }), { cast: false, receive: false }));
   }
   // light: a cool sky through the strips (hemisphere), and the key: a ceiling spot on the helix (the one that throws shadows)
-  root.add(new THREE.HemisphereLight(0x9ab4ff, 0x6a5a58, 0.45));
+  root.add(new THREE.HemisphereLight(0x9ab4ff, 0x6a5a58, 0.55));
   // the key: the sun through the skylight, high and from behind you, so the lattice's hexagons fall on the aisle's floor
   const key = new THREE.DirectionalLight(0xc8c8ff, 3.4); key.position.set(2.4, 24, -45); key.target.position.set(3.0, 0, -5.0);   /* the penthouse: the dusk sky through the window, the mullions' lattice on the floor */   /* v2: from the far end, so the hexagons fall toward you, backlit */
   if (kit.shadowCaster(ctx, key)) { const c = key.shadow.camera; c.left = -6; c.right = 6; c.top = 8; c.bottom = -8; c.near = 25; c.far = 75; key.shadow.normalBias = 0.03; }
@@ -520,7 +520,7 @@ export function build(ctx) {
   update(0, 0);
   // portrait phones: a tighter vertical view, the eye a touch higher and tipped up, so the floor is about a fifth of the frame (SCENE-API camera.portrait)
   return {
-    root, background, fog, environment, grade: { exposure: 1.15 }, camera: { far: 900, portrait: { vfov: 66, eye: 1.7, pitch: 3 } }, spots, start: 'start', paths, things, lights, passages: {},
+    root, background, fog, environment, grade: { exposure: 1.65 }, camera: { far: 900, portrait: { vfov: 66, eye: 1.7, pitch: 3 } }, spots, start: 'start', paths, things, lights, passages: {},
     labels: [{ id: 'lessons', text: 'lessons ›', at: [(WX1 + XR) / 2, 4.12, WZ + 0.15], covers: Array.from({ length: LESSONS }, (_, n) => `l${n + 1}`), enter: 'list' }],   // one chip for the sixteen screens (mentor 12-08)
     update,
     status: () => { let on = 0; for (let n = 1; n <= LESSONS; n++) if (lights[`l${n}`].on) on++; return `helix 4.8 rpm · bubbles ${counts.bubbles.live} · dust ${counts.dust.live} · screens ${on}/${LESSONS}`; },
