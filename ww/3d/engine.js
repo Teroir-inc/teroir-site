@@ -91,8 +91,10 @@ export function dotPitch(device, query = '') {
 
 export function framing(S, id, aspect, fov = 60) {
   const wide = Math.max(fov, 2 * Math.atan(Math.tan(25 * DEG) / Math.max(0.2, aspect)) / DEG);
-  const sp = (S.spots || {})[id] || {}, P = aspect < 1 ? { ...((S.camera && S.camera.portrait) || {}), ...(sp.portrait || {}) } : {};
-  return { fov: P.vfov || wide, eye: P.eye ?? null, pitch: P.pitch || 0 };
+  // one framing a place for portrait and one for landscape (12-08 fixed views): its own fov, eye height, pitch offset,
+  // and optionally its own pos and look (the camera's place differs with the screen's shape)
+  const o = aspect < 1 ? 'portrait' : 'landscape', sp = (S.spots || {})[id] || {}, P = { ...((S.camera && S.camera[o]) || {}), ...(sp[o] || {}) };
+  return { fov: P.vfov || wide, eye: P.eye ?? null, pitch: P.pitch || 0, pos: P.pos || sp.pos, look: P.look || sp.look };
 }
 
 export function supported() {
@@ -167,7 +169,7 @@ export async function mount(root, id, opts = {}) {
 
   // ---- size: the dot pitch (CSS px) sets the grid; the scene is drawn at 2 texels a dot (1 when the phone struggles)
   const DOT = dotPitch(device, location.search), LEVELS = [DOT, DOT * 1.25, DOT * 1.55, DOT * 1.9];
-  let level = 0, ss = tier === 0 ? 1 : 2, W = 1, H = 1, dpr = 1, cols = 1, rows = 1;
+  let seated = false, level = 0, ss = tier === 0 ? 1 : 2, W = 1, H = 1, dpr = 1, cols = 1, rows = 1;
   // the bloom is sized by the screen, not the dots (a texel every 6.8 CSS px), so the glow's halo is the same width at any pitch
   const BW = () => Math.max(8, Math.round(W / 6.8)), BH = () => Math.max(8, Math.round(H / 6.8));
   function fit() {
@@ -176,20 +178,28 @@ export async function mount(root, id, opts = {}) {
     const pitch = LEVELS[level] * dpr; cols = Math.ceil(W * dpr / pitch); rows = Math.ceil(H * dpr / pitch);
     rtScene.setSize(cols * ss, rows * ss); MO.rtH.value = rows * ss; rtA.setSize(BW(), BH()); rtB.setSize(BW(), BH());
     dotsMat.uniforms.uGrid.value.set(cols, rows); dotsMat.uniforms.uPitch.value = pitch;
-    camera.aspect = cols / rows; camera.updateProjectionMatrix(); dirty = true;
+    const turned = (camera.aspect < 1) !== (cols / rows < 1); camera.aspect = cols / rows; camera.updateProjectionMatrix(); dirty = true;
+    if (turned && seated) reseat();
   }
 
   // ---- where you stand and where you look: a spot, plus a drag's turn within its limits
   const V = new THREE.Vector3(), V2 = new THREE.Vector3();
   // a door from another scene names where you arrive (#spot): an own spot of this scene, or the start
   const hashSpot = /^#[a-z0-9-]+$/.test(location.hash) ? location.hash.slice(1) : '';
+  // 12-08 (brief ww-3d-fixed-view): one fixed view a place: no look-around and no walking inside a room; a door's walk
+  // between places stays. ?look=1 (or a scene's look: 'free') brings back the drag to look, for building only.
+  const fixed = S.look !== 'free' && new URLSearchParams(location.search).get('look') !== '1';
+  const view = id => framing(S, id, camera.aspect, spots[id].fov || 60);
   let at = Object.hasOwn(spots, hashSpot) ? hashSpot : S.start, pos = new THREE.Vector3(...spots[at].pos), look = new THREE.Vector3(...spots[at].look), fov = spots[at].fov || 60;
+  const drift = kit.noise(29), driftOn = fixed && !reduced && !opts.still;   // a slow 1-2 degree drift, so the picture breathes (never in a still)
+  let driftYaw = 0, driftPitch = 0;
+  function reseat() { if (walk || lean) return; const v = view(at); pos.set(...v.pos); look.set(...v.look); dirty = true; }   // the screen turned: this place's other framing
   let yaw = 0, pitch = 0, yawTo = 0, pitchTo = 0, walk = null, lean = null, dirty = true, held = null, then = null;
   const limits = id => { const s = spots[id]; return { yaw: s.yaw || [-35, 35], pitch: s.pitch || [-15, 15] }; };
   function aim() {
     const dir = V.copy(look).sub(pos), base = Math.atan2(dir.x, -dir.z), up = Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
     const F = framing(S, at, camera.aspect, fov), L = limits(at);   // (portrait: its own fov, eye and a pitch offset, still within the spot's limits)
-    const a = base + yaw * DEG, b = kit.clamp(up + kit.clamp(pitch + F.pitch, L.pitch[0], L.pitch[1]) * DEG, -1.3, 1.3);
+    const a = base + (yaw + driftYaw) * DEG, b = kit.clamp(up + kit.clamp(pitch + driftPitch + F.pitch, L.pitch[0], L.pitch[1]) * DEG, -1.3, 1.3);
     camera.position.copy(pos); if (F.eye != null) camera.position.y = F.eye;
     camera.lookAt(V2.set(camera.position.x + Math.sin(a) * Math.cos(b), camera.position.y + Math.sin(b), camera.position.z - Math.cos(a) * Math.cos(b)));
     if (Math.abs(camera.fov - F.fov) > 1e-3) { camera.fov = F.fov; camera.updateProjectionMatrix(); }
@@ -204,9 +214,9 @@ export async function mount(root, id, opts = {}) {
     if (raw) { const list = Array.isArray(raw) ? raw : raw.pts || []; pts = (P[key] ? list : [...list].reverse()).map(p => new THREE.Vector3(...p)); via = Array.isArray(raw) ? null : raw.via || null; stay = !Array.isArray(raw) && raw.stay && P[key] ? 1 : 0; }
     if (held && held !== via && S.passages && S.passages[held]) { const h = held; S.passages[h].open(0); }   // walking off elsewhere: a curtain held open falls shut
     const from0 = via && held === via ? 1 : 0; held = stay ? via : null;
-    const a = pos.clone(), b = new THREE.Vector3(...spots[to].pos), curve = new THREE.CatmullRomCurve3([a, ...pts, b], false, 'centripetal');
+    const a = pos.clone(), b = new THREE.Vector3(...view(to).pos), curve = new THREE.CatmullRomCurve3([a, ...pts, b], false, 'centripetal');
     const len = curve.getLength(), dur = reduced ? 0 : kit.clamp(len / 2.1, 0.7, 3.2);
-    walk = { to, curve, dur, t: 0, look0: look.clone(), look1: new THREE.Vector3(...spots[to].look), fov0: fov, fov1: spots[to].fov || 60, yaw0: yaw, pitch0: pitch, via, stay, from0 };
+    walk = { to, curve, dur, t: 0, look0: look.clone(), look1: new THREE.Vector3(...view(to).look), fov0: fov, fov1: spots[to].fov || 60, yaw0: yaw, pitch0: pitch, via, stay, from0 };
     at = to; yawTo = 0; pitchTo = 0;
     if (push) { try { history.pushState({ ...(history.state || {}), at: to, sheet: 0 }, ''); } catch {} }
     root.dispatchEvent(new CustomEvent('portal:pan', { detail: { id: to, to } }));
@@ -261,6 +271,7 @@ export async function mount(root, id, opts = {}) {
     if (!drag || drag.id !== e.pointerId || walk) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y, L = limits(at), per = camera.fov / Math.max(1, H);   // a finger's width turns the view by what it covers
     drag.moved = Math.max(drag.moved, Math.hypot(dx, dy));
+    if (fixed) return;   // a fixed view: a finger only taps
     yawTo = kit.clamp(drag.yaw - dx * per * camera.aspect * 0.9, L.yaw[0], L.yaw[1]); const off = framing(S, at, camera.aspect, fov).pitch; pitchTo = kit.clamp(drag.pitch + dy * per * 0.9, L.pitch[0] - off, L.pitch[1] - off);   // (with a portrait pitch offset, the drag's range shifts with it)
   });
   const up = e => {
@@ -283,7 +294,20 @@ export async function mount(root, id, opts = {}) {
   const labels = mk('div', 'portal-labels'), status = mk('div', 'portal-status'), stName = mk('b'), stVal = mk('span'), stRun = mk('i');
   labels.setAttribute('aria-hidden', 'true'); status.setAttribute('aria-hidden', 'true'); status.append(stName, stVal, stRun); screen.append(labels, status);
   stName.textContent = (mod.meta && mod.meta.name) || id;
-  const chips = things.filter(t => t.label !== undefined).map(t => { const el = mk('span', 'portal-label'); el.textContent = t.label; el.style.visibility = 'hidden'; el.style.setProperty('--c', `rgb(${(t.flash || [255, 220, 160]).join(',')})`); labels.append(el); return { t, el, p: t.at ? new THREE.Vector3(...t.at) : null }; });
+  // labels (12-08 fixed views): every tappable thing carries a visible chip at its anchor, a real button (44 px) whose tap
+  // is the thing's own tap (enter -> portal:hit -> the page's link, the same one its screen-reader list holds). A cluster
+  // shares one: a scene's labels: [{ id, text, at, covers: [thing ids], enter: thing id }] (its members stay tappable).
+  // The chips are aria-hidden: the page's list is the screen-reader path, so nothing is announced twice.
+  const chip = (t, text, enterId) => {
+    const el = mk('button', 'portal-label is-tap'); el.type = 'button'; el.tabIndex = -1; el.setAttribute('aria-hidden', 'true'); el.textContent = text; el.style.visibility = 'hidden';
+    el.style.setProperty('--c', `rgb(${(t.flash || [255, 220, 160]).join(',')})`);
+    el.addEventListener('click', e => { e.stopPropagation(); if (byId[enterId]) enter(enterId); });
+    labels.append(el); return el; };
+  const chips = [
+    ...things.filter(t => t.label !== undefined).map(t => ({ t, id: t.id, el: chip(t, t.label, t.id), p: t.at ? new THREE.Vector3(...t.at) : null })),
+    ...(S.labels || []).filter(g => byId[g.enter]).map(g => { const t = { ...byId[g.enter], id: g.id, label: g.text, mesh: byId[g.enter].mesh }; return { t, id: g.id, covers: g.covers || [], el: chip(t, g.text, g.enter), p: g.at ? new THREE.Vector3(...g.at) : null }; }),
+  ];
+  const hint = mk('span', 'portal-hint'); hint.textContent = 'tap the labels'; hint.setAttribute('aria-hidden', 'true'); if (!opts.still) { labels.append(hint); setTimeout(() => hint.classList.add('is-gone'), 6000); }
   const blocker = (from, to, own) => {   // is a solid surface between here and there (not the thing itself, not glass, light or dust)?
     const d = to.clone().sub(from), len = d.length(); ray.set(from, d.normalize()); ray.far = len - 0.12;
     for (const h of ray.intersectObject(S.root, true)) { const o = h.object; if (!o.isMesh || !shown(o) || o.userData.thing === own) continue; let x = o; while (x && x !== own.mesh) x = x.parent; if (x) continue; if ([].concat(o.material).every(m => m.transparent && m.opacity < 0.3 || m.blending === THREE.AdditiveBlending)) continue; ray.far = Infinity; return true; }
@@ -294,12 +318,18 @@ export async function mount(root, id, opts = {}) {
       if (!c.p) { const b = new THREE.Box3().setFromObject(c.t.mesh); c.p = new THREE.Vector3((b.min.x + b.max.x) / 2, b.max.y + 0.08, (b.min.z + b.max.z) / 2); }
       const seen = c.seen || (c.seen = {}); if (!walk && seen[at] === undefined) seen[at] = !blocker(new THREE.Vector3(...spots[at].pos), c.p, c.t);   // a chip shows only from where its thing can be seen
       V.copy(c.p).project(camera);
-      const on = V.z < 1 && Math.abs(V.x) < 0.94 && Math.abs(V.y) < 0.94 && !walk && seen[at] && c.el.textContent;
-      c.el.style.visibility = on ? 'visible' : 'hidden';
-      if (on) c.el.style.transform = `translate(${((V.x + 1) / 2 * W).toFixed(1)}px, ${((1 - V.y) / 2 * H).toFixed(1)}px) translate(-50%, -100%)`;
+      c.on = V.z < 1 && Math.abs(V.x) < 0.94 && Math.abs(V.y) < 0.94 && !walk && seen[at] && !!c.el.textContent;
+      if (c.on) { if (!c.w) { c.w = c.el.offsetWidth; c.h = c.el.offsetHeight; } c.x = kit.clamp((V.x + 1) / 2 * W - c.w / 2, 2, W - c.w - 2); c.y = (1 - V.y) / 2 * H - c.h; }
     }
+    // no two overlap: top to bottom, a chip that would cover one already placed moves just below it
+    const placed = [];
+    for (const c of chips.filter(c => c.on).sort((a, b) => a.y - b.y)) {
+      for (let k = 0; k < 6; k++) { const o = placed.find(p => c.x < p.x + p.w && p.x < c.x + c.w && c.y < p.y + p.h && p.y < c.y + c.h); if (!o) break; c.y = o.y + o.h; }
+      c.y = kit.clamp(c.y, 0, H - c.h); placed.push(c);
+    }
+    for (const c of chips) { c.el.style.visibility = c.on ? 'visible' : 'hidden'; if (c.on) c.el.style.transform = `translate(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px)`; }
   }
-  const setLock = (tid, text, label) => { const c = chips.find(x => x.t.id === tid); if (!c) return; if (label !== undefined) c.t.label = label; c.el.textContent = c.t.label; if (text) { const i = mk('i'); i.textContent = text; c.el.append(' ', i); } };
+  const setLock = (tid, text, label) => { const c = chips.find(x => x.id === tid); if (!c) return; if (label !== undefined) c.t.label = label; c.el.textContent = c.t.label; if (text) { const i = mk('i'); i.textContent = text; c.el.append(' ', i); } c.w = 0; };
   const lit = new Set(Object.entries(S.lights || {}).filter(([, l]) => l.on).map(([k]) => k));
   const setLight = (lid, on) => { const l = S.lights && S.lights[lid]; if (!l) return; l.on = !!on; l.set(!!on); if (on) lit.add(lid); else lit.delete(lid); dirty = true; };
 
@@ -328,6 +358,7 @@ export async function mount(root, id, opts = {}) {
       yaw += (yawTo - yaw) * (1 - Math.exp(-10 * dt)); pitch += (pitchTo - pitch) * (1 - Math.exp(-10 * dt));
       step(dt); stepLean(dt);
       const mt = motionTime(time, now); MO.tick(mt); drawnAt = mt;
+      if (driftOn && !walk && !lean) { driftYaw = (drift(mt * 0.045) - 0.5) * 3; driftPitch = (drift(mt * 0.037 + 50) - 0.5) * 1.6; }
       if (S.update) S.update(dt, mt);
       render();
       frames++; acc += dt; worst = Math.max(worst, dt);
@@ -345,7 +376,7 @@ export async function mount(root, id, opts = {}) {
   }
 
   // ---- start
-  fit(); aim();
+  fit(); seated = true; reseat(); aim();
   MO.tick(motionTime(0, performance.now()));
   if (S.update) S.update(0, motionTime(0, performance.now()));
   render(); loop();
@@ -359,7 +390,10 @@ export async function mount(root, id, opts = {}) {
       const r = canvas.getBoundingClientRect();
       return {
         backend: '3d', room: id, spot: at, motion: { t: +drawnAt.toFixed(3), frozen, particles: MO.shed.reduce((n, p) => n + p.live, 0) }, walking: !!walk || !!lean, idle: !walk && !lean && Math.abs(yaw - yawTo) < 0.05, fps, cols, rows, level, tier, lit: [...lit],
-        cam: { pos: camera.position.toArray().map(x => +x.toFixed(3)), yaw: +yaw.toFixed(2), pitch: +pitch.toFixed(2) },
+        cam: { pos: camera.position.toArray().map(x => +x.toFixed(3)), yaw: +yaw.toFixed(2), pitch: +pitch.toFixed(2) }, fixed,
+        // the chips as the screen shows them (CSS px in the page): gate (g)
+        labels: chips.map(c => { const b = c.el.getBoundingClientRect(); return { id: c.id, text: c.el.textContent, covers: c.covers || [c.id], on: !!c.on, x: +b.left.toFixed(1), y: +b.top.toFixed(1), w: +b.width.toFixed(1), h: +b.height.toFixed(1) }; }),
+        frame: { x: r.left, y: r.top, w: r.width, h: r.height },
         hot: things.map(t => { const b = new THREE.Box3().setFromObject(t.mesh), xs = [], ys = []; for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { V.set(x, y, z).project(camera); xs.push((V.x + 1) / 2 * r.width + r.left); ys.push((1 - V.y) / 2 * r.height + r.top); } return { id: t.id, kind: t.kind, x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys), go: t.go || '' }; }),
       };
     },

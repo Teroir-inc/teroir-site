@@ -83,6 +83,10 @@ export function build(ctx) {
   box(5, 3.2, 0.1, M.plaster, 0, 1.6, 1.55, { cast: false });       // behind you, the shop's front wall
   doorWall(-5, 5, 3.4, 1.7, 2.55, M.plaster, M.gold);
   doorWall(-13, BW, 3.4, 1.6, 2.5, M.plum, M.gold);
+  // (restored 12-08: the den split had cut the rug and the panelling)
+  const rugM = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.8), kit.mat(ctx, { map: rug, color: 0xd8ccb8, rough: 0.95 })); rugM.rotation.x = -Math.PI / 2; rugM.position.set(-0.4, 0.005, -2.0); add(rugM, { cast: false });
+  // oak panelling to dado height on the side walls of the free room
+  for (const s of [-1, 1]) { box(0.03, 0.95, 6.4, M.oak, s * 2.485, 0.475, -1.75, { cast: false }); box(0.05, 0.04, 6.4, M.trim, s * 2.475, 0.97, -1.75, { cast: false }); for (let z = 1.0; z > -4.6; z -= 0.8) box(0.04, 0.7, 0.03, M.trim, s * 2.47, 0.48, z, { cast: false }); }
   // skirting and a picture rail in the free room
   for (const s of [-1, 1]) { box(0.04, 0.14, 6.5, M.trim, s * 2.48, 0.07, -1.75, { cast: false }); box(0.03, 0.04, 6.5, M.trim, s * 2.48, 2.45, -1.75, { cast: false }); }
 
@@ -90,7 +94,8 @@ export function build(ctx) {
   // a bookcase against the back wall, left of the curtain: filler books, and the six free guides face-out on the middle shelf
   // (in the shelf unit's own space; the unit stands against the left wall, facing into the room)
   const BC = { x: 0, z: 0, w: 1.5, h: 2.3, d: 0.36 };
-  const shelfA = new THREE.Group(); shelfA.position.set(-2.3, 0, -2.4); shelfA.rotation.y = Math.PI / 2; root.add(shelfA);
+  // (12-08 fixed view: the bookcase stands on the back wall, left of the curtain, square to the camera)
+  const shelfA = new THREE.Group(); shelfA.position.set(-1.68, 0, -4.66); root.add(shelfA);
   shelfA.add(prop('shop-bookcase', { oak: M.oak, trim: M.oak }, BC.x, 0, BC.z));
   const SH = [0.108, 0.628, 1.168, 1.708, 2.228];   // the model's shelf tops, less the 2 cm the books are set down by
   { // filler books on the top and bottom shelves (instanced)
@@ -99,8 +104,6 @@ export function build(ctx) {
     let k = 0;
     for (const sy of [SH[0], SH[2], SH[3]]) { let x = BC.x - BC.w / 2 + 0.07; while (x < BC.x + BC.w / 2 - 0.08 && k < n) { const w = 0.03 + rand() * 0.035, h = 0.3 + rand() * 0.16; q.position.set(x + w / 2, sy + 0.02 + h / 2, BC.z + 0.02); q.rotation.z = rand() < 0.08 ? 0.18 : 0; q.scale.set(w, h, 0.22 + rand() * 0.06); q.updateMatrix(); inst.setMatrixAt(k, q.matrix); inst.setColorAt(k, col(COVERS[Math.floor(rand() * COVERS.length)]).multiplyScalar(0.55)); k++; x += w + 0.004; } }
     inst.count = k; inst.castShadow = inst.receiveShadow = true; shelfA.add(inst);
-    const shelfB = new THREE.Group(); shelfB.add(prop('shop-bookcase', { oak: M.oak, trim: M.oak }, 0, 0, 0), inst.clone());   // its twin further down the wall
-    shelfB.position.set(-2.3, 0, -3.95); shelfB.rotation.y = Math.PI / 2; root.add(shelfB);
   }
   // a guide: a book with a hard cover and pages, face-out, and its glow (a lit frame behind it) and its owned light
   const COVER = kit.tex(ctx, 1024, 512, (c, W, H) => {   // sixteen covers, 8 x 2 cells: each its own colour and design (no words: a title is two pale bars)
@@ -135,25 +138,25 @@ export function build(ctx) {
     thing({ id, kind: 'guide', mesh: g, light: `g-${id}`, flash: c, spot: 'front' });
   });
   // the FREE sign over the bookcase
-  const free = kit.neonModel(ctx, ctx.models['shop-neon-free'].clone(), { color: [255, 110, 150], word: 'FREE', power: 1.2 }); free.group.name = 'neon-free'; free.group.scale.setScalar(1.2); free.group.position.set(-2.47, 2.74, -2.4); free.group.rotation.y = Math.PI / 2; root.add(free.group); ups.push((dt, t) => free.update(dt, t));
+  const free = kit.neonModel(ctx, ctx.models['shop-neon-free'].clone(), { color: [255, 110, 150], word: 'FREE', power: 1.2 }); free.group.name = 'neon-free'; free.group.scale.setScalar(1.2); free.group.position.set(-1.68, 2.78, -4.82); root.add(free.group); ups.push((dt, t) => free.update(dt, t));
   // the counter right of the curtain: a bell (the newsletter) and a card on a little stand (start here)
-  const CT = { x: 1.75, z: -0.3, w: 1.5, h: 1.0, d: 0.6 };   // along the right wall, its front to the room
-  prop('shop-counter', { oak: M.oak, trim: M.trim }, CT.x, 0, CT.z, -Math.PI / 2);
+  const CT = { x: 1.45, z: -2.9, w: 1.5, h: 1.0, d: 0.6 };   // right of the curtain, its front to you
+  prop('shop-counter', { oak: M.oak, trim: M.trim }, CT.x, 0, CT.z, 0);
   { // a banker's lamp at the counter's near end: brass, a green glass shade lit from inside, a warm pool (the near object)
     const g = new THREE.Group(), base = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.03, 20), M.brass), stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.34, 8), M.brass);
     const shade = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.12, 24, 1, true), new THREE.MeshStandardMaterial({ color: 0x1f6a3a, roughness: 0.3, emissive: 0x3aa85c, emissiveIntensity: 0.7, side: THREE.DoubleSide }));
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), new THREE.MeshBasicMaterial({ color: col([255, 214, 160]).multiplyScalar(2), toneMapped: false }));
     base.position.y = 0.015; stem.position.y = 0.19; shade.position.y = 0.38; bulb.position.y = 0.33; g.add(base, stem, shade, bulb);
     const l = new THREE.PointLight(col([255, 206, 150]), 1.6, 3.2, 2); l.position.y = 0.3; g.add(l);
-    g.position.set(CT.x - 0.05, CT.h, CT.z - 0.5); g.name = 'counter-lamp'; root.add(g);
+    g.position.set(CT.x + 0.55, CT.h, CT.z - 0.05); g.name = 'counter-lamp'; root.add(g);
   }
-  { const g = prop('shop-bell', { base: M.trim, brass: M.brass }, CT.x - 0.05, CT.h, CT.z + 0.1); hitBox(g, 0.3, 0.3, 0.3, 0, 0.08, 0);
-    thing({ id: 'news', kind: 'news', mesh: g, flash: [255, 230, 190], spot: 'front' }); }
+  { const g = prop('shop-bell', { base: M.trim, brass: M.brass }, CT.x + 0.05, CT.h, CT.z + 0.05); hitBox(g, 0.3, 0.3, 0.3, 0, 0.08, 0);
+    thing({ id: 'news', kind: 'news', mesh: g, label: 'newsletter ›', at: [CT.x + 0.05, CT.h + 0.3, CT.z + 0.05], flash: [255, 230, 190], spot: 'front' }); }
   { const g = new THREE.Group(), card = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.15, 0.006), M.paper), stand = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.08, 0.06), M.brass);
     card.position.y = 0.1; card.rotation.x = -0.25; stand.position.y = 0.04; card.castShadow = true; g.add(card, stand);
     for (let k = 0; k < 3; k++) { const l = new THREE.Mesh(new THREE.PlaneGeometry(k === 1 ? 0.12 : 0.16, 0.012), kit.mat(ctx, { color: 0x6a5a4a })); l.position.set(0, 0.125 - k * 0.03, 0.0035); l.rotation.x = -0.25; g.add(l); }
-    g.position.set(CT.x - 0.1, CT.h + 0.05, CT.z + 0.45); g.rotation.y = 0.5; root.add(g); hitBox(g, 0.32, 0.3, 0.25, 0, 0.1, 0);
-    thing({ id: 'note', kind: 'note', mesh: g, label: 'start here', at: [CT.x - 0.1, CT.h + 0.38, CT.z + 0.45], flash: [255, 230, 190], spot: 'front' }); }
+    g.position.set(CT.x - 0.45, CT.h + 0.05, CT.z + 0.08); g.rotation.y = 0.15; root.add(g); hitBox(g, 0.32, 0.3, 0.25, 0, 0.1, 0);
+    thing({ id: 'note', kind: 'note', mesh: g, label: 'start here ›', at: [CT.x - 0.45, CT.h + 0.34, CT.z + 0.08], flash: [255, 230, 190], spot: 'front' }); }
   // the street door, left wall near the front: wood with a glass panel, the street's neon glowing through
   { const g = new THREE.Group(), DZ = -0.35;
     const door = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.2, 1.0), M.oak); door.position.y = 1.1; g.add(door);
@@ -162,22 +165,22 @@ export function build(ctx) {
     const frame = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.32, 1.14), M.trim); frame.position.set(-0.03, 1.16, 0); g.add(frame);
     g.position.set(-2.46, 0, DZ); root.add(g); g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); hitBox(g, 0.4, 2.3, 1.2, 0.1, 1.15, 0);
     const spill = new THREE.PointLight(col([255, 120, 170]), 0.7, 3.2, 2); spill.position.set(-2.1, 1.5, DZ); root.add(spill);
-    thing({ id: 'out', kind: 'out', mesh: g, label: 'street', at: [-2.3, 2.45, DZ], flash: [255, 190, 120] }); }
+    thing({ id: 'out', kind: 'out', mesh: g, label: '‹ street', at: [-0.62, 0.3, -0.75], flash: [255, 190, 120] }); }
   // the ladder up, in the right back corner, into a lit hatch: the lab's teal light comes down it
-  { const g = new THREE.Group(), LX = 2.25, LZ = -2.2, H = 3.2;
+  { const g = new THREE.Group(), LX = 1.78, LZ = -4.6, H = 3.2;
     for (const s of [-1, 1]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.045, H, 0.06), M.brass); r.position.set(0, H / 2, s * 0.22); g.add(r); }
     for (let k = 0; k < 10; k++) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.44, 8), M.brass); r.rotation.x = Math.PI / 2; r.position.set(0, 0.3 + k * 0.3, 0); g.add(r); }
-    g.position.set(LX, 0, LZ); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); root.add(g); hitBox(g, 0.5, 3.0, 0.7, 0, 1.5, 0);
+    g.position.set(LX, 0, LZ); g.rotation.y = Math.PI / 2; g.traverse(o => { if (o.isMesh) o.castShadow = true; }); root.add(g); hitBox(g, 0.5, 3.0, 0.7, 0, 1.5, 0);   // in the back corner, its rungs to you
     const hatch = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.7), new THREE.MeshBasicMaterial({ color: col([120, 255, 214]).multiplyScalar(2.2), toneMapped: false })); hatch.rotation.x = Math.PI / 2; hatch.position.set(LX, H - 0.001, LZ); root.add(hatch);
     const teal = new THREE.SpotLight(col([120, 255, 214]), 3, 5, 0.6, 0.6, 2); teal.position.set(LX, H - 0.05, LZ); teal.target.position.set(LX, 0, LZ); root.add(teal, teal.target);
-    thing({ id: 'up', kind: 'up', mesh: g, label: '↑ the lab', at: [LX, 2.7, LZ], flash: [120, 255, 214] }); }
+    thing({ id: 'up', kind: 'up', mesh: g, label: '↑ the lab', at: [LX, 2.55, LZ], flash: [120, 255, 214] }); }
   // the free room's light: two pendant lamps (warm), one casting shadows, and a cool night fill from the door
   // the key light: a pierced brass lantern over the rug. Its light throws the piercing's lattice across the rug and the
   // boards, and it swings a little in the draught from the street door, so the pattern drifts (the room's hero motion)
   const cookie = kit.tex(ctx, 256, 256, (c, W, H) => { c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.fillStyle = '#fff';
     for (let j = 0; j < 11; j++) for (let i = -1; i < 11; i++) { const x = (i + 0.5 + (j % 2) * 0.5) * W / 11, y = (j + 0.5) * H / 11; c.beginPath(); c.moveTo(x, y - 9); c.lineTo(x + 7, y); c.lineTo(x, y + 9); c.lineTo(x - 7, y); c.closePath(); c.fill(); }
   }, { srgb: false });
-  const pivot = new THREE.Group(); pivot.position.set(-0.45, 3.2, -2.5); pivot.name = 'lantern'; root.add(pivot);
+  const pivot = new THREE.Group(); pivot.position.set(-0.45, 3.2, -1.75); pivot.name = 'lantern'; root.add(pivot);
   const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.55, 6), M.trim); cord.position.y = -0.275; pivot.add(cord);
   const lanternM = new THREE.MeshStandardMaterial({ color: 0xb98a3a, metalness: 1, roughness: 0.4, emissive: 0xffc88a, emissiveMap: cookie, emissiveIntensity: 3 });
   const body = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.12, 0.32, 8), lanternM); body.position.y = -0.72; pivot.add(body);
@@ -194,7 +197,7 @@ export function build(ctx) {
   const redWay = new THREE.Group(); hitBox(redWay, 1.7, 2.5, 0.3, 0, 1.25, -5); root.add(redWay);
   thing({ id: 'backroom', kind: 'way', go: 'backroom', mesh: redWay, label: 'BACKROOM ›', at: [0.45, 1.0, -4.9], flash: [255, 64, 112] });
   const redBack = new THREE.Group(); hitBox(redBack, 1.7, 2.5, 0.3, 0, 1.25, -5.25); root.add(redBack);
-  thing({ id: 'front', kind: 'way', go: 'front', mesh: redBack, label: '‹ free', at: [0, 2.62, -5.3], flash: [255, 220, 170] });
+  thing({ id: 'front', kind: 'way', go: 'front', mesh: redBack, label: '‹ free', at: [-0.6, 0.8, -7.6], flash: [255, 220, 170] });
 
   // ================= THE BACKROOM =================
   // the ten upgrades in glass cases along both walls, each lit by a warm cone from above
@@ -257,15 +260,16 @@ export function build(ctx) {
   light('chain-down', false, v => { chainTo = v ? 1 : 0; if (v) denWay.to = { scene: 'den', spot: 'den' }; else delete denWay.to; });   // the chain unhooked: through the curtain into THE DEN (den.js), when it runs in 3D; else you still look in from the threshold
   box(1.8, 2.6, 0.05, M.lacquer, 0, 1.3, -13.35, { cast: false });   // behind the curtain: dark lacquer (THE DEN itself is its own scene, den.js)
 
-  prop('shop-chair', { leather: kit.mat(ctx, { color: 0x6a3a22, rough: 0.5 }), feet: M.brass }, -1.45, 0, -1.55, 1.9);
+  prop('shop-chair', { leather: kit.mat(ctx, { color: 0x6a3a22, rough: 0.5 }), feet: M.brass }, -1.05, 0, -2.0, 0.7);
   // dust motes turning in the warm light in front of the curtain (shed first when the phone is slow)
   const motes = kit.particles(ctx, { count: 90, box: { x: [-1.5, 0.6], y: [0.5, 2.3], z: [-3.6, -1.4] }, drift: [0.02, 0.04, -0.01], wobble: 0.05, size: 0.018, color: [255, 214, 160], power: 0.4, seed: 11, name: 'motes' });
   root.add(motes.points);
 
   // ---- where you stand, and the walks between
   const spots = {
-    front: { pos: [1.95, 1.6, 1.15], look: [-0.8, 1.25, -5], yaw: [-62, 62], pitch: [-25, 20], portrait: { vfov: 72, pitch: -5 } },   // a wide lens
-    backroom: { pos: [0.2, 1.7, -5.3], look: [-0.1, 1.2, -13], yaw: [-165, 165], pitch: [-25, 20], portrait: { vfov: 74, pitch: -4 } },   // you can turn round to the way back
+    // 12-08 fixed views: square to one wall, as in the owner's reference (brief ww-3d-fixed-view)
+    front: { pos: [0.12, 1.55, 1.3], look: [0.05, 1.35, -5], portrait: { vfov: 80, pitch: -3 }, landscape: { vfov: 50 } },   // the curtain wall: shelves left, counter right
+    backroom: { pos: [0.1, 1.65, -5.35], look: [0.05, 1.3, -13], portrait: { vfov: 74, pitch: -4 }, landscape: { vfov: 50 } },   // the DEN door, the cases in two rows   // you can turn round to the way back
     'den-door': { pos: [0, 1.6, -12.15], look: [-0.25, 1.3, -17], yaw: [-30, 30], pitch: [-25, 15] },
   };
   const paths = {
@@ -289,7 +293,12 @@ export function build(ctx) {
   const passages = { red: gap(red, -5.02, 0.3, 3.0, [255, 196, 120], 0.16), black: gap(blk, -13.02, 0.3, 2.2, [255, 206, 130], 0.08) };
   let lit = 0;
   return {
-    root, spots, start: 'front', paths, things, lights, passages, extraLights: 4,   // (three rooms in one place: each has its own lamps and neon)
+    root, spots, start: 'front', paths, things, lights, passages, extraLights: 4,
+    // one chip for a cluster (each guide stays tappable): the free guides on the shelf, the upgrades in their cases
+    labels: [
+      { id: 'free-guides', text: 'free guides ›', at: [-1.68, 2.3, -4.5], covers: FREE, enter: FREE[0] },
+      { id: 'upgrades', text: 'upgrades ›', at: [0.75, 1.75, -9.3], covers: PAID, enter: PAID[0] },
+    ],   // (three rooms in one place: each has its own lamps and neon)
     camera: { portrait: { vfov: 58, eye: 1.65, pitch: 0 } },   // a tall phone: the subject large, no dead floor third
     // one fixed exposure for the scene, set so gate (b) lands at 130-148 a dot (mentor-aa 12-08)
     grade: { exposure: 2.8 },
