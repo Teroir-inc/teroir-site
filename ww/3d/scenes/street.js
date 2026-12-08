@@ -441,7 +441,7 @@ export function build(ctx) {
       // the film cuts from shot to shot (about every 1.3 s: dusk orange over teal, a blue night over pink, a gold day over green)
       // and flickers within a shot, so the screen reads as a picture playing from across the street
       const SHOTS = [[[1.0, 0.3, 0.05], [0.02, 0.45, 0.5]], [[0.1, 0.2, 0.9], [0.9, 0.2, 0.5]], [[1.0, 0.8, 0.2], [0.1, 0.6, 0.15]]];
-      live.push((dt, t) => { const k = 0.7 + 0.3 * Math.sin(t * 9.1) * Math.sin(t * 3.7 + 1), [a, b] = SHOTS[((Math.floor(t / 1.3) % SHOTS.length) + SHOTS.length) % SHOTS.length];   // (t can be negative early on) top.color.setRGB(a[0] * k, a[1] * k, a[2] * k); bot.color.setRGB(b[0] * k, b[1] * k, b[2] * k); });
+      live.push((dt, t) => { const k = 0.7 + 0.3 * Math.sin(t * 9.1) * Math.sin(t * 3.7 + 1), [a, b] = SHOTS[((Math.floor(t / 1.3) % SHOTS.length) + SHOTS.length) % SHOTS.length]; top.color.setRGB(a[0] * k, a[1] * k, a[2] * k); bot.color.setRGB(b[0] * k, b[1] * k, b[2] * k); });
       const g = new THREE.Group(); hitBox(g, x1 - x0, h, 1.2, xc, (y0 + y1) / 2, HZ + 0.2); hub.add(g);
       if (f.chip) thing({ id: f.spot, kind: 'door', mesh: g, label: f.chip, at: dir(y0, y1), flash: [255, 120, 190], light: 'studio' });
     },
