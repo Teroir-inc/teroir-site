@@ -353,6 +353,8 @@ export function build(ctx) {
   const postM = kit.mat(ctx, { color: 0xffffff, map: postTex, rough: 0.5, emissive: 0xffffff, power: 0.55 }); postM.emissiveMap = postTex;
   box(1.6, 2.0, 0.08, postM, 0, 4.4, 0, { to: poster }); box(1.2, 0.08, 0.08, W.iron, 0.6, 5.45, 0, { to: poster }); box(1.2, 0.08, 0.08, W.iron, 0.6, 3.35, 0, { to: poster });
   const posterHit = new THREE.Group(); hitBox(posterHit, 1.8, 2.2, 0.4, 0, 4.4, 0); poster.add(posterHit);
+  { const down = new THREE.Group(); hitBox(down, 8, 4, 2, HXc - 6, 8, HZ + 6); root.add(down);   // back down into the lane (alley.js), the hub's first view
+    thing({ id: 'lane', kind: 'way', go: 'street', place: 'street', to: { scene: 'alley', spot: 'street' }, mesh: down, label: '‹ the street', at: [HXc - 6, 8, HZ + 6], flash: [255, 210, 160] }); }
   thing({ id: 'socials', kind: 'way', go: 'sea', mesh: posterHit, label: 'socials', at: [HX0 - 1.2, 27.5 + 5.6 * 1.8, HZ + 1.2], flash: [120, 255, 255] });
   const CH = [['instagram', 'instagram', -62, 9, -96, [255, 110, 190]], ['tiktok', 'tiktok', -52, 15, -104, [110, 240, 255]], ['youtube', 'youtube', -40, 10, -110, [255, 96, 84]], ['x', 'x', -28, 16, -116, [255, 240, 220]], ['video', 'latest video', -16, 9, -120, [255, 200, 110]]];
   CH.forEach(([id, label, x, y, z, c]) => {

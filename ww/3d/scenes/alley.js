@@ -347,6 +347,10 @@ export function build(ctx) {
     cyl(0.008, 0.008, 0.2, M.iron, 0, 0.0, 0, { to: g, cast: false }); lanternList.push({ piv, seed: lanternList.length * 1.7 + 0.3 }); return g; };
   for (const z of [IZ + 1.4, IZ - 0.2, IZ - 1.6]) lantern(-LW + 0.55, z, 2.75, 1);
   lantern(LW - 0.5, S2 + 2.3, 3.0, 0.9); lantern(LW - 0.45, NZ - 3.0, 2.6, 0.8); lantern(-LW + 0.5, S1 + 0.6, 2.7, 0.9); lantern(LW - 0.5, -12.6, 2.9, 1.0); lantern(-LW + 0.5, -19.8, 3.0, 0.9); lantern(-LW + 0.5, -27.0, 3.1, 1.1); lantern(LW - 0.5, -31.5, 3.0, 1.0);
+  // three big lanterns strung across the lane just ahead of you, swinging wide in the draught (the lane's one unmistakable
+  // mover, orchestrator 12-08)
+  { const n0 = lanternList.length; for (const x of [-LW * 0.55, 0, LW * 0.55]) lantern(x, -1.4, 3.7, 1.35); const bigM = lanternM.clone(); bigM.emissiveIntensity = 3.2; lanternList.slice(n0).forEach(l => { l.big = true; l.piv.traverse(o => { if (o.material === lanternM) o.material = bigM; }); });
+    const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 2 * LW, 6), M.iron); wire.rotation.z = Math.PI / 2; wire.position.set(0, 3.72, -1.4); add(wire, { cast: false }); }
   for (const l of lanternList) refl(l.piv.parent.position.x * 0.8, l.piv.parent.position.z, 3.2, 0.5, [255, 80, 50], 0.35);
   // an awning over the izakaya: corrugated plastic, sloped
   { const aw = box(1.3, 0.04, 3.8, corr(0xb8c0a0), -LW + 0.62, 3.3, IZ); aw.rotation.z = -0.22; }
@@ -482,7 +486,7 @@ export function build(ctx) {
   { const q = new THREE.Object3D(); twinRec.forEach((w, i) => { q.position.set(w.x, w.y, 15.05); q.updateMatrix(); twin.setMatrixAt(i, q.matrix); twin.setColorAt(i, lin(w.c, w.b(7.3) ? 0.9 : 0.08)); }); }
   add(twin, { to: tower, cast: false, receive: false });
   const towerHit = new THREE.Group(); hitBox(towerHit, TW, TH, 4, 0, TH / 2, 16); tower.add(towerHit);
-  thing({ id: 'tower', kind: 'way', go: 'up', mesh: towerHit, label: 'the tower ›', at: [0, TH - 4, TZ + 17], flash: [255, 150, 220] });
+  thing({ id: 'tower', kind: 'way', go: 'up', to: { scene: 'street', spot: 'street' }, mesh: towerHit, label: 'the tower ›', at: [0, TH - 4, TZ + 17], flash: [255, 150, 220] });
 
   // ======== lights (8): the dusk sky from the gap (a shadow caster), the lamp's spot (the second, top tier), and six
   // small coloured sources where the emissive things would light their surroundings. Hemisphere fill is free.
@@ -529,7 +533,7 @@ export function build(ctx) {
     signMats.forEach((m, i) => { m.emissiveIntensity = SIGN_K[i] * fl[i](t); });
     for (const r of reflMats) r.m.color.copy(lin(r.col, r.k * fl[r.gk](t)));
     lanternM.emissiveIntensity = 1.2 * lanFl(t);
-    for (const l of lanternList) { l.piv.rotation.z = 0.16 * Math.sin(t * 1.3 + l.seed * 2.1) + 0.04 * Math.sin(t * 2.9 + l.seed); l.piv.rotation.x = 0.06 * Math.sin(t * 1.1 + l.seed * 3.3); }
+    for (const l of lanternList) { const k = l.big ? 2.6 : 1; l.piv.rotation.z = k * (0.16 * Math.sin(t * 1.3 + l.seed * 2.1) + 0.04 * Math.sin(t * 2.9 + l.seed)); l.piv.rotation.x = k * 0.06 * Math.sin(t * 1.1 + l.seed * 3.3); }
     magM.emissiveIntensity = (0.35 + 0.55 * magOn) * magFl(t) * (1 + 0.6 * poke.vend);
     // taps: which thing is the camera leaning toward?
     const toVend = near([LW - 0.5, 1, 0.2], 0.7) || near([LW - 0.6, 1.5, NZ], 0.9), toShop = near([SX, 1.5, GZ], 0.85);
