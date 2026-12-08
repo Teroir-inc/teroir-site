@@ -315,6 +315,14 @@ export function build(ctx) {
   { const d = city.group.getObjectByName('city-sun'); d.material.color.copy(lin([255, 120, 50]).multiplyScalar(1.4)); d.scale.setScalar(2.6); d.position.y -= 8; }   // a big low orange sun, half into the far shore
   for (const p of city.group.getObjectByName('city-far').children) { const h = p.geometry.parameters.height; p.scale.y = 0.12; p.position.y = -DROP + h * 0.06 - 1; }
   city.searchlights && city.searchlights.traverse(o => { if (o.isMesh && o.material.blending === THREE.AdditiveBlending) o.material.color.multiplyScalar(0.9); });
+  { // two searchlights of the tower's own, behind it, sweeping the dusk on both sides (the big mover in this view); they
+    // share the city beams' texture (the street is at its 24)
+    let src = null; city.searchlights && city.searchlights.traverse(o => { if (!src && o.isMesh && o.material.blending === THREE.AdditiveBlending) src = o.material; });
+    if (src) { const bm = src.clone(); bm.color = lin([210, 220, 255]).multiplyScalar(0.7);
+      const g = new THREE.ConeGeometry(9, 260, 18, 1, true); g.translate(0, -130, 0); g.rotateX(Math.PI);
+      const beams = [[-26, 0.0, 0.9], [26, 2.6, 0.75]].map(([dx, ph, sp]) => { const pv = new THREE.Group(); pv.position.set(HXc + dx, 30, HZ - 40); pv.add(new THREE.Mesh(g, bm)); pv.name = 'tower-searchlight'; root.add(pv); return { pv, ph, sp, side: Math.sign(dx) }; });
+      const sw = t => { for (const b of beams) b.pv.rotation.set(-0.15, 0, b.side * 0.35 + 0.5 * Math.sin(t * b.sp + b.ph)); };
+      sw(7.3); liveUps.push((dt, t) => sw(t)); } }
   const roofSign = kit.neonText(ctx, 'ROOFTOP', { color: [255, 120, 220], height: 1.3, board: false }); roofSign.group.position.set(HXc + 1.6, 14.3, HZ + 0.32); roofSign.group.scale.setScalar(0.75); root.add(roofSign.group); roofSign.group.remove(roofSign.light); ups.push((dt, t) => roofSign.update(dt, t));
 
 
@@ -353,7 +361,7 @@ export function build(ctx) {
     add(new THREE.Mesh(new THREE.OctahedronGeometry(0.9, 0), m), { to: g, cast: false, receive: false });
     for (const r of [0, Math.PI / 2]) { const ray = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.18), m); ray.rotation.z = r; add(ray, { to: g, cast: false, receive: false }); }
     hitBox(g, 5, 5, 2);
-    thing({ id, kind: 'link', spot: 'sea', mesh: g, label, at: [x, y + 3.2, z], flash: c, light: id }); light(id, true, () => {});
+    thing({ id, kind: 'link', spot: 'sea', place: 'sea', mesh: g, label, at: [x, y + 3.2, z], flash: c, light: id }); light(id, true, () => {});
   });
 
   // ---- the windows: every pane in one instanced mesh; some lit, some dark, a few switch on and off as the dusk deepens
@@ -434,11 +442,20 @@ export function build(ctx) {
       const g = new THREE.Group(); hitBox(g, x1 - x0, h, 1.2, xc, (y0 + y1) / 2, HZ + 0.2); hub.add(g);
       if (f.chip) thing({ id: f.spot, kind: 'door', mesh: g, label: f.chip, at: dir(y0, y1), flash: [255, 120, 190], light: 'studio' });
     },
-    suite(f, x0, x1, y0, y1) {   // a tenant's suite, not yet taken: green dusk inside, plants in silhouette, lit terrarium boxes (unlabelled)
-      const xc = (x0 + x1) / 2, h = y1 - y0;
-      for (let i = 0; i < 5; i++) for (let r_ = 0; r_ < 2; r_++) box(1.6, 0.9, 0.6, glow([90, 230, 120], 0.9 - r_ * 0.3), x0 + 2.2 + i * (x1 - x0 - 4.4) / 4, y0 + 2.4 + r_ * 1.2, HZ - RD + 0.5, { to: hub, cast: false });
-      box(x1 - x0 - 0.8, h - 0.4, 0.05, glow(f.window.glow.map(v => v * 0.1), 0.8), xc, (y0 + y1) / 2, HZ - RD + 0.12, { to: hub, cast: false });
-      for (let i = 0; i < 7; i++) { const x = x0 + 1.2 + i * (x1 - x0 - 2.4) / 6; cyl(0.25, 0.2, 0.5, kit.mat(ctx, { color: 0x7a5a48, rough: 0.8 }), x, y0 + 0.5, HZ - 2.2, { to: hub }); add(new THREE.Mesh(new THREE.SphereGeometry(0.55 + 0.2 * Math.sin(i * 2.1), 8, 6), kit.mat(ctx, { color: 0x3a6a40, rough: 0.8 })), { to: hub }).position.set(x, y0 + 1.25, HZ - 2.2); }
+    suite(f, x0, x1, y0, y1) {   // a tenant's suite: rented, not yet moved in (12-08, orchestrator for Wyatt): an empty floor, a few
+      // sealed boxes and a work lamp, and the tenant's sign in the glass. No chip, no link, no door (world-data: chip null, no spot)
+      const xc = (x0 + x1) / 2, h = y1 - y0, card = kit.mat(ctx, { color: 0xa07c56, rough: 0.9 });
+      box(x1 - x0 - 0.8, h - 0.4, 0.05, glow([40, 30, 26], 0.8), xc, (y0 + y1) / 2, HZ - RD + 0.12, { to: hub, cast: false });   // the bare back wall
+      [[-6.5, 0, 1.0], [-5.6, 0, 0.8], [-6.1, 0.62, 0.7], [5.2, 0, 0.9], [6.3, 0, 1.1]].forEach(([dx, dy, k]) => box(0.9 * k, 0.6 * k, 0.7 * k, card, xc + dx, y0 + 0.25 + dy + 0.3 * k, HZ - 2.4, { to: hub }));
+      cyl(0.03, 0.03, 1.6, kit.mat(ctx, { color: 0x4a4a48, rough: 0.5, metal: 0.6 }), xc + 7.6, y0 + 1.05, HZ - 2.8, { to: hub });   // the work lamp on its stand
+      cyl(0.18, 0.28, 0.3, glow([255, 226, 180], 1.6), xc + 7.6, y0 + 1.9, HZ - 2.8, { to: hub, cast: false });
+      // the sign in dot letters (5x7, the site's lettering), small lit blocks in the glass: no texture (street is at its 24)
+      const FONT = { 'a': '.....|.....|.###.|....#|.####|#...#|.####', 'c': '.....|.....|.###.|#....|#....|#...#|.###.', 'e': '.....|.....|.###.|#...#|#####|#....|.###.', 'g': '.....|.####|#...#|#...#|.####|....#|.###.', 'i': '..#..|.....|.##..|..#..|..#..|..#..|.###.', 'l': '.##..|..#..|..#..|..#..|..#..|..#..|.###.', 'm': '.....|.....|##.#.|#.#.#|#.#.#|#...#|#...#', 'n': '.....|.....|#.##.|##..#|#...#|#...#|#...#', 'o': '.....|.....|.###.|#...#|#...#|#...#|.###.', 'r': '.....|.....|#.##.|##..#|#....|#....|#....', 's': '.....|.....|.####|#....|.###.|....#|####.', 't': '.#...|.#...|###..|.#...|.#...|.#..#|..##.', 'v': '.....|.....|#...#|#...#|#...#|.#.#.|..#..', 'w': '.....|.....|#...#|#...#|#.#.#|#.#.#|.#.#.', 'x': '.....|.....|#...#|.#.#.|..#..|.#.#.|#...#', 'y': '.....|#...#|#...#|#...#|.####|....#|.###.', '0': '.###.|#...#|#..##|#.#.#|##..#|#...#|.###.', '2': '.###.|#...#|....#|...#.|..#..|.#...|#####', '7': '#####|....#|...#.|..#..|.#...|.#...|.#...', ' ': '.....|.....|.....|.....|.....|.....|.....' };
+      (f.sign || []).forEach((line, n) => { const P = 0.14, cols = line.length * 6 - 1, pts = [];
+        [...line].forEach((ch, k) => (FONT[ch] || FONT[' ']).split('|').forEach((row, ry) => [...row].forEach((v, rx) => { if (v === '#') pts.push([k * 6 + rx, ry]); })));
+        const im = new THREE.InstancedMesh(new THREE.BoxGeometry(P * 0.96, P * 0.96, 0.06), glow(n ? [255, 220, 196] : [255, 96, 56], n ? 1.3 : 3.2), pts.length), q = new THREE.Object3D();
+        pts.forEach(([cx, cy], k) => { q.position.set(xc + (cx - cols / 2) * P, y0 + h * (n ? 0.42 : 0.74) - cy * P, HZ - 0.2); q.updateMatrix(); im.setMatrixAt(k, q.matrix); });
+        im.castShadow = false; im.name = 'suite-sign-' + n; hub.add(im); });
     },
   };
   uvm(box(HX1 - HX0, FLOORS.find(f => f.level === SETBACK)._y0, HD - RD, facadeM, HXc, FLOORS.find(f => f.level === SETBACK)._y0 / 2, HZ - RD - (HD - RD) / 2, { to: hub }), 3);   // the body, to the setback
@@ -462,12 +479,14 @@ export function build(ctx) {
     // an anchor (or a tenant's suite): an open glazed bay, the room behind it
     box(w - 0.4, 0.25, RD, roomM, xc, y0 + 0.12, HZ - RD / 2, { to: hub }); box(w - 0.4, 0.25, RD, roomM, xc, y1 - 0.12, HZ - RD / 2, { to: hub });
     box(w - 0.6, h, 0.1, glow([22, 16, 34], 1), xc, (y0 + y1) / 2, HZ - RD + 0.05, { to: hub, cast: false });   // (dark inside: the one bright thing reads)
-    for (let i = 0; i <= 6; i++) box(0.09, h - 0.5, 0.12, bronze, x0 + 0.5 + (w - 1) * i / 6, (y0 + y1) / 2, HZ + 0.12, { to: hub });   // mullions
+    for (let i = 0; i <= 6; i++) if (f.kind !== 'suite' || i === 0 || i === 6) box(0.09, h - 0.5, 0.12, bronze, x0 + 0.5 + (w - 1) * i / 6, (y0 + y1) / 2, HZ + 0.12, { to: hub });   // mullions (a suite's sign gets clear glass)
     box(w - 1, 0.09, 0.12, bronze, xc, y1 - 1.0, HZ + 0.12, { to: hub }); box(w - 1, 0.16, 0.35, bronze, xc, y0 + 0.3, HZ + 0.2, { to: hub });   // transom, sill
     const build = HERO[f.window.hero || f.kind]; if (build) build(f, x0, x1, y0, y1);
   }
   // deco ribs up the shaft, from the base to the setback (they read the tower's height and cast the low sun's stripes)
-  { const yb = FLOORS[0]._y1, ys = FLOORS.find(f => f.level === SETBACK)._y0; for (const x of [HX0 + 0.25, HX0 + 4.2, HXc, HX1 - 4.2, HX1 - 0.25]) uvm(box(0.35, ys - yb, 0.6, stoneM, x, (yb + ys) / 2, HZ + 0.35, { to: hub }), 1.5);
+  { const yb = FLOORS[0]._y1, ys = FLOORS.find(f => f.level === SETBACK)._y0; const su = FLOORS.find(f => f.kind === 'suite' && f.sign);   // the inner ribs stop round a tenant's sign (clear glass)
+    for (const x of [HX0 + 0.25, HX0 + 4.2, HXc, HX1 - 4.2, HX1 - 0.25]) { const inner = su && x > HX0 + 1 && x < HX1 - 1;
+      for (const [a, b] of inner ? [[yb, su._y0], [su._y1, ys]] : [[yb, ys]]) uvm(box(0.35, b - a, 0.6, stoneM, x, (a + b) / 2, HZ + 0.35, { to: hub }), 1.5); }
     // the setback's ledge, and plant on it: cooling towers, ducts, a water tank
     for (const sx of [-1, 1]) { const x = sx < 0 ? HX0 + SB / 2 : HX1 - SB / 2; box(SB + 0.2, 0.4, RD + 1, stoneM, x, ys + 0.2, HZ - RD / 2 + 0.3, { to: hub });
       cyl(0.7, 0.8, 1.6, kit.mat(ctx, { color: 0x8a8e96, rough: 0.6, metal: 0.4 }), x, ys + 1.2, HZ - 1.2, { to: hub }); box(1.2, 0.8, 1.0, kit.mat(ctx, { color: 0x9a9aa2, rough: 0.7 }), x, ys + 0.8, HZ + 0.1, { to: hub });
@@ -528,7 +547,7 @@ export function build(ctx) {
   };
   const paths = { 'street>sea': [[0.6, E, -16], [0.4, E, RZ + 1], [0.4, -DROP + 1.75, BZ + 0.5]] };
   { const back = new THREE.Group(); hitBox(back, 6, 3, 1, -18, -DROP + 1.5, SEA - 14); root.add(back);   // the way back up the lane, a label low on the beach view
-    thing({ id: 'street', kind: 'way', spot: 'sea', go: 'street', mesh: back, label: '‹ street', at: [-14, -DROP + 1.2, SEA - 16], flash: [255, 210, 160] }); }
+    thing({ id: 'street', kind: 'way', spot: 'sea', place: 'sea', go: 'street', mesh: back, label: '‹ street', at: [-14, -DROP + 1.2, SEA - 16], flash: [255, 210, 160] }); }
 
   // ---- the environment (what metal and the sea reflect): the dusk sky, the sun, the lamps
   const environment = kit.envMap(ctx, { sky: [70, 56, 130], horizon: [255, 150, 96], floor: [80, 68, 90], spots: [[0.46, 0.48, 0.05, [255, 220, 160]], [0.25, 0.4, 0.03, [255, 120, 200]], [0.75, 0.42, 0.03, [80, 255, 230]]] });

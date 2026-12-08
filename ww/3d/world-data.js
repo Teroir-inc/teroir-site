@@ -27,8 +27,9 @@ export const TOWER = {
     { id: 'lab', level: 5, kind: 'anchor', name: 'the lab', spot: 'lab', room: 'lab', chip: 'the lab',
       window: { glow: [80, 255, 220], hero: 'helix' } },
     { id: 'f6', level: 6, kind: 'between', name: '', window: { glow: [255, 210, 160], hero: null } },
-    { id: 'suite-1', level: 7, kind: 'suite', name: '', tenant: null, chip: null,   // a future tenant's suite: styled, unlabelled
-      window: { glow: [120, 255, 140], hero: null } },
+    { id: 'suite-1', level: 7, kind: 'suite', name: '', tenant: 'vermillioncityexotics', chip: null,   // rented, not moved in (12-08, orchestrator for Wyatt): an empty suite with the tenant's sign; no chip, no link, no door
+      sign: ['vermillioncityexotics', 'new tenant coming 2027'],
+      window: { glow: [255, 120, 80], hero: null } },
     { id: 'f8', level: 8, kind: 'between', name: '', window: { glow: [200, 210, 255], hero: null } },
     { id: 'f9', level: 9, kind: 'between', name: '', window: { glow: [255, 210, 160], hero: null } },
     { id: 'studio', level: 10, kind: 'anchor', name: 'the studio', spot: 'studio', room: 'studio', chip: 'the studio',

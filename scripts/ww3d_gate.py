@@ -32,6 +32,7 @@ LAB = ['export const PITCH = { slow: 1.9, phone: 1.5, desktop: 1.8 };',
        'float m = 1.0 - smoothstep(r - 0.07, r + 0.02, length(f));']
 COLS = (252, 268)   # a phone at pitch 1.5: ~260 across (owner 12-08, "even finer is good")
 LIGHT = (109, 148, 0.25)
+LIGHT_EXTERIOR = (88, 125, 0.35)   # an outdoor view at dusk (mentor-aa 12-08): rooms.json "class": "exterior"
 HEADER = 0.055   # the site's bar across the top of a phone frame, left out of the light measure
 
 
@@ -95,11 +96,14 @@ def pixel_mean(im, top=HEADER):
     return sum(px[x, y] for y in ys for x in xs) / (len(ys) * len(xs))
 
 
-def gate_b(frame, cols):
+def gate_b(frame, cols, room=None):
+    L = LIGHT
+    try: L = LIGHT_EXTERIOR if room and json.load(open(ROOMS)).get(room, {}).get('class') == 'exterior' else LIGHT
+    except (OSError, ValueError): pass
     im = Image.open(frame); D = dots(im, round(cols), HEADER); n = len(D)
     mean = sum(D) / n; dark = sum(1 for v in D if v < 0.15 * 255) / n
-    return LIGHT[0] <= mean <= LIGHT[1] and dark < LIGHT[2], (f'per dot: mean {mean:.0f}/255 (want {LIGHT[0]}-{LIGHT[1]}, aim 130+), {dark:.0%} below .15 '
-        f'(want under {LIGHT[2]:.0%}); per pixel {pixel_mean(im):.0f}/255 (shown, not gated)')
+    return L[0] <= mean <= L[1] and dark < L[2], (f'per dot{" (exterior)" if L is LIGHT_EXTERIOR else ""}: mean {mean:.0f}/255 (want {L[0]}-{L[1]}{"" if L is LIGHT_EXTERIOR else ", aim 130+"}), {dark:.0%} below .15 '
+        f'(want under {L[2]:.0%}); per pixel {pixel_mean(im):.0f}/255 (shown, not gated)')
 
 
 def word(syn, text):
@@ -252,7 +256,7 @@ def main(a):
     room, frame = a[1], a[2]
     res = []
     ok, why, cols = gate_a(frame); res.append(('a', ok, why))
-    res.append(('b',) + gate_b(frame, cols))
+    res.append(('b',) + gate_b(frame, cols, room))
     if len(a) > 3:
         B = answer_for(a[3], frame)
         res += blind_checks(room, B)
