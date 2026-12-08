@@ -66,7 +66,7 @@ the entrance.
   tests fail on a missing one. Name what a silent miss would hurt.
 - The dot pitch is not a scene's to set: it is one engine setting, `PITCH` in engine.js (CSS px by device class: slow,
   phone, desktop), shared by every scene. A still (`still=1`) forces full detail but keeps the device's pitch. To try
-  another pitch, add `?pitch=<px>` (1.5 to 8; phones run at 2 since 12-08; `?dots=` is the 2D portal's backend switch).
+  another pitch, add `?pitch=<px>` (1.5 to 8; phones run at 1.5 since 12-08; `?dots=` is the 2D portal's backend switch).
 - `spots`: where you can stand. `{ [id]: { pos: [x, y, z], look: [x, y, z], yaw: [-40, 40], pitch: [-20, 15], fov: 60 } }`.
   - `look` is the centre of view. `yaw` and `pitch` are how far a drag may turn, in degrees from that centre (defaults ±35 and ±15).
   - The start spot's view is the place's first picture, so compose it well: it is also the still.
@@ -148,7 +148,7 @@ Every room has three layers of motion:
 - one hero motion that draws the eye;
 - a reaction to the visitor (a tap or a walk-by).
 
-The brief is `orchestration/briefs/2026-12-08-ww-3d-alive.md`. At ~195 dots across (pitch 2), a move under 2–3 dots or a light change under ~15% is invisible. Move light rather than geometry, so shadow patterns drift.
+The brief is `orchestration/briefs/2026-12-08-ww-3d-alive.md`. At ~260 dots across (pitch 1.5), a move under 2–3 dots or a light change under ~15% is invisible. Move light rather than geometry, so shadow patterns drift.
 
 The helpers live in kit.js. They all run on the engine's motion clock, `kit.motion(ctx).time` (seconds). The engine freezes that clock on one frame under prefers-reduced-motion and in a still. A scene may choose that frame with `freezeAt` (seconds) on the object `build` returns. `?still=1&live=1` runs the clock for gate (f)'s capture.
 - `kit.noise(seed)`: smooth noise, t → 0..1, never periodic in practice.
