@@ -24,7 +24,7 @@ const load = name => { const f = path.join(ROOT, 'ww/3d/models', `${name}.glb`);
   ok(framing(S1, 'a', 390 / 844).fov === 66 && framing(S1, 'a', 390 / 844).eye === 1.7 && framing(S1, 'a', 390 / 844).pitch === 6, 'framing: scene portrait override at 390x844');
   ok(framing(S1, 'b', 390 / 844).fov === 70 && framing(S1, 'b', 390 / 844).eye === 1.7, 'framing: a spot overrides the scene');
   const { dotPitch, PITCH } = await import(pathToFileURL(path.join(ROOT, 'ww/3d/engine.js')).href);
-  ok(dotPitch('phone') === PITCH.phone && dotPitch('desktop', '?pitch=2.5') === 2.5 && dotPitch('phone', '?pitch=40') === PITCH.phone && dotPitch('x') === PITCH.desktop, 'dots: one pitch per device class; ?pitch= within 2 to 8 overrides it');
+  ok(dotPitch('phone') === PITCH.phone && PITCH.phone === 2 && dotPitch('phone', '?pitch=1.5') === 1.5 && dotPitch('phone', '?pitch=1.4') === PITCH.phone && dotPitch('desktop', '?pitch=2.5') === 2.5 && dotPitch('phone', '?pitch=40') === PITCH.phone && dotPitch('x') === PITCH.desktop, 'dots: one pitch per device class; ?pitch= within 2 to 8 overrides it');
   const { gradeKnots, GRADE } = await import(pathToFileURL(path.join(ROOT, 'ww/3d/engine.js')).href);
   const mono = a => a.every((v, i) => i === 0 || v >= a[i - 1]), dark = Array.from({ length: 1000 }, (_, i) => 0.3 * i / 1000), bar = Array.from({ length: 1000 }, (_, i) => { const p = i / 1000, k = [0, ...GRADE.at, 1], o = [0, ...GRADE.to, 1]; let j = 0; while (p > k[j + 1]) j++; return o[j] + (o[j + 1] - o[j]) * (p - k[j]) / (k[j + 1] - k[j]); });
   { const [ki, ko] = gradeKnots(dark); ok(ki.length === 7 && mono(ki) && mono(ko) && ko[0] === 0 && ko[6] === 1, 'grade: 7 rising knots, black stays black, white stays white');
