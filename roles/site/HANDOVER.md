@@ -76,10 +76,11 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   18bfe2d: a chip hides only for a thing with `place` naming another place), rooftop (#219 1827518). Prod Chromium walks
   pass (FREE 6 chips, den 2, studio 5, lab 4, rooftop 5; lab<->studio, lab<->guides, rooftop<->studio). BACKROOM stays
   2D (flat: ['backroom'] in shop.js; ?flat=1 doors). ?3d=0 forces all 2D. Doors take two taps (walk up, then go).
-- BACKROOM: branch 3d-backroom-v2 (6a4bea1), worktree site-backroom. Gates DPR 3: a-e + g PASS; f FAILS (median 1.8%
-  dots change, want 3%; 3 movers named, want 4). Stronger buzz/flicker/chain moved only 0.76% of the frame: needs a
-  big mover (e.g. searchlights across the tall window). Branch base c0e6886 is old: rebase on main before any PR.
-  Clip capture needs "&live=1#backroom" as shot3d's 4th arg, or the motion clock stays frozen.
+- BACKROOM is LIVE in 3D (#222 ed9551b): own searchlights across the back glass (gate f blind 7.6%, 4 movers); THE DEN's
+  curtain always enters the den scene. Prod walk FREE 6 -> backroom 3 -> den 2 -> back -> FREE pass. flat list now empty.
+- TOWER (hub, street.js) on 3d-street cbb60c4: all gates pass (exterior class: b 88-125/35%, c = facade pattern, blind),
+  pairwise 3/3 vs the live 2D street; vermillioncityexotics suite (sign, no link). NOT flipped: Wyatt looks first at
+  https://tower-vce.teroir-site.pages.dev/ww/?3d=1. Details: roles/site-street/HANDOVER.md on that branch.
 - Previews: wrangler is tools/node_modules/.bin/wrangler; bao needs -mount=secret.
 - Contract ww/3d/SCENE-API.md (not published). three 0.187 + GLTFLoader vendored (scripts/three_vendor.sh). Engine
   ww/3d/engine.js (HDR, bloom, round-dot pass, walks, curtains, page API = the 2D portal's). Kit ww/3d/kit.js. Test
