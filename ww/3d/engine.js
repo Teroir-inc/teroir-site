@@ -116,7 +116,8 @@ export async function mount(root, id, opts = {}) {
   const MO = kit.motion(ctx), live = new URLSearchParams(location.search).get('live') === '1';
   const S = await mod.build(ctx), scene = new THREE.Scene();
   const frozen = reduced || (!!opts.still && !live), FREEZE = S.freezeAt ?? 7.3, t0 = performance.now();
-  const motionTime = (t, now) => frozen ? FREEZE : opts.still ? (now - t0) / 1000 : t;
+  let pinned = null, drawnAt = 0;   // a capture may pin the clock (api._motionAt(t)): headless frames are seconds apart
+  const motionTime = (t, now) => pinned !== null ? pinned : frozen ? FREEZE : opts.still ? (now - t0) / 1000 : t;
 
   // ---- the canvas (in place of the 2D one, which stays hidden), made only once the place is built: a failed model or
   // build leaves the page as it was, and boot falls back to the 2D world
@@ -316,7 +317,7 @@ export async function mount(root, id, opts = {}) {
       if (!onScreen || document.hidden) return;
       yaw += (yawTo - yaw) * (1 - Math.exp(-10 * dt)); pitch += (pitchTo - pitch) * (1 - Math.exp(-10 * dt));
       step(dt); stepLean(dt);
-      const mt = motionTime(time, now); MO.tick(mt);
+      const mt = motionTime(time, now); MO.tick(mt); drawnAt = mt;
       if (S.update) S.update(dt, mt);
       render();
       frames++; acc += dt; worst = Math.max(worst, dt);
@@ -342,11 +343,12 @@ export async function mount(root, id, opts = {}) {
   const api = {
     enter, setLight, setLock, show, go: walkTo,
     setStep() {}, look() {}, move() {}, stepBy() {}, setRoom() {},
+    _motionAt(t) { if (live) pinned = +t; },   // gate (f): frames at exact motion times (only with ?live=1)
     get room() { return id; },
     _state: () => {
       const r = canvas.getBoundingClientRect();
       return {
-        backend: '3d', room: id, spot: at, walking: !!walk || !!lean, idle: !walk && !lean && Math.abs(yaw - yawTo) < 0.05, fps, cols, rows, level, tier, lit: [...lit],
+        backend: '3d', room: id, spot: at, motion: { t: +drawnAt.toFixed(3), frozen, particles: MO.shed.reduce((n, p) => n + p.live, 0) }, walking: !!walk || !!lean, idle: !walk && !lean && Math.abs(yaw - yawTo) < 0.05, fps, cols, rows, level, tier, lit: [...lit],
         cam: { pos: camera.position.toArray().map(x => +x.toFixed(3)), yaw: +yaw.toFixed(2), pitch: +pitch.toFixed(2) },
         hot: things.map(t => { const b = new THREE.Box3().setFromObject(t.mesh), xs = [], ys = []; for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { V.set(x, y, z).project(camera); xs.push((V.x + 1) / 2 * r.width + r.left); ys.push((1 - V.y) / 2 * r.height + r.top); } return { id: t.id, kind: t.kind, x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys), go: t.go || '' }; }),
       };
