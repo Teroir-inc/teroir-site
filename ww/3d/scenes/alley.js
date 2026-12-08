@@ -447,7 +447,7 @@ export function build(ctx) {
   // ======== the city (shared) and the looming tower (a stand-in from TOWER.floors; the tower view is site-street's)
   const city = kit.city(ctx, { facing: 0, height: 0, sea: false, arc: 60, mid: { count: 16, near: 240, far: 420 }, far: [480, 620], club: { at: [0, TZ - 4], h: TH + 9, w: 18, d: 18 }, sunAz: 0.22, stars: 160, seed: 21 });
   root.add(city.group);
-  city.sky.material.fragmentShader = city.sky.material.fragmentShader.replace('smoothstep(0.0, 0.09, h)', 'smoothstep(0.05, 0.42, h)').replace('smoothstep(0.07, 0.32, h)', 'smoothstep(0.38, 0.75, h)');   // the orange and rose band rides up behind the tower (a street-level eye sees the sky from ~10 degrees up)
+  city.sky.material.fragmentShader = city.sky.material.fragmentShader.replace('smoothstep(0.0, 0.09, h)', 'smoothstep(0.05, 0.55, h)').replace('smoothstep(0.07, 0.32, h)', 'smoothstep(0.62, 0.95, h)').replace('smoothstep(0.3, 0.9, h)', 'smoothstep(0.85, 1.0, h)');   // the orange and rose band rides up behind the tower (a street-level eye sees the sky from ~10 degrees up)
   { const ht = kit.tex(ctx, 16, 128, (c, w, h) => { const g = lg(c, 0, 0, 0, h, [[0, 'rgba(255,255,255,0)'], [0.6, 'rgba(255,255,255,0.45)'], [1, 'rgba(255,255,255,0.8)']]); if (g) { c.fillStyle = g; c.fillRect(0, 0, w, h); } });   // haze between the lane and the tower
     const hz = named(new THREE.Mesh(new THREE.PlaneGeometry(220, 90), new THREE.MeshBasicMaterial({ map: ht, color: lin([200, 120, 130], 0.5), transparent: true, depthWrite: false, toneMapped: false, fog: false })), 'haze'); hz.position.set(0, 45, -110); add(hz, { cast: false, receive: false }); }
   const towerTex = kit.tex(ctx, 256, 1024, (c, w, h) => { const r = ctx.rand(38), n = TOWER.floors.length, bh = h / n;
