@@ -13,7 +13,7 @@
 // lab, studio, rooftop, vip, socials; the five channels are the bright stars over the sea (instagram, tiktok, youtube,
 // x, video), as the 2D sky has them.
 export const meta = { id: 'street', name: 'free.street' };
-export const inventory = ['sun', 'sky', 'sea', 'kiosk', 'magazine', 'papers', 'lamp-near', 'shop', 'awning', 'shop-window', 'exit-sign', 'arch', 'cinema', 'marquee', 'tower', 'searchlights', 'dish', 'palm', 'cat', 'sun-road'];
+export const inventory = ['city-sun', 'city-sky', 'city-sea', 'city-club', 'city-searchlights', 'city-far', 'kiosk', 'magazine', 'papers', 'lamp-near', 'shop', 'awning', 'shop-window', 'exit-sign', 'arch', 'cinema', 'marquee', 'dish', 'palm', 'cat', 'cafe', 'festoon', 'postbox', 'bicycle', 'manhole', 'city-sun-road'];
 
 // the lane: fronts at x = +-W2; pavements PW wide, raised KH; the road between (kerb at x = +-KX). Flat to z = RZ, then it
 // dips DROP metres to the beach at z = BZ (so the sea shows as a band over the lane's end); the water's edge at z = SEA.
@@ -61,12 +61,12 @@ export function build(ctx) {
     blot(c, r, w, h, 70, 6, 26, B ? '0,0,0' : '70,50,40', B ? '255,255,255' : '255,240,220'); speck(c, r, w, h, 1400, B ? 0.5 : 0.35); }, 0.82);
   // the road: setts, small rounded stones in staggered rows (a 1 m tile)
   const roadM = surf(256, 256, (c, w, h, B) => { const r = ctx.rand(4), rows = 7, cols = 5, rh = h / rows, cw = w / cols;
-    c.fillStyle = B ? '#101010' : '#4e4858'; c.fillRect(0, 0, w, h);
+    c.fillStyle = B ? '#404040' : '#6a6274'; c.fillRect(0, 0, w, h);
     for (let j = 0; j < rows; j++) for (let i = -1; i < cols; i++) { const x = i * cw + (j % 2 ? cw / 2 : 0) + 2, y = j * rh + 2, t = 0.8 + r() * 0.35;
       if (B) { const g = c.createRadialGradient ? c.createRadialGradient(x + cw / 2, y + rh / 2, 2, x + cw / 2, y + rh / 2, cw * 0.6) : null; if (g) { g.addColorStop(0, '#f0f0f0'); g.addColorStop(1, '#505050'); c.fillStyle = g; } }
       else c.fillStyle = `rgb(${200 * t | 0},${188 * t | 0},${206 * t | 0})`;
       c.fillRect(x, y, cw - 4, rh - 4); }
-    blot(c, r, w, h, 40, 10, 40, B ? '0,0,0' : '40,30,50', B ? '255,255,255' : '230,210,230'); speck(c, r, w, h, 900, 0.4); }, 0.9, 0xb0a8b4, 1.6);
+    blot(c, r, w, h, 40, 10, 40, B ? '0,0,0' : '40,30,50', B ? '255,255,255' : '230,210,230'); speck(c, r, w, h, 900, 0.4); }, 0.9, 0xb0a8b4, 1.0);
   // building fronts: lime plaster, mottled and speckled, faint hairline cracks and a weathered streak or two (a 3 m tile,
   // tinted by each wall's colour)
   const plasterParts = (c, w, h, B) => { const r = ctx.rand(5);
@@ -126,9 +126,9 @@ export function build(ctx) {
     }
   }
   // left (the sun's side: kept low so the light reaches across the lane)
-  block(-1, 9, 0, 7.4, 0); block(-1, 0, -11, 8.2, 1); block(-1, -11, -19, 7.0, 2, { balcony: true }); block(-1, -19, -25.5, 8.4, 3);
+  block(-1, 9, 0, 13.0, 0); block(-1, 0, -11, 11.2, 1); block(-1, -11, -19, 7.0, 2, { balcony: true }); block(-1, -19, -25.5, 8.4, 3);
   // right (lit by the low sun)
-  block(1, 9, -11.2, 9.6, 4, { balcony: true }); block(1, -14.8, -26, 10.5, 5, { balcony: true }); block(1, -26, -38.5, 8.2, 6);
+  block(1, 9, -11.2, 13.6, 4, { balcony: true }); block(1, -14.8, -26, 10.5, 5, { balcony: true }); block(1, -26, -38.5, 8.2, 6);
 
   // ---- the guide shop (left, z -1.5 .. -10): a lit window full of books, a door, a striped awning, FREE in pink neon
   const shop = named(new THREE.Group(), 'shop'); root.add(shop);
@@ -150,7 +150,7 @@ export function build(ctx) {
     for (let y = 0; y < h; y += 2) { c.fillStyle = B ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.05)'; c.fillRect(0, y, w, 1); }
     for (let x = 0; x < w; x++) { const v = 0.5 - 0.5 * Math.cos(x / w * Math.PI * 4); c.fillStyle = B ? `rgba(0,0,0,${(0.5 * v).toFixed(2)})` : `rgba(40,10,10,${(0.12 * v).toFixed(2)})`; c.fillRect(x, 0, 1, h); }
     blot(c, r, w, h, 30, 6, 24, B ? '0,0,0' : '60,30,20', B ? '255,255,255' : '255,240,220'); };
-  const stripes = kit.tex(ctx, 256, 64, (c, w, h) => canvasParts(c, w, h, false), { repeat: [4, 1] }), stripesB = kit.tex(ctx, 256, 64, (c, w, h) => canvasParts(c, w, h, true), { repeat: [4, 1], srgb: false });
+  const stripes = kit.tex(ctx, 256, 64, (c, w, h) => canvasParts(c, w, h, false), { repeat: [4, 1] }), stripesB = stripes;   // (its own colour serves as its bump)
   const awnM = kit.mat(ctx, { color: 0xffffff, map: stripes, rough: 0.8, side: 'double' }); awnM.bumpMap = stripesB; awnM.bumpScale = 1.4;
   const awn = named(new THREE.Mesh(new THREE.PlaneGeometry(6.6, 2.0, 24, 4), awnM), 'awning');
   awn.position.set(SX + 0.88, 2.42 + KH, SZ); awn.rotation.set(0, Math.PI / 2, 0); awn.rotateX(-62 * DEG); add(awn, { to: shop });
@@ -172,7 +172,7 @@ export function build(ctx) {
     for (let i = 0; i < n; i++) { const x = i * w / n; c.fillStyle = B ? '#202020' : 'rgba(10,30,24,0.55)'; c.fillRect(x, 0, 2, h); c.fillStyle = B ? '#e8e8e8' : 'rgba(255,255,255,0.25)'; c.fillRect(x + 2, 0, 2, h); }
     blot(c, r, w, h, 50, 4, 18, B ? '0,0,0' : '20,40,30', B ? '255,255,255' : '255,255,240'); speck(c, r, w, h, 1500, 0.35);
     if (!B) { c.fillStyle = 'rgba(255,250,230,0.5)'; for (let i = 0; i < 14; i++) c.fillRect(r() * w, r() < 0.5 ? 0 : h - 4, R_(r, 6, 30), 4); } };
-  const boards = { map: kit.tex(ctx, 256, 256, (c, w, h) => boardsParts(c, w, h, false)), bump: kit.tex(ctx, 256, 256, (c, w, h) => boardsParts(c, w, h, true), { srgb: false }) };
+  const boards = { map: kit.tex(ctx, 256, 256, (c, w, h) => boardsParts(c, w, h, false)) }; boards.bump = boards.map;   // (its own colour serves as its bump: the texture budget)
   for (const t of Object.values(boards)) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   const green = kit.mat(ctx, { color: 0x2e8a6c, rough: 0.55, map: boards.map }); green.bumpMap = boards.bump; green.bumpScale = 1.5;
   uvm(box(1.5, 0.98, 1.1, green, 0, 0.49, 0, { to: kiosk }), 1.0);                                   // below the counter
@@ -290,28 +290,13 @@ export function build(ctx) {
   thing({ id: 'studio', kind: 'door', mesh: studioHit, label: 'the studio', at: [-W2 + 1.5, 5.3, CZ + 3.2], flash: [255, 120, 190], light: 'studio' });
   light('studio', true, () => {});
 
-  // ---- the tower on the right (z -39 .. -51): forty metres, its windows, the rooftop club on top with searchlights
-  const tower = named(new THREE.Group(), 'tower'); root.add(tower);
-  const TX = W2 + 5, TZ = -45, TH = 27, TB = -DROP;
-  box(10, TH - TB, 12, kit.mat(ctx, { color: 0x887cb0, rough: 0.7 }), TX, (TH + TB) / 2, TZ, { to: tower });
-  for (let y = 4.5; y < TH - 2; y += 3.2) for (let z = TZ + 5; z > TZ - 5.5; z -= 1.9) wins.push({ x: W2 - 0.01, y, z, ry: -Math.PI / 2, on: rand() < 0.4, warm: rand() < 0.6 });
-  for (let y = 4.5; y < TH - 2; y += 3.2) for (let x = TX - 4; x < TX + 4.5; x += 1.9) wins.push({ x, y, z: TZ + 6.01, ry: 0, on: rand() < 0.4, warm: rand() < 0.6 });
-  box(10.6, 0.5, 12.6, W.trim, TX, TH + 0.25, TZ, { to: tower });
-  const club = new THREE.Group(); club.position.set(TX, TH + 0.5, TZ); tower.add(club);
-  box(6, 2.8, 6, glow([200, 80, 255], 1.2), 0, 1.4, 0, { to: club, cast: false });   // the club's glass box, lit magenta
-  box(6.6, 0.2, 6.6, W.trim, 0, 2.9, 0, { to: club });
+  // ---- the city (kit.city, shared with every room's window): the sky, the sun on the bay, the sea and its sun road, the
+  // far shore's skyline, and the tower at the lane's end with the rooftop club and its sweeping searchlights
+  const TX = W2 + 5, TZ = -45, TH = 27;
+  const city = kit.city(ctx, { facing: 0, height: DROP, sea: true, shore: -SEA, arc: 70, mid: { count: 22, near: 300, far: 430 }, far: [480, 640], club: { at: [TX, TZ], h: TH + DROP, w: 10, d: 12 }, sunAz: DISC_AZ, seed: 12 });
+  root.add(city.group);
   const roofSign = kit.neonText(ctx, 'ROOFTOP', { color: [255, 120, 220], height: 1.3, board: false }); roofSign.group.position.set(TX - 3.05, TH + 4.6, TZ + 1); roofSign.group.rotation.y = -Math.PI / 2; root.add(roofSign.group); roofSign.group.remove(roofSign.light); ups.push((dt, t) => roofSign.update(dt, t));
-  // searchlights: three long beams from the roof, sweeping the sky (the hero motion, with the sun on the water)
-  const beamTex = kit.tex(ctx, 32, 256, (c, w, h) => { for (let y = 0; y < h; y++) { const a = Math.pow(y / h, 1.4); for (let x = 0; x < w; x++) { const e = 1 - Math.pow(Math.abs(x / (w - 1) - 0.5) * 2, 2); c.fillStyle = `rgba(255,255,255,${(a * e).toFixed(3)})`; c.fillRect(x, y, 1, 1); } } });
-  const beamM = new THREE.MeshBasicMaterial({ map: beamTex, color: lin([210, 220, 255]).multiplyScalar(0.8), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false });
-  const searchlights = named(new THREE.Group(), 'searchlights'); root.add(searchlights);
-  const beams = [[-2.5, 2.5, 0.0, 0.29], [2.5, 2.5, 2.1, 0.21], [0, -2.5, 4.0, 0.25]].map(([dx, dz, ph, sp]) => {
-    const pivot = new THREE.Group(); pivot.position.set(TX + dx, TH + 3.3, TZ + dz); searchlights.add(pivot);
-    const geo = new THREE.ConeGeometry(4, 90, 18, 1, true); geo.translate(0, -45, 0); geo.rotateX(Math.PI);   // apex at the lamp, opening upward
-    pivot.add(new THREE.Mesh(geo, beamM));
-    cyl(0.5, 0.6, 0.6, glow([230, 236, 255], 3), TX + dx, TH + 3.1, TZ + dz, { cast: false, to: searchlights });
-    return { pivot, ph, sp };
-  });
+
 
   // ---- the tower's doors, at the top of the dip: the lift to the rooftop (lit pink), the vip door (gold canopy, a rope)
   const roofDoor = new THREE.Group(); root.add(roofDoor);
@@ -328,13 +313,13 @@ export function build(ctx) {
   add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(-1.2, 0.95 + KH, -0.9), new THREE.Vector3(-1.3, 0.7 + KH, 0), new THREE.Vector3(-1.2, 0.95 + KH, 0.9)), 12, 0.03, 6), kit.velvet(ctx, 0xa01828)), { to: vip });
 
   // ---- the beach: the signal dish (socials) on the sand, a way to the water's edge, where the channels are bright stars
-  const dish = named(new THREE.Group(), 'dish'); dish.position.set(W2 + 2.6, 10.5, -21.5); dish.scale.setScalar(1.5); root.add(dish);
+  const dish = named(new THREE.Group(), 'dish'); dish.position.set(W2 + 1.1, 10.5, -21.5); dish.scale.setScalar(1.5); root.add(dish);
   cyl(0.06, 0.08, 2.4, W.iron, 0, 1.2, 0, { to: dish });
   { const d = new THREE.Mesh(new THREE.SphereGeometry(0.9, 20, 8, 0, Math.PI * 2, 0, 0.9), kit.mat(ctx, { color: 0xd8dce4, rough: 0.4, side: 'double' })); d.position.y = 2.6; d.rotation.set(-0.9, 0, 0.3); add(d, { to: dish }); }
   const dishLampM = glow([120, 255, 255], 2.5);
   cyl(0.08, 0.08, 0.12, dishLampM, 0, 3.4, 0, { to: dish, cast: false });
   const dishHit = new THREE.Group(); hitBox(dishHit, 2.4, 4, 2.4, 0, 2, 0); dish.add(dishHit);
-  thing({ id: 'socials', kind: 'way', go: 'sea', mesh: dishHit, label: 'socials', at: [W2 + 2.6, 16.4, -21.5], flash: [120, 255, 255] });
+  thing({ id: 'socials', kind: 'way', go: 'sea', mesh: dishHit, label: 'socials', at: [W2 + 1.1, 16.6, -21.5], flash: [120, 255, 255] });
   const CH = [['instagram', 'instagram', -62, 9, -96, [255, 110, 190]], ['tiktok', 'tiktok', -52, 15, -104, [110, 240, 255]], ['youtube', 'youtube', -40, 10, -110, [255, 96, 84]], ['x', 'x', -28, 16, -116, [255, 240, 220]], ['video', 'latest video', -16, 9, -120, [255, 200, 110]]];
   CH.forEach(([id, label, x, y, z, c]) => {
     const g = new THREE.Group(); g.position.set(x, y, z); g.lookAt(0.5, -1.6, BZ - 3); g.name = `star-${id}`; root.add(g);
@@ -352,37 +337,12 @@ export function build(ctx) {
   wins.forEach((w, i) => paintWin(i, w.on)); winI.castShadow = false; winI.name = 'windows'; root.add(winI);
   const switchers = wins.map((w, i) => i).filter(() => rand() < 0.12).map(i => ({ i, b: kit.blink({ seed: 100 + i, on: 14, off: 9, jitter: 0.8 }) }));
 
-  // ---- the sky: a luminous dome, gold at the sun's horizon through rose to violet and a deep blue (never black)
-  const sunDir = new THREE.Vector3(Math.sin(DISC_AZ) * Math.cos(DISC_EL), Math.sin(DISC_EL), -Math.cos(DISC_AZ) * Math.cos(DISC_EL));
-  const skyM = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { uSun: { value: sunDir.clone() } },
-    vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform vec3 uSun; varying vec3 vD;
-      void main(){ float h = clamp(vD.y, -0.2, 1.0), s = max(dot(vD, uSun), 0.0);
-        vec3 hor = vec3(1.0, 0.5, 0.2), rose = vec3(0.66, 0.26, 0.4), vio = vec3(0.26, 0.15, 0.46), top = vec3(0.08, 0.09, 0.26);
-        vec3 c = mix(hor, rose, smoothstep(0.0, 0.09, h)); c = mix(c, vio, smoothstep(0.07, 0.32, h)); c = mix(c, top, smoothstep(0.3, 0.9, h));
-        c += vec3(1.0, 0.6, 0.26) * (pow(s, 6.0) * 0.22 + pow(s, 60.0) * 0.3) * (1.0 - smoothstep(0.0, 0.4, h));
-        if (vD.y < 0.0) c = mix(c, vec3(0.2, 0.15, 0.3), smoothstep(0.0, 0.05, -vD.y));
-        gl_FragColor = vec4(c * 0.95, 1.0); }` });
-  const sky = named(new THREE.Mesh(new THREE.SphereGeometry(700, 48, 24), skyM), 'sky'); sky.renderOrder = -10; add(sky, { cast: false, receive: false });
-  const sunDisc = named(new THREE.Mesh(new THREE.CircleGeometry(15, 32), new THREE.MeshBasicMaterial({ color: lin([255, 218, 160]).multiplyScalar(0.95), toneMapped: false, fog: false })), 'sun');
-  sunDisc.position.copy(sunDir).multiplyScalar(650); sunDisc.lookAt(0, 0, 0); add(sunDisc, { cast: false, receive: false });
   const SD = new THREE.Vector3(Math.sin(SUN_AZ) * Math.cos(SUN_EL), Math.sin(SUN_EL), -Math.cos(SUN_AZ) * Math.cos(SUN_EL));
   const sun = new THREE.DirectionalLight(col([255, 180, 110]), 6); sun.target.position.set(0, 0, -14); sun.position.copy(SD).multiplyScalar(70).add(sun.target.position); root.add(sun, sun.target);
   if (kit.shadowCaster(ctx, sun)) { const c = sun.shadow.camera; c.left = -17; c.right = 17; c.top = 22; c.bottom = -14; c.near = 1; c.far = 160; c.updateProjectionMatrix(); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04; }
   if (tier >= 2) kit.shadowCaster(ctx, lampSpot);
   const hemi = new THREE.HemisphereLight(col([150, 130, 230]), col([190, 130, 110]), 2.0); root.add(hemi);
-  // the sea: from the water's edge to the horizon, deep blue taking the sky; the sun's road on it, broken into sparkles
-  const seaM = kit.mat(ctx, { color: 0x4c5c90, rough: 0.85, metal: 0 });
-  const sea = named(new THREE.Mesh(new THREE.PlaneGeometry(1400, 700), seaM), 'sea'); sea.rotation.x = -Math.PI / 2; sea.position.set(0, -DROP - 0.35, SEA - 350); add(sea, { cast: false });
-  const roadTex = kit.tex(ctx, 128, 512, (c, w, h) => { const r = ctx.rand(8); c.clearRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { const y = Math.pow(r(), 0.7) * h, sp = 0.08 + 0.42 * (y / h), x = w / 2 + (r() + r() + r() - 1.5) * sp * w * 0.6, a = 0.25 + 0.75 * r(); c.fillStyle = `rgba(255,255,255,${a.toFixed(2)})`; c.fillRect(x, y, 2 + 4 * (y / h), 1 + (y / h) * 2); } });
-  const sunRoadM = new THREE.MeshBasicMaterial({ map: roadTex, color: lin([255, 196, 120]).multiplyScalar(0.9), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });
-  const sunRoad = named(new THREE.Mesh(new THREE.PlaneGeometry(70, 600), sunRoadM), 'sun-road'); sunRoad.rotation.x = -Math.PI / 2; sunRoad.rotation.z = -DISC_AZ;
-  sunRoad.position.set(Math.sin(DISC_AZ) * 320, -DROP - 0.33, SEA - Math.cos(DISC_AZ) * 320); add(sunRoad, { cast: false, receive: false });
-
   // ---- alive: stars, moths round the near lamp, steam from a grate, sparkles on the water
-  const stars = kit.particles(ctx, { count: 260, box: { x: [-500, 500], y: [140, 520], z: [-650, 100] }, drift: [0, 0, 0], wobble: 0, size: 2.4, color: [235, 230, 255], power: 1.4, twinkle: 0.85, seed: 41, name: 'stars' });
-  root.add(stars.points);
   const moths = kit.particles(ctx, { count: 24, box: { x: [KX - 0.8, KX + 0.3], y: [3.5, 4.6], z: [-6.7, -5.7] }, drift: [0.15, 0.1, -0.12], wobble: 0.25, size: 0.04, color: [255, 236, 200], power: 1.6, twinkle: 0.3, seed: 42, name: 'moths' });
   root.add(moths.points);
   const steam = kit.particles(ctx, { count: 60, box: { x: [-1.2, -0.2], y: [0.05, 2.6], z: [-9.6, -8.6] }, drift: [0.03, 0.45, 0], wobble: 0.15, size: 0.22, color: [210, 196, 226], power: 0.22, twinkle: 0.2, fade: 'top', seed: 43, name: 'steam' });
@@ -398,7 +358,7 @@ export function build(ctx) {
   // ---- where you stand, and the walks between (eye 1.6 on the pavement; the doors are places you walk to)
   const E = 1.6 + KH;
   const spots = {
-    street: { pos: [0.8, E, 6.4], look: [0.2, 2.6, -40], yaw: [-2, 2], pitch: [-2, 2], fov: 52, portrait: { vfov: 102, pitch: 7 } },   // (owner 12-08: back 3 m, ~60 degrees across on a phone)
+    street: { pos: [0.8, E, 6.4], look: [0.2, 2.6, -40], yaw: [-2, 2], pitch: [-2, 2], fov: 52, portrait: { vfov: 102, look: [0.2, 8.0, -40] } },   // (owner 12-08: back 3 m, ~60 degrees across on a phone)
     sea: { pos: [0.5, -DROP + 1.6, BZ - 3.2], look: [-40, 13, -108], yaw: [-2, 2], pitch: [-2, 2], fly: true, fov: 58, portrait: { vfov: 90, pitch: 0 } },
   };
   const paths = { 'street>sea': [[0.6, E, -16], [0.4, E, RZ + 1], [0.4, -DROP + 1.75, BZ + 0.5]] };
@@ -410,19 +370,61 @@ export function build(ctx) {
 
   let breeze = 0.4, magK = 1, faced = 0;
   const nBreeze = kit.noise(7), nMag = kit.noise(9), dishBlink = kit.blink({ seed: 5, on: 0.4, off: 1.4 }), lampFlick = kit.flicker({ seed: 3, rate: 3, depth: 0.12 });
+  // ---- the near pavement and road (owner 12-08 wider view: "2-3 more nameable things on each side"): a cafe table with
+  // two chairs and a chalk board on the left, a planter of flowers; a bicycle against a postbox on the right; a manhole
+  const near = named(new THREE.Group(), 'cafe'); root.add(near);
+  const cafeM = kit.mat(ctx, { color: 0xd8d0c4, rough: 0.5, metal: 0.3 }), seatM = kit.mat(ctx, { color: 0x3a8a8c, rough: 0.6 });
+  const TXc = -3.1, TZc = 0.4;
+  cyl(0.38, 0.38, 0.04, cafeM, TXc, KH + 0.74, TZc, { to: near }); cyl(0.03, 0.03, 0.72, W.iron, TXc, KH + 0.37, TZc, { to: near, seg: 8 }); cyl(0.2, 0.22, 0.03, W.iron, TXc, KH + 0.015, TZc, { to: near });
+  for (const [dx, dz, ry] of [[0.62, 0.15, -1.3], [-0.2, 0.62, 0.3]]) { const ch = new THREE.Group(); ch.position.set(TXc + dx, KH, TZc + dz); ch.rotation.y = ry; near.add(ch);
+    box(0.42, 0.04, 0.42, seatM, 0, 0.46, 0, { to: ch }); box(0.42, 0.42, 0.04, seatM, 0, 0.7, -0.2, { to: ch });
+    for (const [lx, lz] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) box(0.03, 0.46, 0.03, W.iron, lx, 0.23, lz, { to: ch }); }
+  const cup = cyl(0.04, 0.035, 0.08, kit.mat(ctx, { color: 0xf0ece4, rough: 0.4 }), TXc + 0.1, KH + 0.8, TZc - 0.05, { to: near });
+  const board = new THREE.Group(); board.position.set(-2.55, KH, 2.3); board.rotation.y = 0.6; near.add(board);   // a chalk board: OPEN
+  const chalk = kit.tex(ctx, 64, 96, (c, w, h) => { c.fillStyle = '#585e5a'; c.fillRect(0, 0, w, h); c.fillStyle = '#8a6040'; c.fillRect(0, 0, w, 4); c.fillRect(0, h - 4, w, 4); c.fillRect(0, 0, 4, h); c.fillRect(w - 4, 0, 4, h); c.fillStyle = '#f2ecd8'; c.font = 'bold 15px monospace'; c.fillText('OPEN', 13, 30); c.fillStyle = '#f0b0c8'; c.fillText('free', 13, 54); c.fillStyle = '#b0e0f0'; c.fillText('read', 13, 76); });
+  for (const s_ of [1, -1]) { const b = box(0.5, 0.8, 0.03, kit.mat(ctx, { color: 0xffffff, rough: 0.9, map: chalk }), 0, 0.42, s_ * 0.12, { to: board }); b.rotation.x = s_ * 0.17; if (s_ < 0) b.rotation.y = Math.PI; }
+  const planter = box(1.4, 0.5, 0.5, kit.mat(ctx, { color: 0x9a6a4c, rough: 0.9, map: plaster.map }), -W2 + 0.4, KH + 0.25, 4.6, { to: near });
+  const blooms = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 6, 4), kit.mat(ctx, { color: 0xffffff, rough: 0.7 }), 22); { const q = new THREE.Object3D(), C = [[230, 90, 120], [250, 200, 90], [240, 150, 200], [120, 190, 110]];
+    for (let i = 0; i < 22; i++) { q.position.set(-W2 + 0.4 + (rand() - 0.5) * 1.3, KH + 0.55 + rand() * 0.2, 4.6 + (rand() - 0.5) * 0.4); q.scale.setScalar(0.7 + rand() * 0.8); q.updateMatrix(); blooms.setMatrixAt(i, q.matrix); blooms.setColorAt(i, lin(C[i % 4])); } }
+  add(blooms, { to: near });
+  const post = named(new THREE.Group(), 'postbox'); post.position.set(2.7, KH, 2.0); root.add(post);
+  const red = kit.mat(ctx, { color: 0xc03a34, rough: 0.5 });
+  cyl(0.24, 0.26, 1.2, red, 0, 0.6, 0, { to: post }); const cap = new THREE.Mesh(new THREE.SphereGeometry(0.25, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), red); cap.position.y = 1.2; add(cap, { to: post });
+  box(0.24, 0.035, 0.05, W.iron, 0, 1.0, 0.24, { to: post });
+  const bike = named(new THREE.Group(), 'bicycle'); bike.position.set(3.05, KH, 0.4); bike.rotation.set(0, -1.5, 0.14); root.add(bike);
+  const frameM = kit.mat(ctx, { color: 0xe0a83c, rough: 0.45, metal: 0.4 }), tyre = new THREE.TorusGeometry(0.33, 0.025, 6, 28);
+  for (const x of [-0.52, 0.52]) { const w = new THREE.Mesh(tyre, W.iron); w.position.set(x, 0.34, 0); add(w, { to: bike }); }
+  const tube = (a, b) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), m = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, A.distanceTo(B), 6), frameM); m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()); add(m, { to: bike }); };
+  tube([-0.52, 0.34, 0], [-0.05, 0.34, 0]); tube([-0.05, 0.34, 0], [-0.16, 0.8, 0]); tube([-0.52, 0.34, 0], [-0.16, 0.8, 0]); tube([-0.05, 0.34, 0], [0.4, 0.82, 0]); tube([-0.16, 0.8, 0], [0.4, 0.82, 0]); tube([0.52, 0.34, 0], [0.4, 0.95, 0]);
+  box(0.2, 0.04, 0.08, W.iron, -0.18, 0.84, 0, { to: bike }); box(0.04, 0.04, 0.46, W.iron, 0.4, 0.96, 0, { to: bike });
+  const basket = box(0.3, 0.2, 0.3, kit.mat(ctx, { color: 0xb08a5a, rough: 0.9 }), 0.62, 0.86, 0, { to: bike });
+  const manhole = cyl(0.36, 0.36, 0.02, kit.mat(ctx, { color: 0x5a5462, rough: 0.85 }), 0.9, 0.01, 0.6, { cast: false });
+  manhole.name = 'manhole';
+
+  // festoon lights strung across the lane between the fronts: warm fBulbs on a sagging wire (a tight halo each)
+  const fest = named(new THREE.Group(), 'festoon'); root.add(fest);
+  const fBulbs = [], wireM = kit.mat(ctx, { color: 0x6a6470, rough: 0.8 });
+  for (const [z, y, sag] of [[1.5, 7.2, 1.1], [-4.5, 6.6, 0.9], [-10, 6.2, 0.8]]) {
+    const pts = []; for (let i = 0; i <= 16; i++) { const k = i / 16, x = -W2 + 2 * W2 * k; pts.push(new THREE.Vector3(x, y - sag * 4 * k * (1 - k) + 0.25 * k, z + 0.6 * Math.sin(k * Math.PI))); }
+    const curve = new THREE.CatmullRomCurve3(pts); add(new THREE.Mesh(new THREE.TubeGeometry(curve, 32, 0.015, 4), wireM), { to: fest, cast: false });
+    for (let i = 1; i < 14; i++) fBulbs.push(curve.getPoint(i / 14).add(new THREE.Vector3(0, -0.09, 0)));
+  }
+  const fBulbI = new THREE.InstancedMesh(new THREE.SphereGeometry(0.075, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), fBulbs.length);
+  { const q = new THREE.Object3D(); fBulbs.forEach((p, i) => { q.position.copy(p); q.updateMatrix(); fBulbI.setMatrixAt(i, q.matrix); fBulbI.setColorAt(i, lin(i % 5 === 2 ? [255, 150, 190] : [255, 200, 130]).multiplyScalar(2.2)); }); }
+  add(fBulbI, { to: fest, cast: false });
   return {
     root, spots, start: 'street', paths, things, lights,
-    camera: { near: 0.1, far: 1500, portrait: { vfov: 102, pitch: 7 } },   // the street sees to the horizon; a tall phone gets the tower and the sky
+    camera: { near: 0.1, far: 1500, portrait: { vfov: 102 } },   // the street sees to the horizon; a tall phone gets the tower and the sky
     background: col([40, 30, 70]),
     fog: new THREE.Fog(col([130, 84, 120]), 60, 420),
     environment, environmentIntensity: 0.8,
-    grade: { exposure: 1.15 },
+    grade: { exposure: 1.7 },
     freezeAt: 7.3,
     update(dt, t) {
       for (const u of ups) u(dt, t);
+      city.update(dt, t);
       if (reduced) return;
       breeze = 0.25 + 0.5 * nBreeze(t * 0.1);
-      for (const b of beams) { b.pivot.rotation.set(-0.35 + 0.22 * Math.sin(t * b.sp * 0.7 + b.ph), t * b.sp + b.ph, 0, 'YXZ'); b.pivot.rotation.z = 0.32 * Math.sin(t * b.sp + b.ph); }
       magK = kit.ease(magK, magOn, dt, 4); magM.emissiveIntensity = (0.45 + 0.35 * nMag(t * 0.8)) * (0.3 + 0.7 * magK);
       dishLampM.color.copy(lin([120, 255, 255])).multiplyScalar(0.3 + 2.5 * dishBlink(t));
       for (const s of switchers) paintWin(s.i, s.b(t) ? !wins[s.i].on : wins[s.i].on);
@@ -431,7 +433,7 @@ export function build(ctx) {
       smearM.opacity = 0.45 + 0.5 * nMag(t * 2.3 + 40); smearTex.offset.y = 0.04 * Math.sin(t * 1.7) * nBreeze(t * 0.6);
       catHead.rotation.y = 0.5 * Math.sin(t * 0.13) * nBreeze(t * 0.2);
     },
-    status: () => `stars ${stars.live} · breeze ${breeze.toFixed(1)}`,
-    dispose() { root.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { for (const v of Object.values(m)) if (v && v.isTexture) v.dispose(); m.dispose(); } }); environment.dispose(); },
+    status: () => `stars ${city.stars.live} · breeze ${breeze.toFixed(1)}`,
+    dispose() { root.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { for (const v of Object.values(m)) if (v && v.isTexture) v.dispose(); m.dispose(); } }); environment.dispose(); city.dispose(); },
   };
 }
