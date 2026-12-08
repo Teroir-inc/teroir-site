@@ -112,6 +112,13 @@ for (const f of files) {
   ok(mod.meta && mod.meta.id === id && typeof mod.meta.name === 'string' && typeof mod.build === 'function', `${id}: exports meta { id: '${id}', name } and build(ctx)`);
   let S; try { S = await mod.build(await withModels(mod, ctxFor(2, false))); } catch (e) { ok(false, `${id}: build() throws (${e.message})`); continue; }
   ok(S.root && S.root.isObject3D, `${id}: build returns a root Object3D`);
+  { // every labelled thing keeps its chip at the start view unless it names another place (12-08: a rule on `spot` hid the lab's 4 doors live)
+    const { chipHere } = await import(pathToFileURL(path.join(ROOT, 'ww/3d/engine.js')).href), start = S.start || Object.keys(S.spots || {})[0];
+    const lab = (S.things || []).filter(t => t.label), here = lab.filter(t => chipHere(t, start)), away = lab.filter(t => t.place && t.place !== start);
+    ok(here.length >= 1 && here.length + away.length === lab.length && lab.every(t => chipHere({ ...t, place: undefined }, start)),
+      `${id}: ${here.length} of ${lab.length} labelled things may show a chip at the start view (${start}); only a thing's own place hides it, never its walk-up spot`);
+    if (id === 'lab') ok(['up', 'down', 'lock'].every(k => here.some(t => t.id === k)), 'lab: its door chips (up, down, lock) show at the start view');
+  }
   // a scene's inventory: the named objects its build must contain, attached and visible (a line of code hidden behind a
   // trailing // comment once dropped a room's curtains without a sound, and the room was judged without them)
   if (mod.inventory !== undefined && S.root) {
