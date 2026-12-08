@@ -270,7 +270,7 @@
   }
  },
  "street": {
-  "note": "the hub: the fixed view down the seaside lane at dusk (site-street)",
+  "note": "the hub: the building the rooms live in, seen from across the square at dusk (site-street)",
   "objects": {
    "festoon lights": [
     "festoon",
@@ -278,14 +278,6 @@
     "string of lights",
     "fairy lights",
     "bulbs"
-   ],
-   "bookshop": [
-    "bookshop",
-    "book shop",
-    "bookstore",
-    "books",
-    "shelves",
-    "shelf"
    ],
    "kiosk": [
     "kiosk",
@@ -322,18 +314,6 @@
     "street lamp",
     "lamppost"
    ],
-   "arch": [
-    "arch",
-    "archway",
-    "gate"
-   ],
-   "cinema": [
-    "cinema",
-    "theater",
-    "theatre",
-    "marquee",
-    "movie"
-   ],
    "tower": [
     "tower",
     "skyscraper",
@@ -362,9 +342,6 @@
    "windows": [
     "window"
    ],
-   "balconies": [
-    "balcon"
-   ],
    "awning": [
     "awning",
     "canopy"
@@ -377,17 +354,6 @@
     "setts",
     "bricks",
     "street"
-   ],
-   "crossing": [
-    "crossing",
-    "zebra",
-    "crosswalk"
-   ],
-   "poster": [
-    "poster",
-    "billboard",
-    "sign board",
-    "signboard"
    ],
    "bollards": [
     "bollard",
@@ -405,6 +371,81 @@
     "sky",
     "dusk",
     "twilight"
+   ],
+   "building": [
+    "building",
+    "facade",
+    "storefront",
+    "shopfront",
+    "house",
+    "block"
+   ],
+   "helix": [
+    "helix",
+    "dna",
+    "spiral",
+    "double spiral"
+   ],
+   "tube": [
+    "tube",
+    "cylinder",
+    "column of light"
+   ],
+   "cinema screen": [
+    "screen",
+    "cinema",
+    "film",
+    "movie",
+    "projection"
+   ],
+   "curtain": [
+    "curtain",
+    "drape"
+   ],
+   "bookshelves": [
+    "bookshel",
+    "bookcase",
+    "books",
+    "shelves",
+    "shelf",
+    "bookshop",
+    "bookstore"
+   ],
+   "vault ring": [
+    "ring",
+    "vault",
+    "safe",
+    "wheel"
+   ],
+   "chandelier": [
+    "chandelier"
+   ],
+   "neon hoop": [
+    "hoop",
+    "ring of neon",
+    "neon ring",
+    "circle"
+   ],
+   "billboard": [
+    "billboard",
+    "poster",
+    "sign board",
+    "signboard"
+   ],
+   "mullions": [
+    "mullion",
+    "window frame",
+    "frames",
+    "glazing",
+    "glass"
+   ],
+   "cornice": [
+    "cornice",
+    "parapet",
+    "ledge"
+   ],
+   "neighbour": [
+    "neighbo"
    ]
   },
   "hero": "searchlights sweep",
@@ -471,6 +512,21 @@
    "puddle shimmer": [
     "puddle",
     "reflection"
+   ],
+   "helix turning": [
+    "helix",
+    "spiral",
+    "dna",
+    "turn",
+    "rotat",
+    "spin"
+   ],
+   "screen flicker": [
+    "screen",
+    "film",
+    "flicker",
+    "cinema",
+    "movie"
    ]
   }
  }
