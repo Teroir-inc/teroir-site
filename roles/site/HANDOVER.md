@@ -78,9 +78,12 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   2D (flat: ['backroom'] in shop.js; ?flat=1 doors). ?3d=0 forces all 2D. Doors take two taps (walk up, then go).
 - BACKROOM is LIVE in 3D (#222 ed9551b): own searchlights across the back glass (gate f blind 7.6%, 4 movers); THE DEN's
   curtain always enters the den scene. Prod walk FREE 6 -> backroom 3 -> den 2 -> back -> FREE pass. flat list now empty.
-- TOWER (hub, street.js) on 3d-street cbb60c4: all gates pass (exterior class: b 88-125/35%, c = facade pattern, blind),
-  pairwise 3/3 vs the live 2D street; vermillioncityexotics suite (sign, no link). NOT flipped: Wyatt looks first at
-  https://tower-vce.teroir-site.pages.dev/ww/?3d=1. Details: roles/site-street/HANDOVER.md on that branch.
+- HUB LIVE IN 3D (#223 0e7c99c, Wyatt GO 12-08): ww/index.html data-3d-on="alley street": the alley (alley.js) first,
+  "the tower ›" cranes up into the tower view (street.js, ?room=street), "‹ the street" back down. Prod walks: 8 start
+  views, every door, no-WebGL 2D fallback all pass. Details: roles/site-street/HANDOVER.md.
+- Owner rule 12-08: a W 3D place that passes its gates goes live without his look (freeze checks + prod walks still).
+- Walk tools (scratch w3): walkall.py BASE PREFIX (all start views + doors), walkurl.py (address-checked taps; trust
+  it over walkall's chip-count OK), nogl.py (no-WebGL fallback), shot3dp.py (SEC/PAGE env).
 - Previews: wrangler is tools/node_modules/.bin/wrangler; bao needs -mount=secret.
 - Contract ww/3d/SCENE-API.md (not published). three 0.187 + GLTFLoader vendored (scripts/three_vendor.sh). Engine
   ww/3d/engine.js (HDR, bloom, round-dot pass, walks, curtains, page API = the 2D portal's). Kit ww/3d/kit.js. Test
