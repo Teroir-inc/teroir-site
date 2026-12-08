@@ -101,6 +101,18 @@
     "gleam",
     "shine",
     "sparkle"
+   ],
+   "searchlights": [
+    "searchlight",
+    "streak",
+    "beam",
+    "sweep"
+   ],
+   "city lights": [
+    "star",
+    "twinkl",
+    "skyscraper",
+    "beacon"
    ]
   }
  },

@@ -5,9 +5,12 @@
 // The address of a door into another room of this page: ?room=<scene>, and #<spot> for where to stand. boot.js reads
 // it: when that room runs in 3D here it mounts its scene at that spot; when it does not, the page's 2D world opens at the
 // place of that name (a 2D place or a curtain, e.g. #backroom).
-export function doorURL(href, scene, spot = '') {
+// flat: the place is not 3D yet (a scene's `flat` list), so ?3d=0 gives the page's 2D world there.
+export function doorURL(href, scene, spot = '', flat = false) {
   if (!/^[a-z0-9-]+$/.test(scene || '')) return '';
-  const u = new URL(href); u.searchParams.set('room', scene); u.hash = /^[a-z0-9-]+$/.test(spot || '') ? spot : ''; return u.href;
+  const u = new URL(href); u.searchParams.set('room', scene); u.hash = /^[a-z0-9-]+$/.test(spot || '') ? spot : '';
+  if (flat) u.searchParams.set('3d', '0'); else if (u.searchParams.get('3d') === '0') u.searchParams.delete('3d');
+  return u.href;
 }
 
 // From the 2D world: a curtain whose id names a room that runs in 3D here (and the browser can draw it) is a door into
