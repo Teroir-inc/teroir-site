@@ -38,12 +38,13 @@ export function build(ctx) {
   // what metal reflects: the night sky above, the lit city all round the horizon, the moon, the club's pink and cyan
   const environment = envGlow(ctx, [[0, '#202860'], [0.42, '#3a3a78'], [0.5, '#9070b0'], [0.56, '#3a2a58'], [1, '#1a1426']],
     [[0.62, 0.2, 0.05, '#fff6e0'], [0.25, 0.5, 0.12, '#ff40c0'], [0.75, 0.48, 0.1, '#30e0ff'], [0.5, 0.5, 0.15, '#ffb060']]);
-  const moon = new THREE.Mesh(new THREE.CircleGeometry(12, 40), basic({ color: 0xfff3dc, fog: false, toneMapped: false }));
+  const moon = new THREE.Mesh(new THREE.CircleGeometry(7, 40), basic({ color: 0xfff6e4, fog: false, toneMapped: false }));
+  moon.material.color.multiplyScalar(1.5);   // v14 (judges): 40% smaller and crisp, not a big flat grey disc
   // (v12: in the fixed view, top left, clear of the hoop; v13: a mid-line comment had swallowed the add)
   moon.position.set(-90, 140, -457); moon.lookAt(0, 0, 0); root.add(moon);   // (v13: inside the sky domes, so its chip is not hidden behind them)
-  const halo = new THREE.Mesh(new THREE.CircleGeometry(50, 40), keep(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+  const halo = new THREE.Mesh(new THREE.CircleGeometry(18, 40), keep(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
     vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-    fragmentShader: 'varying vec2 vU; void main(){ float d = length(vU-0.5)*2.0; gl_FragColor = vec4(vec3(0.55,0.5,0.7)*pow(max(0.0,1.0-d),3.0)*0.6,1.0); }' })));
+    fragmentShader: 'varying vec2 vU; void main(){ float d = length(vU-0.5)*2.0; gl_FragColor = vec4(vec3(0.55,0.5,0.7)*pow(max(0.0,1.0-d),5.0)*0.9,1.0); }' })));
   halo.position.copy(moon.position).multiplyScalar(1.001); halo.lookAt(0, 0, 0); root.add(halo);
 
   // light: the moon (the one shadow-casting light over the whole deck: the railing posts lay stripes across it), a
@@ -109,14 +110,16 @@ export function build(ctx) {
   ground.rotation.x = -Math.PI / 2; ground.position.y = -DROP; root.add(ground);
   // the searchlights: from the streets, sweeping the sky
   const beams = [];
-  const beamAt = (x, z, color, phase, lean = 0.32, len = 1100) => {
-    const b = new THREE.Mesh(keep(beamGeo(ctx, len, 1.4, 22)), beamMaterial(ctx, color, { strength: 0.15, fall: 0.9 }));   // (v12 narrower: a wide one filled the ring)
+  const beamAt = (x, z, color, phase, bias, lean = 0.08, len = 600) => {
+    // v14 (judges): they read as opaque grey bars through the hoop: a third as wide at the source, fading out by mid-sky
+    const b = new THREE.Mesh(keep(beamGeo(ctx, len, 0.5, 8)), beamMaterial(ctx, color, { strength: 0.5, fall: 2.0 }));   // (v12 narrower: a wide one filled the ring)
     const piv = new THREE.Group(); piv.position.set(x, -DROP, z); piv.add(b); root.add(piv);
-    beams.push({ piv, phase, lean, speed: 0.17 + r() * 0.1 }); disposables.push(b.material);
+    beams.push({ piv, phase, bias, lean, speed: 0.17 + r() * 0.1 }); disposables.push(b.material);
   };
   // v12: behind the skyline, straight ahead: they sweep through the ring and up into the dark top of the sky
-  beamAt(-70, -330, 0xbcd4ff, 0); beamAt(45, -380, 0xd8c8ff, 2.1); beamAt(-20, -460, 0xff9ad8, 4.0, 0.24); beamAt(120, -350, 0xbcd4ff, 1.2, 0.36); beamAt(-150, -420, 0xb8c4ff, 3.1, 0.3);
-  tickers.push((dt, t) => { for (const b of beams) { b.piv.rotation.z = Math.sin(t * b.speed + b.phase) * b.lean; b.piv.rotation.x = -0.25 + Math.cos(t * b.speed * 0.7 + b.phase) * 0.18; } });
+  // v14: each leans outward (bias), so the sweep stays off the hoop's centre
+  beamAt(-60, -400, 0x8ab0ff, 0, 0.14); beamAt(70, -420, 0xb49cff, 2.1, -0.14); beamAt(-115, -460, 0xff6ad0, 4.0, 0.06); beamAt(120, -440, 0x8ab0ff, 1.2, -0.08); beamAt(-100, -520, 0xc0a8ff, 3.1, 0.2);
+  tickers.push((dt, t) => { for (const b of beams) { b.piv.rotation.z = b.bias + Math.sin(t * b.speed + b.phase) * b.lean; b.piv.rotation.x = -0.25 + Math.cos(t * b.speed * 0.7 + b.phase) * 0.18; } });
 
   // ---------------------------------------------------------------- our roof: the deck and its edge
   // v12: warm teak
@@ -131,7 +134,10 @@ export function build(ctx) {
         g.fillStyle = hgt ? '#6a6a6a' : 'rgba(30,20,14,0.7)'; for (const ny of [y + 6, y + len - 8]) { g.fillRect(x + w * 0.25, ny, 2, 2); g.fillRect(x + w * 0.7, ny, 2, 2); }   // screws at the joints
         y += len; } }
   }, [18, 9]);
-  const deck = mesh(new THREE.PlaneGeometry(30, 28), std({ map: deckS.map, bumpMap: deckS.bump, bumpScale: 1.2, roughnessMap: deckS.bump, roughness: 0.9, metalness: 0.0, color: 0xb8b0a4 }), { cast: false });   // v13: boards toward the hoop, grain, joints, worn edges, raked by the lamp   // v2: pale teak, so the slat shadows read; v12 warmer
+  const deckG = new THREE.PlaneGeometry(30, 28, 1, 28);
+  // v14 (judges): the near boards washed out pink and beige: darker toward you (world z = -0.5 - local y), warmer wood
+  { const pa = deckG.attributes.position, col = []; for (let i = 0; i < pa.count; i++) { const zw = -0.5 - pa.getY(i), f = 1 - 0.5 * Math.min(1, Math.max(0, zw) / 4); col.push(f, f, f); } deckG.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); }
+  const deck = mesh(deckG, std({ map: deckS.map, bumpMap: deckS.bump, bumpScale: 1.2, roughnessMap: deckS.bump, roughness: 0.9, metalness: 0.0, color: 0xc8a684, vertexColors: true }), { cast: false });   // v13: boards toward the hoop, grain, joints, worn edges, raked by the lamp   // v2: pale teak, so the slat shadows read; v12 warmer
   deck.rotation.x = -Math.PI / 2; deck.position.set(0, 0, -0.5); root.add(deck);
   const conS = surf(256, 128, 21, (g, W, H, rnd, hgt) => {
     g.fillStyle = hgt ? '#9a9a9a' : '#8a8494'; g.fillRect(0, 0, W, H);
@@ -342,27 +348,31 @@ export function build(ctx) {
   }
   // g1: the steamer trunk by the bar: gold light from under its lid
   {
-    const g = new THREE.Group(); g.position.set(0.72, 0, 1.6); g.rotation.y = -0.3; g.scale.setScalar(0.5); root.add(g);   // (v13: the near thing, lower right, whole in frame)
-    // v13: a real trunk: creased leather with a worn rim, brass corners, two straps with buckles
-    const lS = surf(128, 64, 51, (c, W, H, rnd, hgt) => { c.fillStyle = hgt ? '#a0a0a0' : '#8a4a34'; c.fillRect(0, 0, W, H);
-      for (let i = 0; i < 60; i++) { c.fillStyle = hgt ? `rgba(0,0,0,${0.15 + rnd() * 0.25})` : `rgba(${rnd() < 0.6 ? '60,26,18' : '190,120,90'},${0.15 + rnd() * 0.25})`; c.fillRect(rnd() * W, rnd() * H, 2 + rnd() * 14, 1); }
-      if (!hgt) { c.fillStyle = 'rgba(220,170,130,0.35)'; c.fillRect(0, 0, W, 2); c.fillRect(0, H - 2, W, 2); c.fillRect(0, 0, 2, H); c.fillRect(W - 2, 0, 2, H); } });
-    const leather = std({ color: 0x9a5a44, roughness: 0.7, map: lS.map, bumpMap: lS.bump, bumpScale: 1.0 }), brass = std({ color: 0xd8aa50, metalness: 0.9, roughness: 0.35 });
-    const strapM = std({ color: 0x6a3c2c, roughness: 0.8 });
+    const g = new THREE.Group(); g.position.set(0.72, 0, 1.6); g.rotation.y = -0.3; g.scale.setScalar(0.6); root.add(g);   // (v13: the near thing, lower right, whole in frame)
+    // v14 (judges): the v13 trunk read as a red-brown lump on the warm deck: a deep teal steamer trunk with two oak
+    // slats, a flat lid with a pale edge that catches the key, and big brass corners
+    const lS = surf(128, 64, 51, (c, W, H, rnd, hgt) => { c.fillStyle = hgt ? '#a0a0a0' : '#2a5866'; c.fillRect(0, 0, W, H);
+      for (let i = 0; i < 50; i++) { c.fillStyle = hgt ? `rgba(0,0,0,${0.1 + rnd() * 0.2})` : `rgba(${rnd() < 0.6 ? '14,40,48' : '90,140,150'},${0.15 + rnd() * 0.2})`; c.fillRect(rnd() * W, rnd() * H, 2 + rnd() * 12, 1); } });
+    const leather = std({ color: 0x5c6264, roughness: 0.7, map: lS.map, bumpMap: lS.bump, bumpScale: 0.8 });   // (dark: whole in the key, a brighter one washed into the deck)
+    const brass = std({ color: 0xf0c468, metalness: 0.5, roughness: 0.35, emissive: 0x3a2606 });
+    const strapM = std({ color: 0x9a6a40, roughness: 0.75 }), edgeM = std({ color: 0xf4e2bc, roughness: 0.5, emissive: 0x3a2c18 });
     const box = mesh(new THREE.BoxGeometry(1.2, 0.6, 0.7), leather); box.position.y = 0.32; g.add(box);
-    for (const x of [-0.36, 0.36]) { const strap = mesh(new THREE.BoxGeometry(0.09, 0.63, 0.72), strapM); strap.position.set(x, 0.32, 0); g.add(strap);
-      const buckle = mesh(new THREE.BoxGeometry(0.11, 0.09, 0.02), brass); buckle.position.set(x, 0.42, 0.365); g.add(buckle); }
-    for (const x of [-0.58, 0.58]) for (const y of [0.04, 0.6]) for (const z of [-0.33, 0.33]) { const cn = mesh(new THREE.BoxGeometry(0.09, 0.09, 0.09), brass); cn.position.set(x, y, z); g.add(cn); }
+    for (const y of [0.2, 0.46]) { const slat = mesh(new THREE.BoxGeometry(1.22, 0.07, 0.72), strapM); slat.position.set(0, y, 0); g.add(slat); }
+    for (const x of [-0.55, 0.55]) for (const y of [0.07, 0.57]) for (const z of [-0.31, 0.31]) { const cn = mesh(new THREE.BoxGeometry(0.15, 0.15, 0.15), brass); cn.position.set(x, y, z); g.add(cn); }
     const lidP = new THREE.Group(); lidP.position.set(0, 0.62, -0.35); g.add(lidP);
-    const lid = mesh(new THREE.CylinderGeometry(0.35, 0.35, 1.2, 20, 1, false, 0, Math.PI), leather); lid.rotation.z = Math.PI / 2; lid.rotation.y = Math.PI / 2; lid.scale.set(1, 1, 0.5); lid.position.set(0, 0, 0.35); lidP.add(lid);
+    const lid = mesh(new THREE.BoxGeometry(1.2, 0.16, 0.7), leather); lid.position.set(0, 0.08, 0.35); lidP.add(lid);
+    const edge = mesh(new THREE.BoxGeometry(1.24, 0.035, 0.035), edgeM, { cast: false }); edge.position.set(0, 0.0, 0.71); lidP.add(edge);
+    for (const x of [-0.55, 0.55]) { const lc = mesh(new THREE.BoxGeometry(0.15, 0.17, 0.15), brass); lc.position.set(x, 0.08, 0.63); lidP.add(lc); }
     lidP.rotation.x = -0.32;
     const insideMat = std({ color: 0x604830, emissive: 0xffc860, emissiveIntensity: 2.5 });
     const inside = mesh(new THREE.PlaneGeometry(1.1, 0.6), insideMat, { cast: false }); inside.rotation.x = -Math.PI / 2; inside.position.set(0, 0.61, 0); g.add(inside);
-    const lockp = mesh(new THREE.BoxGeometry(0.12, 0.14, 0.03), brass); lockp.position.set(0, 0.55, 0.36); g.add(lockp);
+    const lockp = mesh(new THREE.BoxGeometry(0.14, 0.16, 0.03), brass); lockp.position.set(0, 0.55, 0.36); g.add(lockp);
     const shaft = new THREE.Mesh(keep(beamGeo(ctx, 2.2, 0.55, 0.9, 16)), beamMaterial(ctx, 0xffc860, { strength: 0.5, fall: 1.2 })); shaft.position.set(0, 0.6, 0); g.add(shaft); disposables.push(shaft.material);
     const lamp = new THREE.PointLight(0xffc060, 6, 4, 1.8); lamp.position.set(0, 1.0, 0.1); g.add(lamp);
     lights.g1 = switchable(ctx, 'g1', { mats: [insideMat], lamps: [lamp], objs: [shaft], pulse: 0.1 });
-    states.push(() => { lidP.rotation.x = -0.08 - 0.32 * lights.g1.k; });
+    states.push(() => { lidP.rotation.x = -0.36 * lights.g1.k; });   // v14: shut while off, so it reads as one trunk
+    // v14: the slat shadows striped it into an unreadable lump: it takes the key whole
+    g.traverse(o => { if (o.isMesh) o.receiveShadow = false; });
     thing('g1', 'files', hitBox(ctx, g, 1.3, 1.0, 0.9), { label: 'downloads ›', at: [0.72, 0.6, 1.6], flash: [255, 200, 96] });
     spots.g1 = { pos: [0.4, 1.5, 4.6], look: [0.72, 0.4, 1.6] };
   }
@@ -397,18 +407,17 @@ export function build(ctx) {
   {
     const g = new THREE.Group(); g.position.copy(moon.position); root.add(g);
     lights.up = switchable(ctx, 'up', { objs: [halo], on: true });
-    thing('up', 'up', hitBox(ctx, g, 50, 50, 8), { label: '↑ the sky', at: [moon.position.x, moon.position.y + 42, moon.position.z], flash: [43, 232, 255] });   // (v13: the chip sits above the moon, not on it)
+    thing('up', 'up', hitBox(ctx, g, 30, 30, 8), { label: '↑ the sky', at: [moon.position.x, moon.position.y + 26, moon.position.z], flash: [43, 232, 255] });   // (v13: the chip sits above the moon, not on it)
     spots.up = { pos: [0, 1.6, 6.0], look: [moon.position.x, moon.position.y, moon.position.z] };
   }
-  // down: the open hatch in the deck, the studio's pink light coming up through it, its ladder standing out of it
+  // down: the open hatch in the deck, the studio's pink light coming up through it (v14: its ladder rails out; they read as stray posts)
   {
     const g = new THREE.Group(); g.position.set(-0.3, 0, 2.9); g.scale.setScalar(0.5); root.add(g);   // (v12: near, right of the middle)
     const rim = mesh(new THREE.BoxGeometry(1.5, 0.08, 1.2), steel); rim.position.y = 0.0; g.add(rim);
     const holeMat = std({ color: 0x383038, emissive: 0xff4fb0, emissiveIntensity: 0.6 });
     const hole = mesh(new THREE.PlaneGeometry(1.3, 1.0), holeMat, { cast: false }); hole.rotation.x = -Math.PI / 2; hole.position.y = 0.045; g.add(hole);
-    for (const x of [-0.3, 0.3]) { const rail = mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.1, 8), steel); rail.position.set(x, 0.55, 0.3); rail.rotation.x = -0.25; g.add(rail); }
     const glow = new THREE.Mesh(keep(beamGeo(ctx, 2.2, 0.6, 0.85, 16)), beamMaterial(ctx, 0xff4fb0, { strength: 0.022, fall: 1.8 })); g.add(glow); disposables.push(glow.material);
-    const lamp = new THREE.PointLight(0xff4fb0, 3, 5, 1.8); lamp.position.set(0, 0.6, 0); g.add(lamp);
+    const lamp = new THREE.PointLight(0xff4fb0, 1.0, 2.5, 1.8); lamp.position.set(0, 0.6, 0); g.add(lamp);   // v14: less pink over the near deck
     lights.down = switchable(ctx, 'down', { mats: [holeMat], lamps: [lamp], on: true, pulse: 0.1 });
     thing('down', 'down', hitBox(ctx, g, 1.3, 1.0, 1.3), { label: '↓ the studio', at: [g.position.x, 0.3, g.position.z], flash: [255, 79, 176] });
     spots.down = { pos: [-0.3, 1.7, 5.2], look: [-0.3, 0, 2.9] };
