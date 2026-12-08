@@ -37,15 +37,50 @@ export function build(ctx) {
   const glow = (c, k) => new THREE.MeshBasicMaterial({ color: lin(c).multiplyScalar(k), toneMapped: false });
 
   // ---- materials (the albedo floor: nothing lit under sRGB 0x38, walls 0x60-0x88 with hue, the pavement paler than the walls)
+  // ---- surfaces with texture (owner 12-08: "give everything more texture at that finer size"): each big surface gets a
+  // colour map and a bump map drawn from the same pattern (the low sun rakes across it), sized in metres: uvm() scales a
+  // box's UVs by its faces' sizes, so one tile is `unit` metres wherever it is used
+  const surf = (W_, H_, draw, rough = 0.85, color = 0xffffff, bumpScale = 1.2) => {
+    const map = kit.tex(ctx, W_, H_, (c, w, h) => draw(c, w, h, false)), bump = kit.tex(ctx, W_, H_, (c, w, h) => draw(c, w, h, true), { srgb: false });
+    for (const t of [map, bump]) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    const m = kit.mat(ctx, { color, rough, map }); m.bumpMap = bump; m.bumpScale = bumpScale; return m;
+  };
+  const uvm = (mesh, unit) => { const g = mesh.geometry, uv = g.attributes.uv, P = g.parameters, S = [[P.depth, P.height], [P.depth, P.height], [P.width, P.depth], [P.width, P.depth], [P.width, P.height], [P.width, P.height]];
+    for (let f = 0; f < 6; f++) for (let v = 0; v < 4; v++) { const i = f * 4 + v; uv.setXY(i, uv.getX(i) * S[f][0] / unit, uv.getY(i) * S[f][1] / unit); } return mesh; };
+  const R_ = (r, a, b) => a + (b - a) * r();
+  const blot = (c, r, w, h, n, smin, smax, dark, light, bump) => { for (let i = 0; i < n; i++) { const x = r() * w, y = r() * h, s_ = R_(r, smin, smax), d = r() < 0.5; const g = c.createRadialGradient ? c.createRadialGradient(x, y, 0, x, y, s_) : null; const k = R_(r, 0.03, 0.09);
+    if (g) { g.addColorStop(0, d ? `rgba(${dark},${k})` : `rgba(${light},${k})`); g.addColorStop(1, d ? `rgba(${dark},0)` : `rgba(${light},0)`); c.fillStyle = g; c.fillRect(x - s_, y - s_, 2 * s_, 2 * s_); } } };
+  const speck = (c, r, w, h, n, a) => { for (let i = 0; i < n; i++) { const v = r() < 0.5 ? 0 : 255; c.fillStyle = `rgba(${v},${v},${v},${(a * r()).toFixed(3)})`; c.fillRect(r() * w | 0, r() * h | 0, 1 + (r() * 2 | 0), 1 + (r() * 2 | 0)); } };
+  // the pavement: 60 cm flags, each its own tone, mottled and speckled, chipped at the corners, dark joints (a 1.2 m tile)
+  const paveM = surf(256, 256, (c, w, h, B) => { const r = ctx.rand(3), q = w / 2;
+    c.fillStyle = B ? '#202020' : '#6e6460'; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const t = 0.88 + r() * 0.16, x = i * q + 3, y = j * q + 3, s_ = q - 6;
+      c.fillStyle = B ? '#c8c8c8' : `rgb(${214 * t | 0},${198 * t | 0},${182 * t | 0})`; c.fillRect(x, y, s_, s_);
+      c.fillStyle = B ? '#e4e4e4' : `rgba(255,248,236,0.18)`; c.fillRect(x + 2, y + 2, s_ - 4, 3); c.fillStyle = B ? '#9a9a9a' : 'rgba(60,40,30,0.16)'; c.fillRect(x, y + s_ - 4, s_, 4);   // worn top edge, a darker foot
+      if (r() < 0.5) { c.fillStyle = B ? '#303030' : '#6e6460'; c.beginPath(); c.moveTo(x + s_, y); c.lineTo(x + s_ - 10, y); c.lineTo(x + s_, y + 9); c.fill(); } }
+    blot(c, r, w, h, 70, 6, 26, B ? '0,0,0' : '70,50,40', B ? '255,255,255' : '255,240,220'); speck(c, r, w, h, 1400, B ? 0.5 : 0.35); }, 0.82);
+  // the road: setts, small rounded stones in staggered rows (a 1 m tile)
+  const roadM = surf(256, 256, (c, w, h, B) => { const r = ctx.rand(4), rows = 7, cols = 5, rh = h / rows, cw = w / cols;
+    c.fillStyle = B ? '#101010' : '#4e4858'; c.fillRect(0, 0, w, h);
+    for (let j = 0; j < rows; j++) for (let i = -1; i < cols; i++) { const x = i * cw + (j % 2 ? cw / 2 : 0) + 2, y = j * rh + 2, t = 0.8 + r() * 0.35;
+      if (B) { const g = c.createRadialGradient ? c.createRadialGradient(x + cw / 2, y + rh / 2, 2, x + cw / 2, y + rh / 2, cw * 0.6) : null; if (g) { g.addColorStop(0, '#f0f0f0'); g.addColorStop(1, '#505050'); c.fillStyle = g; } }
+      else c.fillStyle = `rgb(${200 * t | 0},${188 * t | 0},${206 * t | 0})`;
+      c.fillRect(x, y, cw - 4, rh - 4); }
+    blot(c, r, w, h, 40, 10, 40, B ? '0,0,0' : '40,30,50', B ? '255,255,255' : '230,210,230'); speck(c, r, w, h, 900, 0.4); }, 0.9, 0xb0a8b4, 1.6);
+  // building fronts: lime plaster, mottled and speckled, faint hairline cracks and a weathered streak or two (a 3 m tile,
+  // tinted by each wall's colour)
+  const plasterParts = (c, w, h, B) => { const r = ctx.rand(5);
+    c.fillStyle = B ? '#808080' : '#ece4dc'; c.fillRect(0, 0, w, h);
+    blot(c, r, w, h, 160, 10, 60, B ? '0,0,0' : '90,70,60', B ? '255,255,255' : '255,250,240'); speck(c, r, w, h, 3000, B ? 0.6 : 0.25);
+    c.strokeStyle = B ? 'rgba(0,0,0,0.6)' : 'rgba(60,40,30,0.25)'; c.lineWidth = 1; for (let i = 0; i < 6; i++) { let x = r() * w, y = r() * h; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 8; k++) { x += R_(r, -8, 8); y += R_(r, 4, 14); c.lineTo(x, y); } c.stroke(); }
+    if (!B) for (let i = 0; i < 4; i++) { const x = r() * w, g = c.createLinearGradient ? c.createLinearGradient(0, 0, 0, h) : null; if (g) { g.addColorStop(0, 'rgba(70,50,40,0.10)'); g.addColorStop(1, 'rgba(70,50,40,0)'); c.fillStyle = g; c.fillRect(x, 0, R_(r, 8, 24), h); } }
+    c.fillStyle = B ? 'rgba(0,0,0,0.5)' : 'rgba(60,44,36,0.18)'; for (let y = 0; y < h; y += h / 6) c.fillRect(0, y, w, 2);   // the courses of the render, 50 cm
+  };
+  const plaster = { map: kit.tex(ctx, 512, 512, (c, w, h) => plasterParts(c, w, h, false)), bump: kit.tex(ctx, 512, 512, (c, w, h) => plasterParts(c, w, h, true), { srgb: false }) };
+  for (const t of Object.values(plaster)) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   const W = {
-    pave: kit.mat(ctx, { color: 0xffffff, rough: 0.85, map: kit.tex(ctx, 256, 256, (c, w, h) => {   // pale flags, 60 cm, dark joints
-      c.fillStyle = '#857a72'; c.fillRect(0, 0, w, h); const r = ctx.rand(3);
-      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const t = 0.9 + r() * 0.14; c.fillStyle = `rgb(${210 * t | 0},${194 * t | 0},${178 * t | 0})`; c.fillRect(i * 64 + 3, j * 64 + 3, 58, 58); }
-    }, { repeat: [1, 26] }) }),
-    road: kit.mat(ctx, { color: 0x6e6676, rough: 0.9, map: kit.tex(ctx, 128, 128, (c, w, h) => {   // setts: small stones in rows
-      c.fillStyle = '#6a6272'; c.fillRect(0, 0, w, h); const r = ctx.rand(4);
-      for (let j = 0; j < 8; j++) for (let i = 0; i < 6; i++) { const t = 0.85 + r() * 0.3, o = j % 2 ? 10 : 0; c.fillStyle = `rgb(${205 * t | 0},${194 * t | 0},${210 * t | 0})`; c.fillRect(i * 21 + o + 1, j * 16 + 1, 19, 14); }
-    }, { repeat: [4, 60] }) }),
+    pave: paveM,
+    road: roadM,
     kerb: kit.mat(ctx, { color: 0xc4b8ac, rough: 0.7 }),
     iron: kit.mat(ctx, { color: 0x4c5462, rough: 0.45, metal: 0.6 }),
     trim: kit.mat(ctx, { color: 0xdccab6, rough: 0.7 }),
@@ -55,13 +90,15 @@ export function build(ctx) {
     shutter: kit.mat(ctx, { color: 0x3c8a84, rough: 0.7 }),
   };
   const WALLS = [0x88583e, 0x7c4c6c, 0x86704c, 0x5c7c7c, 0x885c6c, 0x7a6290, 0x8a6a54, 0x6a6a8c];   // terracotta, plum, ochre, teal grey, rose, violet, sand, slate
-  const wallMat = WALLS.map(c => kit.mat(ctx, { color: c, rough: 0.9 }));
+  const wallMat = WALLS.map(c => { const m = kit.mat(ctx, { color: c, rough: 0.92, map: plaster.map }); m.bumpMap = plaster.bump; m.bumpScale = 1.5; return m; });
+  const plinthM = kit.mat(ctx, { color: 0x7a6c64, rough: 0.9, map: plaster.map }); plinthM.bumpMap = plaster.bump; plinthM.bumpScale = 2.5;
 
   // ---- the ground: the road and a raised pavement each side, flat to RZ, then dipping to the beach
   const flatLen = 9 - RZ, flatZ = (9 + RZ) / 2, rampLen = Math.hypot(RZ - BZ, DROP), tilt = Math.atan2(DROP, RZ - BZ), rampZ = (RZ + BZ) / 2;
   const strip = (w, x, y, mat) => {   // one strip of ground: flat, then the ramp
-    box(w, 0.1 + y, flatLen, mat, x, (y - 0.1) / 2, flatZ, { cast: false });
-    const r = box(w, 0.1 + y, rampLen + 0.1, mat, x, (y - 0.1) / 2 - DROP / 2, rampZ, { cast: false }); r.rotation.x = -tilt;
+    const u = mat === W.pave ? 1.2 : 1.0;
+    uvm(box(w, 0.1 + y, flatLen, mat, x, (y - 0.1) / 2, flatZ, { cast: false }), u);
+    const r = uvm(box(w, 0.1 + y, rampLen + 0.1, mat, x, (y - 0.1) / 2 - DROP / 2, rampZ, { cast: false }), u); r.rotation.x = -tilt;
   };
   strip(2 * KX, 0, 0, W.road);
   for (const s of [-1, 1]) { strip(PW, s * (W2 - PW / 2), KH, W.pave); strip(0.16, s * KX, KH + 0.01, W.kerb); }
@@ -75,7 +112,8 @@ export function build(ctx) {
   const winM = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), wins = [];
   function block(side, z0, z1, h, k, { from = 0, balcony = false, base = 0 } = {}) {
     const d = 8, x = side * (W2 + d / 2), zc = (z0 + z1) / 2, len = z0 - z1, y0 = base;
-    box(d, h - y0, len, wallMat[k % wallMat.length], x, (h + y0) / 2, zc).name = 'block';
+    uvm(box(d, h - y0, len, wallMat[k % wallMat.length], x, (h + y0) / 2, zc), 3).name = 'block';
+    uvm(box(0.12, 0.7, len, plinthM, side * (W2 + 0.04), 0.35, zc, { cast: false }), 1.5);   // a darker stone plinth: where the street's dirt meets the wall
     box(0.4, 0.28, len + 0.1, W.trim, side * (W2 + 0.12), h - 0.15, zc, { cast: false });   // the cornice
     box(0.14, 0.18, len, W.trim, side * (W2 + 0.05), 3.4, zc, { cast: false });              // a string course over the shops
     for (let y = Math.max(4.4, from); y < h - 1.2; y += 2.8) for (let z = z0 - 1.3; z > z1 + 0.9; z -= 2.3) {
@@ -106,8 +144,14 @@ export function build(ctx) {
   box(0.22, 0.16, 1.4, W.wood, SX + 0.06, 2.6 + KH, SZ - 2.0, { to: shop });
   box(0.24, 0.5, 6.4, kit.mat(ctx, { color: 0x3c6a5c, rough: 0.6 }), SX + 0.1, 3.05, SZ, { to: shop });   // the fascia
   // the awning: a sloped sheet in red and cream stripes out over the pavement, with a scalloped edge (its scallops shadow the pavement)
-  const stripes = kit.tex(ctx, 256, 32, (c, w, h) => { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#f0e4ce' : '#c8463c'; c.fillRect(i * 32, 0, 32, h); } }, { repeat: [4, 1] });
-  const awnM = kit.mat(ctx, { color: 0xffffff, map: stripes, rough: 0.8, side: 'double' });
+  const canvasParts = (c, w, h, B) => { const r = ctx.rand(6);   // awning canvas: stripes, a weave, a soft sag between the ribs, weathering
+    for (let i = 0; i < 8; i++) { c.fillStyle = B ? '#909090' : (i % 2 ? '#f0e4ce' : '#c8463c'); c.fillRect(i * w / 8, 0, w / 8, h); }
+    for (let x = 0; x < w; x += 2) { c.fillStyle = B ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.06)'; c.fillRect(x, 0, 1, h); }
+    for (let y = 0; y < h; y += 2) { c.fillStyle = B ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.05)'; c.fillRect(0, y, w, 1); }
+    for (let x = 0; x < w; x++) { const v = 0.5 - 0.5 * Math.cos(x / w * Math.PI * 4); c.fillStyle = B ? `rgba(0,0,0,${(0.5 * v).toFixed(2)})` : `rgba(40,10,10,${(0.12 * v).toFixed(2)})`; c.fillRect(x, 0, 1, h); }
+    blot(c, r, w, h, 30, 6, 24, B ? '0,0,0' : '60,30,20', B ? '255,255,255' : '255,240,220'); };
+  const stripes = kit.tex(ctx, 256, 64, (c, w, h) => canvasParts(c, w, h, false), { repeat: [4, 1] }), stripesB = kit.tex(ctx, 256, 64, (c, w, h) => canvasParts(c, w, h, true), { repeat: [4, 1], srgb: false });
+  const awnM = kit.mat(ctx, { color: 0xffffff, map: stripes, rough: 0.8, side: 'double' }); awnM.bumpMap = stripesB; awnM.bumpScale = 1.4;
   const awn = named(new THREE.Mesh(new THREE.PlaneGeometry(6.6, 2.0, 24, 4), awnM), 'awning');
   awn.position.set(SX + 0.88, 2.42 + KH, SZ); awn.rotation.set(0, Math.PI / 2, 0); awn.rotateX(-62 * DEG); add(awn, { to: shop });
   { const sc = kit.tex(ctx, 256, 64, (c, w, h) => { c.clearRect(0, 0, w, h); for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#f0e4ce' : '#c8463c'; c.fillRect(i * 32, 0, 32, 30); c.beginPath(); c.arc(i * 32 + 16, 30, 16, 0, Math.PI); c.fill(); } }, { repeat: [4, 1] });
@@ -123,11 +167,18 @@ export function build(ctx) {
   // ---- the kiosk (right pavement, 3 m ahead, turned to you): green, a striped board, NEWS on top, its rack lit inside,
   // the free newsletter the big glowing magazine; the bundle of papers on its counter is the log
   const kiosk = named(new THREE.Group(), 'kiosk'); kiosk.position.set(3.15, KH, -2.4); kiosk.rotation.y = -24 * DEG; root.add(kiosk);
-  const green = kit.mat(ctx, { color: 0x2e8a6c, rough: 0.55 });
-  box(1.5, 0.98, 1.1, green, 0, 0.49, 0, { to: kiosk });                                   // below the counter
-  for (const s of [-1, 1]) box(0.09, 1.1, 1.1, green, s * 0.705, 1.53, 0, { to: kiosk });     // the posts each side of the open front
-  box(1.5, 1.1, 0.06, green, 0, 1.53, -0.52, { to: kiosk });                               // the back
-  box(1.5, 0.14, 1.1, green, 0, 2.15, 0, { to: kiosk });
+  const boardsParts = (c, w, h, B) => { const r = ctx.rand(7), n = 10;   // painted boards, 10 cm, grooves between, paint worn pale at the edges
+    c.fillStyle = B ? '#b0b0b0' : '#f2f2ee'; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < n; i++) { const x = i * w / n; c.fillStyle = B ? '#202020' : 'rgba(10,30,24,0.55)'; c.fillRect(x, 0, 2, h); c.fillStyle = B ? '#e8e8e8' : 'rgba(255,255,255,0.25)'; c.fillRect(x + 2, 0, 2, h); }
+    blot(c, r, w, h, 50, 4, 18, B ? '0,0,0' : '20,40,30', B ? '255,255,255' : '255,255,240'); speck(c, r, w, h, 1500, 0.35);
+    if (!B) { c.fillStyle = 'rgba(255,250,230,0.5)'; for (let i = 0; i < 14; i++) c.fillRect(r() * w, r() < 0.5 ? 0 : h - 4, R_(r, 6, 30), 4); } };
+  const boards = { map: kit.tex(ctx, 256, 256, (c, w, h) => boardsParts(c, w, h, false)), bump: kit.tex(ctx, 256, 256, (c, w, h) => boardsParts(c, w, h, true), { srgb: false }) };
+  for (const t of Object.values(boards)) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  const green = kit.mat(ctx, { color: 0x2e8a6c, rough: 0.55, map: boards.map }); green.bumpMap = boards.bump; green.bumpScale = 1.5;
+  uvm(box(1.5, 0.98, 1.1, green, 0, 0.49, 0, { to: kiosk }), 1.0);                                   // below the counter
+  for (const s of [-1, 1]) uvm(box(0.09, 1.1, 1.1, green, s * 0.705, 1.53, 0, { to: kiosk }), 1.0);     // the posts each side of the open front
+  uvm(box(1.5, 1.1, 0.06, green, 0, 1.53, -0.52, { to: kiosk }), 1.0);                               // the back
+  uvm(box(1.5, 0.14, 1.1, green, 0, 2.15, 0, { to: kiosk }), 1.0);
   box(1.82, 0.14, 1.44, kit.mat(ctx, { color: 0x5c6c6a, rough: 0.6 }), 0, 2.32, 0.02, { to: kiosk });   // the roof, overhanging
   box(1.82, 0.2, 0.04, kit.mat(ctx, { color: 0xffffff, map: stripes, rough: 0.7 }), 0, 2.15, 0.74, { to: kiosk });
   for (const k of [-0.48, 0, 0.48]) box(0.4, 0.6, 0.02, kit.mat(ctx, { color: 0x3a9a7a, rough: 0.5 }), k, 0.5, 0.56, { to: kiosk });   // raised panels
@@ -241,7 +292,7 @@ export function build(ctx) {
 
   // ---- the tower on the right (z -39 .. -51): forty metres, its windows, the rooftop club on top with searchlights
   const tower = named(new THREE.Group(), 'tower'); root.add(tower);
-  const TX = W2 + 5, TZ = -45, TH = 38, TB = -DROP;
+  const TX = W2 + 5, TZ = -45, TH = 27, TB = -DROP;
   box(10, TH - TB, 12, kit.mat(ctx, { color: 0x887cb0, rough: 0.7 }), TX, (TH + TB) / 2, TZ, { to: tower });
   for (let y = 4.5; y < TH - 2; y += 3.2) for (let z = TZ + 5; z > TZ - 5.5; z -= 1.9) wins.push({ x: W2 - 0.01, y, z, ry: -Math.PI / 2, on: rand() < 0.4, warm: rand() < 0.6 });
   for (let y = 4.5; y < TH - 2; y += 3.2) for (let x = TX - 4; x < TX + 4.5; x += 1.9) wins.push({ x, y, z: TZ + 6.01, ry: 0, on: rand() < 0.4, warm: rand() < 0.6 });
@@ -347,7 +398,7 @@ export function build(ctx) {
   // ---- where you stand, and the walks between (eye 1.6 on the pavement; the doors are places you walk to)
   const E = 1.6 + KH;
   const spots = {
-    street: { pos: [0.8, E, 3.4], look: [0.2, 2.6, -40], yaw: [-2, 2], pitch: [-2, 2], fov: 52, portrait: { vfov: 96, pitch: 4 } },
+    street: { pos: [0.8, E, 6.4], look: [0.2, 2.6, -40], yaw: [-2, 2], pitch: [-2, 2], fov: 52, portrait: { vfov: 102, pitch: 7 } },   // (owner 12-08: back 3 m, ~60 degrees across on a phone)
     sea: { pos: [0.5, -DROP + 1.6, BZ - 3.2], look: [-40, 13, -108], yaw: [-2, 2], pitch: [-2, 2], fly: true, fov: 58, portrait: { vfov: 90, pitch: 0 } },
   };
   const paths = { 'street>sea': [[0.6, E, -16], [0.4, E, RZ + 1], [0.4, -DROP + 1.75, BZ + 0.5]] };
@@ -361,7 +412,7 @@ export function build(ctx) {
   const nBreeze = kit.noise(7), nMag = kit.noise(9), dishBlink = kit.blink({ seed: 5, on: 0.4, off: 1.4 }), lampFlick = kit.flicker({ seed: 3, rate: 3, depth: 0.12 });
   return {
     root, spots, start: 'street', paths, things, lights,
-    camera: { near: 0.1, far: 1500, portrait: { vfov: 96, pitch: 4 } },   // the street sees to the horizon; a tall phone gets the tower and the sky
+    camera: { near: 0.1, far: 1500, portrait: { vfov: 102, pitch: 7 } },   // the street sees to the horizon; a tall phone gets the tower and the sky
     background: col([40, 30, 70]),
     fog: new THREE.Fog(col([130, 84, 120]), 60, 420),
     environment, environmentIntensity: 0.8,
