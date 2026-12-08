@@ -406,7 +406,7 @@ export function build(ctx) {
   const moths = kit.particles(ctx, { count: 26, box: { x: [LMP[0] - 0.45, LMP[0] + 0.45], y: [LMP[1] - 0.55, LMP[1] + 0.3], z: [LMP[2] - 0.45, LMP[2] + 0.45] }, drift: [0.1, 0.06, -0.12], wobble: 0.22, size: 0.025, color: [255, 236, 200], power: 1.1, twinkle: 0.7, seed: 15, name: 'moths' }); root.add(moths.points);
   // steam from a vent low on the kiosk's block
   const VZ = NZ - 1.9; box(0.12, 0.35, 0.5, M.iron, LW - 0.05, 0.55, VZ, { cast: false }); for (let k = 0; k < 5; k++) box(0.13, 0.025, 0.46, kit.mat(ctx, { color: 0x404048, rough: 0.6 }), LW - 0.06, 0.42 + k * 0.065, VZ, { cast: false });
-  const steam = kit.particles(ctx, { count: 140, box: { x: [LW - 1.0, LW - 0.1], y: [0.5, 3.6], z: [VZ - 0.5, VZ + 0.5] }, drift: [-0.08, 0.55, 0.02], wobble: 0.18, size: 0.09, color: [210, 200, 220], power: 0.45, twinkle: 0.4, fade: 'top', seed: 16, name: 'steam' }); root.add(steam.points);
+  const steam = kit.particles(ctx, { count: 140, box: { x: [LW - 1.0, LW - 0.1], y: [0.5, 3.6], z: [VZ - 0.5, VZ + 0.5] }, drift: [-0.08, 0.55, 0.02], wobble: 0.18, size: 0.15, color: [225, 215, 235], power: 0.9, twinkle: 0.4, fade: 'top', seed: 16, name: 'steam' }); root.add(steam.points);
 
   // ======== the exit sign (EXITS): road green on an arm over the lane near its end, from a pole on the right
   const exitG = group('exit-sign'), EZ = -21;
@@ -439,7 +439,7 @@ export function build(ctx) {
   const via = group('viaduct'); box(90, 1.2, 4, conc(0x8a8490), 0, 9.6, -54, { to: via }); for (const x of [-12, 12]) box(1.6, 9, 3, conc(0x8a8490), x, 4.5, -54, { to: via });
   box(90, 0.6, 0.1, M.iron, 0, 10.5, -52.1, { to: via, cast: false });
   const train = group('train'); train.position.set(-80, 11.4, -54);
-  box(22, 2.6, 2.8, kit.mat(ctx, { color: 0xb8bcc4, rough: 0.4, metal: 0.3 }), 0, 0, 0, { to: train }); box(21, 0.8, 0.05, glow([255, 236, 200], 1.2), 0, 0.3, 1.42, { to: train, cast: false }); box(21, 0.18, 0.05, glow([80, 200, 120], 1.0), 0, -0.6, 1.42, { to: train, cast: false });
+  box(22, 2.6, 2.8, kit.mat(ctx, { color: 0xb8bcc4, rough: 0.4, metal: 0.3 }), 0, 0, 0, { to: train }); box(21, 0.8, 0.05, glow([255, 236, 200], 2.6), 0, 0.3, 1.42, { to: train, cast: false }); box(21, 0.18, 0.05, glow([80, 200, 120], 1.0), 0, -0.6, 1.42, { to: train, cast: false });
   cyl(0.18, 0.18, 0.1, glow([255, 250, 230], 4), 11.05, -0.4, 0.9, { to: train, cast: false }).rotation.z = Math.PI / 2;
   const trainAt = t => { const k = (((t % 14) + 14) % 14) / 8; train.visible = k < 1; train.position.x = -60 + 120 * Math.min(1, k); };
   trainAt(7.3 - 17);   // (in the still the train is crossing the gap)
