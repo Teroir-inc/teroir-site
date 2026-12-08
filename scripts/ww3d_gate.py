@@ -189,8 +189,53 @@ For EACH image, reply with one JSON object on its own line, in this exact shape 
 Name an object only if a stranger would name it the same way. Leave a layer as "" if there is none."""
 
 
+G_PROMPT = """You are shown one still from a website, a picture of a room drawn in dots. The rounded chips with text are
+things a visitor can tap. Read every chip you can see and say what tapping it would do or where it would go, from the
+picture alone. Frame: {frame}
+Answer with one JSON object and nothing else:
+{{"tappable": [{{"label": "the chip's words", "does": "what tapping it does or where it goes"}}]}}"""
+
+
+def gate_g(state, answer=None):
+    """(g) labelled taps (brief ww-3d-fixed-view, 12-08): from the capture's _state(): every tappable thing in the frame
+    is covered by a visible chip; each chip inside the frame, at least 44 x 44 CSS px, none overlapping, at most 6; and a
+    blind reader shown only the still names each chip and what it does"""
+    F, L = state['frame'], [l for l in state.get('labels', []) if l.get('on')]
+    fx0, fy0, fx1, fy1 = F['x'], F['y'], F['x'] + F['w'], F['y'] + F['h']
+    inside = lambda x, y: fx0 <= x <= fx1 and fy0 <= y <= fy1
+    covered = {c for l in L for c in l.get('covers', [l['id']])}
+    bare = [h['id'] for h in state.get('hot', []) if h.get('seen', True) and inside(h['x'] + h['w'] / 2, h['y'] + h['h'] / 2) and h['id'] not in covered]
+    out = [l['text'] for l in L if not (inside(l['x'], l['y']) and inside(l['x'] + l['w'], l['y'] + l['h']))]
+    small = [l['text'] for l in L if l['w'] < 44 or l['h'] < 44]
+    over = [(a['text'], b['text']) for i, a in enumerate(L) for b in L[i + 1:]
+            if a['x'] < b['x'] + b['w'] and b['x'] < a['x'] + a['w'] and a['y'] < b['y'] + b['h'] and b['y'] < a['y'] + a['h']]
+    why = []
+    if not L: why.append('no chip on screen')
+    if bare: why.append(f'tappable with no chip: {bare}')
+    if out: why.append(f'chips outside the frame: {out}')
+    if small: why.append(f'chips under 44 px: {small}')
+    if over: why.append(f'chips overlap: {over}')
+    if len(L) > 6: why.append(f'{len(L)} chips (at most 6)')
+    res = [('g', not why, '; '.join(why) or f'{len(L)} chips, every tappable thing covered, none overlapping, all 44 px+')]
+    if answer is None: return res + [('g-blind', False, 'no blind reader answer given')]
+    key = lambda t: {w for w in re.findall(r'[a-z]{3,}', t.lower())}
+    got = [x for x in (answer.get('tappable') or []) if isinstance(x, dict) and str(x.get('does', '')).strip()]
+    miss = [l['text'] for l in L if not any(key(l['text']) & key(str(x.get('label', ''))) for x in got)]
+    return res + [('g-blind', not miss and bool(L), f'the blind reader named {len(L) - len(miss)}/{len(L)} chips with what they do' + (f'; missed {miss}' if miss else ''))]
+
+
 def main(a):
-    if not a or a[0] not in ('prompt', 'check', 'selftest', 'motion-prompt', 'motion'): print(__doc__); return 2
+    if not a or a[0] not in ('prompt', 'check', 'selftest', 'motion-prompt', 'motion', 'g-prompt', 'g'): print(__doc__); return 2
+    if a[0] == 'g-prompt': print(G_PROMPT.format(frame=os.path.abspath(a[1]))); return 0
+    if a[0] == 'g':   # g STATE.json [BLIND.json]: the capture's _state() (shot with the still)
+        st = json.load(open(a[1])); ans = None
+        if len(a) > 2:
+            txt = open(a[2]).read()
+            try: ans = json.loads(txt[txt.find('{'): txt.rfind('}') + 1])
+            except json.JSONDecodeError as e: sys.exit(f'{a[2]}: not one JSON object ({e})')
+        res = gate_g(st, ans)
+        for k, ok, why in res: print(f"  {'PASS' if ok else 'FAIL'} ({k}) {why}")
+        allok = all(ok for _, ok, _ in res); print(f"labels: {'PASS' if allok else 'GATE FAILED'}"); return 0 if allok else 1
     if a[0] == 'motion-prompt': print(MOTION_PROMPT.format(frames='\n'.join(os.path.abspath(f) for f in a[1:]))); return 0
     if a[0] == 'motion':
         room, fr = a[1], [x for x in a[2:] if not x.endswith('.json')]; js = [x for x in a[2:] if x.endswith('.json')]
@@ -258,6 +303,15 @@ def selftest():
     (r[1][1] == hero_in) or fails.append(f'(f) four moving things should pass only with the hero among them: {r[1][2]}')
     r = gate_f('shop-front', [lit, moved, lit, moved], {'moving': [n for k, n in zip(mv, names) if k != rooms['shop-front']['hero']]}); (not r[1][1]) or fails.append('(f) moving things without the hero should fail')
     (not gate_f(room, [lit, moved], {})[0][1]) or fails.append('(f) two frames should fail')
+    st = {'frame': {'x': 0, 'y': 44, 'w': 390, 'h': 800}, 'hot': [{'id': 'a', 'x': 100, 'y': 300, 'w': 40, 'h': 40}, {'id': 'b', 'x': 200, 'y': 400, 'w': 40, 'h': 40}, {'id': 'c', 'x': 500, 'y': 400, 'w': 40, 'h': 40}],
+          'labels': [{'id': 'a', 'text': 'newsletter ›', 'covers': ['a'], 'on': True, 'x': 80, 'y': 250, 'w': 120, 'h': 44}, {'id': 'b', 'text': 'the lab', 'covers': ['b'], 'on': True, 'x': 200, 'y': 350, 'w': 90, 'h': 44}]}
+    blind = {'tappable': [{'label': 'Newsletter', 'does': 'sign up'}, {'label': 'The lab', 'does': 'goes up to the lab'}]}
+    r = gate_g(st, blind); (r[0][1] and r[1][1]) or fails.append(f'(g) a clean labelled frame should pass: {r}')
+    import copy
+    s2 = copy.deepcopy(st); s2['labels'][1]['on'] = False; gate_g(s2)[0][1] and fails.append('(g) a tappable thing without a chip should fail')
+    s2 = copy.deepcopy(st); s2['labels'][1].update(x=150, y=260); gate_g(s2)[0][1] and fails.append('(g) overlapping chips should fail')
+    s2 = copy.deepcopy(st); s2['labels'][0]['h'] = 30; gate_g(s2)[0][1] and fails.append('(g) a 30 px chip should fail')
+    gate_g(st, {'tappable': [{'label': 'Newsletter', 'does': 'sign up'}]})[1][1] and fails.append('(g) a blind reader missing a chip should fail')
     for f in fails: print('SELFTEST FAIL', f)
     print('selftest:', 'all cases behave' if not fails else f'{len(fails)} failed')
     return 1 if fails else 0

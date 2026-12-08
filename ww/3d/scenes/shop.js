@@ -29,14 +29,10 @@ export function build(ctx) {
 
   // ---- materials
   const M = {
-    plaster: kit.mat(ctx, { color: 0xa47c64, rough: 0.92 }),
-    floor: kit.mat(ctx, { color: 0xb4b4b4, rough: 0.55, map: kit.tex(ctx, 512, 512, (c, W, H) => {   // oak boards: six to a tile, each its own tone, seams and grain
-      const r = ctx.rand(21);
-      for (let i = 0; i < 6; i++) { const x = i * W / 6, t = 0.8 + r() * 0.35; c.fillStyle = `rgb(${126 * t | 0},${74 * t | 0},${40 * t | 0})`; c.fillRect(x, 0, W / 6, H);
-        c.strokeStyle = 'rgba(40,20,8,0.25)'; c.lineWidth = 1; for (let k = 0; k < 9; k++) { const gx = x + 6 + r() * (W / 6 - 12); c.beginPath(); for (let y = 0; y <= H; y += 16) c.lineTo(gx + Math.sin(y / 37 + k) * 3, y); c.stroke(); }
-        c.fillStyle = 'rgba(20,10,4,0.85)'; c.fillRect(x, 0, 2, H); const cut = r() * H; c.fillRect(x, cut, W / 6, 2); }
-    }, { repeat: [3, 5] }) }),
-    oak: kit.wood(ctx, [92, 56, 32], { rough: 0.55 }),
+    // texture at the 260-dot size (owner 12-08): plaster mottle, oak planks, oak grain, from kit.surface
+    plaster: kit.surface(ctx, 'plaster', { tone: [164, 124, 100], repeat: [5, 3], seed: 2 }),
+    floor: kit.surface(ctx, 'wood', { tone: [158, 104, 64], plank: 0.16, repeat: [5, 6.5], rough: 0.6, seed: 3 }),
+    oak: kit.surface(ctx, 'wood', { tone: [124, 80, 48], plank: 0.12, rough: 0.55, seed: 4 }),
     plum: kit.mat(ctx, { color: 0xffffff, rough: 0.8, map: kit.tex(ctx, 256, 256, (c, W, H) => {   // plum damask: a quiet lighter lozenge on deep plum
       c.fillStyle = '#6a2c50'; c.fillRect(0, 0, W, H); c.fillStyle = '#7e3a62';
       for (const [cx, cy] of [[W / 2, H / 2], [0, 0], [W, 0], [0, H], [W, H]]) { c.beginPath(); c.moveTo(cx, cy - 46); c.quadraticCurveTo(cx + 30, cy, cx, cy + 46); c.quadraticCurveTo(cx - 30, cy, cx, cy - 46); c.fill(); }
@@ -49,7 +45,6 @@ export function build(ctx) {
     red: kit.velvet(ctx, 0x9e1a2a), black: kit.velvet(ctx, 0x483c6c), rope: kit.velvet(ctx, 0x8a1020),
     trim: kit.mat(ctx, { color: 0x6a4630, rough: 0.6 }), paper: kit.mat(ctx, { color: 0xf3ead8, rough: 0.9 }),
   };
-  M.floor.map.wrapS = M.floor.map.wrapT = THREE.RepeatWrapping; M.floor.map.repeat.set(2, 4);
   const folds = kit.tex(ctx, 256, 4, (c, W, H) => { for (let x = 0; x < W; x++) { const v = 0.5 + 0.5 * Math.cos(x / W * Math.PI * 2); c.fillStyle = `rgb(${155 + 100 * v | 0},${155 + 100 * v | 0},${155 + 100 * v | 0})`; c.fillRect(x, 0, 1, H); } }, { repeat: [5, 1] });
   // the rooms alive: both curtains breathe (hung from the top), a glint now and then runs across the gold
   kit.sway(ctx, M.red, { amp: 0.06, speed: 0.55, wave: 2.4, seed: 3 }); kit.sway(ctx, M.black, { amp: 0.05, speed: 0.47, wave: 2.1, seed: 7 });
