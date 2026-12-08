@@ -433,20 +433,13 @@
     "speck",
     "particle"
    ],
-   "chandelier flicker": [
-    "chandelier",
-    "flicker",
-    "glow"
-   ],
-   "projector beam": [
-    "projector",
-    "beam",
-    "flicker"
-   ],
    "curtains swaying": [
     "curtain",
+    "curtains",
     "drape",
-    "sway"
+    "sway",
+    "swaying",
+    "hem"
    ],
    "rope swaying": [
     "rope",
@@ -457,17 +450,21 @@
     "city",
     "window lights",
     "searchlight",
+    "searchlights",
     "beacon",
     "blink",
     "lights switching",
     "aircraft"
    ],
-   "lattice drifting": [
-    "shadow moving",
-    "shadows shift",
-    "light shifts",
-    "lattice",
-    "light moving"
+   "chandelier crystals glinting": [
+    "chandelier",
+    "crystal",
+    "crystals",
+    "glint",
+    "glinting",
+    "sparkle",
+    "sparkling",
+    "twinkle"
    ]
   },
   "hero": "screen film and its light"
