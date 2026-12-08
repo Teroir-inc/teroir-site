@@ -177,7 +177,7 @@ export function build(ctx) {
   ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0, -22); { const P = ground.geometry.attributes.uv; for (let i = 0; i < P.count; i++) P.setXY(i, P.getX(i) * (2 * LW + 0.4) / 6, P.getY(i) * 68 / 6); } add(ground, { cast: false });
   const kerbM = tileM(0x9c968c); for (const s of [-1, 1]) uvm(box(0.35, 0.08, 54, kerbM, s * (LW - 0.17), 0.04, -17, { cast: false }), 1);
   { const drain = group('drain'); drain.position.set(0.3, 0.012, 0.6); drain.rotation.y = 1.3;   // a grate across the lane: iron bars over a dark slot
-    box(0.6, 0.02, 1.4, kit.mat(ctx, { color: 0x404048, rough: 0.6, metal: 0.4 }), 0, 0, 0, { to: drain, cast: false });
+    box(0.6, 0.02, 1.4, kit.mat(ctx, { color: 0x60606a, rough: 0.6, metal: 0.4 }), 0, 0, 0, { to: drain, cast: false });
     for (let k = 0; k < 9; k++) box(0.62, 0.03, 0.05, M.iron, 0, 0.01, -0.64 + k * 0.16, { to: drain, cast: false });
     cyl(0.32, 0.32, 0.02, kit.mat(ctx, { color: 0x6a6670, rough: 0.5, metal: 0.4 }), 0.9, 0.01, -9.5, { to: root, cast: false, seg: 24 }); }
 
