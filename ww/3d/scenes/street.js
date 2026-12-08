@@ -311,7 +311,7 @@ export function build(ctx) {
   // the far skyline cards stand low here (a street-level eye): at full height they hide the low sun in the lane's gap
   { const mid = city.group.getObjectByName('city-mid'), m4 = new THREE.Matrix4(), v = new THREE.Vector3(), zero = new THREE.Matrix4().makeScale(0, 0, 0);   // and no mid tower stands in front of the sun
     for (let i = 0; i < mid.count; i++) { mid.getMatrixAt(i, m4); v.setFromMatrixPosition(m4); if (Math.abs(Math.atan2(v.x, -v.z) - DISC_AZ) < 7 * DEG) mid.setMatrixAt(i, zero); } mid.instanceMatrix.needsUpdate = true; }
-  city.sky.material.fragmentShader = city.sky.material.fragmentShader.replace('smoothstep(0.0, 0.09, h)', 'smoothstep(0.0, 0.22, h)').replace('smoothstep(0.07, 0.32, h)', 'smoothstep(0.16, 0.5, h)').replace('gl_FragColor = vec4(c * 0.95, 1.0);', 'gl_FragColor = vec4(c * 0.72 + vec3(0.03, 0.016, 0.07), 1.0);');   // (the street's exposure is high: the sky keeps its colour)
+  city.sky.material.fragmentShader = city.sky.material.fragmentShader.replace('smoothstep(0.0, 0.09, h)', 'smoothstep(0.0, 0.22, h)').replace('smoothstep(0.07, 0.32, h)', 'smoothstep(0.16, 0.5, h)').replace('gl_FragColor = vec4(c * 0.95, 1.0);', 'gl_FragColor = vec4(c * mix(1.9, 1.05, smoothstep(0.0, 0.3, h)) + vec3(0.03, 0.016, 0.07), 1.0);');   // (the street's exposure is high: the sky keeps its colour)
   { const d = city.group.getObjectByName('city-sun'); d.material.color.copy(lin([255, 120, 50]).multiplyScalar(1.4)); d.scale.setScalar(2.6); d.position.y -= 8; }   // a big low orange sun, half into the far shore
   for (const p of city.group.getObjectByName('city-far').children) { const h = p.geometry.parameters.height; p.scale.y = 0.12; p.position.y = -DROP + h * 0.06 - 1; }
   city.searchlights && city.searchlights.traverse(o => { if (o.isMesh && o.material.blending === THREE.AdditiveBlending) o.material.color.multiplyScalar(0.45); });
@@ -353,7 +353,7 @@ export function build(ctx) {
     add(new THREE.Mesh(new THREE.OctahedronGeometry(0.9, 0), m), { to: g, cast: false, receive: false });
     for (const r of [0, Math.PI / 2]) { const ray = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.18), m); ray.rotation.z = r; add(ray, { to: g, cast: false, receive: false }); }
     hitBox(g, 5, 5, 2);
-    thing({ id, kind: 'link', mesh: g, label, at: [x, y + 3.2, z], flash: c, light: id }); light(id, true, () => {});
+    thing({ id, kind: 'link', spot: 'sea', mesh: g, label, at: [x, y + 3.2, z], flash: c, light: id }); light(id, true, () => {});
   });
 
   // ---- the windows: every pane in one instanced mesh; some lit, some dark, a few switch on and off as the dusk deepens
@@ -369,6 +369,7 @@ export function build(ctx) {
   // the chips read as a lift directory: one column down the tower's right side, each level with its floor, a lit tick to its bay
   const DIRX = HX1 + 2.8, tickM = glow([255, 214, 160], 1.4);
   const dir = (y0, y1) => { const y = (y0 + y1) / 2; box(2.2, 0.08, 0.08, tickM, HX1 + 1.0, y, HZ + 1.0, { cast: false }); return [DIRX, y - 0.7, HZ + 1.0]; };
+  const AMBERS = [[255, 170, 90], [255, 196, 120], [255, 148, 70], [240, 186, 130]].map(c => lin(c).multiplyScalar(1.9)), TV = lin([110, 160, 255]).multiplyScalar(1.5), PINK = lin([255, 110, 170]).multiplyScalar(1.6), REFL = [[70, 52, 112], [96, 60, 118], [120, 70, 110], [58, 48, 96]].map(c => lin(c));
   const RD = 3.0, xs = f => f.level >= SETBACK ? [HX0 + SB, HX1 - SB] : [HX0, HX1];
   // what reads through each anchor's glass (TOWER.floors[].window.hero); each builds into its bay
   const HERO = {
@@ -383,7 +384,7 @@ export function build(ctx) {
       named(box(1.2, y1 - y0 - 1.2, 0.12, kit.mat(ctx, { color: 0xa82434, rough: 0.8 }), bx1 - 0.8, (y0 + y1) / 2 - 0.4, HZ - RD + 0.5, { to: hub }), 'curtain');
       box(2.0, 1.0, 0.6, W.wood, x0 + 3.2, y0 + 0.75, HZ - 1.2, { to: hub });
       const fr = kit.neonText(ctx, 'FREE', { color: [255, 90, 170], height: 0.7, board: false }); fr.group.position.set((x0 + bx1) / 2, y1 - 0.65, HZ + 0.2); fr.group.name = 'neon-free-hub'; hub.add(fr.group); fr.group.remove(fr.light); ups.push((dt, t) => fr.update(dt, t));
-      const lamp = new THREE.PointLight(col([255, 190, 130]), 7, 7, 2); lamp.position.set((x0 + bx1) / 2, y1 - 1.2, HZ - 0.9); root.add(lamp);
+      const lamp = new THREE.PointLight(col([255, 190, 130]), 16, 9, 2); lamp.position.set((x0 + bx1) / 2, y1 - 1.2, HZ - 0.9); root.add(lamp);
       // the entrance: a lit doorway under a bronze canopy, the stone piers either side
       box(2.0, 3.2, 0.05, glow([255, 176, 110], 1.0), x1 - 2.1, y0 + 1.6, HZ - 0.5, { to: hub, cast: false }); box(3.4, 0.14, 1.6, bronze, x1 - 2.1, y0 + 3.5, HZ + 0.8, { to: hub });
       for (const x of [bx1 + 0.2, x1 - 0.3]) uvm(box(0.5, y1 - y0, 0.6, stoneM, x, (y0 + y1) / 2, HZ + 0.1, { to: hub }), 1.5);
@@ -392,7 +393,7 @@ export function build(ctx) {
     },
     vault(f, x0, x1, y0, y1) {   // the den: dark, gold light low, the vault's ring and a chandelier
       const xc = (x0 + x1) / 2, yc = (y0 + y1) / 2;
-      box(x1 - x0 - 0.8, y1 - y0 - 0.4, 0.05, glow([110, 64, 26], 0.7), xc, yc, HZ - RD + 0.12, { to: hub, cast: false });
+      box(x1 - x0 - 0.8, y1 - y0 - 0.4, 0.05, glow([60, 34, 14], 0.7), xc, yc, HZ - RD + 0.12, { to: hub, cast: false });
       const ring = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.16, 10, 40), glow([255, 200, 100], 1.5)); ring.position.set(xc + 2.5, yc - 0.2, HZ - RD + 0.6); ring.name = 'vault-ring'; add(ring, { to: hub, cast: false });
       for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 4), glow([255, 220, 150], 2.2)), { to: hub, cast: false }).position.set(xc - 2.5 + Math.cos(a) * 0.5, y1 - 0.8, HZ - 1.4 + Math.sin(a) * 0.5); }
       for (let i = 0; i < 4; i++) box(1.0, 1.4, 0.5, kit.mat(ctx, { color: 0x8a6a3a, rough: 0.5, metal: 0.5 }), x0 + 1.6 + i * 1.3, y0 + 0.95, HZ - RD + 0.5, { to: hub });   // the cases
@@ -403,9 +404,9 @@ export function build(ctx) {
       box(x1 - x0 - 0.8, 0.14, 0.2, glow([230, 70, 210], 1.6), xc, y1 - 0.5, HZ - RD + 0.3, { to: hub, cast: false });
       const helix = named(new THREE.Group(), 'helix'); helix.position.set(hx, y0 + 0.35, HZ - 1.4); hub.add(helix);
       const n = 64, sp = new THREE.InstancedMesh(new THREE.SphereGeometry(0.26, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), n), q = new THREE.Object3D(), step = (h - 1.0) / (n / 2);
-      for (let i = 0; i < n; i++) { const k = Math.floor(i / 2), a = k * 0.55 + (i % 2) * Math.PI; q.position.set(Math.cos(a) * 0.95, 0.25 + k * step, Math.sin(a) * 0.95); q.updateMatrix(); sp.setMatrixAt(i, q.matrix); sp.setColorAt(i, lin(i % 2 ? [255, 80, 220] : [80, 255, 220]).multiplyScalar(1.9)); }
-      helix.add(sp);
-      add(new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, h - 0.5, 24, 1, true), new THREE.MeshBasicMaterial({ color: lin([120, 255, 230]).multiplyScalar(0.07), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })), { to: hub, cast: false }).position.set(hx, (y0 + y1) / 2, HZ - 1.4);
+      for (let i = 0; i < n; i++) { const k = Math.floor(i / 2), a = k * 0.55 + (i % 2) * Math.PI; q.position.set(Math.cos(a) * 0.95, 0.25 + k * step, Math.sin(a) * 0.95); q.updateMatrix(); sp.setMatrixAt(i, q.matrix); sp.setColorAt(i, lin(i % 2 ? [255, 30, 190] : [20, 255, 200]).multiplyScalar(1.0)); }
+      helix.add(sp); box(x1 - x0 - 1.0, 0.06, RD - 0.4, glow([20, 120, 110], 0.9), xc, y0 + 0.27, HZ - RD / 2, { to: hub, cast: false });
+      add(new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, h - 0.5, 24, 1, true), new THREE.MeshBasicMaterial({ color: lin([120, 255, 230]).multiplyScalar(0.035), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })), { to: hub, cast: false }).position.set(hx, (y0 + y1) / 2, HZ - 1.4);
       for (const y of [y0 + 0.3, y1 - 0.3]) cyl(1.45, 1.45, 0.3, bronze, hx, y, HZ - 1.4, { to: hub });
       box(4.4, 0.9, 0.8, roomM, x1 - 3.2, y0 + 0.7, HZ - 2.3, { to: hub }); for (let i = 0; i < 4; i++) box(0.8, 0.5, 0.05, glow([120, 255, 200], 0.7), x1 - 4.8 + i * 1.05, y0 + 1.45, HZ - 2.5, { to: hub, cast: false });
       const ll = new THREE.PointLight(col([90, 255, 220]), 7, 8, 2); ll.position.set(hx, y1 - 1.6, HZ - 0.6); root.add(ll);
@@ -417,7 +418,7 @@ export function build(ctx) {
       const xc = (x0 + x1) / 2, h = y1 - y0;
       const top = new THREE.MeshBasicMaterial({ color: lin([255, 150, 60]), toneMapped: false }), bot = new THREE.MeshBasicMaterial({ color: lin([40, 180, 190]).multiplyScalar(0.9), toneMapped: false });
       named(box(8.0, 1.5, 0.05, top, xc, y0 + 3.3, HZ - RD + 0.15, { to: hub, cast: false }), 'screen'); box(8.0, 1.4, 0.05, bot, xc, y0 + 1.85, HZ - RD + 0.15, { to: hub, cast: false });
-      box(x1 - x0 - 0.8, h - 0.4, 0.05, roomM, xc, (y0 + y1) / 2, HZ - RD + 0.1, { to: hub });
+      box(x1 - x0 - 0.8, h - 0.4, 0.05, glow([30, 12, 26], 1), xc, (y0 + y1) / 2, HZ - RD + 0.1, { to: hub, cast: false });
       for (const sx of [-1, 1]) box(1.6, h - 0.6, 0.2, kit.mat(ctx, { color: 0xa02438, rough: 0.85 }), xc + sx * 4.9, (y0 + y1) / 2, HZ - RD + 0.4, { to: hub });
       for (let r_ = 0; r_ < 2; r_++) for (let i = 0; i < 10; i++) box(0.95, 0.55, 0.15, kit.mat(ctx, { color: 0x6a2440, rough: 0.8 }), x0 + 1.5 + i * 1.4, y0 + 0.6 + r_ * 0.25, HZ - 0.9 - r_ * 0.8, { to: hub });
       const bp = []; for (let i = 0; i < 44; i++) bp.push([x0 + 0.5 + i * (x1 - x0 - 1) / 43, y0 - 0.05, HZ + 0.45]);
@@ -431,9 +432,10 @@ export function build(ctx) {
       const g = new THREE.Group(); hitBox(g, x1 - x0, h, 1.2, xc, (y0 + y1) / 2, HZ + 0.2); hub.add(g);
       if (f.chip) thing({ id: f.spot, kind: 'door', mesh: g, label: f.chip, at: dir(y0, y1), flash: [255, 120, 190], light: 'studio' });
     },
-    suite(f, x0, x1, y0, y1) {   // a tenant's suite, not yet taken: green dusk inside, plants in silhouette (unlabelled)
+    suite(f, x0, x1, y0, y1) {   // a tenant's suite, not yet taken: green dusk inside, plants in silhouette, lit terrarium boxes (unlabelled)
       const xc = (x0 + x1) / 2, h = y1 - y0;
-      box(x1 - x0 - 0.8, h - 0.4, 0.05, glow(f.window.glow.map(v => v * 0.25), 0.8), xc, (y0 + y1) / 2, HZ - RD + 0.12, { to: hub, cast: false });
+      for (let i = 0; i < 5; i++) for (let r_ = 0; r_ < 2; r_++) box(1.6, 0.9, 0.6, glow([90, 230, 120], 0.9 - r_ * 0.3), x0 + 2.2 + i * (x1 - x0 - 4.4) / 4, y0 + 2.4 + r_ * 1.2, HZ - RD + 0.5, { to: hub, cast: false });
+      box(x1 - x0 - 0.8, h - 0.4, 0.05, glow(f.window.glow.map(v => v * 0.1), 0.8), xc, (y0 + y1) / 2, HZ - RD + 0.12, { to: hub, cast: false });
       for (let i = 0; i < 7; i++) { const x = x0 + 1.2 + i * (x1 - x0 - 2.4) / 6; cyl(0.25, 0.2, 0.5, kit.mat(ctx, { color: 0x7a5a48, rough: 0.8 }), x, y0 + 0.5, HZ - 2.2, { to: hub }); add(new THREE.Mesh(new THREE.SphereGeometry(0.55 + 0.2 * Math.sin(i * 2.1), 8, 6), kit.mat(ctx, { color: 0x3a6a40, rough: 0.8 })), { to: hub }).position.set(x, y0 + 1.25, HZ - 2.2); }
     },
   };
@@ -446,12 +448,17 @@ export function build(ctx) {
     box(w + 0.3, 0.3, 0.7, stoneM, xc, y1, HZ + 0.1, { to: hub });   // the floor's band
     if (f.kind === 'between') {   // an ordinary floor: the wall and a row of windows (they switch; a tap lights them)
       uvm(box(w, h, 0.4, facadeM, xc, (y0 + y1) / 2, HZ, { to: hub }), 3);
-      for (let x = x0 + 1.1; x < x1 - 0.8; x += 1.55) wins.push({ x, y: y0 + h * 0.52, z: HZ + 0.21, ry: 0, on: rand() < 0.62, warm: rand() < 0.75 });
+      let run = 0, lit = rand() < 0.4;
+      for (let x = x0 + 0.9; x < x1 - 0.6; ) { const sx = 0.55 + 0.35 * rand(), wx = sx * 0.9;
+        if (run-- <= 0) { lit = rand() < (lit ? 0.35 : 0.55); run = lit ? 1 + Math.floor(rand() * 4) : 1 + Math.floor(rand() * 3); }
+        const k = rand(), c = k < 0.62 ? AMBERS[Math.floor(rand() * AMBERS.length)] : k < 0.9 ? TV : k < 0.97 ? AMBERS[0] : PINK, blind = lit && rand() < 0.3;
+        wins.push({ x: x + wx / 2, y: y0 + h * 0.5 - (blind ? 0.5 : 0), z: HZ + 0.21, ry: 0, sx, sy: blind ? 0.75 : 1.5, on: lit, c, d: REFL[Math.floor(rand() * REFL.length)] });   // (unlit glass holds the dusk: violet to rose)
+        x += wx + 0.18 + (rand() < 0.25 ? 0.5 : 0); }
       continue;
     }
     // an anchor (or a tenant's suite): an open glazed bay, the room behind it
     box(w - 0.4, 0.25, RD, roomM, xc, y0 + 0.12, HZ - RD / 2, { to: hub }); box(w - 0.4, 0.25, RD, roomM, xc, y1 - 0.12, HZ - RD / 2, { to: hub });
-    box(w - 0.6, h, 0.1, roomM, xc, (y0 + y1) / 2, HZ - RD + 0.05, { to: hub });
+    box(w - 0.6, h, 0.1, glow([22, 16, 34], 1), xc, (y0 + y1) / 2, HZ - RD + 0.05, { to: hub, cast: false });   // (dark inside: the one bright thing reads)
     for (let i = 0; i <= 6; i++) box(0.09, h - 0.5, 0.12, bronze, x0 + 0.5 + (w - 1) * i / 6, (y0 + y1) / 2, HZ + 0.12, { to: hub });   // mullions
     box(w - 1, 0.09, 0.12, bronze, xc, y1 - 1.0, HZ + 0.12, { to: hub }); box(w - 1, 0.16, 0.35, bronze, xc, y0 + 0.3, HZ + 0.2, { to: hub });   // transom, sill
     const build = HERO[f.window.hero || f.kind]; if (build) build(f, x0, x1, y0, y1);
@@ -467,7 +474,7 @@ export function build(ctx) {
   // the crown: cornice, parapet, the club's neon hoop and its lights, ROOFTOP
   { const [x0, x1] = [HX0 + SB, HX1 - SB], w = x1 - x0, xc = (x0 + x1) / 2;
     box(w + 1.0, 0.45, 1.2, stoneM, xc, HH + 0.2, HZ - 0.05, { to: hub }); box(w + 0.4, 1.0, 0.3, facadeM, xc, HH + 0.9, HZ + 0.1, { to: hub });
-    const hoop = new THREE.Mesh(new THREE.TorusGeometry(3.0, 0.22, 10, 56), glow([255, 80, 220], 2.4)); hoop.position.set(x0 + 4.0, HH + 4.0, HZ - 0.8); hoop.name = 'hoop'; add(hoop, { to: hub, cast: false });
+    const hoop = new THREE.Mesh(new THREE.TorusGeometry(3.0, 0.22, 10, 56), glow([255, 80, 220], 2.4)); hoop.position.set(x0 + 3.4, HH + 6.6, HZ + 1.2); hoop.name = 'hoop'; add(hoop, { to: hub, cast: false });
     const n = 26, cl = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), n), q = new THREE.Object3D();
     for (let i = 0; i < n; i++) { q.position.set(x0 + 0.4 + i * (w - 0.8) / (n - 1), HH + 1.5 + 0.12 * Math.sin(i), HZ + 0.12); q.updateMatrix(); cl.setMatrixAt(i, q.matrix); cl.setColorAt(i, lin(i % 3 ? [255, 200, 120] : [255, 100, 220]).multiplyScalar(2)); } cl.name = 'club-lights'; hub.add(cl);
     // a stepped deco crown: two set-back tiers with fins, then the mast and its red beacon
@@ -486,9 +493,9 @@ export function build(ctx) {
   cyl(1.3, 1.3, 2.2, kit.mat(ctx, { color: 0x6a5a50, rough: 0.8 }), HX1 + 3.4, 24 + 1.5, HZ - 6, {});   // a water tank on the tall one
   liveUps.push((dt, t) => { for (const u of live) u(dt, t); });
 
-  const winI = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.9, 1.3), winM, wins.length); { const q = new THREE.Object3D(); wins.forEach((w, i) => { q.position.set(w.x, w.y, w.z); q.rotation.set(0, w.ry, 0); q.updateMatrix(); winI.setMatrixAt(i, q.matrix); }); }
+  const winI = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.9, 1.3), winM, wins.length); { const q = new THREE.Object3D(); wins.forEach((w, i) => { q.position.set(w.x, w.y, w.z); q.rotation.set(0, w.ry, 0); q.scale.set(w.sx || 1, w.sy || 1, 1); q.updateMatrix(); winI.setMatrixAt(i, q.matrix); }); }
   const WARM = lin([255, 190, 120]).multiplyScalar(1.25), COOL = lin([150, 200, 255]).multiplyScalar(1.0), DARK = lin([34, 30, 54]);
-  const paintWin = (i, on) => winI.setColorAt(i, on ? (wins[i].warm ? WARM : COOL) : DARK);
+  const paintWin = (i, on) => winI.setColorAt(i, on ? (wins[i].c || (wins[i].warm ? WARM : COOL)) : (wins[i].d || DARK));
   wins.forEach((w, i) => paintWin(i, w.on)); winI.castShadow = false; winI.name = 'windows'; root.add(winI);
   const switchers = wins.map((w, i) => i).filter(() => rand() < 0.12).map(i => ({ i, b: kit.blink({ seed: 100 + i, on: 14, off: 9, jitter: 0.8 }) }));
 
@@ -496,7 +503,7 @@ export function build(ctx) {
   const sun = new THREE.DirectionalLight(col([255, 156, 80]), 11); sun.target.position.set(0, 0, -14); sun.position.copy(SD).multiplyScalar(70).add(sun.target.position); root.add(sun, sun.target);
   if (kit.shadowCaster(ctx, sun)) { const c = sun.shadow.camera; c.left = -17; c.right = 17; c.top = 22; c.bottom = -14; c.near = 1; c.far = 160; c.updateProjectionMatrix(); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04; }
   if (tier >= 2) kit.shadowCaster(ctx, lampSpot);
-  const hemi = new THREE.HemisphereLight(col([120, 126, 236]), col([96, 84, 150]), 1.5); root.add(hemi);
+  const hemi = new THREE.HemisphereLight(col([120, 126, 236]), col([96, 84, 150]), 0.9); root.add(hemi);
   // ---- alive: stars, moths round the near lamp, steam from a grate, sparkles on the water
   const moths = kit.particles(ctx, { count: 24, box: { x: [KX - 0.8, KX + 0.3], y: [3.5, 4.6], z: [-6.7, -5.7] }, drift: [0.15, 0.1, -0.12], wobble: 0.25, size: 0.04, color: [255, 236, 200], power: 1.6, twinkle: 0.3, seed: 42, name: 'moths' });
   root.add(moths.points);
@@ -518,7 +525,7 @@ export function build(ctx) {
   };
   const paths = { 'street>sea': [[0.6, E, -16], [0.4, E, RZ + 1], [0.4, -DROP + 1.75, BZ + 0.5]] };
   { const back = new THREE.Group(); hitBox(back, 6, 3, 1, -18, -DROP + 1.5, SEA - 14); root.add(back);   // the way back up the lane, a label low on the beach view
-    thing({ id: 'street', kind: 'way', go: 'street', mesh: back, label: '‹ street', at: [-14, -DROP + 1.2, SEA - 16], flash: [255, 210, 160] }); }
+    thing({ id: 'street', kind: 'way', spot: 'sea', go: 'street', mesh: back, label: '‹ street', at: [-14, -DROP + 1.2, SEA - 16], flash: [255, 210, 160] }); }
 
   // ---- the environment (what metal and the sea reflect): the dusk sky, the sun, the lamps
   const environment = kit.envMap(ctx, { sky: [70, 56, 130], horizon: [255, 150, 96], floor: [80, 68, 90], spots: [[0.46, 0.48, 0.05, [255, 220, 160]], [0.25, 0.4, 0.03, [255, 120, 200]], [0.75, 0.42, 0.03, [80, 255, 230]]] });
@@ -567,18 +574,13 @@ export function build(ctx) {
   const fBulbI = new THREE.InstancedMesh(new THREE.SphereGeometry(0.075, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), fBulbs.length);
   { const q = new THREE.Object3D(); fBulbs.forEach((p, i) => { q.position.copy(p); q.updateMatrix(); fBulbI.setMatrixAt(i, q.matrix); fBulbI.setColorAt(i, lin(i % 5 === 2 ? [255, 150, 190] : [255, 200, 130]).multiplyScalar(2.2)); }); }
   add(fBulbI, { to: fest, cast: false });
-  // the sea's links (the channel stars, '‹ street') belong to the sea spot; from the tower view they are hidden by a pane
-  // that draws nothing (the engine shows a chip wherever its thing can be seen; a per-spot chip is an engine change)
-  { const c = new THREE.Vector3(...spots.street.pos), pts = things.filter(t => t.kind === 'link' || t.id === 'street').map(t => { const a = new THREE.Vector3(...t.at), k = 3 / (c.z - a.z); return c.clone().lerp(a, k); });
-    if (pts.length) { const b = new THREE.Box3().setFromPoints(pts).expandByScalar(0.25), occ = new THREE.Mesh(new THREE.PlaneGeometry(b.max.x - b.min.x, b.max.y - b.min.y), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide }));
-      occ.position.set((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, c.z - 3); occ.name = 'sea-links-pane'; occ.castShadow = occ.receiveShadow = false; root.add(occ); } }
   return {
     root, spots, start: 'street', paths, things, lights,
     camera: { near: 0.1, far: 1500, portrait: { vfov: 98 } },   // the street sees to the horizon; a tall phone gets the tower and the sky
     background: col([40, 30, 70]),
     fog: new THREE.Fog(col([190, 104, 84]), 160, 1400),
     environment, environmentIntensity: 0.8,
-    grade: { exposure: 3.3 },
+    grade: { exposure: 3.0 },
     freezeAt: 7.3,
     update(dt, t) {
       for (const u of ups) u(dt, t);
