@@ -692,5 +692,205 @@
    ]
   },
   "hero": "searchlights sweeping"
+ },
+ "studio": {
+  "note": "STUDIO, the one fixed view (v18, penthouse): square to the screen wall from the back of the hall, behind a velvet rope; deco glazing either side of the stage house and over it, on the lit dusk city; the screen plays a teal-and-orange film",
+  "objects": {
+   "screen": [
+    "screen",
+    "cinema screen",
+    "movie screen",
+    "projection",
+    "film"
+   ],
+   "curtains": [
+    "curtain",
+    "curtains",
+    "drape",
+    "drapes"
+   ],
+   "proscenium": [
+    "proscenium",
+    "stage",
+    "arch",
+    "stage frame",
+    "gold frame"
+   ],
+   "marquee lights": [
+    "marquee",
+    "bulbs",
+    "bulb",
+    "light bulbs",
+    "lights around the stage"
+   ],
+   "theatre seats": [
+    "seat",
+    "seats",
+    "seating",
+    "rows",
+    "auditorium",
+    "theater",
+    "theatre"
+   ],
+   "chandelier": [
+    "chandelier",
+    "light fixture",
+    "pendant"
+   ],
+   "patterned floor": [
+    "floor",
+    "terrazzo",
+    "tiles",
+    "carpet",
+    "diamond",
+    "diamonds",
+    "pattern"
+   ],
+   "gold pilasters": [
+    "pilaster",
+    "pilasters",
+    "column",
+    "columns",
+    "pillar",
+    "pillars"
+   ],
+   "ceiling": [
+    "ceiling",
+    "coffer",
+    "coffered",
+    "sunburst ring"
+   ],
+   "ticket booth": [
+    "ticket",
+    "booth",
+    "kiosk",
+    "box office"
+   ],
+   "film reels": [
+    "reel",
+    "reels",
+    "film reel"
+   ],
+   "velvet rope": [
+    "rope",
+    "stanchion",
+    "stanchions",
+    "barrier",
+    "post"
+   ],
+   "lift": [
+    "lift",
+    "elevator",
+    "shaft",
+    "lift shaft",
+    "cage"
+   ],
+   "projector beam": [
+    "projector",
+    "beam",
+    "light beam"
+   ],
+   "wall": [
+    "wall",
+    "walls"
+   ],
+   "windows": [
+    "window",
+    "windows",
+    "glass",
+    "glazing",
+    "glass wall",
+    "mullion",
+    "mullions"
+   ],
+   "city": [
+    "city",
+    "skyline",
+    "skyscraper",
+    "tower",
+    "towers",
+    "buildings"
+   ],
+   "lattice shadows": [
+    "shadow",
+    "shadows",
+    "lattice",
+    "grid of light",
+    "light pattern",
+    "window shadow"
+   ],
+   "arched doorway": [
+    "arch",
+    "doorway",
+    "door",
+    "steps",
+    "archway"
+   ]
+  },
+  "moving": {
+   "screen film and its light": [
+    "screen",
+    "film",
+    "projection",
+    "movie",
+    "picture",
+    "colour change",
+    "color change",
+    "teal",
+    "orange",
+    "flicker",
+    "light changing",
+    "light shifting"
+   ],
+   "marquee chase": [
+    "marquee",
+    "bulb",
+    "bulbs",
+    "chase",
+    "chasing",
+    "running lights",
+    "lights around the stage"
+   ],
+   "dust motes": [
+    "dust",
+    "mote",
+    "speck",
+    "particle"
+   ],
+   "curtains swaying": [
+    "curtain",
+    "curtains",
+    "drape",
+    "sway",
+    "swaying",
+    "hem"
+   ],
+   "rope swaying": [
+    "rope",
+    "velvet",
+    "sway"
+   ],
+   "city lights": [
+    "city",
+    "window lights",
+    "searchlight",
+    "searchlights",
+    "beacon",
+    "blink",
+    "lights switching",
+    "aircraft"
+   ],
+   "chandelier crystals glinting": [
+    "chandelier",
+    "crystal",
+    "crystals",
+    "glint",
+    "glinting",
+    "sparkle",
+    "sparkling",
+    "twinkle"
+   ]
+  },
+  "hero": "screen film and its light"
  }
 }

@@ -105,6 +105,11 @@ export function supported() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2')); } catch { return false; }
 }
 
+// chipHere(thing, at): a thing's chip shows at place `at` unless the thing says it belongs to another place (thing.place).
+// Opt-in on purpose: `spot` means "walk up to it first" (the lab sets it on every door), so it must never hide a chip
+// (12-08: a rule on `spot` hid all four lab doors in production). The street's sea links set place: 'sea'.
+export const chipHere = (t, at) => !t.place || t.place === at;
+
 export async function mount(root, id, opts = {}) {
   if (!/^[a-z0-9-]+$/.test(id)) throw new Error(`ww 3d: bad scene id ${id}`);
   const sceneId = id;
@@ -334,7 +339,7 @@ export async function mount(root, id, opts = {}) {
       const seen = c.seen || (c.seen = {}); if (!walk && seen[at] === undefined) seen[at] = !blocker(new THREE.Vector3(...spots[at].pos), c.p, c.t);   // a chip shows only from where its thing can be seen
       V.copy(c.p).project(camera);
       // and only at its own place: a thing with a spot is that place's, even when it is in plain view from another (12-08, the street's tower view)
-      c.on = (!c.t.spot || c.t.spot === at) && V.z < 1 && Math.abs(V.x) < 0.94 && Math.abs(V.y) < 0.94 && !walk && seen[at] && !!c.el.textContent;
+      c.on = chipHere(c.t, at) && V.z < 1 && Math.abs(V.x) < 0.94 && Math.abs(V.y) < 0.94 && !walk && seen[at] && !!c.el.textContent;
       if (c.on) { if (!c.w) { c.w = c.el.offsetWidth; c.h = c.el.offsetHeight; } c.x = kit.clamp((V.x + 1) / 2 * W - c.w / 2, 2, W - c.w - 2); c.y = (1 - V.y) / 2 * H - c.h; }
     }
     // no two overlap: top to bottom, a chip that would cover one already placed moves just below it
@@ -411,7 +416,7 @@ export async function mount(root, id, opts = {}) {
         labels: chips.map(c => { const b = c.el.getBoundingClientRect(); return { id: c.id, text: c.el.textContent, covers: c.covers || [c.id], on: !!c.on, x: +b.left.toFixed(1), y: +b.top.toFixed(1), w: +b.width.toFixed(1), h: +b.height.toFixed(1) }; }),
         frame: { x: r.left, y: r.top, w: r.width, h: r.height },
         // hot: each thing's screen box, and whether it is seen here (a thing of another place, glimpsed through a gap, is that place's)
-        hot: things.map(t => { const b = new THREE.Box3().setFromObject(t.mesh), xs = [], ys = []; for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { V.set(x, y, z).project(camera); xs.push((V.x + 1) / 2 * r.width + r.left); ys.push((1 - V.y) / 2 * r.height + r.top); } const c = b.getCenter(new THREE.Vector3()), P = c.clone().project(camera), seen = (!t.spot || t.spot === at) && P.z < 1 && Math.abs(P.x) <= 1 && Math.abs(P.y) <= 1 && !blocker(camera.position.clone(), c, t); return { id: t.id, kind: t.kind, x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys), go: t.go || '', seen }; }),   // seen: in front, in frame, nothing solid between (gate g)
+        hot: things.map(t => { const b = new THREE.Box3().setFromObject(t.mesh), xs = [], ys = []; for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { V.set(x, y, z).project(camera); xs.push((V.x + 1) / 2 * r.width + r.left); ys.push((1 - V.y) / 2 * r.height + r.top); } const c = b.getCenter(new THREE.Vector3()), P = c.clone().project(camera), seen = chipHere(t, at) && P.z < 1 && Math.abs(P.x) <= 1 && Math.abs(P.y) <= 1 && !blocker(camera.position.clone(), c, t); return { id: t.id, kind: t.kind, x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys), go: t.go || '', seen }; }),   // seen: in front, in frame, nothing solid between (gate g)
       };
     },
     _render: render,
