@@ -288,9 +288,10 @@ export function blink({ seed = 1, on = 0.4, off = 1.6, jitter = 0.5 } = {}) {
 // `dir` (local) by amp x weight x a sum of two waves travelling across `across` (local axis) at unrelated rates, the
 // weight rising from 0 at the fixed edge: `hang: 'top'` (a curtain: uv.y 1 fixed), 'bottom' (a plant, a flag pole), or
 // 'none' (all of it). The normals tilt with the bend, so the light on it moves too, which is what reads through the dots.
+const SWAYED = new WeakSet(), GLINTED = new WeakMap();
 export function sway(ctx, material, { amp = 0.05, speed = 0.6, wave = 2.2, hang = 'top', dir = [0, 0, 1], across = 0, seed = 1 } = {}) {
-  if (material.userData.sway) return material;   // once a material (a second would redefine its uniform)
-  material.userData.sway = true;
+  if (SWAYED.has(material)) return material;   // once a material (a second would redefine its uniform); a WeakSet, as a clone copies userData but not the hook
+  SWAYED.add(material);
   const M = motion(ctx), ph = (hash1(seed, 3) * 6.283).toFixed(3), D = `vec3(${dir.map(v => (+v).toFixed(3)).join(',')})`;
   const w = hang === 'top' ? '(1.0 - uv.y)' : hang === 'bottom' ? 'uv.y' : '1.0', X = ['position.x', 'position.y', 'position.z'][across];
   const f = `(sin(${X} * ${(+wave).toFixed(3)} + uSwayT * ${(+speed).toFixed(3)} + ${ph}) * 0.62 + sin(${X} * ${(wave * 0.61).toFixed(3)} - uSwayT * ${(speed * 1.618).toFixed(3)} + ${ph} * 1.7) * 0.38)`;
@@ -327,7 +328,7 @@ export function particles(ctx, { count = 120, box = { x: [-1, 1], y: [0, 2], z: 
       void main(){ vec3 u = fract(position + uDrift * aSeed.y * uT / max(uSpan, vec3(1e-3)));
         vec3 p = uLo + u * uSpan + uWob * vec3(sin(uT * 0.7 * aSeed.z + aSeed.x), sin(uT * 0.53 * aSeed.y + aSeed.x * 1.3), cos(uT * 0.61 * aSeed.z + aSeed.x * 0.7));
         vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
-        gl_PointSize = clamp(uSize * aSeed.z * projectionMatrix[1][1] * uH * 0.5 / max(0.05, -mv.z), 2.2, uH * 0.03);   // never under a dot, never a blot
+        gl_PointSize = min(max(uSize * aSeed.z * projectionMatrix[1][1] * uH * 0.5 / max(0.05, -mv.z), 2.2), max(2.2, uH * 0.03));   // never under a dot, never a blot
         vA = (1.0 - uTw * (0.5 + 0.5 * sin(uT * 2.3 * aSeed.y + aSeed.x * 3.0))) * mix(1.0, 1.0 - u.y, uFade) * smoothstep(0.3, 0.9, -mv.z); }   // (fades out right at the lens)`,
     fragmentShader: `uniform vec3 uCol; varying float vA; void main(){ vec2 d = gl_PointCoord - 0.5; float r = dot(d, d); if (r > 0.25) discard; gl_FragColor = vec4(uCol * vA * (1.0 - r * 3.0), 1.0); }`,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
@@ -340,7 +341,7 @@ export function particles(ctx, { count = 120, box = { x: [-1, 1], y: [0, 2], z: 
 // floor). The band runs along world `dir`, `width` wide, crossing `from`..`to` (world units along dir) in `cross` s, every
 // `every` s on average (hashed, irregular). Its colour is added to the surface's emission.
 export function glint(ctx, material, { dir = [1, 0.4, 0], from = -2, to = 2, width = 0.25, cross = 0.9, every = 6, color = [255, 240, 210], power = 1.4, seed = 1 } = {}) {
-  if (material.userData.glint) return material.userData.glint;   // once a material
+  if (GLINTED.has(material)) return GLINTED.get(material);   // once a material
   const { THREE } = ctx, M = motion(ctx), D = new THREE.Vector3(...dir).normalize(), u = { pos: { value: -1e4 } };
   let k = -1, start = 0;
   M.ticks.push(t => {   // the schedule: cycle k starts at a hashed time inside its own slot of `every` s
@@ -357,6 +358,6 @@ export function glint(ctx, material, { dir = [1, 0.4, 0], from = -2, to = 2, wid
       `#include <emissivemap_fragment>\n  totalEmissiveRadiance += ${C} * (1.0 - smoothstep(0.0, ${(width / 2).toFixed(3)}, abs(dot(vGlintW, ${Dv}) - uGlint)));`);
   };
   material.customProgramCacheKey = () => `${prevKey()}|glint:${dir}:${width}:${C}`;   // (the colour is baked into the source)
-  material.needsUpdate = true; material.userData.glint = u;
+  material.needsUpdate = true; GLINTED.set(material, u);
   return u;
 }
