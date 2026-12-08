@@ -99,4 +99,15 @@ shows the 2D page. The owner allows a mixed site (places flip one by one as they
 - Fix: the crane's way back ('street' thing, hit box behind the camera) carries place: 'up' (main's chip rule), so it
   is not a chipless tappable at the street view.
 - Capture: shot3dp.py with SEC=world PAGE=/ww/index.html and "&room=alley" (clip: "&room=alley&live=1").
+- Motion work: the club's searchlights (kit.city) read from the lane as a solid white V; here they are x0.38 and 3x
+  long (scene-local). Steam fuller and brighter, the train's windows brighter.
+- Gates DPR 3 (/mnt/data/ww-3d/site-0b/al): a 260; b exterior 114, 10% dark; (c)-(e) PASS blind (a2 still: 11 objects,
+  3 layers; (c) borderline: the reader saw the pattern mostly on the pavement and called the facade shadows "only
+  partly readable"); f PASS on the 3rd clip (median 4.2%; searchlights, windows, neon, cables; "cables" matched on
+  lights on the hanging wires: weak); g 5 chips. Pairwise vs the live 2D street (/#free-street): 3 of 3 for the alley
+  (conf 5, 4, 4). Not re-described after the steam change (small).
+- Preview: https://alley-0b.teroir-site.pages.dev/ww/?room=alley (f1d27c1; boots 3D, 5 chips). Not flipped.
+- Open for a decision: the alley and the tower are two views of one hub (brief: the street first, the tower one tap
+  up). Today data-3d="street alley" starts at the tower; making the alley first = "alley street", and its
+  "the tower ›" chip should then move to the tower scene (now its own 'up' crane spot inside alley.js).
 
