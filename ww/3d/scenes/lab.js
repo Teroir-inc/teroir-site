@@ -14,7 +14,7 @@ import { canvasTex, gradient, merge, put, beamMaterial, beamGeo, switchable, mot
 export const meta = { id: 'lab', name: 'the.lab' };
 
 const W = 15, L = 15.5, H = 4.2;
-const RH = 7.2, WZ = -9.6, XL = -0.1, XR = 6.1, WX1 = 3.9, WTOP = 7.05, WSILL = 0.35;   // the penthouse: room height, the window wall's z, the side walls, the glass's right edge, top and sill   // the room: x -7.5..7.5, z 0..-15.5, ceiling 4.2 m
+const RH = 7.2, WZ = -9.6, XL = -0.1, XR = 6.1, WX1 = 6.1, SX = 5.0, WTOP = 7.05, WSILL = 0.35;   // the penthouse: room height, the window wall's z, the side walls, the glass's right edge, top and sill   // the room: x -7.5..7.5, z 0..-15.5, ceiling 4.2 m
 const LABC = [120, 255, 214], CYAN = [43, 232, 255], PINK = [255, 79, 176], WARM = [255, 180, 100], GOLDC = [255, 205, 96];
 const LESSONS = 16;
 
@@ -49,7 +49,7 @@ export function build(ctx) {
     g.fillStyle = '#8c7454'; g.fillRect(0, 0, w, 3); g.fillRect(0, 0, 3, h);
   }, { repeat: true });
   hexTex.repeat.set(W / 0.9, (L + 3) / 0.9);
-  const floor = mesh(new THREE.PlaneGeometry(W, L + 3), kit.surface(ctx, 'panel', { tone: [196, 170, 132], repeat: [W, L + 3], panel: [0.9, 0.9], seed: 3 })   /* texture (owner 12-08): resin tiles with joints and relief */, { cast: false });
+  const floor = mesh(new THREE.PlaneGeometry(W, L + 3), kit.surface(ctx, 'wood', { tone: [150, 118, 92], repeat: [W, L + 3], plank: 0.22, seed: 3 })   /* texture (owner 12-08): resin tiles with joints and relief */, { cast: false });
   floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, -L / 2 + 1.5); root.add(floor);
   const panelTex = canvasTex(ctx, 256, 256, (g, w, h) => {
     g.fillStyle = '#e6ecee'; g.fillRect(0, 0, w, h);
@@ -61,7 +61,7 @@ export function build(ctx) {
   // the penthouse (owner 12-08): a double-height room cut like a stage set (no near wall), its far wall one window on the city
   const wallS = (w, h, seed) => kit.surface(ctx, 'panel', { tone: [79, 138, 146], repeat: [w, h], panel: [1.2, 1.8], seed });   // teal panelled walls, textured (owner 12-08)
   for (const [x, ry] of [[XL, Math.PI / 2], [XR, -Math.PI / 2]]) { const wl = mesh(new THREE.PlaneGeometry(2.5 - WZ, RH), wallS(2.5 - WZ, RH, 5)); wl.position.set(x, RH / 2, (2.5 + WZ) / 2); wl.rotation.y = ry; root.add(wl); }
-  { const pier = mesh(new THREE.PlaneGeometry(XR - WX1, RH), wallS(XR - WX1, RH, 6)); pier.position.set((WX1 + XR) / 2, RH / 2, WZ); root.add(pier);
+  {   // lab-p9 (judges): the glass runs the whole back wall, so no pier
     const band = mesh(new THREE.PlaneGeometry(WX1 - XL, RH - WTOP), wallS(WX1 - XL, RH - WTOP, 7)); band.position.set((XL + WX1) / 2, (WTOP + RH) / 2, WZ); root.add(band);
     const sillW = mesh(new THREE.BoxGeometry(WX1 - XL, WSILL, 0.3), wallMat); sillW.position.set((XL + WX1) / 2, WSILL / 2, WZ); root.add(sillW); }
   // the ceiling, white, round a hex-lattice skylight over the aisle: the sun through it lays hexagons on the floor (v2 key)
@@ -84,7 +84,7 @@ export function build(ctx) {
   root.add(benchKey, benchKey.target);
 
   // ---------------------------------------------------------------- the helix: DNA turning in a tall glass column
-  const HX = 2.2, HZ = -7.9;   // v11: forward of the partition, the hero at ~43% of the frame (mentor 12-08)   // v2: in the clean room, at the end of the aisle, seen through the partition's door
+  const HX = 1.95, HZ = -7.9;   // v11: forward of the partition, the hero at ~43% of the frame (mentor 12-08)   // v2: in the clean room, at the end of the aisle, seen through the partition's door
   {
     const g = new THREE.Group(); g.position.set(HX, 0, HZ); root.add(g);
     g.name = 'helix-column';
@@ -278,7 +278,7 @@ export function build(ctx) {
     const frames = [];
     for (let n = 0; n < LESSONS; n++) {
       const cx = (n % 4) - 1.5, cy = Math.floor(n / 4), a = 0;   // the penthouse: a bank on the pier right of the glass, face-on
-      const x = (WX1 + XR) / 2 + cx * (PW + 0.07), z = WZ + 0.05, y = 3.75 - cy * (PH + 0.07);
+      const x = SX + cx * (PW + 0.07), z = WZ + 0.05, y = 3.75 - cy * (PH + 0.07);
       const geo = new THREE.PlaneGeometry(PW, PH), uv = geo.attributes.uv;
       for (let i = 0; i < uv.count; i++) uv.setXY(i, ((n % 4) + uv.getX(i)) / 4, 1 - (Math.floor(n / 4) + 1 - uv.getY(i)) / 4);
       const m = std({ color: 0x3a3e42, emissive: 0xffffff, emissiveMap: atlas, emissiveIntensity: 1.4, roughness: 0.2 });
@@ -290,8 +290,9 @@ export function build(ctx) {
       thing(id, 'lesson', hb, { flash: n % 2 ? CYAN : LABC });
     }
     const fr = mesh(merge(ctx, frames), dark); fr.position.z = -0.03; root.add(fr);
+    { const bd = mesh(new THREE.BoxGeometry(4 * (PW + 0.07) + 0.12, 4 * (PH + 0.07) + 0.12, 0.04), std({ color: 0x606870, roughness: 0.6, metalness: 0.4 })); bd.position.set(SX, 3.75 - 1.5 * (PH + 0.07), WZ + 0.0); root.add(bd); }
     // the wall's own light: one cool fill that brightens as screens wake
-    const wallLamp = new THREE.PointLight(0x7affe0, 0, 9, 1.6); wallLamp.position.set((WX1 + XR) / 2, 3, WZ + 1.8); root.add(wallLamp);
+    const wallLamp = new THREE.PointLight(0x7affe0, 0, 9, 1.6); wallLamp.position.set(SX, 3, WZ + 1.8); root.add(wallLamp);
     states.push(() => { let k = 0; for (let n = 1; n <= LESSONS; n++) k += lights[`l${n}`].k; wallLamp.intensity = 0.8 + 1.2 * k; });
     spots.l1 = { pos: [0, 1.65, -10.6], look: [0, 2.4, CZ - R], yaw: [-55, 55], pitch: [-20, 40] };
     for (let n = 2; n <= LESSONS; n++) spots[`l${n}`] = spots.l1;
@@ -423,7 +424,7 @@ export function build(ctx) {
   // v2: things a stranger names at a glance, in the first view (gate (e))
   {
     // a big wall clock over the open door, on the partition's head
-    const clk = new THREE.Group(); clk.position.set((WX1 + XR) / 2, 4.65, WZ + 0.04); root.add(clk); clk.name = 'clock';
+    const clk = new THREE.Group(); clk.position.set(SX, 4.65, WZ + 0.04); root.add(clk); clk.name = 'clock';
     const face = mesh(new THREE.CircleGeometry(0.34, 40), std({ color: 0xd8d2c4, roughness: 0.5 }), { cast: false }); clk.add(face);
     const rim = mesh(new THREE.TorusGeometry(0.35, 0.06, 8, 40), std({ color: 0x3c3a38, roughness: 0.4 }), { cast: false }); clk.add(rim);
     const hands = [put(new THREE.BoxGeometry(0.03, 0.22, 0.01), 0, 0.1, 0.01), put(new THREE.BoxGeometry(0.025, 0.28, 0.01), 0.1, 0.06, 0.012, { rz: -1.1 })];
@@ -451,7 +452,7 @@ export function build(ctx) {
 
   // v11 the near thing: a bench end by you, lower left, its flasks glowing (overlaps the mid-ground)
   {
-    const g = new THREE.Group(); g.position.set(0.9, 0, -2.7); root.add(g); g.name = 'flask-bench';   // out of the frame's left edge (mentor p4: the black wedge)
+    const g = new THREE.Group(); g.position.set(0.9, 0, 2.2); root.add(g); g.name = 'flask-bench';   // out of the frame's left edge (mentor p4: the black wedge)
     const body = mesh(boxM(ctx, 0.75, 0.86, 0.9, 1), std({ color: 0xe6e2da, roughness: 0.5 })); body.position.y = 0.45; g.add(body);
     const top = mesh(boxM(ctx, 0.8, 0.05, 0.95, 1), std({ color: 0xc4ccd0, roughness: 0.35, metalness: 0.1 })); top.position.y = 0.905; g.add(top);
     const kick = mesh(new THREE.BoxGeometry(0.7, 0.1, 0.85), std({ color: 0x3a3c3e, roughness: 0.9 })); kick.position.set(0, 0.05, 0.03); g.add(kick);
@@ -473,7 +474,7 @@ export function build(ctx) {
   // the shared city beyond (kit.city: towers, the club, searchlights, beacons)
   {
     const fm = kit.surface(ctx, 'metal', { tone: [112, 120, 126], repeat: [1, 4], seed: 9 }), fr = [];
-    for (let k = 0; k <= 5; k++) fr.push(put(new THREE.BoxGeometry(0.1, WTOP - WSILL, 0.16), XL + k * (WX1 - XL) / 5, (WTOP + WSILL) / 2, WZ));
+    for (let k = 0; k <= 6; k++) fr.push(put(new THREE.BoxGeometry(0.1, WTOP - WSILL, 0.16), XL + k * (WX1 - XL) / 6, (WTOP + WSILL) / 2, WZ));
     for (const y of [WSILL, 2.4, 4.7, WTOP]) fr.push(put(new THREE.BoxGeometry(WX1 - XL, 0.09, 0.16), (XL + WX1) / 2, y, WZ));
     const f = mesh(merge(ctx, fr), fm); f.name = 'window'; root.add(f);
     const gm = kit.glass(ctx, 0xd8e8ff); gm.opacity = 0.08;
@@ -520,8 +521,8 @@ export function build(ctx) {
   update(0, 0);
   // portrait phones: a tighter vertical view, the eye a touch higher and tipped up, so the floor is about a fifth of the frame (SCENE-API camera.portrait)
   return {
-    root, background, fog, environment, grade: { exposure: 1.65 }, camera: { far: 900, portrait: { vfov: 66, eye: 1.7, pitch: 3 } }, spots, start: 'start', paths, things, lights, passages: {},
-    labels: [{ id: 'lessons', text: 'lessons ›', at: [(WX1 + XR) / 2, 4.12, WZ + 0.15], covers: Array.from({ length: LESSONS }, (_, n) => `l${n + 1}`), enter: 'list' }],   // one chip for the sixteen screens (mentor 12-08)
+    root, background, fog, environment, grade: { exposure: 1.5 }, camera: { far: 900, portrait: { vfov: 66, eye: 1.7, pitch: 3 } }, spots, start: 'start', paths, things, lights, passages: {},
+    labels: [{ id: 'lessons', text: 'lessons ›', at: [SX, 4.12, WZ + 0.15], covers: Array.from({ length: LESSONS }, (_, n) => `l${n + 1}`), enter: 'list' }],   // one chip for the sixteen screens (mentor 12-08)
     update,
     status: () => { let on = 0; for (let n = 1; n <= LESSONS; n++) if (lights[`l${n}`].on) on++; return `helix 4.8 rpm · bubbles ${counts.bubbles.live} · dust ${counts.dust.live} · screens ${on}/${LESSONS}`; },
     dispose() {

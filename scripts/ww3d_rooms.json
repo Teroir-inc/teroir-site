@@ -696,7 +696,7 @@
   "hero": "searchlights sweeping"
  },
  "lab": {
-  "note": "the lab's first view (v2): down the aisle to the clean room's open glass door and the DNA helix beyond",
+  "note": "the lab's fixed view (penthouse, 12-08): the DNA helix before a floor-to-ceiling window on the lit city, the screen bank on the right",
   "objects": {
    "dna helix": [
     "dna",
@@ -712,18 +712,6 @@
     "capsule",
     "chamber"
    ],
-   "skylight": [
-    "skylight",
-    "ceiling lattice",
-    "hexagon ceiling",
-    "hex ceiling",
-    "lattice",
-    "roof light",
-    "louvre",
-    "louver",
-    "slats",
-    "blinds"
-   ],
    "hexagon shadows": [
     "hexagon shadow",
     "hex shadow",
@@ -734,13 +722,6 @@
     "striped",
     "slat shadow",
     "bars of light"
-   ],
-   "glass partition": [
-    "partition",
-    "glass wall",
-    "glass door",
-    "doorway",
-    "glazed wall"
    ],
    "lab bench": [
     "bench",
@@ -777,10 +758,6 @@
    "wall": [
     "wall",
     "panel"
-   ],
-   "robot arm": [
-    "robot",
-    "arm"
    ],
    "screens wall": [
     "screens",
@@ -820,6 +797,18 @@
     "light fixture",
     "ceiling light",
     "hanging light"
+   ],
+   "city skyline": [
+    "city",
+    "skyline",
+    "skyscraper",
+    "tower",
+    "buildings"
+   ],
+   "list stand": [
+    "laptop",
+    "lectern",
+    "stand"
    ]
   },
   "moving": {
@@ -888,6 +877,16 @@
    "flasks flickering": [
     "flask",
     "beaker"
+   ],
+   "city searchlights": [
+    "searchlight",
+    "light streak",
+    "beam",
+    "sweep"
+   ],
+   "stars twinkling": [
+    "star",
+    "twinkl"
    ]
   },
   "hero": "helix spinning"
