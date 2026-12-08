@@ -54,8 +54,8 @@ export function build(ctx) {
     for (let k = 0; k < 500; k++) { c.fillStyle = `rgba(110,84,56,${0.3 + rnd() * 0.4})`; c.fillRect(rnd() * W, rnd() * H, 2 + rnd() * 6, 1 + rnd() * 2); }
   });
   const leatherT = T(256, 256, (c, W, H) => {   // oxblood leather: mottle and fine creases
-    c.fillStyle = '#8c4428'; c.fillRect(0, 0, W, H);
-    for (let k = 0; k < 1400; k++) { const l = rnd(); c.fillStyle = `rgba(${l > 0.5 ? '190,110,70' : '60,24,14'},${0.12 + rnd() * 0.15})`; c.fillRect(rnd() * W, rnd() * H, 2 + rnd() * 5, 2 + rnd() * 4); }
+    c.fillStyle = '#621c16'; c.fillRect(0, 0, W, H);
+    for (let k = 0; k < 1400; k++) { const l = rnd(); c.fillStyle = `rgba(${l > 0.5 ? '150,70,48' : '40,12,8'},${0.12 + rnd() * 0.15})`; c.fillRect(rnd() * W, rnd() * H, 2 + rnd() * 5, 2 + rnd() * 4); }
     c.strokeStyle = 'rgba(40,16,8,0.45)'; c.lineWidth = 1; for (let k = 0; k < 70; k++) { const x = rnd() * W, y = rnd() * H, a = rnd() * 6.28, L = 6 + rnd() * 20; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); c.stroke(); }
   });
   const brushed = T(512, 512, (c, W, H) => {   // the vault's steel: machined in rings round its centre
@@ -137,7 +137,7 @@ export function build(ctx) {
   const boltGeo = kit.creased(ctx, ctx.models['den-vault'].getObjectByName('bolt').geometry), bolts = [];
   for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, m = new THREE.Mesh(boltGeo, kit.mat(ctx, { color: 0xd4a640, rough: 0.25, metal: 1, emissive: [255, 214, 140], power: 0 }));
     m.position.set(VX + Math.cos(a) * 0.76, VY + Math.sin(a) * 0.76, VZ + 0.225); root.add(m); bolts.push(m); }
-  const faceLight = spot('vault-light', [255, 214, 170], 7, 0.34, 0.6, [-0.6, 3.0, -16.6], [VX, VY - 0.2, VZ]);
+  const faceLight = spot('vault-light', [255, 214, 170], 4.5, 0.34, 0.6, [-0.6, 3.0, -16.6], [VX, VY - 0.2, VZ]);
 
   // ---- the fireplace on the right of the back wall, the sunburst relief over it, two uplights in cups on the mantel
   const fire = prop('den-fire', { stone: M.stone, back: M.soot, trim: M.gold, logs: M.log, flames: M.flame }, FX, 0, -19.5);
@@ -151,13 +151,13 @@ export function build(ctx) {
 
   // ---- the rug: oxblood with a gold deco border and fans, under the chairs and the table
   const rugTex = kit.tex(ctx, 512, 384, (c, W, H) => {
-    c.fillStyle = '#7a1e22'; c.fillRect(0, 0, W, H); c.fillStyle = '#d8b062'; c.fillRect(14, 14, W - 28, H - 28); c.fillStyle = '#20302c'; c.fillRect(30, 30, W - 60, H - 60);
-    c.fillStyle = '#7a1e22'; c.fillRect(44, 44, W - 88, H - 88);
-    c.strokeStyle = '#e0bc70'; c.lineWidth = 6;
+    c.fillStyle = '#3e0c0e'; c.fillRect(0, 0, W, H); c.fillStyle = '#e8c068'; c.fillRect(14, 14, W - 28, H - 28); c.fillStyle = '#20302c'; c.fillRect(30, 30, W - 60, H - 60);
+    c.fillStyle = '#3e0c0e'; c.fillRect(44, 44, W - 88, H - 88);
+    c.strokeStyle = '#f0c870'; c.lineWidth = 6;
     for (const [cx, cy, a0] of [[44, 44, 0], [W - 44, 44, Math.PI / 2], [W - 44, H - 44, Math.PI], [44, H - 44, -Math.PI / 2]]) for (let r = 30; r <= 90; r += 30) { c.beginPath(); c.arc(cx, cy, r, a0, a0 + Math.PI / 2); c.stroke(); }
     c.lineWidth = 5; c.beginPath(); c.moveTo(W / 2, 70); c.lineTo(W - 110, H / 2); c.lineTo(W / 2, H - 70); c.lineTo(110, H / 2); c.closePath(); c.stroke();
     c.beginPath(); c.moveTo(W / 2, 110); c.lineTo(W - 170, H / 2); c.lineTo(W / 2, H - 110); c.lineTo(170, H / 2); c.closePath(); c.stroke();
-    for (let x = 64; x < W - 50; x += 26) { c.fillStyle = '#e0bc70'; c.fillRect(x, 20, 10, 6); c.fillRect(x, H - 26, 10, 6); }
+    for (let x = 64; x < W - 50; x += 26) { c.fillStyle = '#f0c870'; c.fillRect(x, 20, 10, 6); c.fillRect(x, H - 26, 10, 6); }
   });
   const rug = box(3.8, 0.02, 5.6, kit.mat(ctx, { color: 0xffffff, map: rugTex, rough: 0.95 }), 0.1, 0.01, -15.6, { cast: false }); rug.name = 'rug';   // runs to the foot of the frame
   { const fab = kit.surface(ctx, 'fabric', { tone: [150, 60, 50], repeat: [3.8, 5.6], seed: 9 }); rug.material.bumpMap = fab.bumpMap; rug.material.bumpScale = fab.bumpScale; rug.material.roughnessMap = fab.roughnessMap; }   // the weave
@@ -173,20 +173,20 @@ export function build(ctx) {
   const lampL = new THREE.PointLight(col([255, 196, 130]), 2.2, 4.5, 1.5); lampL.position.set(0.25, 1.5, -19.0); lampL.name = 'lamp-light'; root.add(lampL);
 
   // ---- the plinth near you, and on it the pass: a gold card edged in light, turning in its own spot, sparkles round it
-  const PL = new THREE.Vector3(-0.5, 0, -14.6); prop('shop-plinth', { stone: kit.mat(ctx, { color: 0x9a7a66, rough: 0.3, metal: 0.1 }), gold: M.bright }, PL.x, 0, PL.z).group.scale.set(0.55, 0.82, 0.55);   // a short dark-marble drum, gold fillets catching the fire
+  const PL = new THREE.Vector3(-0.55, 0, -14.9); prop('shop-plinth', { stone: kit.mat(ctx, { color: 0x9a7a66, rough: 0.3, metal: 0.1 }), gold: M.bright }, PL.x, 0, PL.z).group.scale.set(0.55, 0.82, 0.55);   // a short dark-marble drum, gold fillets catching the fire
   const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.05, 0.28), kit.velvet(ctx, 0x6a3048)); cushion.position.set(PL.x, 0.85, PL.z); add(cushion);
-  const pass = new THREE.Group(); pass.position.set(PL.x, 1.12, PL.z); pass.scale.setScalar(1.45); pass.rotation.x = -0.3; pass.name = 'pass'; root.add(pass);
+  const pass = new THREE.Group(); pass.position.set(PL.x, 1.12, PL.z); pass.scale.setScalar(1.3); pass.rotation.x = -0.45; pass.name = 'pass'; root.add(pass);
   const face = kit.tex(ctx, 256, 160, (c, W, H) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.fillStyle = '#141414';
     c.fillRect(10, 10, W - 20, 16); c.fillRect(10, H - 26, W - 20, 16); c.fillRect(10, 10, 16, H - 20); c.fillRect(W - 26, 10, 16, H - 20);
     c.font = 'bold 104px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('W', W / 2, H / 2 + 6); });
-  const card = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.21, 0.02), kit.mat(ctx, { map: face, color: 0xd8b04a, rough: 0.3, metal: 0.55, emissive: [255, 196, 80], power: 0.1 })); card.castShadow = true; pass.add(card);
+  const card = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.21, 0.02), kit.mat(ctx, { map: face, color: 0xd8b04a, rough: 0.3, metal: 0.55, emissive: [255, 196, 80], power: 0.12 })); card.material.emissiveMap = face; card.castShadow = true; pass.add(card);
   const edge = new THREE.Mesh(new THREE.BoxGeometry(0.352, 0.222, 0.006), new THREE.MeshBasicMaterial({ color: col([255, 214, 120]).multiplyScalar(2.2), toneMapped: false })); pass.add(edge); edge.position.z = -0.004;
   hitBox(pass, 0.6, 0.6, 0.5, 0, -0.05, 0);
   let passOn = 0, passK = 0, near = 0, spin = 0, ang = 0; const camAt = new THREE.Vector3();
   card.onBeforeRender = (r, s, cam) => { camAt.setFromMatrixPosition(cam.matrixWorld); };   // where the visitor stands: leaning in to the pass (a tap) spins it up
   light('g-bundle', false, v => { passOn = v ? 1 : 0; });
   things.push({ id: 'bundle', kind: 'guide', mesh: pass, light: 'g-bundle', flash: [255, 205, 96], spot: 'den', label: 'the pass ›', at: [PL.x + 0.05, 0.62, PL.z + 0.2] });
-  const passSpot = spot('den-spot', [255, 226, 180], 20, 0.14, 0.5, [PL.x + 0.4, 3.15, PL.z + 0.5], [PL.x, 1.0, PL.z], 2)   // falls off with distance: the pass bright, the floor under it not;
+  const passSpot = spot('den-spot', [255, 226, 180], 16, 0.12, 0.5, [PL.x + 0.4, 3.15, PL.z + 0.5], [PL.x, 1.0, PL.z], 2)   // falls off with distance: the pass bright, the floor under it not;
   const sparkles = kit.particles(ctx, { count: 50, box: { x: [PL.x - 0.35, PL.x + 0.35], y: [0.88, 1.45], z: [PL.z - 0.3, PL.z + 0.3] }, drift: [0, 0.06, 0], wobble: 0.05, size: 0.016, color: [255, 226, 150], power: 3, twinkle: 1, seed: 17, name: 'sparkles' });
   root.add(sparkles.points);
   const motes = kit.particles(ctx, { count: 160, box: { x: [-1.0, 0.8], y: [0.2, 3.1], z: [-17.6, -15.6] }, drift: [0.01, -0.025, 0.008], wobble: 0.06, size: 0.012, color: [255, 236, 200], power: 0.9, twinkle: 0.6, seed: 19, name: 'motes' });
@@ -212,7 +212,7 @@ export function build(ctx) {
     wheelA = t * WHEEL * Math.PI * 2; wheelG.rotation.z = -wheelA;
     const sweep = (t * 0.5) % 1;   // a catch of light running round the bolts once every 4 s
     for (let k = 0; k < 16; k++) { let d = Math.abs(k / 16 - sweep); d = Math.min(d, 1 - d); bolts[k].material.emissiveIntensity = 5 * Math.max(0, 1 - d * 6); }
-    near = kit.ease(near, camAt.distanceTo(pass.position) < 2.1 ? 1 : 0, dt, 3);   // leaning in brings the camera within ~1.6 m
+    near = kit.ease(near, camAt.distanceTo(pass.position) < 1.7 ? 1 : 0, dt, 3);   // leaning in brings the camera within ~1.6 m
     spin = kit.ease(spin, 0.12 + near * 1.2, dt, 2); ang += spin * Math.PI * 2 * dt;
     pass.rotation.y = ang; pass.position.y = 1.12 + Math.sin(t * 1.3) * 0.015;
     sparkles.points.material.uniforms.uCol.value.copy(col([255, 226, 150])).multiplyScalar(3 + 5 * near);
@@ -221,11 +221,11 @@ export function build(ctx) {
   return {
     root, start: 'den', things, lights,
     spots: {
-      den: { pos: [0, 1.5, -12.2], look: [0.0, 1.5, -19.5], yaw: [-3, 3], pitch: [-3, 3], portrait: { vfov: 97, eye: 1.5, pitch: -1 } },   // ~55 degrees across on a phone (owner: wider)   // one fixed view, square to the vault-and-fireplace wall (owner 12-08), from the doorway
+      den: { pos: [0, 1.5, -12.5], look: [0.0, 1.5, -19.5], yaw: [-3, 3], pitch: [-14, 3], portrait: { vfov: 90, eye: 2.5, pitch: -12 } },   // ~55 degrees across on a phone (owner: wider)   // one fixed view, square to the vault-and-fireplace wall (owner 12-08), from the doorway
       door: { pos: [0, 1.5, -11.0], look: [0, 1.5, -9], yaw: [-3, 3], pitch: [-3, 3] },   // the way back's fallback when the shop is not 3D here
     },
     paths: {},
-    camera: { far: 900, portrait: { vfov: 97, eye: 1.5, pitch: -1 } },
+    camera: { far: 900, portrait: { vfov: 90, eye: 2.5, pitch: -12 } },
     background: new THREE.Color(0x05040a),
     grade: { exposure: 2.8 },
     environmentIntensity: 0.35,
