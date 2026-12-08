@@ -47,7 +47,7 @@ export function build(ctx) {
   };
   const folds = kit.tex(ctx, 256, 4, (c, W, H) => { for (let x = 0; x < W; x++) { const v = 0.5 + 0.5 * Math.cos(x / W * Math.PI * 2); c.fillStyle = `rgb(${155 + 100 * v | 0},${155 + 100 * v | 0},${155 + 100 * v | 0})`; c.fillRect(x, 0, 1, H); } }, { repeat: [5, 1] });
   // the rooms alive: both curtains breathe (hung from the top), a glint now and then runs across the gold
-  kit.sway(ctx, M.red, { amp: 0.06, speed: 0.55, wave: 2.4, seed: 3 }); kit.sway(ctx, M.black, { amp: 0.05, speed: 0.47, wave: 2.1, seed: 7 });
+  kit.sway(ctx, M.red, { amp: 0.09, speed: 0.7, wave: 2.4, seed: 3 }); kit.sway(ctx, M.black, { amp: 0.05, speed: 0.47, wave: 2.1, seed: 7 });
   kit.glint(ctx, M.gold, { dir: [1, 0.35, 0], from: -3, to: 3, width: 0.3, cross: 1.1, every: 7, seed: 5 });
   M.red.map = folds; M.black.map = folds;   // five folds a half, shaded light to dark
   const rug = kit.tex(ctx, 512, 512, (c, W, H) => {   // a patterned rug like the reference's: cream field, blue border, a lattice
@@ -201,17 +201,17 @@ export function build(ctx) {
   const lanternM = new THREE.MeshStandardMaterial({ color: 0xb98a3a, metalness: 1, roughness: 0.4, emissive: 0xffc88a, emissiveMap: cookie, emissiveIntensity: 3 });
   const body = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.12, 0.32, 8), lanternM); body.position.y = -0.72; pivot.add(body);
   const cap = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.12, 8), M.brass); cap.position.y = -0.5; pivot.add(cap);
-  const key = new THREE.SpotLight(col([255, 210, 160]), 28, 9, 0.95, 0.55, 2); key.position.y = -0.74; key.map = cookie; pivot.add(key);
+  const key = new THREE.SpotLight(col([255, 210, 160]), 40, 9, 0.95, 0.55, 2); key.position.y = -0.74; key.map = cookie; pivot.add(key);
   key.target.position.set(0.15, -4.0, 0.3); pivot.add(key.target); kit.shadowCaster(ctx, key);
   { const a = kit.noise(17), b = kit.noise(23);   // a slow, uneven swing (never a pendulum's beat)
-    kit.motion(ctx).ticks.push(t => { pivot.rotation.z = 0.24 * (a(t * 0.5) - 0.5); pivot.rotation.x = 0.18 * (b(t * 0.42) - 0.5); }); }
+    kit.motion(ctx).ticks.push(t => { pivot.rotation.z = 0.32 * (a(t * 0.62) - 0.5); pivot.rotation.x = 0.24 * (b(t * 0.5) - 0.5); }); }
   root.add(new THREE.HemisphereLight(0xc8b0a0, 0x4a3020, 1.1));
   // ---- the city through the glass (kit.city, the shared one: dusk into blue hour, at penthouse height), and the
   // window's light: the cool fill and the pattern-maker, throwing the mullions across the floor (one caster a room)
   // (the landmark tower in the clerestory, its searchlights over the skyline)
   const city = kit.city(ctx, { facing: -Math.PI / 4, height: 15, time: 0.2, arc: 120, mid: { count: 26, near: 120, far: 300 }, club: { at: [-187, -293] } }); root.add(city.group);
   ups.push((dt, t) => city.update(dt, t));
-  for (const [z, tz, I] of [[-1.6, -1.8, 20], [-9.0, -9.2, 30]]) {
+  for (const [z, tz, I] of [[-1.6, -1.8, 26], [-9.0, -9.2, 30]]) {
     const w = new THREE.SpotLight(col([150, 172, 255]), I, 16, 0.42, 0.35, 2); w.position.set(7, 3.9, z); w.target.position.set(-0.6, 0, tz);
     w.name = 'window-light'; root.add(w, w.target); kit.shadowCaster(ctx, w); }
 
@@ -306,7 +306,7 @@ export function build(ctx) {
     c.position.set(0.55, 0.006, -0.9); c.rotation.y = 0.6; c.name = 'cat'; root.add(c); }
   prop('shop-chair', { leather: kit.mat(ctx, { color: 0x6a3a22, rough: 0.5 }), feet: M.brass }, -1.05, 0, -2.0, 0.7);
   // dust motes turning in the warm light in front of the curtain (shed first when the phone is slow)
-  const motes = kit.particles(ctx, { count: 150, box: { x: [-1.9, -0.3], y: [0.3, 3.2], z: [-2.8, -0.9] }, drift: [0.03, 0.06, -0.01], wobble: 0.08, size: 0.022, color: [255, 214, 160], power: 0.4, seed: 11, name: 'motes' });
+  const motes = kit.particles(ctx, { count: 240, box: { x: [-2.1, -0.1], y: [0.3, 3.6], z: [-2.9, -0.6] }, drift: [0.05, 0.09, -0.02], wobble: 0.12, size: 0.03, color: [255, 214, 160], power: 0.7, seed: 11, name: 'motes' });
   root.add(motes.points);
 
   // ---- where you stand, and the walks between
