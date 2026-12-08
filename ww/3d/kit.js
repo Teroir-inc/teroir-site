@@ -487,3 +487,64 @@ export function city(ctx, { facing = 0, height = 0, time = 0, sea = true, shore 
     dispose() { group.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) m.dispose(); }); for (const t of texs) t.dispose(); },
   });
 }
+
+// ---- surfaces with texture (owner 12-08: "give everything more texture at that finer size"; brief ww-3d-fixed-view,
+// Update). kit.surface(ctx, kind, opts) returns a MeshStandardMaterial whose colour, relief (a bump map, so the key light
+// rakes across it) and roughness all come from one drawing: the features are laid out once (seeded) and drawn twice, as
+// colour and as height. Sized for the 260-dot view: a 512 px tile spans `tile` metres (1 by default: 2 mm a texel), so
+// joints, grain and weave land at 2-6 dots on a phone at room distances. kinds:
+//   wood     planks `plank` m wide, dark joints, a tone per plank, long grain, the odd knot          (floors, panelling)
+//   plaster  a soft mottle and a few hairline cracks                                                  (walls, ceilings)
+//   panel    plaster with recessed panels `panel` [w, h] m, a lit upper lip and a shaded lower edge   (feature walls)
+//   fabric   a fine weave and a nap that catches the light in streaks                                (rugs, curtains, seats)
+//   metal    brushed streaks and faint scratches; metal 0.85                                          (brass, steel)
+// opts: tone [r,g,b] (sRGB base colour; it is the albedo, so keep the floor), repeat [u, v] (tiles across the surface),
+// tile, rough, bump (relief strength), seed. Two textures a material; one material per distinct (kind, opts), shared.
+// Contact shading and worn edges stay the scene's (they depend on what touches what in its one view).
+export function surface(ctx, kind, { tone = [150, 120, 96], repeat = [1, 1], tile = 1, rough, bump, seed = 1, plank = 0.16, panel = [0.6, 0.9] } = {}) {
+  const { THREE } = ctx, cache = ctx._surfaces || (ctx._surfaces = new Map());
+  const key = JSON.stringify([kind, tone, repeat, tile, rough, bump, seed, plank, panel]);
+  if (cache.has(key)) return cache.get(key);
+  const N = 512, px = N / tile, R = seeded(seed * 977 + 13), F = [];   // F: the features, drawn twice
+  const shade = (k, a = 1) => [tone[0] * k, tone[1] * k, tone[2] * k, a];
+  const rect = (x, y, w, h, k, hv, a = 1) => F.push({ x, y, w, h, k, hv, a });
+  if (kind === 'wood') {
+    const pw = Math.max(6, plank * px);
+    for (let x = 0, i = 0; x < N; x += pw, i++) {
+      const pk = 0.78 + R() * 0.44; rect(x, 0, pw, N, pk, 0.62);
+      for (let g = 0; g < pw * 0.5; g++) { const gx = x + R() * pw; rect(gx, 0, 2 + R() * 3, N, pk * (R() < 0.5 ? 0.8 : 1.16), 0.5 + R() * 0.2, 0.5); }   // grain
+      if (R() < 0.4) { const ky = R() * N, kx = x + pw * (0.25 + R() * 0.5); rect(kx - 8, ky - 11, 16, 22, 0.55, 0.35); }   // a knot
+      rect(x, 0, 7, N, 0.38, 0.05);   // the joint along the plank (a dot wide at room distance)
+      for (let y = R() * N * 0.5; y < N; y += N * (0.45 + R() * 0.5)) rect(x, y, pw, 6, 0.42, 0.06);   // the butt joints
+    }
+  } else if (kind === 'plaster' || kind === 'panel') {
+    rect(0, 0, N, N, 1, 0.6);
+    for (let i = 0; i < 700; i++) { const s = 10 + R() * 30; rect(R() * N, R() * N, s, s * (0.6 + R() * 0.8), 0.82 + R() * 0.36, 0.4 + R() * 0.4, 0.3); }   // mottle
+    for (let i = 0; i < 4; i++) { let x = R() * N, y = R() * N; for (let k = 0; k < 50; k++) { rect(x, y, 4, 4, 0.72, 0.25, 0.7); x += (R() - 0.5) * 8; y += 3 + R() * 3; } }   // cracks
+    if (kind === 'panel') {
+      const pw = panel[0] * px, ph = panel[1] * px, m = Math.max(4, 0.04 * px);
+      for (let x = 0; x < N; x += pw) for (let y = 0; y < N; y += ph) {
+        rect(x + m, y + m, pw - 2 * m, 7, 1.25, 0.95); rect(x + m, y + m, 7, ph - 2 * m, 1.15, 0.9);   // the lit lip (top, left)
+        rect(x + m, y + ph - m - 7, pw - 2 * m, 7, 0.6, 0.15); rect(x + pw - m - 7, y + m, 7, ph - 2 * m, 0.7, 0.2);   // the shaded edge
+        rect(x + m + 7, y + m + 7, pw - 2 * m - 14, ph - 2 * m - 14, 0.95, 0.45, 0.6);   // the recess
+      }
+    }
+  } else if (kind === 'fabric') {
+    rect(0, 0, N, N, 1, 0.5);
+    for (let y = 0; y < N; y += 6) rect(0, y, N, 3, R() < 0.5 ? 0.84 : 1.12, 0.3 + R() * 0.4, 0.6);   // weft
+    for (let x = 0; x < N; x += 6) rect(x, 0, 3, N, R() < 0.5 ? 0.86 : 1.1, 0.35 + R() * 0.4, 0.5);   // warp
+    for (let i = 0; i < 50; i++) rect(R() * N, 0, 8 + R() * 24, N, R() < 0.5 ? 0.8 : 1.2, 0.5, 0.3);   // the nap's streaks
+  } else if (kind === 'metal') {
+    rect(0, 0, N, N, 1, 0.55);
+    for (let i = 0; i < 300; i++) rect(0, R() * N, N, 2 + R() * 3, 0.8 + R() * 0.4, 0.4 + R() * 0.3, 0.35);   // brushing
+    for (let i = 0; i < 30; i++) { const x = R() * N, y = R() * N, l = 30 + R() * 80; rect(x, y, l, 3, 1.3, 0.25, 0.6); }   // scratches
+  } else throw new Error(`kit.surface: no kind ${kind}`);
+  const draw = asHeight => (c, W, H) => { for (const f of F) {
+    const col = asHeight ? [f.hv * 255, f.hv * 255, f.hv * 255] : shade(f.k);
+    c.fillStyle = `rgba(${col.slice(0, 3).map(v => Math.max(0, Math.min(255, Math.round(v)))).join(',')},${f.a})`; c.fillRect(f.x, f.y, f.w, f.h); } };
+  const map = tex(ctx, N, N, draw(false), { repeat }), hmap = tex(ctx, N, N, draw(true), { repeat, srgb: false });
+  if (repeat[0] === 1 && repeat[1] === 1) for (const t of [map, hmap]) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  const metal = kind === 'metal' ? 0.85 : 0;
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, map, bumpMap: hmap, bumpScale: bump ?? { wood: 1.2, plaster: 0.6, panel: 1.6, fabric: 0.8, metal: 0.4 }[kind], roughnessMap: hmap, roughness: rough ?? { wood: 0.7, plaster: 0.95, panel: 0.9, fabric: 1, metal: 0.45 }[kind], metalness: metal });
+  m.name = `surface-${kind}`; cache.set(key, m); return m;
+}
