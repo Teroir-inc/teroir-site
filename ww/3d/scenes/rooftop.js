@@ -42,7 +42,7 @@ export function build(ctx) {
   const environment = envGlow(ctx, [[0, '#202860'], [0.42, '#3a3a78'], [0.5, '#9070b0'], [0.56, '#3a2a58'], [1, '#1a1426']],
     [[0.62, 0.2, 0.05, '#fff6e0'], [0.25, 0.5, 0.12, '#ff40c0'], [0.75, 0.48, 0.1, '#30e0ff'], [0.5, 0.5, 0.15, '#ffb060']]);
   const moon = new THREE.Mesh(new THREE.CircleGeometry(16, 40), basic({ color: 0xfff3dc, fog: false, toneMapped: false }));
-  moon.position.set(-106, 166, -666);   // (v12: in the fixed view, top left, clear of the hoop) moon.lookAt(0, 0, 0); root.add(moon);
+  moon.position.set(-128, 200, -653);   // (v12: in the fixed view, top left, clear of the hoop) moon.lookAt(0, 0, 0); root.add(moon);
   const halo = new THREE.Mesh(new THREE.CircleGeometry(70, 40), keep(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
     vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
     fragmentShader: 'varying vec2 vU; void main(){ float d = length(vU-0.5)*2.0; gl_FragColor = vec4(vec3(0.55,0.5,0.7)*pow(max(0.0,1.0-d),3.0)*0.6,1.0); }' })));
@@ -60,7 +60,7 @@ export function build(ctx) {
   // ---------------------------------------------------------------- v2 key: a slatted pergola over the stairs head, its warm
   // lamp high above the slats, laying diagonal stripes across the pale deck in front of you (the reference's grille shadow)
   const KEY = [0.4, 9.0, 10.0];
-  const key = new THREE.SpotLight(0xffc88a, 430, 34, 0.62, 0.45, 1.6); key.position.set(...KEY); key.target.position.set(0, 0, -0.5);
+  const key = new THREE.SpotLight(0xffc88a, 560, 34, 0.45, 0.65, 1.6); key.position.set(...KEY); key.target.position.set(0, 0, -3.5);   // (v12 fixed view: aimed past the near boards, so they sit in the soft edge and don't clip)
   if (kit.shadowCaster(ctx, key)) { Object.assign(key.shadow.camera, { near: 2, far: 40 }); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03; }
   root.add(key, key.target);
   {
@@ -423,7 +423,7 @@ export function build(ctx) {
   }
   // g1: the steamer trunk by the bar: gold light from under its lid
   {
-    const g = new THREE.Group(); g.position.set(-0.72, 0, 3.15); g.rotation.y = 0.3; g.scale.setScalar(0.5); root.add(g);   // (v12: the near thing, lower left)
+    const g = new THREE.Group(); g.position.set(-0.6, 0, 3.15); g.rotation.y = 0.3; g.scale.setScalar(0.5); root.add(g);   // (v12: the near thing, lower left)
     const leather = std({ color: 0x7a4434, roughness: 0.7 }), brass = std({ color: 0xc89a40, metalness: 0.9, roughness: 0.35 });
     const box = mesh(new THREE.BoxGeometry(1.2, 0.6, 0.7), leather); box.position.y = 0.32; g.add(box);
     for (const x of [-0.42, 0.42]) { const band = mesh(new THREE.BoxGeometry(0.07, 0.62, 0.72), brass); band.position.set(x, 0.32, 0); g.add(band); }
@@ -437,12 +437,12 @@ export function build(ctx) {
     const lamp = new THREE.PointLight(0xffc060, 6, 4, 1.8); lamp.position.set(0, 1.0, 0.1); g.add(lamp);
     lights.g1 = switchable(ctx, 'g1', { mats: [insideMat], lamps: [lamp], objs: [shaft], pulse: 0.1 });
     states.push(() => { lidP.rotation.x = -0.08 - 0.32 * lights.g1.k; });
-    thing('g1', 'files', hitBox(ctx, g, 1.4, 1.0, 1.0), { at: [-0.72, 0.4, 3.15], flash: [255, 200, 96] });
-    spots.g1 = { pos: [-0.4, 1.5, 4.6], look: [-0.72, 0.4, 3.15] };
+    thing('g1', 'files', hitBox(ctx, g, 1.3, 1.0, 0.9), { at: [-0.6, 0.4, 3.15], flash: [255, 200, 96] });
+    spots.g1 = { pos: [-0.4, 1.5, 4.6], look: [-0.6, 0.4, 3.15] };
   }
   // lock: the terminal by the hatch: lit gold with a padlock on its screen while the room is locked
   {
-    const g = new THREE.Group(); g.position.set(0.95, 0, 0.9); g.rotation.y = -0.2; root.add(g);   // (v12: right of the walk, facing you)
+    const g = new THREE.Group(); g.position.set(0.95, 0, 0.1); g.rotation.y = -0.18; g.scale.setScalar(0.85); root.add(g);   // (v12: right of the walk, facing you)
     const body = std({ color: 0x605e70, roughness: 0.35, metalness: 0.7 });
     // the stand: a raea model (ww/3d/models/src/room-stand.ts); its head is tipped back 16 degrees at 1.28 m, the screen
     // and the padlock sit in the recess in its face
@@ -455,12 +455,12 @@ export function build(ctx) {
     const padBody = mesh(new THREE.BoxGeometry(0.16, 0.13, 0.015), padMat, { cast: false }); pad.add(padBody);
     const shackle = mesh(new THREE.TorusGeometry(0.052, 0.014, 8, 20, Math.PI), padMat, { cast: false }); shackle.position.y = 0.065; pad.add(shackle);
     const key = mesh(new THREE.CircleGeometry(0.018, 14), basic({ color: 0xffcd60 }), { cast: false }); key.position.set(0, 0.005, 0.009); pad.add(key);
-    const lamp = new THREE.PointLight(0xffc060, 2, 3.5, 1.8); lamp.position.set(0, 1.4, 0.5); g.add(lamp);
+    const lamp = new THREE.PointLight(0xffc060, 0.8, 3.0, 1.8); lamp.position.set(0, 1.4, 0.5); g.add(lamp);
     lights.lock = switchable(ctx, 'lock', { mats: [screenMat], lamps: [lamp], on: true, pulse: 0.12 });
     lights['lock-pad'] = switchable(ctx, 'lock-pad', { objs: [pad], on: true });
     lights['lock-key'] = switchable(ctx, 'lock-key', { objs: [key], on: true });
     thing('lock', 'buy', hitBox(ctx, g, 1.1, 1.9, 0.9), { label: '', at: [g.position.x, 1.0, g.position.z], flash: [255, 205, 96] });
-    spots.lock = { pos: [0.6, 1.6, 3.4], look: [0.95, 1.1, 0.9] };
+    spots.lock = { pos: [0.6, 1.6, 2.6], look: [0.95, 1.0, 0.1] };
   }
   // up: the moon, top left of the fixed view (v12: the dish stood by the helipad, out of frame): up, to the night sky
   {
@@ -471,16 +471,16 @@ export function build(ctx) {
   }
   // down: the open hatch in the deck, the studio's pink light coming up through it, its ladder standing out of it
   {
-    const g = new THREE.Group(); g.position.set(0.3, 0, 2.7); g.scale.setScalar(0.5); root.add(g);   // (v12: near, right of the middle)
+    const g = new THREE.Group(); g.position.set(0.42, 0, 2.7); g.scale.setScalar(0.5); root.add(g);   // (v12: near, right of the middle)
     const rim = mesh(new THREE.BoxGeometry(1.5, 0.08, 1.2), steel); rim.position.y = 0.0; g.add(rim);
     const holeMat = std({ color: 0x383038, emissive: 0xff4fb0, emissiveIntensity: 0.6 });
     const hole = mesh(new THREE.PlaneGeometry(1.3, 1.0), holeMat, { cast: false }); hole.rotation.x = -Math.PI / 2; hole.position.y = 0.045; g.add(hole);
     for (const x of [-0.3, 0.3]) { const rail = mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.1, 8), steel); rail.position.set(x, 0.55, 0.3); rail.rotation.x = -0.25; g.add(rail); }
-    const glow = new THREE.Mesh(keep(beamGeo(ctx, 2.2, 0.6, 0.85, 16)), beamMaterial(ctx, 0xff4fb0, { strength: 0.035, fall: 1.8 })); g.add(glow); disposables.push(glow.material);
+    const glow = new THREE.Mesh(keep(beamGeo(ctx, 2.2, 0.6, 0.85, 16)), beamMaterial(ctx, 0xff4fb0, { strength: 0.022, fall: 1.8 })); g.add(glow); disposables.push(glow.material);
     const lamp = new THREE.PointLight(0xff4fb0, 3, 5, 1.8); lamp.position.set(0, 0.6, 0); g.add(lamp);
     lights.down = switchable(ctx, 'down', { mats: [holeMat], lamps: [lamp], on: true, pulse: 0.1 });
-    thing('down', 'down', hitBox(ctx, g, 1.6, 1.0, 1.3), { label: '↓ the studio', at: [g.position.x, 0.3, g.position.z], flash: [255, 79, 176] });
-    spots.down = { pos: [0.3, 1.7, 5.2], look: [0.3, 0, 2.7] };
+    thing('down', 'down', hitBox(ctx, g, 1.3, 1.0, 1.3), { label: '↓ the studio', at: [g.position.x, 0.3, g.position.z], flash: [255, 79, 176] });
+    spots.down = { pos: [0.42, 1.7, 5.2], look: [0.42, 0, 2.7] };
   }
 
   // where you stand. The stairs come up behind you at z = 0 (SCENE-API: a place starts at z = 0 and runs along -z), so
@@ -510,7 +510,7 @@ export function build(ctx) {
   for (const f of tickers) f(0, 0);   // the first picture, also under reduced motion
   update(0, 0);
   return {
-    root: place, background, fog, environment, grade: { exposure: 1.8 }, camera: { near: 0.1, far: 2000, portrait: { vfov: 56, eye: 1.6, pitch: -4 } }, spots, start: 'start', paths, things, lights, passages: {},
+    root: place, background, fog, environment, grade: { exposure: 1.9 }, camera: { near: 0.1, far: 2000, portrait: { vfov: 56, eye: 1.6, pitch: -4 } }, spots, start: 'start', paths, things, lights, passages: {},
     update,
     status: () => `searchlights ${beams.length} · 124 bpm · stars ${stars.live} · wind ${wind.toFixed(2)}`,
     dispose() {
