@@ -376,11 +376,11 @@ export function glint(ctx, material, { dir = [1, 0.4, 0], from = -2, to = 2, wid
 // opts: facing (radians: the bearing the city lies toward, 0 = -z), height (the viewer's height above the city's ground,
 //   metres: 0 in the street, 60 in a penthouse), time (0 dusk .. 1 blue hour), sea (true: water from `shore` metres out),
 //   shore, arc (degrees each side of `facing` the city spans), mid { count, near, far }, far ([d1, d2] card distances),
-//   club ({ at: [x, z] local, h, w, d } or false), sunAz (radians from `facing`, + right), stars (count), seed
+//   club ({ at: [x, z] local, h, w, d } or false), sunAz (radians from `facing`, + right), stars (count), seed, sky ('gulf', the default: the home page's gulf.dusk stops; 'time': the older blend)
 // Its parts are named (city-sky, city-sun, city-sea, city-sun-road, city-far, city-mid, city-club, city-searchlights,
 // city-beacons, city-aircraft, city-stars) so a scene can list them in its inventory. 5 textures, ~3.6k triangles; the
 // tower windows are one emissive texture (lit and dark panes), the beacons and the aircraft blink, the searchlights sweep.
-export function city(ctx, { facing = 0, height = 0, time = 0, sea = true, shore = 60, arc = 75, mid = {}, far = [360, 560], club = {}, sunAz = -0.19, stars = 260, seed = 7 } = {}) {
+export function city(ctx, { facing = 0, height = 0, time = 0, sea = true, shore = 60, arc = 75, mid = {}, far = [360, 560], club = {}, sunAz = -0.19, stars = 260, seed = 7, sky: skyKind = 'gulf' } = {}) {
   const { THREE } = ctx, M = motion(ctx), rand = seeded(seed), group = new THREE.Group(), ups = [], G = -height;   // G: the city's ground in the group's space
   group.name = 'city'; group.rotation.y = facing;
   const lin = (c, k = 1) => new THREE.Color().setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace).multiplyScalar(k);
@@ -390,12 +390,18 @@ export function city(ctx, { facing = 0, height = 0, time = 0, sea = true, shore 
   // ---- the sky
   const C = { hor: mix3([1.0, 0.5, 0.2], [0.55, 0.34, 0.42]), rose: mix3([0.66, 0.26, 0.4], [0.34, 0.2, 0.42]), vio: mix3([0.26, 0.15, 0.46], [0.14, 0.12, 0.38]), top: mix3([0.08, 0.09, 0.26], [0.05, 0.07, 0.2]) };
   const v3 = a => `vec3(${a.map(x => x.toFixed(3)).join(',')})`;
+  // sky 'gulf' (the default; owner 12-08: "whole site must be cohesive"): the home page's gulf.dusk stops (ww/portal/scenes/kit.js
+  // SKY, top 0 .. horizon 1) laid from straight up (h .55+) down to the horizon, so stepping from home into the building's
+  // windows is one sky; `time` dims it a little toward blue hour. sky 'time' keeps the older blend
+  const GULF = [[0, 34, 24, 74], [0.3, 78, 46, 128], [0.55, 164, 62, 128], [0.75, 232, 98, 80], [0.9, 250, 150, 62], [1, 255, 196, 96]];
+  const L = (c, k) => c.map(v => Math.pow(v / 255, 2.2) * k), GK = 0.75 * (1 - 0.35 * T), GLOW = L([255, 186, 92], 1);
+  const gulf = `float u = 1.0 - clamp(h / 0.55, 0.0, 1.0); vec3 c = ${v3(L(GULF[0].slice(1), GK))};` + GULF.slice(1).map((g, i) => ` c = mix(c, ${v3(L(g.slice(1), GK))}, smoothstep(${GULF[i][0].toFixed(2)}, ${g[0].toFixed(2)}, u));`).join('');
   const skyM = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uSun: { value: sunDirL.clone() } },
     vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `uniform vec3 uSun; varying vec3 vD;
       void main(){ float h = clamp(vD.y, -0.2, 1.0), s = max(dot(vD, uSun), 0.0);
-        vec3 c = mix(${v3(C.hor)}, ${v3(C.rose)}, smoothstep(0.0, 0.09, h)); c = mix(c, ${v3(C.vio)}, smoothstep(0.07, 0.32, h)); c = mix(c, ${v3(C.top)}, smoothstep(0.3, 0.9, h));
-        c += vec3(1.0, 0.6, 0.26) * (pow(s, 6.0) * 0.22 + pow(s, 60.0) * 0.3) * (1.0 - smoothstep(0.0, 0.4, h)) * ${(1 - 0.7 * T).toFixed(3)};
+        ${skyKind === 'gulf' ? gulf : `vec3 c = mix(${v3(C.hor)}, ${v3(C.rose)}, smoothstep(0.0, 0.09, h)); c = mix(c, ${v3(C.vio)}, smoothstep(0.07, 0.32, h)); c = mix(c, ${v3(C.top)}, smoothstep(0.3, 0.9, h));`}
+        c += ${skyKind === 'gulf' ? v3(GLOW) : 'vec3(1.0, 0.6, 0.26)'} * (pow(s, 6.0) * 0.22 + pow(s, 60.0) * 0.3) * (1.0 - smoothstep(0.0, 0.4, h)) * ${(1 - 0.7 * T).toFixed(3)};
         if (vD.y < 0.0) c = mix(c, vec3(0.2, 0.15, 0.3), smoothstep(0.0, 0.05, -vD.y));
         gl_FragColor = vec4(c * 0.95, 1.0); }` });
   const sky = named(new THREE.Mesh(new THREE.SphereGeometry(700, 48, 24), skyM), 'city-sky'); sky.renderOrder = -10; sky.frustumCulled = false; group.add(sky);

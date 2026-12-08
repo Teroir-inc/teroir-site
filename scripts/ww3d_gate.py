@@ -111,7 +111,7 @@ def blind_checks(room, B):
     if not isinstance(B, dict): B = {}
     sh = B.get('floor_shadow_pattern'); sh = sh if isinstance(sh, dict) else {}
     where = str(sh.get('where', '')).lower()
-    c = sh.get('readable') is True and any(word(w, where) for w in ('floor', 'rug', 'carpet', 'ground', 'floorboard', 'tile', 'runner'))
+    c = sh.get('readable') is True and any(word(w, where) for w in ('floor', 'rug', 'carpet', 'ground', 'floorboard', 'tile', 'runner', 'street', 'pavement', 'road', 'sidewalk', 'paving', 'cobble'))
     L = B.get('layers'); L = L if isinstance(L, dict) else {}
     names = [str(L.get(k, '')).strip().lower() for k in ('near', 'middle', 'far')]
     d = all(len(x) > 2 for x in names) and len(set(names)) == 3
