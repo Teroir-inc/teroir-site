@@ -270,36 +270,50 @@
   }
  },
  "studio": {
-  "note": "STUDIO, the first view: the art-deco grand foyer, the hall's doors open on the screen's teal-and-orange film",
+  "note": "STUDIO, the one fixed view (v10): square to the screen wall from the back of the hall, behind a velvet rope; the screen plays a teal-and-orange film",
   "objects": {
-   "doors": [
-    "door",
-    "doors",
-    "doorway",
-    "entrance",
-    "entry"
+   "screen": [
+    "screen",
+    "cinema screen",
+    "movie screen",
+    "projection",
+    "film"
+   ],
+   "curtains": [
+    "curtain",
+    "curtains",
+    "drape",
+    "drapes"
+   ],
+   "proscenium": [
+    "proscenium",
+    "stage",
+    "arch",
+    "stage frame",
+    "gold frame"
    ],
    "marquee lights": [
     "marquee",
     "bulbs",
     "bulb",
-    "light bulbs"
-   ],
-   "screen": [
-    "screen",
-    "cinema screen",
-    "movie screen",
-    "projection"
+    "light bulbs",
+    "lights around the stage"
    ],
    "theatre seats": [
     "seat",
     "seats",
     "seating",
+    "rows",
     "auditorium",
     "theater",
     "theatre"
    ],
-   "window": [
+   "chandelier": [
+    "chandelier",
+    "light fixture",
+    "pendant"
+   ],
+   "sunburst window": [
     "window",
     "grille",
     "sunburst window",
@@ -311,19 +325,17 @@
     "sunlight",
     "light pattern"
    ],
-   "terrazzo floor": [
+   "patterned floor": [
     "floor",
     "terrazzo",
     "tiles",
-    "marble",
     "carpet",
     "diamond",
     "diamonds",
     "pattern"
    ],
-   "mirrors": [
+   "mirror": [
     "mirror",
-    "mirrors",
     "mirrored"
    ],
    "gold pilasters": [
@@ -337,7 +349,8 @@
    "ceiling": [
     "ceiling",
     "coffer",
-    "coffered"
+    "coffered",
+    "sunburst ring"
    ],
    "ticket booth": [
     "ticket",
@@ -345,12 +358,22 @@
     "kiosk",
     "box office"
    ],
+   "cine camera": [
+    "camera",
+    "tripod",
+    "film camera",
+    "movie camera"
+   ],
+   "film reels": [
+    "reel",
+    "reels",
+    "film reel"
+   ],
    "concession counter": [
     "concession",
     "counter",
     "snack",
-    "popcorn",
-    "bar"
+    "popcorn"
    ],
    "menu board": [
     "menu",
@@ -364,11 +387,21 @@
     "barrier",
     "post"
    ],
-   "curtains": [
-    "curtain",
-    "curtains",
-    "drape",
-    "drapes"
+   "lift": [
+    "lift",
+    "elevator",
+    "gold doors"
+   ],
+   "stairs": [
+    "stairs",
+    "stairway",
+    "steps",
+    "stairwell"
+   ],
+   "projector beam": [
+    "projector",
+    "beam",
+    "light beam"
    ],
    "wall": [
     "wall",
@@ -397,7 +430,7 @@
     "chase",
     "chasing",
     "running lights",
-    "lights around the door"
+    "lights around the stage"
    ],
    "sunlight drifting": [
     "sunlight",
@@ -414,6 +447,16 @@
     "mote",
     "speck",
     "particle"
+   ],
+   "chandelier flicker": [
+    "chandelier",
+    "flicker",
+    "glow"
+   ],
+   "projector beam": [
+    "projector",
+    "beam",
+    "flicker"
    ],
    "curtains swaying": [
     "curtain",
