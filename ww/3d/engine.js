@@ -41,8 +41,10 @@ void main(){
   gl_FragColor = vec4(uBg + col * m * 1.06 + glow * (0.45 + 0.55 * m), 1.0);
 }`;
 const BRIGHT = `
-precision highp float; uniform sampler2D tIn; varying vec2 vUv;
-void main(){ vec3 c = texture2D(tIn, vUv).rgb; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(0.9, 1.6, l), 1.0); }`;
+precision highp float; uniform sampler2D tIn; uniform float uExpo; varying vec2 vUv;
+// 12-08 (owner: "much less bloom"): only what is far past white once exposed glows: neon, bulbs, fire, the sun; a lit
+// wall or floor never does
+void main(){ vec3 c = texture2D(tIn, vUv).rgb; float l = max(c.r, max(c.g, c.b)) * uExpo; gl_FragColor = vec4(c * smoothstep(2.5, 5.0, l), 1.0); }`;
 const BLUR = `
 precision highp float; uniform sampler2D tIn; uniform vec2 uDir; varying vec2 vUv;
 void main(){ vec3 s = texture2D(tIn, vUv).rgb * 0.227;
@@ -82,8 +84,9 @@ export function gradeKnots(lums, g = GRADE) {   // [in, out]: 7 knots each, from
 
 // PITCH: the dot pitch in CSS px, one setting for every scene, by device class (a slow device, a phone, a desktop). Only
 // the governor coarsens it, in steps, when the frame rate drops. Any 3D view may try another pitch with ?pitch=<px> (1.5 to 8; ?dots= is the 2D portal's).
-// 12-08, the owner chose the finer dots: a phone at 2 px (~195 across), a desktop to match, a slow device a step coarser.
-export const PITCH = { slow: 2.5, phone: 2, desktop: 2.4 };
+// 12-08, the owner chose the finer dots, then finer still ("even finer is good"): a phone at 1.5 px (~260 across, the
+// reference's own size), a desktop to match, a slow device a step coarser.
+export const PITCH = { slow: 1.9, phone: 1.5, desktop: 1.8 };
 export function dotPitch(device, query = '') {
   const q = +new URLSearchParams(query).get('pitch');
   return q >= 1.5 && q <= 8 ? q : PITCH[device] ?? PITCH.desktop;
@@ -143,7 +146,7 @@ export async function mount(root, id, opts = {}) {
   const rtOpts = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false };
   const rtScene = new THREE.WebGLRenderTarget(4, 4, { ...rtOpts, depthBuffer: true, samples: 0 }), rtA = new THREE.WebGLRenderTarget(4, 4, rtOpts), rtB = new THREE.WebGLRenderTarget(4, 4, rtOpts);
   const dotsMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: DOTS, uniforms: { tScene: { value: rtScene.texture }, tBloom: { value: rtA.texture }, uGrid: { value: new THREE.Vector2() }, uPitch: { value: 4 }, uGlow: { value: 0.9 }, uBg: { value: new THREE.Vector3(...BG) }, uExpo: { value: 1 }, uIn: { value: [0, 0.2, 0.4, 0.6, 0.8, 0.9, 1] }, uOut: { value: [0, 0.2, 0.4, 0.6, 0.8, 0.9, 1] }, uMatch: { value: 0 }, uShadow: { value: new THREE.Vector3(1, 1, 1) }, uHigh: { value: new THREE.Vector3(1, 1, 1) }, uSplit: { value: 0 }, uProbe: { value: 0 }, uVig: { value: new THREE.Vector2() } }, depthTest: false, depthWrite: false });
-  const brightMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: BRIGHT, uniforms: { tIn: { value: null } }, depthTest: false, depthWrite: false });
+  const brightMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: BRIGHT, uniforms: { tIn: { value: null }, uExpo: { value: 1 } }, depthTest: false, depthWrite: false });
   const blurMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: BLUR, uniforms: { tIn: { value: null }, uDir: { value: new THREE.Vector2() } }, depthTest: false, depthWrite: false });
   const pass = (m, target) => { FS.material = m; renderer.setRenderTarget(target); renderer.render(fsScene, fsCam); };
   // the grade (GRADE): the scene's tint, if it nudges one; this frame's knots come from the probe below
@@ -152,6 +155,9 @@ export async function mount(root, id, opts = {}) {
   U.uShadow.value = tint(SG.shadow || GRADE.shadow); U.uHigh.value = tint(SG.high || GRADE.high); U.uSplit.value = gradeOn ? GRADE.split : 0;
   // exposure: one fixed number a scene (grade: { exposure }), never remapped per frame; ?expo= overrides it for an A/B
   { const q = parseFloat(new URLSearchParams(location.search).get('expo')); U.uExpo.value = q >= 0.25 && q <= 4 ? q : kit.clamp(+(SG.exposure ?? 1) || 1, 0.25, 4); }
+  brightMat.uniforms.uExpo.value = U.uExpo.value;
+  // the glow's strength: a quarter of what it was (owner 12-08); ?glow= for an A/B (0 to 2)
+  { const g = parseFloat(new URLSearchParams(location.search).get('glow')); U.uGlow.value = g >= 0 && g <= 2 ? g : 0.25; }
   U.uVig.value = new URLSearchParams(location.search).get('vignette') === '0' ? new THREE.Vector2() : new THREE.Vector2(GRADE.vignette.edge, GRADE.vignette.bottom);
   const rtProbe = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
   let probeBuf = new Uint8Array(4), probeN = 0, graded = false, probing = false;
@@ -171,7 +177,7 @@ export async function mount(root, id, opts = {}) {
   const DOT = dotPitch(device, location.search), LEVELS = [DOT, DOT * 1.25, DOT * 1.55, DOT * 1.9];
   let seated = false, level = 0, ss = tier === 0 ? 1 : 2, W = 1, H = 1, dpr = 1, cols = 1, rows = 1;
   // the bloom is sized by the screen, not the dots (a texel every 6.8 CSS px), so the glow's halo is the same width at any pitch
-  const BW = () => Math.max(8, Math.round(W / 6.8)), BH = () => Math.max(8, Math.round(H / 6.8));
+  const BW = () => Math.max(8, Math.round(W / 3)), BH = () => Math.max(8, Math.round(H / 3));   // (a texel every 3 CSS px, one blur: a halo a few dots wide)
   function fit() {
     const r = screen.getBoundingClientRect(); W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
     dpr = Math.min(devicePixelRatio || 1, 2); renderer.setPixelRatio(dpr); renderer.setSize(W, H, false);
@@ -191,6 +197,8 @@ export async function mount(root, id, opts = {}) {
   const fixed = S.look !== 'free' && new URLSearchParams(location.search).get('look') !== '1';
   const view = id => framing(S, id, camera.aspect, spots[id].fov || 60);
   let at = Object.hasOwn(spots, hashSpot) ? hashSpot : S.start, pos = new THREE.Vector3(...spots[at].pos), look = new THREE.Vector3(...spots[at].look), fov = spots[at].fov || 60;
+  // a near wall cut away like a stage set (owner 12-08, "the wider view"): a mesh with userData.cutaway is not drawn in a fixed view
+  if (fixed) S.root.traverse(o => { if (o.userData && o.userData.cutaway) o.visible = false; });
   const drift = kit.noise(29), driftOn = fixed && !reduced && !opts.still;   // a slow 1-2 degree drift, so the picture breathes (never in a still)
   let driftYaw = 0, driftPitch = 0;
   function reseat() { if (walk || lean) return; const v = view(at); pos.set(...v.pos); look.set(...v.look); dirty = true; }   // the screen turned: this place's other framing
@@ -341,7 +349,7 @@ export async function mount(root, id, opts = {}) {
     aim();
     renderer.setRenderTarget(rtScene); renderer.render(scene, camera);
     brightMat.uniforms.tIn.value = rtScene.texture; pass(brightMat, rtA);
-    for (let k = 0; k < 2; k++) {
+    for (let k = 0; k < 1; k++) {
       blurMat.uniforms.tIn.value = rtA.texture; blurMat.uniforms.uDir.value.set(1 / rtA.width, 0); pass(blurMat, rtB);
       blurMat.uniforms.tIn.value = rtB.texture; blurMat.uniforms.uDir.value.set(0, 1 / rtA.height); pass(blurMat, rtA);
     }
