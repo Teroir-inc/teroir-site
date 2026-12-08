@@ -918,6 +918,7 @@ export function mount(root, rooms, opts = {}) {
   setScene(opts.room && rooms[opts.room] ? opts.room : Object.keys(rooms)[0]);
   if (opts.step) step = opts.step;
   if (opts.place && PL) { const k = S.places.findIndex(p => p.id === opts.place); if (k >= 0) { sPos = sTo = cum[k]; placeAt = k; root.dataset.place = opts.place; stName.textContent = S.places[k].name || S.name; } }
+  else if (opts.place && S.cam) { const h = hot.find(x => x.id === opts.place && x.pan !== undefined); if (h) cam = camTo = clamp(h.pan, S.cam.min, S.cam.max); }   // a room of curtains (the shop): #backroom opens it looking through that curtain (the way back from a 3D room)
   { const r = screen.getBoundingClientRect(); lastW = r.width; lastH = r.height; }
   // arrive: this page was entered through a door on the page before, whose light filled the screen. Start in that same
   // light and let it open into the room, so the way in is one move across the two pages.

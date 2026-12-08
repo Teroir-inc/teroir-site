@@ -1,6 +1,7 @@
 // boot.js: starts the portal on a district page. The page names its scene (<section class="portal" data-scene="free-street">);
 // the scene file is ww/portal/scenes/<name>.js. A page whose scene is missing keeps its still image and its links.
 import { mount } from './portal.js';
+import { panInto3d, doorURL } from './doors3d.js';
 
 try { sessionStorage.removeItem('ww-arrive'); } catch {}   // a door's light is for the very next page only: a page that does not open in it (no start script) must not leave it for a later one
 // Until the scene's first frame is on the screen, the screen keeps what it had: the door's light (html.arriving) or the
@@ -17,9 +18,11 @@ const root = document.querySelector('.portal[data-scene]');
 const q = new URLSearchParams(location.search), scenes3d = root ? (root.dataset['3d'] || '').split(/\s+/).filter(s => /^[a-z0-9-]+$/.test(s)) : [];
 const scene3d = scenes3d.includes(q.get('room')) ? q.get('room') : scenes3d[0], on3d = root ? (root.dataset['3dOn'] || '').split(/\s+/) : [];
 const force3d = q.get('3d') === '1' || /\.pages\.dev$/.test(location.hostname), rooms3d = q.get('3d') === '0' ? [] : scenes3d.filter(s => force3d || on3d.includes(s));   // the rooms that run in 3D here
-const want3d = !!scene3d && rooms3d.includes(scene3d);
+const flatHere = q.get('flat') === '1';   // a place of this room still in 2D (doors3d flat): this room in 2D, the page's other 3D rooms stay 3D
+const want3d = !!scene3d && rooms3d.includes(scene3d) && !flatHere;
 let three = false;
-if (want3d) { try { three = !!document.createElement('canvas').getContext('webgl2'); } catch {} }
+const webgl2 = () => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } };
+if (want3d) three = webgl2();
 if (three) {
   // (still=1: full detail, no governor: the stills and the screenshots)
   import('../3d/engine.js').then(m => m.mount(root, scene3d, q.get('still') === '1' ? { still: true, tier: 2, rooms3d } : { rooms3d })).then(() => {
@@ -45,4 +48,11 @@ if (three) {
     };
     requestAnimationFrame(tick);
   }).catch(() => { document.documentElement.classList.remove('arriving'); });   // no scene: the still picture, not the light
+  // 12-08: a curtain into a room that runs in 3D here (data-3d-on, ?3d=1, a preview) opens that room's 3D scene
+  if (rooms3d.length) root.addEventListener('portal:pan', e => {
+    const id = e.detail && e.detail.id;
+    if (panInto3d(id, rooms3d, webgl2(), want3d ? scene3d : '')) location.assign(doorURL(location.href, id));
+    // on a flat page (this room's 3D is on but this place is still 2D), a curtain to another of its places goes back to 3D there
+    else if (flatHere && rooms3d.includes(scene3d) && webgl2() && /^[a-z0-9-]+$/.test(id || '') && id !== location.hash.slice(1)) location.assign(doorURL(location.href, scene3d, id));
+  });
 }

@@ -16,6 +16,33 @@ const KINDS = new Set(['lesson', 'files', 'list', 'buy', 'up', 'down', 'guide', 
 const NEEDS = { rooftop: ['lock', 'up', 'down', 'l1', 'g1'], studio: ['lock', 'up', 'down', 'l1', 'g1', 'g2', 'g3'], lab: ['lock', 'up', 'down', 'list', 'l1', 'l16', 'g1', 'g2', 'g3'], den: ['bundle'] };
 const { GLTFLoader } = await import(pathToFileURL(path.join(ROOT, 'ww/3d/vendor/gltf.min.js')).href);
 const load = name => { const f = path.join(ROOT, 'ww/3d/models', `${name}.glb`); if (!/^[a-z0-9-]+$/.test(name) || !fs.existsSync(f)) return Promise.reject(new Error(`no model ${name}`)); const b = fs.readFileSync(f); return new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '').then(g => g.scene); };
+{ // the doors between the 2D world and the 3D rooms (12-08: only some rooms run in 3D), both ways
+  const { doorURL, panInto3d } = await import(pathToFileURL(path.join(ROOT, 'ww/portal/doors3d.js')).href);
+  const den = doorURL('https://www.wyattworldwide.com/free', 'den');
+  ok(new URL(den).searchParams.get('room') === 'den' && new URL(den).hash === '', '2D to 3D: the den curtain opens /free?room=den');
+  ok(panInto3d('den', ['den'], true) && !panInto3d('den', ['den'], false) && !panInto3d('backroom', ['den'], true) && !panInto3d('den', [], true) && !panInto3d('den', ['den'], true, 'den'),
+    '2D to 3D: only a curtain into a room that runs in 3D here, only with WebGL2, never the room the address already names');
+  const back = new URL(doorURL('https://www.wyattworldwide.com/free?room=den', 'shop', 'backroom'));
+  ok(back.searchParams.get('room') === 'shop' && back.hash === '#backroom', '3D to 2D: the den way back opens /free?room=shop#backroom (boot gives the 2D shop at its backroom curtain)');
+  ok(doorURL('https://x.test/free?3d=1&room=shop', 'den', 'den').includes('3d=1') && doorURL('https://x.test/free', 'Den!') === '' && new URL(doorURL('https://x.test/free', 'den', 'x y')).hash === '',
+    'doors keep the rest of the address, refuse a bad scene name, and drop a bad spot');
+  { // a place still in 2D (a scene's flat list, 12-08: BACKROOM until its 3D passes): the 3D way in and a door arriving there open the 2D page at it
+    const f = new URL(doorURL('https://www.wyattworldwide.com/free', 'shop', 'backroom', true));
+    ok(f.searchParams.get('flat') === '1' && f.searchParams.get('room') === 'shop' && f.hash === '#backroom', 'flat door: /free?room=shop&flat=1#backroom (the 2D shop at its backroom curtain)');
+    ok(new URL(doorURL('https://x.test/free?flat=1&room=shop', 'shop', 'front')).searchParams.get('flat') === null, 'a door back into 3D drops the flat mark');
+    const bootSrc = fs.readFileSync(path.join(ROOT, 'ww/portal/boot.js'), 'utf8');
+    ok(/const want3d = !!scene3d && rooms3d\.includes\(scene3d\) && !flatHere;/.test(bootSrc) && /else if \(flatHere && rooms3d\.includes\(scene3d\) && webgl2\(\)/.test(bootSrc) && /rooms3d = q\.get\('3d'\) === '0' \? \[\]/.test(bootSrc),
+      'boot: a flat page keeps only its own room in 2D (the den stays reachable in 3D; ?3d=0 still means all 2D) and its curtain back to the front goes to 3D');
+    const eng = fs.readFileSync(path.join(ROOT, 'ww/3d/engine.js'), 'utf8'), shopSrc = fs.readFileSync(path.join(ROOT, 'ww/3d/scenes/shop.js'), 'utf8');
+    ok(/if \(flat\.includes\(arrive\) && !opts\.still\) \{ location\.replace\(doorURL\(location\.href, id, arrive, true\)\); return; \}/.test(eng)
+      && /if \(t\.go && flat\.includes\(t\.go\)\) \{ location\.assign\(doorURL\(location\.href, sceneId, t\.go, true\)\); return; \}/.test(eng), 'engine: a way or a door into a flat place goes to the 2D page there');
+    ok(!/flat: \[[^\]]*'backroom'/.test(shopSrc) && /id: 'backroom', kind: 'way', go: 'backroom'/.test(shopSrc), 'shop: BACKROOM is in 3D (12-08, gates a-g pass), no longer flat, and the curtain is a way to it');
+  }
+  const boot = fs.readFileSync(path.join(ROOT, 'ww/portal/boot.js'), 'utf8'), engine = fs.readFileSync(path.join(ROOT, 'ww/3d/engine.js'), 'utf8'), portal = fs.readFileSync(path.join(ROOT, 'ww/portal/portal.js'), 'utf8');
+  ok(/addEventListener\('portal:pan'[\s\S]{0,200}panInto3d\(id, rooms3d, webgl2\(\)[\s\S]{0,120}location\.assign\(doorURL\(location\.href, id\)\)/.test(boot), 'boot: the 2D world sends a curtain into a 3D room through doors3d');
+  ok(/if \(t\.to\) \{ const href = doorURL\(location\.href, t\.to\.scene, t\.to\.spot\); if \(href\) \{ location\.assign\(href\); return; \} \}/.test(engine), 'engine: every door into another scene goes through doors3d (3D there, or the 2D world at that place)');
+  ok(/else if \(opts\.place && S\.cam\) \{ const h = hot\.find\(x => x\.id === opts\.place && x\.pan !== undefined\); if \(h\) cam = camTo = clamp\(h\.pan, S\.cam\.min, S\.cam\.max\); \}/.test(portal), 'portal: a room of curtains opens looking through the curtain the address names');
+}
 { // the engine's framing: 50 degrees across by default, a portrait override only on a portrait screen
   const { framing } = await import(pathToFileURL(path.join(ROOT, 'ww/3d/engine.js')).href);
   const S0 = { spots: { a: {} } }, S1 = { camera: { portrait: { vfov: 66, eye: 1.7, pitch: 6 } }, spots: { a: {}, b: { portrait: { vfov: 70 } } } };
@@ -85,6 +112,13 @@ for (const f of files) {
   ok(mod.meta && mod.meta.id === id && typeof mod.meta.name === 'string' && typeof mod.build === 'function', `${id}: exports meta { id: '${id}', name } and build(ctx)`);
   let S; try { S = await mod.build(await withModels(mod, ctxFor(2, false))); } catch (e) { ok(false, `${id}: build() throws (${e.message})`); continue; }
   ok(S.root && S.root.isObject3D, `${id}: build returns a root Object3D`);
+  { // every labelled thing keeps its chip at the start view unless it names another place (12-08: a rule on `spot` hid the lab's 4 doors live)
+    const { chipHere } = await import(pathToFileURL(path.join(ROOT, 'ww/3d/engine.js')).href), start = S.start || Object.keys(S.spots || {})[0];
+    const lab = (S.things || []).filter(t => t.label), here = lab.filter(t => chipHere(t, start)), away = lab.filter(t => t.place && t.place !== start);
+    ok(here.length >= 1 && here.length + away.length === lab.length && lab.every(t => chipHere({ ...t, place: undefined }, start)),
+      `${id}: ${here.length} of ${lab.length} labelled things may show a chip at the start view (${start}); only a thing's own place hides it, never its walk-up spot`);
+    if (id === 'lab') ok(['up', 'down', 'lock'].every(k => here.some(t => t.id === k)), 'lab: its door chips (up, down, lock) show at the start view');
+  }
   // a scene's inventory: the named objects its build must contain, attached and visible (a line of code hidden behind a
   // trailing // comment once dropped a room's curtains without a sound, and the room was judged without them)
   if (mod.inventory !== undefined && S.root) {
