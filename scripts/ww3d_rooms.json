@@ -1,51 +1,852 @@
 {
-  "shop-front": { "note": "FREE, the first view: the doorway to BACKROOM", "objects": {
-    "neon sign": ["neon", "sign", "backroom"], "curtain": ["curtain", "drape"], "doorway": ["doorway", "door", "arch", "entrance"],
-    "bookcase": ["bookcase", "bookshelf", "shelf", "shelves"], "books": ["book"], "counter": ["counter", "desk", "till"],
-    "bell": ["bell"], "pendant lamp": ["pendant", "lamp", "light fixture", "chandelier"], "rug": ["rug", "carpet", "mat"],
-    "floor": ["floor", "boards", "planks"], "wall": ["wall"], "ceiling": ["ceiling"], "case": ["case", "cabinet", "vitrine"],
-    "light through the gap": ["light through", "gap", "slit", "parting"] } },
-  "shop-backroom": { "note": "BACKROOM: the curtained way to THE DEN", "objects": {
-    "neon sign": ["neon", "sign", "the den"], "curtain": ["curtain", "drape"], "doorway": ["doorway", "door", "arch", "entrance"],
-    "stanchions": ["stanchion", "post", "bollard"], "rope or chain": ["rope", "chain", "cord"], "runner": ["runner", "carpet", "rug"],
-    "floor": ["floor"], "wall": ["wall"], "ceiling": ["ceiling"], "lamp": ["lamp", "light", "pendant", "sconce"],
-    "gold trim": ["trim", "frame", "moulding", "molding", "border"], "wallpaper": ["wallpaper", "damask", "pattern"] } },
-  "shop-den": { "note": "THE DEN: the vault in a lounge wall", "objects": {
-    "vault door": ["vault", "safe"], "wheel": ["wheel", "handle", "dial"], "bolts": ["bolt", "rivet", "stud"],
-    "sunburst": ["sunburst", "rays", "fan", "burst"], "pass": ["card", "pass", "ticket", "bill", "plaque"],
-    "plinth": ["plinth", "pedestal", "stand", "column"], "chair": ["chair", "armchair"], "sconce": ["sconce", "lamp", "light"],
-    "spotlight": ["spotlight", "spot light", "beam"], "floor": ["floor"], "wall": ["wall", "panel"], "ceiling": ["ceiling"],
-    "table": ["table"], "gold lines": ["inlay", "gold line", "trim"] } },
-  "studio": { "note": "STUDIO, the first view: the art-deco grand foyer, the hall's doors open on the screen's teal-and-orange film", "objects": {
-    "doors": ["door", "doors", "doorway", "entrance", "entry"],
-    "marquee lights": ["marquee", "bulbs", "bulb", "light bulbs"],
-    "screen": ["screen", "cinema screen", "movie screen", "projection"],
-    "theatre seats": ["seat", "seats", "seating", "auditorium", "theater", "theatre"],
-    "window": ["window", "grille", "sunburst window", "fan window"],
-    "sunlight shadows": ["shadow", "shadows", "sunlight", "light pattern"],
-    "terrazzo floor": ["floor", "terrazzo", "tiles", "marble", "carpet", "diamond", "diamonds", "pattern"],
-    "mirrors": ["mirror", "mirrors", "mirrored"],
-    "gold pilasters": ["pilaster", "pilasters", "column", "columns", "pillar", "pillars"],
-    "ceiling": ["ceiling", "coffer", "coffered"], "ticket booth": ["ticket", "booth", "kiosk", "box office"],
-    "concession counter": ["concession", "counter", "snack", "popcorn", "bar"], "menu board": ["menu", "board", "sign"],
-    "velvet rope": ["rope", "stanchion", "stanchions", "barrier", "post"],
-    "curtains": ["curtain", "curtains", "drape", "drapes"], "wall": ["wall", "walls"] },
-    "moving": {"screen film and its light": ["screen", "film", "projection", "movie", "picture", "colour change", "color change", "teal", "orange", "flicker", "light changing", "light shifting"],
-      "marquee chase": ["marquee", "bulb", "bulbs", "chase", "chasing", "running lights", "lights around the door"],
-      "sunlight drifting": ["sunlight", "sun", "light moving", "shadow moving", "shadows shift", "light shifts", "shadow", "cloud"],
-      "dust motes": ["dust", "mote", "speck", "particle"], "curtains swaying": ["curtain", "drape", "sway"],
-      "rope swaying": ["rope", "velvet", "sway"], "mirror glint": ["mirror", "glint", "reflection", "shine", "gleam"],
-      "popcorn glow": ["popcorn", "concession", "glow"]},
-    "hero": "screen film and its light" },
-  "rooftop": { "note": "ROOFTOP, the first view (v2, blue hour): the club's DJ booth and its ring under a slatted pergola, the city beyond", "objects": {
-    "sky": ["sky", "dusk", "twilight", "blue hour", "sunset"], "skyline": ["skyline", "city", "towers", "skyscrapers", "buildings", "high-rise"],
-    "neon sign": ["neon", "sign"], "searchlight": ["searchlight", "spotlight beam", "light beam", "beam"],
-    "dj booth": ["dj", "booth", "decks", "turntable", "mixer", "console"], "ring": ["ring", "circle", "halo", "hoop", "portal"],
-    "sun graphic": ["sun", "sunset graphic", "led wall", "screen", "disc"], "dance floor": ["dance floor", "dancefloor", "tiles", "checker", "lit floor"],
-    "deck": ["deck", "boards", "planks", "decking", "terrace", "floor"], "slat shadow": ["stripes", "striped shadow", "slat", "pergola shadow", "shadow pattern", "shadows"],
-    "pergola": ["pergola", "slats", "trellis", "canopy", "lattice"], "palm": ["palm", "plant", "tree", "fronds", "leaves"],
-    "bar": ["bar", "counter", "bottles", "stools"], "speaker": ["speaker", "speakers", "sound system", "stack"],
-    "railing": ["railing", "rail", "balustrade", "glass barrier", "parapet"], "moon": ["moon"], "cabana": ["cabana", "daybed", "canopy bed", "curtain", "lounger"],
-    "stars": ["star", "stars"], "planter": ["planter", "potted tree", "shrub", "bush"] }, "moving": {"searchlights sweeping": ["searchlight", "beam", "spotlight", "sweep", "light beam"], "lasers": ["laser", "laser beam", "laser fan"], "dance floor lights": ["dance floor", "floor tiles", "tiles", "lit floor", "checker"], "slat shadows drifting": ["shadow", "stripes", "slat", "light moving", "shadow moving", "shadows shift"], "neon flicker": ["neon", "sign", "flicker", "buzz"], "windows switching": ["window", "windows", "lights on", "lights off", "building lights", "office lights"], "beacons blinking": ["beacon", "red light", "blink", "aviation light"], "stars twinkling": ["star", "twinkle"], "pool shimmer": ["pool", "water", "ripple", "shimmer"], "curtains swaying": ["curtain", "drape", "sway"], "palm swaying": ["palm", "frond", "leaves", "plant"], "eq bars": ["equalizer", "eq", "bars", "levels", "visualizer"], "ring light": ["ring", "halo", "dj light", "booth light"]}, "hero": "searchlights sweeping" },
-  "lab": {"note": "the lab's first view (v2): down the aisle to the clean room's open glass door and the DNA helix beyond", "objects": {"dna helix": ["dna", "helix", "double helix", "genome"], "glass column": ["column", "cylinder", "tube", "glass tank", "capsule", "chamber"], "skylight": ["skylight", "ceiling lattice", "hexagon ceiling", "hex ceiling", "lattice", "roof light", "louvre", "louver", "slats", "blinds"], "hexagon shadows": ["hexagon shadow", "hex shadow", "shadow pattern", "honeycomb shadow", "patterned light", "stripe", "striped", "slat shadow", "bars of light"], "glass partition": ["partition", "glass wall", "glass door", "doorway", "glazed wall"], "lab bench": ["bench", "counter", "workbench", "worktop"], "monitors": ["monitor", "screen", "display"], "bioreactors": ["bioreactor", "flask", "vessel", "beaker", "reactor"], "test tubes": ["test tube", "tube rack", "vial", "sample"], "sample cart": ["cart", "trolley"], "floor tiles": ["tile", "floor"], "wall": ["wall", "panel"], "robot arm": ["robot", "arm"], "screens wall": ["screens", "video wall", "data wall"], "wall clock": ["clock"], "potted plant": ["plant", "pot", "foliage"], "stools": ["stool", "seat"], "fire extinguisher": ["extinguisher"], "window": ["window", "sky", "glasshouse", "view"], "flasks": ["flask", "beaker", "bottle", "glassware"], "ceiling lamps": ["lamp", "pendant", "light fixture", "ceiling light", "hanging light"]}, "moving": {"helix spinning": ["helix", "dna", "spinning", "rotating"], "bubbles": ["bubble", "particle", "fizz"], "sunlight drifting": ["sunlight", "light moving", "shadow moving", "shadows shift", "light shifts", "shadow", "light pool", "light patch", "patches of light", "light pattern", "hexagon light", "sun-lit", "stripes", "stripe", "bars of light", "striped"], "dust motes": ["dust", "mote", "speck"], "monitor readouts": ["monitor", "screen", "readout", "graph", "scroll"], "blinking leds": ["led", "blink", "indicator", "status light", "yellow light", "small light", "appears and disappears"], "vapour": ["vapour", "vapor", "mist", "fog", "steam"], "plant swaying": ["plant", "leaves", "leaf"], "flasks flickering": ["flask", "beaker"]}, "hero": "helix spinning"}
+ "shop-front": {
+  "note": "FREE, the first view: the doorway to BACKROOM",
+  "objects": {
+   "neon sign": [
+    "neon",
+    "sign",
+    "backroom"
+   ],
+   "curtain": [
+    "curtain",
+    "drape"
+   ],
+   "doorway": [
+    "doorway",
+    "door",
+    "arch",
+    "entrance"
+   ],
+   "bookcase": [
+    "bookcase",
+    "bookshelf",
+    "shelf",
+    "shelves"
+   ],
+   "books": [
+    "book"
+   ],
+   "counter": [
+    "counter",
+    "desk",
+    "till"
+   ],
+   "bell": [
+    "bell"
+   ],
+   "pendant lamp": [
+    "pendant",
+    "lamp",
+    "light fixture",
+    "chandelier"
+   ],
+   "rug": [
+    "rug",
+    "carpet",
+    "mat"
+   ],
+   "floor": [
+    "floor",
+    "boards",
+    "planks"
+   ],
+   "wall": [
+    "wall"
+   ],
+   "ceiling": [
+    "ceiling"
+   ],
+   "case": [
+    "case",
+    "cabinet",
+    "vitrine"
+   ],
+   "light through the gap": [
+    "light through",
+    "gap",
+    "slit",
+    "parting"
+   ]
+  },
+  "hero": "lantern swing",
+  "moving": {
+   "lantern swing": [
+    "lantern",
+    "lamp swinging",
+    "swinging",
+    "pendant"
+   ],
+   "lattice pattern": [
+    "pattern",
+    "lattice",
+    "shadow"
+   ],
+   "neon flicker": [
+    "neon",
+    "sign",
+    "flicker"
+   ],
+   "curtain sway": [
+    "curtain",
+    "drape"
+   ],
+   "dust motes": [
+    "dust",
+    "mote",
+    "particle",
+    "speck"
+   ],
+   "glint": [
+    "glint",
+    "gleam",
+    "shine",
+    "sparkle"
+   ]
+  }
+ },
+ "shop-backroom": {
+  "note": "BACKROOM: the curtained way to THE DEN",
+  "objects": {
+   "neon sign": [
+    "neon",
+    "sign",
+    "the den"
+   ],
+   "curtain": [
+    "curtain",
+    "drape"
+   ],
+   "doorway": [
+    "doorway",
+    "door",
+    "arch",
+    "entrance"
+   ],
+   "stanchions": [
+    "stanchion",
+    "post",
+    "bollard"
+   ],
+   "rope or chain": [
+    "rope",
+    "chain",
+    "cord"
+   ],
+   "runner": [
+    "runner",
+    "carpet",
+    "rug"
+   ],
+   "floor": [
+    "floor"
+   ],
+   "wall": [
+    "wall"
+   ],
+   "ceiling": [
+    "ceiling"
+   ],
+   "lamp": [
+    "lamp",
+    "light",
+    "pendant",
+    "sconce"
+   ],
+   "gold trim": [
+    "trim",
+    "frame",
+    "moulding",
+    "molding",
+    "border"
+   ],
+   "wallpaper": [
+    "wallpaper",
+    "damask",
+    "pattern"
+   ]
+  },
+  "hero": "case glint",
+  "moving": {
+   "case glint": [
+    "glint",
+    "gleam",
+    "case",
+    "glass"
+   ],
+   "neon flicker": [
+    "neon",
+    "sign",
+    "flicker"
+   ],
+   "curtain sway": [
+    "curtain",
+    "drape"
+   ],
+   "dust motes": [
+    "dust",
+    "mote",
+    "particle",
+    "speck"
+   ],
+   "rope sway": [
+    "rope",
+    "chain"
+   ],
+   "guide pulse": [
+    "pulse",
+    "glow",
+    "book"
+   ]
+  }
+ },
+ "shop-den": {
+  "note": "THE DEN: the vault in a lounge wall",
+  "objects": {
+   "vault door": [
+    "vault",
+    "safe"
+   ],
+   "wheel": [
+    "wheel",
+    "handle",
+    "dial"
+   ],
+   "bolts": [
+    "bolt",
+    "rivet",
+    "stud"
+   ],
+   "sunburst": [
+    "sunburst",
+    "rays",
+    "fan",
+    "burst"
+   ],
+   "pass": [
+    "card",
+    "pass",
+    "ticket",
+    "bill",
+    "plaque"
+   ],
+   "plinth": [
+    "plinth",
+    "pedestal",
+    "stand",
+    "column"
+   ],
+   "chair": [
+    "chair",
+    "armchair"
+   ],
+   "sconce": [
+    "sconce",
+    "lamp",
+    "light"
+   ],
+   "spotlight": [
+    "spotlight",
+    "spot light",
+    "beam"
+   ],
+   "floor": [
+    "floor"
+   ],
+   "wall": [
+    "wall",
+    "panel"
+   ],
+   "ceiling": [
+    "ceiling"
+   ],
+   "table": [
+    "table"
+   ],
+   "gold lines": [
+    "inlay",
+    "gold line",
+    "trim"
+   ]
+  }
+ },
+ "studio": {
+  "note": "STUDIO, the first view: the art-deco grand foyer, the hall's doors open on the screen's teal-and-orange film",
+  "objects": {
+   "doors": [
+    "door",
+    "doors",
+    "doorway",
+    "entrance",
+    "entry"
+   ],
+   "marquee lights": [
+    "marquee",
+    "bulbs",
+    "bulb",
+    "light bulbs"
+   ],
+   "screen": [
+    "screen",
+    "cinema screen",
+    "movie screen",
+    "projection"
+   ],
+   "theatre seats": [
+    "seat",
+    "seats",
+    "seating",
+    "auditorium",
+    "theater",
+    "theatre"
+   ],
+   "window": [
+    "window",
+    "grille",
+    "sunburst window",
+    "fan window"
+   ],
+   "sunlight shadows": [
+    "shadow",
+    "shadows",
+    "sunlight",
+    "light pattern"
+   ],
+   "terrazzo floor": [
+    "floor",
+    "terrazzo",
+    "tiles",
+    "marble",
+    "carpet",
+    "diamond",
+    "diamonds",
+    "pattern"
+   ],
+   "mirrors": [
+    "mirror",
+    "mirrors",
+    "mirrored"
+   ],
+   "gold pilasters": [
+    "pilaster",
+    "pilasters",
+    "column",
+    "columns",
+    "pillar",
+    "pillars"
+   ],
+   "ceiling": [
+    "ceiling",
+    "coffer",
+    "coffered"
+   ],
+   "ticket booth": [
+    "ticket",
+    "booth",
+    "kiosk",
+    "box office"
+   ],
+   "concession counter": [
+    "concession",
+    "counter",
+    "snack",
+    "popcorn",
+    "bar"
+   ],
+   "menu board": [
+    "menu",
+    "board",
+    "sign"
+   ],
+   "velvet rope": [
+    "rope",
+    "stanchion",
+    "stanchions",
+    "barrier",
+    "post"
+   ],
+   "curtains": [
+    "curtain",
+    "curtains",
+    "drape",
+    "drapes"
+   ],
+   "wall": [
+    "wall",
+    "walls"
+   ]
+  },
+  "moving": {
+   "screen film and its light": [
+    "screen",
+    "film",
+    "projection",
+    "movie",
+    "picture",
+    "colour change",
+    "color change",
+    "teal",
+    "orange",
+    "flicker",
+    "light changing",
+    "light shifting"
+   ],
+   "marquee chase": [
+    "marquee",
+    "bulb",
+    "bulbs",
+    "chase",
+    "chasing",
+    "running lights",
+    "lights around the door"
+   ],
+   "sunlight drifting": [
+    "sunlight",
+    "sun",
+    "light moving",
+    "shadow moving",
+    "shadows shift",
+    "light shifts",
+    "shadow",
+    "cloud"
+   ],
+   "dust motes": [
+    "dust",
+    "mote",
+    "speck",
+    "particle"
+   ],
+   "curtains swaying": [
+    "curtain",
+    "drape",
+    "sway"
+   ],
+   "rope swaying": [
+    "rope",
+    "velvet",
+    "sway"
+   ],
+   "mirror glint": [
+    "mirror",
+    "glint",
+    "reflection",
+    "shine",
+    "gleam"
+   ],
+   "popcorn glow": [
+    "popcorn",
+    "concession",
+    "glow"
+   ]
+  },
+  "hero": "screen film and its light"
+ },
+ "rooftop": {
+  "note": "ROOFTOP, the first view (v2, blue hour): the club's DJ booth and its ring under a slatted pergola, the city beyond",
+  "objects": {
+   "sky": [
+    "sky",
+    "dusk",
+    "twilight",
+    "blue hour",
+    "sunset"
+   ],
+   "skyline": [
+    "skyline",
+    "city",
+    "towers",
+    "skyscrapers",
+    "buildings",
+    "high-rise"
+   ],
+   "neon sign": [
+    "neon",
+    "sign"
+   ],
+   "searchlight": [
+    "searchlight",
+    "spotlight beam",
+    "light beam",
+    "beam"
+   ],
+   "dj booth": [
+    "dj",
+    "booth",
+    "decks",
+    "turntable",
+    "mixer",
+    "console"
+   ],
+   "ring": [
+    "ring",
+    "circle",
+    "halo",
+    "hoop",
+    "portal"
+   ],
+   "sun graphic": [
+    "sun",
+    "sunset graphic",
+    "led wall",
+    "screen",
+    "disc"
+   ],
+   "dance floor": [
+    "dance floor",
+    "dancefloor",
+    "tiles",
+    "checker",
+    "lit floor"
+   ],
+   "deck": [
+    "deck",
+    "boards",
+    "planks",
+    "decking",
+    "terrace",
+    "floor"
+   ],
+   "slat shadow": [
+    "stripes",
+    "striped shadow",
+    "slat",
+    "pergola shadow",
+    "shadow pattern",
+    "shadows"
+   ],
+   "pergola": [
+    "pergola",
+    "slats",
+    "trellis",
+    "canopy",
+    "lattice"
+   ],
+   "palm": [
+    "palm",
+    "plant",
+    "tree",
+    "fronds",
+    "leaves"
+   ],
+   "bar": [
+    "bar",
+    "counter",
+    "bottles",
+    "stools"
+   ],
+   "speaker": [
+    "speaker",
+    "speakers",
+    "sound system",
+    "stack"
+   ],
+   "railing": [
+    "railing",
+    "rail",
+    "balustrade",
+    "glass barrier",
+    "parapet"
+   ],
+   "moon": [
+    "moon"
+   ],
+   "cabana": [
+    "cabana",
+    "daybed",
+    "canopy bed",
+    "curtain",
+    "lounger"
+   ],
+   "stars": [
+    "star",
+    "stars"
+   ],
+   "planter": [
+    "planter",
+    "potted tree",
+    "shrub",
+    "bush"
+   ]
+  },
+  "moving": {
+   "searchlights sweeping": [
+    "searchlight",
+    "beam",
+    "spotlight",
+    "sweep",
+    "light beam"
+   ],
+   "lasers": [
+    "laser",
+    "laser beam",
+    "laser fan"
+   ],
+   "dance floor lights": [
+    "dance floor",
+    "floor tiles",
+    "tiles",
+    "lit floor",
+    "checker"
+   ],
+   "slat shadows drifting": [
+    "shadow",
+    "stripes",
+    "slat",
+    "light moving",
+    "shadow moving",
+    "shadows shift"
+   ],
+   "neon flicker": [
+    "neon",
+    "sign",
+    "flicker",
+    "buzz"
+   ],
+   "windows switching": [
+    "window",
+    "windows",
+    "lights on",
+    "lights off",
+    "building lights",
+    "office lights"
+   ],
+   "beacons blinking": [
+    "beacon",
+    "red light",
+    "blink",
+    "aviation light"
+   ],
+   "stars twinkling": [
+    "star",
+    "twinkle"
+   ],
+   "pool shimmer": [
+    "pool",
+    "water",
+    "ripple",
+    "shimmer"
+   ],
+   "curtains swaying": [
+    "curtain",
+    "drape",
+    "sway"
+   ],
+   "palm swaying": [
+    "palm",
+    "frond",
+    "leaves",
+    "plant"
+   ],
+   "eq bars": [
+    "equalizer",
+    "eq",
+    "bars",
+    "levels",
+    "visualizer"
+   ],
+   "ring light": [
+    "ring",
+    "halo",
+    "dj light",
+    "booth light"
+   ]
+  },
+  "hero": "searchlights sweeping"
+ },
+ "lab": {
+  "note": "the lab's first view (v2): down the aisle to the clean room's open glass door and the DNA helix beyond",
+  "objects": {
+   "dna helix": [
+    "dna",
+    "helix",
+    "double helix",
+    "genome"
+   ],
+   "glass column": [
+    "column",
+    "cylinder",
+    "tube",
+    "glass tank",
+    "capsule",
+    "chamber"
+   ],
+   "skylight": [
+    "skylight",
+    "ceiling lattice",
+    "hexagon ceiling",
+    "hex ceiling",
+    "lattice",
+    "roof light",
+    "louvre",
+    "louver",
+    "slats",
+    "blinds"
+   ],
+   "hexagon shadows": [
+    "hexagon shadow",
+    "hex shadow",
+    "shadow pattern",
+    "honeycomb shadow",
+    "patterned light",
+    "stripe",
+    "striped",
+    "slat shadow",
+    "bars of light"
+   ],
+   "glass partition": [
+    "partition",
+    "glass wall",
+    "glass door",
+    "doorway",
+    "glazed wall"
+   ],
+   "lab bench": [
+    "bench",
+    "counter",
+    "workbench",
+    "worktop"
+   ],
+   "monitors": [
+    "monitor",
+    "screen",
+    "display"
+   ],
+   "bioreactors": [
+    "bioreactor",
+    "flask",
+    "vessel",
+    "beaker",
+    "reactor"
+   ],
+   "test tubes": [
+    "test tube",
+    "tube rack",
+    "vial",
+    "sample"
+   ],
+   "sample cart": [
+    "cart",
+    "trolley"
+   ],
+   "floor tiles": [
+    "tile",
+    "floor"
+   ],
+   "wall": [
+    "wall",
+    "panel"
+   ],
+   "robot arm": [
+    "robot",
+    "arm"
+   ],
+   "screens wall": [
+    "screens",
+    "video wall",
+    "data wall"
+   ],
+   "wall clock": [
+    "clock"
+   ],
+   "potted plant": [
+    "plant",
+    "pot",
+    "foliage"
+   ],
+   "stools": [
+    "stool",
+    "seat"
+   ],
+   "fire extinguisher": [
+    "extinguisher"
+   ],
+   "window": [
+    "window",
+    "sky",
+    "glasshouse",
+    "view"
+   ],
+   "flasks": [
+    "flask",
+    "beaker",
+    "bottle",
+    "glassware"
+   ],
+   "ceiling lamps": [
+    "lamp",
+    "pendant",
+    "light fixture",
+    "ceiling light",
+    "hanging light"
+   ]
+  },
+  "moving": {
+   "helix spinning": [
+    "helix",
+    "dna",
+    "spinning",
+    "rotating"
+   ],
+   "bubbles": [
+    "bubble",
+    "particle",
+    "fizz"
+   ],
+   "sunlight drifting": [
+    "sunlight",
+    "light moving",
+    "shadow moving",
+    "shadows shift",
+    "light shifts",
+    "shadow",
+    "light pool",
+    "light patch",
+    "patches of light",
+    "light pattern",
+    "hexagon light",
+    "sun-lit",
+    "stripes",
+    "stripe",
+    "bars of light",
+    "striped"
+   ],
+   "dust motes": [
+    "dust",
+    "mote",
+    "speck"
+   ],
+   "monitor readouts": [
+    "monitor",
+    "screen",
+    "readout",
+    "graph",
+    "scroll"
+   ],
+   "blinking leds": [
+    "led",
+    "blink",
+    "indicator",
+    "status light",
+    "yellow light",
+    "small light",
+    "appears and disappears"
+   ],
+   "vapour": [
+    "vapour",
+    "vapor",
+    "mist",
+    "fog",
+    "steam"
+   ],
+   "plant swaying": [
+    "plant",
+    "leaves",
+    "leaf"
+   ],
+   "flasks flickering": [
+    "flask",
+    "beaker"
+   ]
+  },
+  "hero": "helix spinning"
+ }
 }

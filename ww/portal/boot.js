@@ -10,14 +10,19 @@ try { sessionStorage.removeItem('ww-arrive'); } catch {}   // a door's light is 
 // that never draws (off the screen, say) lets go after 240 animation frames, about four seconds of a page in view
 // (frames, not the clock: a tab opened in the background runs none, and must not let go the moment it is shown).
 const root = document.querySelector('.portal[data-scene]');
-// 12-07 (brief 2026-12-07-ww-3d): a page that names a 3D scene (data-3d) runs it in real 3D: on a preview, or with ?3d=1,
-// until 3D is the default (?3d=0 keeps the 2D world). No WebGL2: the 2D world, as before. Nothing is stored.
-const q = new URLSearchParams(location.search), want3d = root && /^[a-z0-9-]+$/.test(root.dataset['3d'] || '') && q.get('3d') !== '0' && (q.get('3d') === '1' || /\.pages\.dev$/.test(location.hostname));
+// 12-07 (brief 2026-12-07-ww-3d): a page that names 3D scenes (data-3d="shop den": the first is where the page starts,
+// ?room=<id> picks another) runs the chosen one in real 3D when that room has passed its gates (data-3d-on="shop": each
+// room flips on its own), and any of them on a preview or with ?3d=1. ?3d=0 keeps the 2D world; no WebGL2: the 2D world.
+// Nothing is stored.
+const q = new URLSearchParams(location.search), scenes3d = root ? (root.dataset['3d'] || '').split(/\s+/).filter(s => /^[a-z0-9-]+$/.test(s)) : [];
+const scene3d = scenes3d.includes(q.get('room')) ? q.get('room') : scenes3d[0], on3d = root ? (root.dataset['3dOn'] || '').split(/\s+/) : [];
+const force3d = q.get('3d') === '1' || /\.pages\.dev$/.test(location.hostname), rooms3d = q.get('3d') === '0' ? [] : scenes3d.filter(s => force3d || on3d.includes(s));   // the rooms that run in 3D here
+const want3d = !!scene3d && rooms3d.includes(scene3d);
 let three = false;
 if (want3d) { try { three = !!document.createElement('canvas').getContext('webgl2'); } catch {} }
 if (three) {
   // (still=1: full detail, no governor: the stills and the screenshots)
-  import('../3d/engine.js').then(m => m.mount(root, root.dataset['3d'], q.get('still') === '1' ? { still: true, tier: 2 } : {})).then(() => {
+  import('../3d/engine.js').then(m => m.mount(root, scene3d, q.get('still') === '1' ? { still: true, tier: 2, rooms3d } : { rooms3d })).then(() => {
     let n = 0; const tick = () => { if (++n >= 3) document.documentElement.classList.remove('arriving'); else requestAnimationFrame(tick); }; requestAnimationFrame(tick);
   }).catch(e => {   // 3D failed (a model, the build, the GPU): the 2D world instead, the same address with ?3d=0
     console.error('ww 3d:', e); document.documentElement.classList.remove('arriving');
