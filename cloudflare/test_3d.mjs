@@ -36,7 +36,7 @@ const load = name => { const f = path.join(ROOT, 'ww/3d/models', `${name}.glb`);
     const eng = fs.readFileSync(path.join(ROOT, 'ww/3d/engine.js'), 'utf8'), shopSrc = fs.readFileSync(path.join(ROOT, 'ww/3d/scenes/shop.js'), 'utf8');
     ok(/if \(flat\.includes\(arrive\) && !opts\.still\) \{ location\.replace\(doorURL\(location\.href, id, arrive, true\)\); return; \}/.test(eng)
       && /if \(t\.go && flat\.includes\(t\.go\)\) \{ location\.assign\(doorURL\(location\.href, sceneId, t\.go, true\)\); return; \}/.test(eng), 'engine: a way or a door into a flat place goes to the 2D page there');
-    ok(/flat: \['backroom'\]/.test(shopSrc) && /id: 'backroom', kind: 'way', go: 'backroom'/.test(shopSrc), 'shop: BACKROOM is flat (2D) while its 3D is in review, and the curtain is a way to it');
+    ok(!/flat: \[[^\]]*'backroom'/.test(shopSrc) && /id: 'backroom', kind: 'way', go: 'backroom'/.test(shopSrc), 'shop: BACKROOM is in 3D (12-08, gates a-g pass), no longer flat, and the curtain is a way to it');
   }
   const boot = fs.readFileSync(path.join(ROOT, 'ww/portal/boot.js'), 'utf8'), engine = fs.readFileSync(path.join(ROOT, 'ww/3d/engine.js'), 'utf8'), portal = fs.readFileSync(path.join(ROOT, 'ww/portal/portal.js'), 'utf8');
   ok(/addEventListener\('portal:pan'[\s\S]{0,200}panInto3d\(id, rooms3d, webgl2\(\)[\s\S]{0,120}location\.assign\(doorURL\(location\.href, id\)\)/.test(boot), 'boot: the 2D world sends a curtain into a 3D room through doors3d');
