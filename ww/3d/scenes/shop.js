@@ -188,7 +188,7 @@ export function build(ctx) {
     g.position.set(LX, 0, LZ); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); root.add(g); hitBox(g, 0.5, 3.0, 0.7, 0, 1.5, 0);   // on the left wall, up into a lit hatch
     const hatch = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.7), new THREE.MeshBasicMaterial({ color: col([120, 255, 214]).multiplyScalar(2.2), toneMapped: false })); hatch.rotation.x = Math.PI / 2; hatch.position.set(LX, H - 0.001, LZ); root.add(hatch);
     const teal = new THREE.SpotLight(col([120, 255, 214]), 3, 5, 0.6, 0.6, 2); teal.position.set(LX, H - 0.05, LZ); teal.target.position.set(LX, 0, LZ); root.add(teal, teal.target);
-    thing({ id: 'up', kind: 'up', mesh: g, label: '↑ the lab', at: [LX, 4.3, LZ], flash: [120, 255, 214] }); }
+    thing({ id: 'up', kind: 'up', mesh: g, label: '↑ the lab', at: [-1.95, 4.6, LZ], flash: [120, 255, 214] }); }
   // the free room's light: two pendant lamps (warm), one casting shadows, and a cool night fill from the door
   // the key light: a pierced brass lantern over the rug. Its light throws the piercing's lattice across the rug and the
   // boards, and it swings a little in the draught from the street door, so the pattern drifts (the room's hero motion)
@@ -208,7 +208,8 @@ export function build(ctx) {
   root.add(new THREE.HemisphereLight(0xc8b0a0, 0x4a3020, 1.1));
   // ---- the city through the glass (kit.city, the shared one: dusk into blue hour, at penthouse height), and the
   // window's light: the cool fill and the pattern-maker, throwing the mullions across the floor (one caster a room)
-  const city = kit.city(ctx, { facing: -Math.PI / 4, height: 45, time: 0.28, arc: 120, mid: { count: 24, near: 150, far: 320 }, club: { at: [-88, -138] } });   // (the landmark tower in the clerestory, its searchlights over the skyline) root.add(city.group);
+  // (the landmark tower in the clerestory, its searchlights over the skyline)
+  const city = kit.city(ctx, { facing: -Math.PI / 4, height: 15, time: 0.2, arc: 120, mid: { count: 26, near: 120, far: 300 }, club: { at: [-187, -293] } }); root.add(city.group);
   ups.push((dt, t) => city.update(dt, t));
   for (const [z, tz, I] of [[-1.6, -1.8, 20], [-9.0, -9.2, 30]]) {
     const w = new THREE.SpotLight(col([150, 172, 255]), I, 16, 0.42, 0.35, 2); w.position.set(7, 3.9, z); w.target.position.set(-0.6, 0, tz);
@@ -295,14 +296,14 @@ export function build(ctx) {
     const lg = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), new THREE.MeshBasicMaterial({ color: col([255, 214, 160]).multiplyScalar(2.4), toneMapped: false }));
     lb.position.set(-0.2, 0.63, -0.1); ls.position.set(-0.2, 0.76, -0.1); lh.position.set(-0.2, 0.9, -0.1); lg.position.set(-0.2, 0.86, -0.1); t.add(lb, ls, lh, lg);   // its light is folded into the glow (no lamp of its own)
     t.traverse(o => { if (o.isMesh) o.castShadow = true; }); t.position.set(0.1, 0, 0.9); t.name = 'reading-table'; root.add(t); }
-  { const c = new THREE.Group(), fur = kit.surface(ctx, 'fabric', { tone: [214, 128, 64], seed: 12 }), dark = kit.mat(ctx, { color: 0x5a2e16, rough: 0.9 });   // a ginger cat asleep in the lantern's pool
+  { const c = new THREE.Group(), fur = kit.mat(ctx, { color: 0xd6803f, rough: 0.9 }), dark = kit.mat(ctx, { color: 0x5a2e16, rough: 0.9 });   // a ginger cat asleep in the lantern's pool
     const body = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), fur); body.scale.set(0.23, 0.1, 0.17); body.position.y = 0.1;
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), fur); head.position.set(0.17, 0.09, 0.1); head.scale.set(1, 0.85, 1);
     for (const sd of [-1, 1]) { const ear = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.05, 6), dark); ear.position.set(0.18 + sd * 0.025, 0.16, 0.1 + sd * 0.03); ear.rotation.z = -sd * 0.3; c.add(ear); }
     const tail = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.022, 8, 20, Math.PI * 1.1), fur); tail.rotation.x = -Math.PI / 2; tail.rotation.z = 0.4; tail.position.y = 0.03;
     c.add(body, head, tail); c.traverse(o => { if (o.isMesh) o.castShadow = true; });
     kit.motion(ctx).ticks.push(tt => { body.scale.y = 0.1 * (1 + 0.05 * Math.sin(tt * 1.7)); });   // breathing
-    c.position.set(-0.3, 0.006, -1.7); c.rotation.y = -0.3; c.name = 'cat'; root.add(c); }
+    c.position.set(0.55, 0.006, -0.9); c.rotation.y = 0.6; c.name = 'cat'; root.add(c); }
   prop('shop-chair', { leather: kit.mat(ctx, { color: 0x6a3a22, rough: 0.5 }), feet: M.brass }, -1.05, 0, -2.0, 0.7);
   // dust motes turning in the warm light in front of the curtain (shed first when the phone is slow)
   const motes = kit.particles(ctx, { count: 150, box: { x: [-1.9, -0.3], y: [0.3, 3.2], z: [-2.8, -0.9] }, drift: [0.03, 0.06, -0.01], wobble: 0.08, size: 0.022, color: [255, 214, 160], power: 0.4, seed: 11, name: 'motes' });
