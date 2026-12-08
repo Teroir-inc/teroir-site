@@ -56,6 +56,14 @@ the entrance.
   degrees (up is positive), and the spot's pitch limits still clamp it. Any spot may carry its own `portrait` to override
   the scene's, key by key. Landscape is unchanged. The contract test checks the engine's `framing()` at 390x844.
 - `environment`: what metal and glass reflect, an equirect texture (`kit.envMap(ctx, {...})` paints one from the place's own light). Without one, gold and chrome render black.
+- `grade`: optional `{ shadow: [r, g, b], high: [r, g, b] }`, the split tone's colours for this scene's darks and lights
+  (0-255). The grade itself is the engine's, shared by every scene: `GRADE` in engine.js. Its target is the owner's
+  reference picture's dot brightness (median .55), but matching is off (`match: 0`) until the lighting pass: the scene's
+  own lights set its level, and `scripts/ww3d_gate.py` gate (b) measures it. Always on: the split tone (darks cooled,
+  lights warmed) and a vignette (the corners and the bottom 30% darker). `?grade=0` and `?vignette=0` turn them off for
+  a comparison.
+- `inventory`: optional export, a list of object names (`obj.name`) the build must contain, attached and visible; the
+  tests fail on a missing one. Name what a silent miss would hurt.
 - The dot pitch is not a scene's to set: it is one engine setting, `PITCH` in engine.js (CSS px by device class: slow,
   phone, desktop), shared by every scene. A still (`still=1`) forces full detail but keeps the device's pitch. To try
   another pitch, add `?pitch=<px>` (2 to 8; `?dots=` is the 2D portal's backend switch).
@@ -132,3 +140,31 @@ A scene may add a helper to the kit in its own PR; keep each one generic. A work
 - The triangle, texture and light budgets above hold at `tier` 2.
 - `update` runs 100 frames without throwing, and under `reduced` nothing changes after its first frame: no matrix, vertex, colour, opacity or light intensity.
 - No more shadow-casting lights than the tier allows (2, 1, 0), and no texture wider or taller than 1024 px. Each path is an array of points or `{ via, pts, stay }`.
+
+## Motion: the rooms alive (owner 12-07)
+
+Every room has three layers of motion:
+- ambient motion, always on: particles, flicker, sway;
+- one hero motion that draws the eye;
+- a reaction to the visitor (a tap or a walk-by).
+
+The brief is `orchestration/briefs/2026-12-08-ww-3d-alive.md`. At ~115 dots across, a move under 2–3 dots or a light change under ~15% is invisible. Move light rather than geometry, so shadow patterns drift.
+
+The helpers live in kit.js. They all run on the engine's motion clock, `kit.motion(ctx).time` (seconds). The engine freezes that clock on one frame under prefers-reduced-motion and in a still. A scene may choose that frame with `freezeAt` (seconds) on the object `build` returns. `?still=1&live=1` runs the clock for gate (f)'s capture.
+- `kit.noise(seed)`: smooth noise, t → 0..1, never periodic in practice.
+- `kit.flicker({ seed, rate, depth, drop, dropLen, floor })`: t → a light's multiplier (noise wobble plus now-and-then drop-outs).
+- `kit.blink({ seed, on, off, jitter })`: t → 0/1 on an irregular schedule; different seeds drift apart.
+- `kit.sway(ctx, material, { amp, speed, wave, hang, dir, across, seed })`: bends a hanging or standing thing in its vertex shader. Its normals tilt too, so its light moves.
+- `kit.particles(ctx, { count, box, drift, wobble, size, color, power, twinkle, fade, seed, name })`: motes, bubbles, sparks, smoke or stars, moved entirely in the shader. It returns `{ points, count, live }`.
+- `kit.glint(ctx, material, { dir, from, to, width, cross, every, color, power, seed })`: a band of light sweeping across a surface now and then.
+- `kit.motion(ctx).ticks.push(t => ...)`: a per-frame function on the same clock (for anything else that is time-driven).
+
+The governor thins particles first, halving them each time the frame rate stays under 24. Hero motion is never thinned: don't build it from `kit.particles`.
+
+`status()` should show live numbers tied to the real motion, e.g. `motes 212 · wheel 0.05 rev/s`.
+
+## Pages, rooms and the flip to 3D (12-08)
+
+- **Which scenes a page can run:** `data-3d="shop den"` lists them. The first is where the page starts, and `?room=<id>` picks another.
+- **Which run in 3D by default:** `data-3d-on="shop"` lists the rooms that do. Each room flips on its own once it passes the gates (`scripts/ww3d_gate.py`) and a judge round. Any other room is 3D only on a preview or with `?3d=1`; `?3d=0` always gives the 2D world.
+- **Doors into other scenes:** a thing with `to: { scene, spot }` (kind `way`) is a door into another scene on the same page. The page reloads with `?room=<scene>#<spot>`, and a scene starts at the spot its URL hash names, if that spot exists. Whether the other room is 3D or 2D is up to its own flip.
