@@ -25,8 +25,8 @@ const DEG = Math.PI / 180;
 const LW = 2.15;            // the lane's half width: fronts at x = +-LW
 const END = -44;            // the lane's end: the cross street beyond
 const DEPTH_K = 0.75;       // STREET.slots depth (plan) -> metres down this lane
-const CAM = [0.25, 1.55, 1.5];
-const TZ = -195, TW = 38, LEVEL_H = 12, TH = TOWER.floors.length * LEVEL_H;   // the stand-in tower
+const CAM = [0.25, 1.55, 4.6];
+const TZ = -150, TW = 50, LEVEL_H = 11, TH = TOWER.floors.length * LEVEL_H;   // the stand-in tower
 
 export function build(ctx) {
   const { THREE, kit, tier, reduced } = ctx, root = new THREE.Group(), lights = {}, things = [], ups = [];
@@ -72,7 +72,7 @@ export function build(ctx) {
   // 4-5 the lane: patched asphalt, cracks, a faded edge line, oil, wet patches (dark in colour, smooth in roughness) (6 m tile)
   const puddles = []; { const r = ctx.rand(33); for (let i = 0; i < 14; i++) puddles.push([r(), r(), 20 + r() * 60, 8 + r() * 26]); }
   const asphalt = B => (c, w, h) => { const r = ctx.rand(34);
-    c.fillStyle = B ? '#c8c8c8' : '#8a8490'; c.fillRect(0, 0, w, h);
+    c.fillStyle = B ? '#c8c8c8' : '#7a7680'; c.fillRect(0, 0, w, h);
     specks(c, r, w, h, 9000, B ? 0.25 : 0.4);
     for (let i = 0; i < 6; i++) { const x = r() * w, y = r() * h, pw = 40 + r() * 140, ph = 30 + r() * 120; c.fillStyle = B ? '#b0b0b0' : (r() < 0.5 ? 'rgba(60,56,66,0.5)' : 'rgba(170,166,170,0.35)'); c.fillRect(x, y, pw, ph); c.strokeStyle = B ? '#606060' : 'rgba(30,28,34,0.5)'; c.lineWidth = 2; c.strokeRect(x, y, pw, ph); }   // patches
     c.strokeStyle = B ? '#707070' : 'rgba(30,28,34,0.6)'; c.lineWidth = 2;
@@ -173,10 +173,10 @@ export function build(ctx) {
   const wallM = WALLS.map(conc);
 
   // ======== the lane: asphalt, a kerb strip of concrete each side, the drain and a manhole
-  const ground = named(new THREE.Mesh(new THREE.PlaneGeometry(2 * LW + 0.4, 60, 1, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, map: groundMap, roughnessMap: groundRough, roughness: 1, bumpMap: groundRough, bumpScale: 0.6, metalness: 0.05 })), 'ground');
-  ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0, -26); { const P = ground.geometry.attributes.uv; for (let i = 0; i < P.count; i++) P.setXY(i, P.getX(i) * (2 * LW + 0.4) / 6, P.getY(i) * 60 / 6); } add(ground, { cast: false });
-  const kerbM = tileM(0x9c968c); for (const s of [-1, 1]) uvm(box(0.35, 0.08, 48, kerbM, s * (LW - 0.17), 0.04, -20, { cast: false }), 1);
-  { const drain = group('drain'); drain.position.set(-0.2, 0.012, -2.4);   // a grate across the lane: iron bars over a dark slot
+  const ground = named(new THREE.Mesh(new THREE.PlaneGeometry(2 * LW + 0.4, 68, 1, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, map: groundMap, roughnessMap: groundRough, roughness: 1, bumpMap: groundRough, bumpScale: 0.6, metalness: 0.05 })), 'ground');
+  ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0, -22); { const P = ground.geometry.attributes.uv; for (let i = 0; i < P.count; i++) P.setXY(i, P.getX(i) * (2 * LW + 0.4) / 6, P.getY(i) * 68 / 6); } add(ground, { cast: false });
+  const kerbM = tileM(0x9c968c); for (const s of [-1, 1]) uvm(box(0.35, 0.08, 54, kerbM, s * (LW - 0.17), 0.04, -17, { cast: false }), 1);
+  { const drain = group('drain'); drain.position.set(-0.5, 0.012, -3.6); drain.scale.set(0.8, 1, 0.6);   // a grate across the lane: iron bars over a dark slot
     box(0.6, 0.02, 1.4, kit.mat(ctx, { color: 0x404048, rough: 0.6, metal: 0.4 }), 0, 0, 0, { to: drain, cast: false });
     for (let k = 0; k < 9; k++) box(0.62, 0.03, 0.05, M.iron, 0, 0.01, -0.64 + k * 0.16, { to: drain, cast: false });
     cyl(0.32, 0.32, 0.02, kit.mat(ctx, { color: 0x6a6670, rough: 0.5, metal: 0.4 }), 0.9, 0.01, -9.5, { to: root, cast: false, seg: 24 }); }
@@ -201,11 +201,11 @@ export function build(ctx) {
   // left side (the guide shop's block, the pole's narrow tower, slot-1, the izakaya, then lower blocks to the end)
   const zOf = id => -(slotOf(id).depth || 0) * DEPTH_K;
   const GZ = zOf('guides'), NZ = zOf('news'), SZ = zOf('socials'), S1 = zOf('slot-1'), S2 = zOf('slot-2');
-  bld(-1, 4, GZ + 2.9, 19, 0, { set: 0.1 }); bld(-1, GZ + 2.9, GZ - 2.6, 15, 1, { tile: 0x8cb4ac }); bld(-1, GZ - 2.6, S1 + 2.0, 22, 2, { set: 0.15 });
+  bld(-1, 9, GZ + 2.9, 19, 0, { set: 0.1 }); bld(-1, GZ + 2.9, GZ - 2.6, 15, 1, { tile: 0x8cb4ac }); bld(-1, GZ - 2.6, S1 + 2.0, 22, 2, { set: 0.15 });
   bld(-1, S1 + 2.0, S1 - 2.0, 12, 3); bld(-1, S1 - 2.0, -22, 17, 4, { set: 0.1, tile: 0xd8c8a8 }); bld(-1, -22, -29, 10, 5); bld(-1, -29, -36, 14, 6, { set: -0.1 }); bld(-1, -36, END, 9, 7);
   // right side (the vending machine's corner, the low wall with the cat, the kiosk's block, the poster wall, slot-2, ...)
   const WALLZ = NZ + 1.9;
-  bld(1, 4, WALLZ + 0.45, 17, 3); bld(1, WALLZ + 0.45, WALLZ - 0.45, 8, 6, { set: 2.2, winFrom: 3.8 }); bld(1, WALLZ - 0.45, SZ + 2.2, 13, 5, { tile: 0xa8b8c8 });
+  bld(1, 9, WALLZ + 0.45, 17, 3); bld(1, WALLZ + 0.45, WALLZ - 0.45, 8, 6, { set: 2.2, winFrom: 3.8 }); bld(1, WALLZ - 0.45, SZ + 2.2, 13, 5, { tile: 0xa8b8c8 });
   bld(1, SZ + 2.2, SZ - 2.2, 20, 0, { set: 0.1 }); bld(1, SZ - 2.2, S2 + 2.0, 11, 7); bld(1, S2 + 2.0, S2 - 2.0, 15, 2, { set: -0.1 }); bld(1, S2 - 2.0, -26, 21, 4); bld(1, -26, -34, 12, 1); bld(1, -34, END, 16, 6);
   // the low wall in the gap: cinder blocks, a coping, the cat on top
   { const wallBlk = conc(0xa8a098); uvm(box(0.3, 2.0, 0.9, wallBlk, LW + 0.15, 1.0, WALLZ), 1); box(0.36, 0.08, 0.96, M.frame, LW + 0.15, 2.04, WALLZ, { cast: false }); }
@@ -240,7 +240,7 @@ export function build(ctx) {
   const streakTex = kit.tex(ctx, 32, 128, (c, w, h) => { for (let y = 0; y < h; y++) { const a = Math.pow(1 - y / h, 1.5) * (0.7 + 0.3 * Math.sin(y * 0.9)); for (let x = 0; x < w; x++) { const e = 1 - Math.pow(Math.abs(x / (w - 1) - 0.5) * 2, 1.6); c.fillStyle = `rgba(255,255,255,${(a * e).toFixed(3)})`; c.fillRect(x, y, 1, 1); } } });
   const reflMats = [], refl = (x, z, len, wdt, col, k, gk = -1) => { const m = new THREE.MeshBasicMaterial({ map: streakTex, color: lin(col, k), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
     const p = new THREE.Mesh(new THREE.PlaneGeometry(wdt, len), m); p.rotation.x = -Math.PI / 2; p.position.set(x, 0.008, z + len / 2); add(p, { cast: false, receive: false }); if (gk >= 0) reflMats.push({ m, gk, k, col }); return p; };
-  for (const b of bladeRec) if (b.z > -34 && b.y < 9) refl(b.x * 0.75, b.z, Math.min(7, b.y * 0.9), b.w * 0.7, BCOL[b.strip][0] === '#ffffff' || BCOL[b.strip][0] === '#f4f4f0' ? [255, 230, 210] : hexRgb(BCOL[b.strip][0]), 0.28, b.gk);
+  for (const b of bladeRec) if (b.z > -34 && b.y < 9) refl(b.x * 0.75, b.z, Math.min(7, b.y * 0.9), b.w * 0.7, BCOL[b.strip][0] === '#ffffff' || BCOL[b.strip][0] === '#f4f4f0' ? [255, 230, 210] : hexRgb(BCOL[b.strip][0]), 0.45, b.gk);
 
   // ======== the guide shop (STREET.slots guides, left): a lit window full of books, the red curtain at the back, FREE
   // in neon in the window, the door with its cloth half-curtain (noren), the fascia, a sandwich board and potted plants
@@ -271,6 +271,13 @@ export function build(ctx) {
   { const plants = group('plants'); for (const [dz, s] of [[2.55, 1.0], [2.95, 0.75], [-2.1, 0.9], [-0.15, 0.6]]) { const g = new THREE.Group(); g.position.set(SX + 0.4, 0, GZ + dz); plants.add(g);   // pots by the shop
       cyl(0.18 * s, 0.13 * s, 0.34 * s, M.pot, 0, 0.17 * s, 0, { to: g });
       for (let k = 0; k < 7; k++) { const l = new THREE.Mesh(new THREE.IcosahedronGeometry(0.13 * s, 0), M.leaf); l.position.set(R_(-0.14, 0.14) * s, (0.4 + R_(0, 0.4)) * s, R_(-0.14, 0.14) * s); l.scale.y = 1.4; add(l, { to: g }); } } }
+  { const nf = group('near-front'), z = 3.0;   // the near left: a tiny eatery's lit hatch, its own noren, a menu, a stool
+    box(0.06, 1.3, 1.6, glow([255, 186, 120], 0.5), -LW - 0.2, 1.55, z, { to: nf, cast: false }); box(0.5, 0.08, 1.8, M.darkwood, -LW + 0.18, 0.9, z, { to: nf });
+    box(0.2, 0.12, 1.9, M.darkwood, -LW + 0.05, 2.25, z, { to: nf }); for (const dz of [-0.85, 0.85]) box(0.14, 2.3, 0.12, M.darkwood, -LW + 0.05, 1.15, z + dz, { to: nf });
+    const nm = new THREE.MeshStandardMaterial({ color: 0xffffff, map: atlas, roughness: 0.95, side: THREE.DoubleSide }); kit.sway(ctx, nm, { amp: 0.05, speed: 1.1, wave: 3, hang: 'top', dir: [1, 0, 0], across: 2, seed: 6 });
+    for (let k = 0; k < 3; k++) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5, 1, 4), nm), uv = p.geometry.attributes.uv, [u0, v0, u1, v1] = uvOf('noren'); for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + (u1 - u0) * (k + uv.getX(i)) / 3, v0 + (v1 - v0) * uv.getY(i)); p.rotation.y = Math.PI / 2; p.position.set(-LW + 0.1, 1.95, z + 0.52 - k * 0.52); add(p, { to: nf, cast: false }); }
+    const m = plane(0.42, 0.42, 'menu', printM); m.rotation.y = Math.PI / 2; m.position.set(-LW + 0.03, 1.5, z - 1.25); add(m, { to: nf, cast: false });
+    cyl(0.16, 0.16, 0.05, M.curtain, -LW + 0.7, 0.62, z + 0.3, { to: nf }); cyl(0.03, 0.04, 0.6, M.iron, -LW + 0.7, 0.3, z + 0.3, { to: nf, seg: 6 }); }
   const guidesHit = new THREE.Group(); hitBox(guidesHit, 0.8, 2.8, 3.6, SX + 0.3, 1.4, GZ + 0.4); shop.add(guidesHit);
   thing({ id: 'guides', kind: 'door', mesh: guidesHit, label: TOWER.floors[0].chip || 'guides', at: [SX + 0.5, 3.75, GZ + 0.6], flash: [255, 190, 120], light: 'shop' });
   light('shop', true, () => {});
@@ -287,7 +294,7 @@ export function build(ctx) {
   const magM = signMat(0.9, 0.3); const magazine = named(plane(0.46, 0.6, 'mag', magM), 'magazine'); magazine.position.set(0.05, 1.62, 0.12); magazine.rotation.x = -0.15; add(magazine, { to: kiosk, cast: false });
   box(0.06, 0.4, 0.06, glow([255, 214, 150], 2.0), 0.5, 1.9, 0.3, { to: kiosk, cast: false });
   const newsHit = new THREE.Group(); hitBox(newsHit, 1.7, 2.2, 1.2, 0, 1.1, 0.1); kiosk.add(newsHit);
-  thing({ id: 'news', kind: 'news', mesh: newsHit, label: 'newsletter', at: [LW - 0.6, 2.75, NZ - 0.2], flash: [255, 150, 200], light: 'magazine' });
+  thing({ id: 'news', kind: 'news', mesh: newsHit, label: 'newsletter', at: [LW - 0.9, 2.45, NZ + 0.3], flash: [255, 150, 200], light: 'magazine' });
   let magOn = 1; light('magazine', true, v => { magOn = v ? 1 : 0; }); light('news', true, () => {});
 
   // ======== the poster wall (STREET.slots socials, right): layers of pasted flyers, the big W poster with the handle,
@@ -296,7 +303,7 @@ export function build(ctx) {
   { const p = plane(2.6, 2.4, 'flyers', signMat(0.22, 0.85)); p.rotation.y = -Math.PI / 2; p.position.set(0, 1.55, 0); add(p, { to: posters, cast: false });
     box(0.08, 0.06, 2.8, M.frame, -0.02, 2.82, 0, { to: posters }); box(0.4, 0.06, 0.06, M.iron, -0.2, 2.95, 0, { to: posters, cast: false }); box(0.12, 0.08, 0.4, glow([220, 240, 255], 1.6), -0.38, 2.9, 0, { to: posters, cast: false }); }
   const socialsHit = new THREE.Group(); hitBox(socialsHit, 0.5, 2.6, 2.8, -0.2, 1.5, 0); posters.add(socialsHit);
-  thing({ id: 'socials', kind: 'link', mesh: socialsHit, label: 'socials', at: [LW - 0.3, 3.35, SZ], flash: [120, 255, 255] });
+  thing({ id: 'socials', kind: 'link', mesh: socialsHit, label: 'socials', at: [LW - 0.3, 3.6, SZ - 0.6], flash: [120, 255, 255] });
 
   // ======== the empty fronts (STREET.slots, tenant null): slot-1 shuttered with a dim transom; slot-2's shutter half up
   // on warm light and shelves. Real fronts, unlabelled, waiting for a tenant.
@@ -451,7 +458,7 @@ export function build(ctx) {
 
   // ======== lights (8): the dusk sky from the gap (a shadow caster), the lamp's spot (the second, top tier), and six
   // small coloured sources where the emissive things would light their surroundings. Hemisphere fill is free.
-  const hemi = new THREE.HemisphereLight(lin([150, 130, 200]), lin([70, 50, 50]), 0.7); root.add(hemi);
+  const hemi = new THREE.HemisphereLight(lin([150, 130, 200]), lin([70, 50, 50]), 0.4); root.add(hemi);
   const sky = new THREE.DirectionalLight(lin([170, 160, 230]), 1.4); sky.position.set(6, 40, -70); sky.target.position.set(0, 0, -14); root.add(sky, sky.target);
   if (kit.shadowCaster(ctx, sky)) { const c = sky.shadow.camera; c.left = -14; c.right = 14; c.top = 30; c.bottom = -30; c.near = 1; c.far = 140; c.updateProjectionMatrix(); sky.shadow.bias = -0.0005; sky.shadow.normalBias = 0.03; }
   const lampSpot = new THREE.SpotLight(lin([255, 200, 140]), 28, 14, 0.9, 0.6, 2); lampSpot.position.set(LMP[0], LMP[1] - 0.1, LMP[2]); lampSpot.target.position.set(0.6, 0, LMP[2] + 1.5); root.add(lampSpot, lampSpot.target);
@@ -514,9 +521,9 @@ export function build(ctx) {
     root, spots, start: 'street', things, lights,
     camera: { near: 0.08, far: 1500 },
     background: lin([60, 44, 90]),
-    fog: new THREE.Fog(lin([150, 100, 130]), 40, 520),
+    fog: new THREE.Fog(lin([110, 80, 130]), 60, 800),
     environment, environmentIntensity: 0.7,
-    grade: { exposure: 1.6, shadow: [40, 30, 70], high: [255, 200, 150] },
+    grade: { exposure: 2.6, shadow: [40, 30, 70], high: [255, 200, 150] },
     freezeAt: 7.3,
     update,
     status: () => `signs ${bladeRec.length} · steam ${steam.live} · moths ${moths.live}${train.visible ? ' · train' : ''}`,
