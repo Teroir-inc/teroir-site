@@ -111,7 +111,7 @@ export function build(ctx) {
     c.fillStyle = '#f2e6c8'; c.fillRect(256, 512, 128, 128); c.fillStyle = '#b4282c'; c.fillRect(256, 512, 128, 26); txt('MENU', 320, 526, 18, '#fff4e0', 'Arial, sans-serif');
     for (let k = 0; k < 6; k++) { c.fillStyle = '#3a2a20'; c.fillRect(264, 548 + k * 14, 60 + r() * 20, 5); txt(`${(3 + k * 2) * 10 + 8}`, 368, 550 + k * 14, 11, '#3a2a20', 'Arial, sans-serif'); }
     // the vending machine's face: a lit window of cans in rows, coin slot, buttons, the drop
-    c.fillStyle = '#e8eef6'; c.fillRect(384, 512, 128, 256); c.fillStyle = '#f8fbff'; c.fillRect(392, 520, 112, 150);
+    c.fillStyle = '#9aa6b8'; c.fillRect(384, 512, 128, 256); c.fillStyle = '#dce6f2'; c.fillRect(392, 520, 112, 150);
     const CAN = ['#d02020', '#2050c0', '#f0c020', '#20a060', '#f07020', '#8030b0', '#ffffff', '#202020'];
     for (let row = 0; row < 4; row++) for (let k = 0; k < 6; k++) { c.fillStyle = CAN[(row * 3 + k * 5) % 8]; c.fillRect(396 + k * 18, 528 + row * 36, 12, 24); c.fillStyle = '#ff3040'; c.fillRect(397 + k * 18, 555 + row * 36, 10, 3); }
     c.fillStyle = '#c0ccd8'; c.fillRect(392, 680, 112, 30); c.fillStyle = '#303840'; c.fillRect(400, 724, 96, 30); c.fillStyle = '#40ff90'; c.fillRect(470, 686, 20, 8);
@@ -176,7 +176,7 @@ export function build(ctx) {
   const ground = named(new THREE.Mesh(new THREE.PlaneGeometry(2 * LW + 0.4, 68, 1, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, map: groundMap, roughnessMap: groundRough, roughness: 1, bumpMap: groundRough, bumpScale: 0.6, metalness: 0.05 })), 'ground');
   ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0, -22); { const P = ground.geometry.attributes.uv; for (let i = 0; i < P.count; i++) P.setXY(i, P.getX(i) * (2 * LW + 0.4) / 6, P.getY(i) * 68 / 6); } add(ground, { cast: false });
   const kerbM = tileM(0x9c968c); for (const s of [-1, 1]) uvm(box(0.35, 0.08, 54, kerbM, s * (LW - 0.17), 0.04, -17, { cast: false }), 1);
-  { const drain = group('drain'); drain.position.set(-0.5, 0.012, -3.6); drain.scale.set(0.8, 1, 0.6);   // a grate across the lane: iron bars over a dark slot
+  { const drain = group('drain'); drain.position.set(0.3, 0.012, 0.6); drain.rotation.y = 1.3;   // a grate across the lane: iron bars over a dark slot
     box(0.6, 0.02, 1.4, kit.mat(ctx, { color: 0x404048, rough: 0.6, metal: 0.4 }), 0, 0, 0, { to: drain, cast: false });
     for (let k = 0; k < 9; k++) box(0.62, 0.03, 0.05, M.iron, 0, 0.01, -0.64 + k * 0.16, { to: drain, cast: false });
     cyl(0.32, 0.32, 0.02, kit.mat(ctx, { color: 0x6a6670, rough: 0.5, metal: 0.4 }), 0.9, 0.01, -9.5, { to: root, cast: false, seg: 24 }); }
@@ -271,7 +271,7 @@ export function build(ctx) {
   { const plants = group('plants'); for (const [dz, s] of [[2.55, 1.0], [2.95, 0.75], [-2.1, 0.9], [-0.15, 0.6]]) { const g = new THREE.Group(); g.position.set(SX + 0.4, 0, GZ + dz); plants.add(g);   // pots by the shop
       cyl(0.18 * s, 0.13 * s, 0.34 * s, M.pot, 0, 0.17 * s, 0, { to: g });
       for (let k = 0; k < 7; k++) { const l = new THREE.Mesh(new THREE.IcosahedronGeometry(0.13 * s, 0), M.leaf); l.position.set(R_(-0.14, 0.14) * s, (0.4 + R_(0, 0.4)) * s, R_(-0.14, 0.14) * s); l.scale.y = 1.4; add(l, { to: g }); } } }
-  { const nf = group('near-front'), z = 3.0;   // the near left: a tiny eatery's lit hatch, its own noren, a menu, a stool
+  { const nf = group('near-front'), z = -1.2;   // the near left: a tiny eatery's lit hatch, its own noren, a menu, a stool
     box(0.06, 1.3, 1.6, glow([255, 186, 120], 0.5), -LW - 0.2, 1.55, z, { to: nf, cast: false }); box(0.5, 0.08, 1.8, M.darkwood, -LW + 0.18, 0.9, z, { to: nf });
     box(0.2, 0.12, 1.9, M.darkwood, -LW + 0.05, 2.25, z, { to: nf }); for (const dz of [-0.85, 0.85]) box(0.14, 2.3, 0.12, M.darkwood, -LW + 0.05, 1.15, z + dz, { to: nf });
     const nm = new THREE.MeshStandardMaterial({ color: 0xffffff, map: atlas, roughness: 0.95, side: THREE.DoubleSide }); kit.sway(ctx, nm, { amp: 0.05, speed: 1.1, wave: 3, hang: 'top', dir: [1, 0, 0], across: 2, seed: 6 });
@@ -343,8 +343,8 @@ export function build(ctx) {
 
   // ======== the vending machine (right, near): a white cabinet, its lit window of cans, the drop, a bin beside it
   const vend = group('vending'); vend.position.set(LW - 0.5, 0, 0.2); vend.rotation.y = -Math.PI / 2 + 0.3;
-  box(0.95, 1.85, 0.72, kit.mat(ctx, { color: 0xb8c0cc, rough: 0.4 }), 0, 0.93, 0, { to: vend });
-  const vendM = signMat(0.42, 0.25); const vf = plane(0.86, 1.72, 'vend', vendM); vf.position.set(0, 0.95, 0.365); add(vf, { to: vend, cast: false });
+  box(0.95, 1.85, 0.72, kit.mat(ctx, { color: 0x8a96a8, rough: 0.4 }), 0, 0.93, 0, { to: vend });
+  const vendM = signMat(0.16, 0.25); const vf = plane(0.86, 1.72, 'vend', vendM); vf.position.set(0, 0.95, 0.365); add(vf, { to: vend, cast: false });
   box(1.0, 0.12, 0.78, M.frame, 0, 1.9, 0.02, { to: vend });
   cyl(0.2, 0.18, 0.6, kit.mat(ctx, { color: 0x3a7ac0, rough: 0.5 }), 0.75, 0.3, 0.1, { to: vend });   // the can bin
   refl(LW - 0.9, -0.3, 2.6, 1.4, [190, 220, 255], 0.3);
@@ -414,11 +414,11 @@ export function build(ctx) {
   const far = named(new THREE.Mesh(new THREE.PlaneGeometry(64, 16), new THREE.MeshBasicMaterial({ map: farTex, color: lin([255, 240, 230], 0.75), toneMapped: false })), 'far-street'); far.position.set(0, 8, -62); add(far, { cast: false, receive: false });
   box(64, 0.1, 18, kit.mat(ctx, { color: 0x6a6070, rough: 0.6, map: groundMap }), 0, -0.04, -53, { cast: false });
   refl(0, -60, 14, 22, [255, 190, 140], 0.25);
-  refl(0.1, -46, 49, 1.8, [255, 170, 110], 0.32);   // the cross street's light down the wet lane, toward you
+  refl(0.1, -46, 48, 2.4, [255, 170, 110], 0.6);   // the cross street's light down the wet lane, toward you
   { const nl = group('near-litter'), cm = kit.mat(ctx, { color: 0xe86a2a, rough: 0.6 });   // knee height, near: a cone, a bucket, crates on the left
-    const cone = cyl(0.03, 0.17, 0.5, cm, -1.35, 0.27, 2.2, { to: nl, seg: 14 }); box(0.36, 0.04, 0.36, cm, -1.35, 0.02, 2.2, { to: nl }); cyl(0.105, 0.13, 0.08, kit.mat(ctx, { color: 0xe8e4dc, rough: 0.6 }), -1.35, 0.3, 2.2, { to: nl, seg: 14 });
-    cyl(0.16, 0.13, 0.32, kit.mat(ctx, { color: 0x4a7ab0, rough: 0.5 }), -1.75, 0.16, 1.2, { to: nl, seg: 14 });
-    for (let k = 0; k < 3; k++) { const w = box(0.5, 0.32, 0.4, kit.mat(ctx, { color: [0xd8b030, 0x3a70c0, 0xd8b030][k], rough: 0.6 }), -1.75, 0.16 + (k > 1 ? 0.32 : 0), 0.4 - (k % 2) * 0.5, { to: nl }); w.rotation.y = k * 0.15; } }
+    const cone = cyl(0.03, 0.17, 0.5, cm, -1.05, 0.27, 0.9, { to: nl, seg: 14 }); box(0.36, 0.04, 0.36, cm, -1.05, 0.02, 0.9, { to: nl }); cyl(0.105, 0.13, 0.08, kit.mat(ctx, { color: 0xe8e4dc, rough: 0.6 }), -1.05, 0.3, 0.9, { to: nl, seg: 14 });
+    cyl(0.16, 0.13, 0.32, kit.mat(ctx, { color: 0x4a7ab0, rough: 0.5 }), -0.55, 0.16, 1.5, { to: nl, seg: 14 });
+    for (let k = 0; k < 3; k++) { const w = box(0.5, 0.32, 0.4, kit.mat(ctx, { color: [0xd8b030, 0x3a70c0, 0xd8b030][k], rough: 0.6 }), -1.8, 0.16 + (k > 1 ? 0.32 : 0), -0.3 - (k % 2) * 0.5, { to: nl }); w.rotation.y = k * 0.15; } }
   const via = group('viaduct'); box(90, 1.2, 4, conc(0x8a8490), 0, 9.6, -54, { to: via }); for (const x of [-12, 12]) box(1.6, 9, 3, conc(0x8a8490), x, 4.5, -54, { to: via });
   box(90, 0.6, 0.1, M.iron, 0, 10.5, -52.1, { to: via, cast: false });
   const train = group('train'); train.position.set(-80, 11.4, -54);
@@ -511,7 +511,7 @@ export function build(ctx) {
     // taps: which thing is the camera leaning toward?
     const toVend = near([LW - 0.5, 1, 0.2], 0.7) || near([LW - 0.6, 1.5, NZ], 0.9), toShop = near([SX, 1.5, GZ], 0.85);
     poke.vend = kit.ease(poke.vend, toVend ? 1 : 0, dt, toVend ? 8 : 1); poke.free = kit.ease(poke.free, toShop ? 1 : 0, dt, toShop ? 8 : 0.8); poke.cat = kit.ease(poke.cat, toVend || toShop ? 1 : 0, dt, 3);
-    vendM.emissiveIntensity = 0.42 * vendFl(t) * (1 + 0.8 * poke.vend); vendL.intensity = 4 * (1 + poke.vend);
+    vendM.emissiveIntensity = 0.16 * vendFl(t) * (1 + 0.8 * poke.vend); vendL.intensity = 4 * (1 + poke.vend);
     if (poke.free > 0.05) free.group.children[0].material.color.multiplyScalar(0.4 + 0.6 * (Math.floor(t * 8) % 2) * poke.free + (1 - poke.free) * 0.6);   // the chase
     catYaw = kit.ease(catYaw, poke.cat * -0.7 + 0.25 * Math.sin(t * 0.37), dt, 3); catPitch = kit.ease(catPitch, poke.cat * 0.5, dt, 4); catHead.rotation.set(catPitch, catYaw, 0);
     trainAt(t - 2.8);
