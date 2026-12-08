@@ -192,8 +192,11 @@
     "pendant"
    ]
   },
-  "hero": "case glint",
+  "hero": "chain swaying, catching light",
   "moving": {
+   "chain swaying, catching light": [
+    "chain"
+   ],
    "case glint": [
     "glint",
     "gleam",
@@ -221,15 +224,6 @@
     "cord",
     "swag"
    ],
-   "chain sway": [
-    "chain"
-   ],
-   "lamp flicker": [
-    "lamp",
-    "pendant",
-    "flicker",
-    "light"
-   ],
    "searchlights": [
     "searchlight",
     "beam",
@@ -238,6 +232,12 @@
    "beacons": [
     "beacon",
     "blink"
+   ],
+   "lamp flicker": [
+    "lamp",
+    "pendant",
+    "flicker",
+    "light"
    ]
   }
  },
