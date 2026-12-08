@@ -681,17 +681,6 @@
     "capsule",
     "chamber"
    ],
-   "hexagon shadows": [
-    "hexagon shadow",
-    "hex shadow",
-    "shadow pattern",
-    "honeycomb shadow",
-    "patterned light",
-    "stripe",
-    "striped",
-    "slat shadow",
-    "bars of light"
-   ],
    "lab bench": [
     "bench",
     "counter",
@@ -703,27 +692,6 @@
     "screen",
     "display"
    ],
-   "bioreactors": [
-    "bioreactor",
-    "flask",
-    "vessel",
-    "beaker",
-    "reactor"
-   ],
-   "test tubes": [
-    "test tube",
-    "tube rack",
-    "vial",
-    "sample"
-   ],
-   "sample cart": [
-    "cart",
-    "trolley"
-   ],
-   "floor tiles": [
-    "tile",
-    "floor"
-   ],
    "wall": [
     "wall",
     "panel"
@@ -732,9 +700,6 @@
     "screens",
     "video wall",
     "data wall"
-   ],
-   "wall clock": [
-    "clock"
    ],
    "potted plant": [
     "plant",
@@ -745,20 +710,11 @@
     "stool",
     "seat"
    ],
-   "fire extinguisher": [
-    "extinguisher"
-   ],
    "window": [
     "window",
     "sky",
     "glasshouse",
     "view"
-   ],
-   "flasks": [
-    "flask",
-    "beaker",
-    "bottle",
-    "glassware"
    ],
    "ceiling lamps": [
     "lamp",
@@ -778,6 +734,23 @@
     "laptop",
     "lectern",
     "stand"
+   ],
+   "mullion shadows": [
+    "mullion shadow",
+    "window shadow",
+    "shadow pattern",
+    "stripe",
+    "striped",
+    "bars of light",
+    "lattice",
+    "grid of shadow"
+   ],
+   "plank floor": [
+    "plank",
+    "floorboard",
+    "wood floor",
+    "wooden floor",
+    "floor"
    ]
   },
   "moving": {
@@ -791,24 +764,6 @@
     "bubble",
     "particle",
     "fizz"
-   ],
-   "sunlight drifting": [
-    "sunlight",
-    "light moving",
-    "shadow moving",
-    "shadows shift",
-    "light shifts",
-    "shadow",
-    "light pool",
-    "light patch",
-    "patches of light",
-    "light pattern",
-    "hexagon light",
-    "sun-lit",
-    "stripes",
-    "stripe",
-    "bars of light",
-    "striped"
    ],
    "dust motes": [
     "dust",
@@ -831,21 +786,10 @@
     "small light",
     "appears and disappears"
    ],
-   "vapour": [
-    "vapour",
-    "vapor",
-    "mist",
-    "fog",
-    "steam"
-   ],
    "plant swaying": [
     "plant",
     "leaves",
     "leaf"
-   ],
-   "flasks flickering": [
-    "flask",
-    "beaker"
    ],
    "city searchlights": [
     "searchlight",
@@ -856,6 +800,14 @@
    "stars twinkling": [
     "star",
     "twinkl"
+   ],
+   "window light drifting": [
+    "light moving",
+    "shadow moving",
+    "shadows shift",
+    "light shifts",
+    "light patch",
+    "patches of light"
    ]
   },
   "hero": "helix spinning"

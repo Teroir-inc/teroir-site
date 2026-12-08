@@ -294,7 +294,7 @@ export function build(ctx) {
     // the wall's own light: one cool fill that brightens as screens wake
     const wallLamp = new THREE.PointLight(0x7affe0, 0, 9, 1.6); wallLamp.position.set(SX, 3, WZ + 1.8); root.add(wallLamp);
     states.push(() => { let k = 0; for (let n = 1; n <= LESSONS; n++) k += lights[`l${n}`].k; wallLamp.intensity = 0.8 + 1.2 * k; });
-    spots.l1 = { pos: [0, 1.65, -10.6], look: [0, 2.4, CZ - R], yaw: [-55, 55], pitch: [-20, 40] };
+    spots.l1 = { pos: [4.0, 1.65, -6.6], look: [SX, 2.9, WZ], yaw: [-55, 55], pitch: [-20, 40] };   // inside the glass, square to the screen bank (review #210)
     for (let n = 2; n <= LESSONS; n++) spots[`l${n}`] = spots.l1;
   }
   // list: the tablet on its stand, beside the screens
@@ -501,8 +501,6 @@ export function build(ctx) {
   spots.middle = { pos: [3.8, 1.65, -5.6], look: [2.6, 2.2, -15], yaw: [-75, 75], pitch: [-25, 45] };
   for (const k of ['g1', 'list', 'lock', 'up', 'down']) Object.assign(spots[k], { yaw: [-40, 40], pitch: [-30, 30], ...spots[k] });
   const paths = {
-    'start>l1': [[3.8, 1.65, -5.0], [3.6, 1.65, -9.0], [2.9, 1.65, -10.4], [1.0, 1.65, -10.7]],
-    'start>list': [[3.8, 1.65, -5.0], [3.6, 1.65, -9.9]],
     'start>g1': [[3.9, 1.65, -3.0]],
   };
 
