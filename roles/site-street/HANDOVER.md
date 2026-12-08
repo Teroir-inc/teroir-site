@@ -110,4 +110,13 @@ shows the 2D page. The owner allows a mixed site (places flip one by one as they
 - Open for a decision: the alley and the tower are two views of one hub (brief: the street first, the tower one tap
   up). Today data-3d="street alley" starts at the tower; making the alley first = "alley street", and its
   "the tower ›" chip should then move to the tower scene (now its own 'up' crane spot inside alley.js).
+- 12-08 later (orchestrator's decisions): the alley FIRST, the tower one tap up: data-3d="alley street"; the alley's
+  "the tower ›" cranes up (spot up) then opens the tower view (to: scene street); the tower's "‹ the street" (id lane,
+  place street) goes back down. Three big lanterns strung across the lane ahead of you swing wide (the 4th mover; the
+  frozen list has "lantern", not scooter or headlight). Blind (f) on m4: 5 movers (searchlights, lanterns, neon,
+  windows, cables), median 5.3%. Final still a5: a 260, b 116, g 5 chips. (c) stands as passed (orchestrator).
+- Fixed on both branches: the studio screen's shot index wraps for negative t (it threw early on).
+- ONE combined preview (alley start, tower up): https://hub-0b.teroir-site.pages.dev/ww/ (a0a251a). Walk both ways
+  pass, no page errors. Not flipped: Wyatt looks first. Branch 3d-alley-0b holds both views (supersedes 3d-street for
+  the flip PR).
 
