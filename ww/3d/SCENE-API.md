@@ -15,7 +15,7 @@ animation code, like the 2D scenes were.
 | `ww/3d/vendor/three.min.js` | engine | three.js **0.187.0**, the whole library, one minified ESM file (built by `scripts/three_vendor.sh`, sha512 checked). Never import it from a scene. |
 | `ww/3d/engine.js` | engine | mounts a scene on a page: renderer, shadows, the dot pass, bloom, walking, look-around, taps, the status line, the page API |
 | `ww/3d/kit.js` | engine (scenes may add helpers by PR) | shared builders: materials, textures drawn in code, neon text, a curtain, a display case, a plinth, dust |
-| `ww/3d/scenes/<id>.js` | its scene's worker | one place. `shop` (FREE, BACKROOM, THE DEN) and `street` = site-0b; `rooftop`, `studio`, `lab` = site-3d-rooms |
+| `ww/3d/scenes/<id>.js` | its scene's worker | one place. `shop` (FREE, BACKROOM, THE DEN) = site-0b; `street` (the hub) = site-street; `rooftop`, `studio`, `lab` = site-3d-rooms |
 | `cloudflare/test_3d.mjs` | engine | builds every scene in node (no WebGL) and holds it to this contract (runs in the deploy) |
 
 ## A scene module

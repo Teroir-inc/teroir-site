@@ -77,20 +77,24 @@ function start(api) {
     if (done) { moved = true; e.preventDefault(); }
   });
 
-  // ---- the doors. The scene has zoomed through and the screen is light: go to the place (same tab, so "back" returns here).
-  root.addEventListener('portal:hit', e => {
-    const d = e.detail;
-    if (d.to) { api.setRoom(d.to, d.place ? { place: d.place } : {}); return; }       // the dish: into the night sky and back
-    if (!d.href) return;
-    try {   // hand the door's light to the next page, which opens out of it (ww/portal/boot.js)
-      const st = api._state(), r = root.querySelector('.portal-screen').getBoundingClientRect();
-      if (Array.isArray(d.flash) && d.href[0] === '/' && !matchMedia('(prefers-reduced-motion: reduce)').matches) sessionStorage.setItem('ww-arrive', JSON.stringify({ c: d.flash.map(Math.round), p: st.cols ? +(r.width / st.cols).toFixed(2) : 5, t: Date.now() }));
-    } catch {}
-    location.href = (d.href[0] === '/' && location.pathname.startsWith('/ww/') ? '/ww' : '') + d.href;   // a preview address serves these pages under /ww
-  });
+  root.addEventListener('portal:hit', e => { const d = e.detail; if (d.to) { api.setRoom(d.to, d.place ? { place: d.place } : {}); return; } if (d.href) door(api, d.href, d.flash); });
+  locks(api);
+  paint();
+}
 
-  // ---- what a locked door says: its price, from the list in the page (kept true by scripts/guide_counts.py), unless
-  // this device already holds a pass that opens it
+// ---- a door: hand its light to the next page, which opens out of it (ww/portal/boot.js), then go (same tab, so "back"
+// returns here). A preview address serves these pages under /ww.
+function door(api, href, flash) {
+  try {
+    const st = api._state(), r = root.querySelector('.portal-screen').getBoundingClientRect();
+    if (Array.isArray(flash) && href[0] === '/' && !matchMedia('(prefers-reduced-motion: reduce)').matches) sessionStorage.setItem('ww-arrive', JSON.stringify({ c: flash.map(Math.round), p: st.cols ? +(r.width / st.cols).toFixed(2) : 5, t: Date.now() }));
+  } catch {}
+  location.href = (href[0] === '/' && location.pathname.startsWith('/ww/') ? '/ww' : '') + href;
+}
+
+// ---- what a locked door says: its price, from the list in the page (kept true by scripts/guide_counts.py), unless
+// this device already holds a pass that opens it. Nothing here decides what a pass opens: the server does.
+function locks(api) {
   let held = [];
   try {
     held = JSON.parse(localStorage.getItem('ww-passes') || '[]').map(p => { try { const o = JSON.parse(atob(p.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))); return o.x > Date.now() && /^district:/.test(o.d) ? o.d.slice(9) : null; } catch { return null; } }).filter(Boolean);
@@ -101,9 +105,25 @@ function start(api) {
     if (!lock) continue;
     if (has(li.dataset.id)) { lock.textContent = 'open'; api.setLock(li.dataset.spot, ''); } else api.setLock(li.dataset.spot, lock.textContent);
   }
-  paint();
 }
 
+// ---- the hub in real 3D (ww/3d/scenes/street.js, on ?3d=1 or a preview): the street is a place you walk down; a tap on
+// a door walks you to it and the engine tells this page (portal:hit { id }). Each thing's address is the page's own link
+// for it in the list of places (the same list a screen reader uses), so the two can never disagree.
+const CHANNELS = ['instagram', 'tiktok', 'youtube', 'x', 'video'];   // the stars over the sea, in the order of the socials links
+function href3d(id) {
+  if (!list) return '';
+  const ch = CHANNELS.indexOf(id);
+  const a = ch >= 0 ? list.querySelectorAll('li[data-spot="socials"] a')[ch] : list.querySelector(`li[data-spot="${id}"] a`);
+  return a ? a.getAttribute('href') : '';
+}
+function start3d(api) {
+  root.addEventListener('portal:hit', e => { const h = href3d(e.detail.id); if (h) door(api, h, e.detail.flash); });
+  // a pick from the list of places walks to the thing first (the engine's show), then follows the link as usual
+  locks(api);
+}
+
+const begin = api => { let b = ''; try { b = api._state().backend; } catch {} if (b === '3d') start3d(api); else start(api); };
 if (root) {
-  if (root.portal) start(root.portal); else root.addEventListener('portal:ready', () => start(root.portal), { once: true });
+  if (root.portal) begin(root.portal); else root.addEventListener('portal:ready', () => begin(root.portal), { once: true });
 }
