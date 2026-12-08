@@ -254,17 +254,17 @@ export function build(ctx) {
   const redWay = new THREE.Group(); hitBox(redWay, 1.7, 2.5, 0.3, 0, 1.25, -5); root.add(redWay);
   thing({ id: 'backroom', kind: 'way', go: 'backroom', mesh: redWay, label: 'BACKROOM ›', at: [0.45, 1.0, -4.9], flash: [255, 64, 112], spot: 'front' });
   const redBack = new THREE.Group(); hitBox(redBack, 1.7, 2.5, 0.3, 0, 1.25, -5.25); root.add(redBack);
-  thing({ id: 'front', kind: 'way', go: 'front', mesh: redBack, label: '‹ free', at: [-0.3, 0.3, -6.7], flash: [255, 220, 170], spot: 'backroom' });
+  thing({ id: 'front', kind: 'way', go: 'front', mesh: redBack, label: '‹ free', at: [-0.3, 0.85, -7.2], flash: [255, 220, 170], spot: 'backroom' });
 
   // ================= THE BACKROOM =================
   brN = root.children.length;
   // the ten upgrades in glass cases along both walls, each angled toward the door you came in by (so its cover faces you),
   // lit from inside and from a brass pendant overhead; a glint runs down each row of glass now and then (the hero)
   const CASES = PAID.map((id, k) => ({ id, side: k < 5 ? -1 : 1, z: -6.9 - (k % 5) * 1.15 }));
-  const caseGlass = new THREE.MeshLambertMaterial({ color: 0xdfe8ff, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide, emissive: 0x000000 });   // (no specular: a lamp's highlight on mirror-smooth glass times the exposure filled each pane white)
+  const caseGlass = new THREE.MeshLambertMaterial({ color: 0x000000, emissive: 0x0b0d12, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });   // (the glass is a faint cool sheen and the glint, added: lit glass, diffuse or specular, times the exposure filled each case white)
   const caseBrass = kit.mat(ctx, { color: 0xc8a050, rough: 0.3, metal: 1 });
   const caseWood = kit.mat(ctx, { color: 0x763c60, rough: 0.45 });
-  for (const m of [caseGlass, caseBrass]) kit.glint(ctx, m, { dir: [0, 0.15, -1], from: 6.0, to: 12.6, width: 0.7, cross: 1.9, every: 3.1, power: m === caseGlass ? 12 : 2.2, seed: 31 });
+  for (const m of [caseGlass, caseBrass]) kit.glint(ctx, m, { dir: [0, 0.15, -1], from: 6.0, to: 12.6, width: 0.7, cross: 1.9, every: 3.1, power: m === caseGlass ? 0.5 : 2.2, seed: 31 });
   const shadeM = kit.mat(ctx, { color: 0x8a6430, rough: 0.45, metal: 1 });
   const coneG = new THREE.ConeGeometry(0.4, 1.3, 24, 1, true);   // bright at the lamp, gone by the case: vertex colours (no texture)
   { const p = coneG.attributes.position, cc = []; for (let i = 0; i < p.count; i++) { const v = Math.pow((p.getY(i) + 0.65) / 1.3, 1.6); cc.push(v, v, v); } coneG.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3)); }
@@ -290,7 +290,7 @@ export function build(ctx) {
     const prev = lights[`g-${cs.id}`].set.bind(lights[`g-${cs.id}`]); let on = 0, gk = 0, tap = 0; lights[`g-${cs.id}`].set = function (v) { prev(v); cb.glow(v); on = v ? 1 : 0; tap = 1; };
     // the case's own lamp breathes (a filament, not a fluorescent: slow, shallow), each on its own seed; tapped, it flares
     const fl = kit.flicker({ seed: 40 + k, rate: 1.3, depth: 0.35, drop: 0.05, dropLen: 0.25, floor: 0.45 });
-    brFlick.push(t => { const f = fl(t); lensM.color.copy(col([255, 220, 170])).multiplyScalar(2.2 * f); coneM.opacity = 0.2 * f; back.material.color.copy(col([255, 196, 130])).multiplyScalar((0.1 + 0.07 * f) * (1 + 0.8 * gk + 0.6 * tap)); });
+    brFlick.push(t => { const f = fl(t); lensM.color.copy(col([255, 220, 170])).multiplyScalar(2.2 * f); coneM.opacity = 0.07 * f; back.material.color.copy(col([255, 196, 130])).multiplyScalar((0.1 + 0.07 * f) * (1 + 0.8 * gk + 0.6 * tap)); });
     ups.push(dt => { cb.update(dt); gk = kit.ease(gk, on, dt, 4); tap = Math.max(0, tap - dt * 0.8); lit.material.color.setScalar(0.3 + 0.12 * gk + 0.1 * tap); });
     thing({ id: cs.id, kind: 'guide', mesh: cb.group, light: `g-${cs.id}`, flash: c, spot: 'backroom' });
   });
@@ -299,8 +299,8 @@ export function build(ctx) {
   // through the back glass (it throws the mullions down the runner toward you). The shop's two shadow slots are FREE's
   // while you stand there and the backroom's while you stand here (swapped as the camera crosses the red curtain)
   const brCast = [];
-  for (const s of [-1, 1]) { const sp = new THREE.SpotLight(col([255, 196, 140]), 60, 13, 0.7, 0.6, 2); sp.position.set(s * 0.5, 3.6, -6.0); sp.target.position.set(s * CX, 0.9, -9.8); root.add(sp, sp.target); }
-  for (const sd of [-1]) { const w = new THREE.SpotLight(col([255, 200, 150]), 60, 9, 1.1, 0.9, 2); w.position.set(sd * 0.4, 3.6, -9); w.target.position.set(sd * BW / 2, 1.8, -9); w.intensity = 38; root.add(w, w.target); }   // the panelled walls, washed warm
+  for (const s of [-1, 1]) { const sp = new THREE.SpotLight(col([255, 196, 140]), 16, 13, 0.7, 0.6, 2); sp.position.set(s * 0.5, 3.6, -6.0); sp.target.position.set(s * CX, 0.9, -9.8); root.add(sp, sp.target); }
+  for (const sd of [-1]) { const w = new THREE.SpotLight(col([255, 200, 150]), 60, 9, 1.1, 0.9, 2); w.position.set(sd * 0.4, 3.6, -9); w.target.position.set(sd * BW / 2, 1.8, -9); w.intensity = 18; root.add(w, w.target); }   // the panelled walls, washed warm
   { const d = new THREE.SpotLight(col([255, 214, 160]), 30, 9, 0.3, 0.5, 2); d.position.set(0, 4.6, -9.6); d.target.position.set(0, 1.0, -12.7); d.name = 'den-light'; root.add(d, d.target); }   // the door, the chain and its posts in a pool of gold
   { const w = new THREE.SpotLight(col([150, 172, 255]), 40, 20, 0.5, 0.4, 2); w.position.set(-2.6, 4.6, -19.5); w.target.position.set(0.3, 0, -8.5); w.name = 'window-light'; root.add(w, w.target); brCast.push(w); }
   root.traverse(o => { if (o.isLight && o.name === 'window-light' && o.position.z < -5) brCast.push(o); });   // and the right glass's: its mullions across the aisle (shared loop above)
