@@ -517,7 +517,7 @@ export function build(ctx) {
   update(0, 0);
   // portrait phones: a tighter vertical view, the eye a touch higher and tipped up, so the floor is about a fifth of the frame (SCENE-API camera.portrait)
   return {
-    root, background, fog, environment, grade: { exposure: 1.5 }, camera: { far: 900, portrait: { vfov: 66, eye: 1.7, pitch: 3 } }, spots, start: 'start', paths, things, lights, passages: {},
+    root, background, fog, environment, grade: { exposure: 1.6 }, camera: { far: 900, portrait: { vfov: 66, eye: 1.7, pitch: 3 } }, spots, start: 'start', paths, things, lights, passages: {},
     labels: [{ id: 'lessons', text: 'lessons ›', at: [SX, 4.12, WZ + 0.15], covers: Array.from({ length: LESSONS }, (_, n) => `l${n + 1}`), enter: 'list' }],   // one chip for the sixteen screens (mentor 12-08)
     update,
     status: () => { let on = 0; for (let n = 1; n <= LESSONS; n++) if (lights[`l${n}`].on) on++; return `helix 4.8 rpm · bubbles ${counts.bubbles.live} · dust ${counts.dust.live} · screens ${on}/${LESSONS}`; },
