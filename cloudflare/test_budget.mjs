@@ -23,9 +23,11 @@ function scripts(u, seen = new Set()) {
   for (const m of src.matchAll(/(?:^|[\s;])import\s*(?:[^'"()]*?from\s*)?['"](\.{1,2}\/[^'"]+)['"]/g)) scripts(path.posix.normalize(path.posix.join(dir, m[1])), seen);
   return seen;
 }
+// 12-09 (owner: "every room-to-room transition must run at the SAME speed"): the rooms and the guide shop +2 kB for the one
+// door speed every page now shares (ww/portal/motion.js, its use in the portal and boot, and the dissolve's CSS)
 const PAGES = {   // page: [code budget (HTML + CSS + JS, gzip), first picture budget (raw bytes)]
-  'ww/index.html': [75e3, 200e3], 'ww/free.html': [90e3, 60e3],
-  'ww/d/the-lab.html': [71e3, 60e3], 'ww/d/the-studio.html': [71e3, 60e3], 'ww/d/rooftop-hq.html': [71e3, 60e3],
+  'ww/index.html': [75e3, 200e3], 'ww/free.html': [92e3, 60e3],
+  'ww/d/the-lab.html': [73e3, 60e3], 'ww/d/the-studio.html': [73e3, 60e3], 'ww/d/rooftop-hq.html': [73e3, 60e3],
 };
 const rows = [];
 { const way = fs.readFileSync(path.join(ROOT, 'ww/d/free-street.html'), 'utf8');   // Free Street's old address: a way in to the guide shop, nothing more

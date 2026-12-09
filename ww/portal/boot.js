@@ -2,6 +2,7 @@
 // the scene file is ww/portal/scenes/<name>.js. A page whose scene is missing keeps its still image and its links.
 import { mount } from './portal.js';
 import { panInto3d, doorURL } from './doors3d.js';
+import { DOOR_S, doorVars, leaving, handOff } from './motion.js';
 
 try { sessionStorage.removeItem('ww-arrive'); } catch {}   // a door's light is for the very next page only: a page that does not open in it (no start script) must not leave it for a later one
 // Until the scene's first frame is on the screen, the screen keeps what it had: the door's light (html.arriving) or the
@@ -30,8 +31,16 @@ if (want3d) three = webgl2();
 if (three && at3d && location.hash === '#' + at3d) { const u = new URL(location.href); u.hash = ''; u.searchParams.set('room', scene3d); history.replaceState(null, '', u.pathname + u.search); }
 if (three) {
   // (still=1: full detail, no governor: the stills and the screenshots)
-  import('../3d/engine.js').then(m => m.mount(root, scene3d, q.get('still') === '1' ? { still: true, tier: 2, rooms3d } : { rooms3d })).then(() => {
-    let n = 0; const tick = () => { if (++n >= 3) document.documentElement.classList.remove('arriving'); else requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+  // 12-09: the scene fades in out of the door's light over DOOR_S (the camera comes onto its spot meanwhile, engine.js);
+  // the light stays under it until the fade is done
+  doorVars();
+  const arrive = document.documentElement.classList.contains('arriving') && Array.isArray(window.__arrive) ? { arrive: window.__arrive, arriveVia: window.__arriveVia || '' } : {};
+  import('../3d/engine.js').then(m => m.mount(root, scene3d, q.get('still') === '1' ? { still: true, tier: 2, rooms3d } : { rooms3d, ...arrive })).then(() => {
+    let n = 0; const tick = () => {
+      if (++n < 3) { requestAnimationFrame(tick); return; }
+      const c = root.querySelector('.w3-canvas'); if (c) c.classList.add('in');
+      setTimeout(() => document.documentElement.classList.remove('arriving'), arrive.arrive ? DOOR_S * 1000 + 50 : 0);
+    }; requestAnimationFrame(tick);
   }).catch(e => {   // 3D failed (a model, the build, the GPU): the 2D world instead, the same address with ?3d=0
     console.error('ww 3d:', e); document.documentElement.classList.remove('arriving');
     if (q.get('still') !== '1') { const u = new URL(location.href); u.searchParams.set('3d', '0'); location.replace(u.href); }
@@ -59,9 +68,12 @@ if (three) {
       root.addEventListener('portal:place', e => {
         if (gone || !e.detail || e.detail.id !== at3d) return;
         gone = true; const out = new URL(location.href); out.hash = ''; const to = new URL(out.href); to.searchParams.set('room', scene3d);
-        setTimeout(() => { history.replaceState(null, '', out.pathname + out.search); location.assign(to.href); }, 0);
+        // (12-09) the street dissolves into its light over DOOR_S, and the 3D street opens out of the same light
+        const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, light = [255, 190, 120];
+        if (!calm) { leaving(light, 5); handOff(light, 5, ''); }
+        setTimeout(() => { history.replaceState(null, '', out.pathname + out.search); location.assign(to.href); }, calm ? 0 : DOOR_S * 1000);
       });
-      addEventListener('pageshow', e => { if (e.persisted && gone) location.reload(); });   // a page kept in memory comes back on the street: open it on the beach
+      addEventListener('pageshow', e => { if (e.persisted && gone) { document.documentElement.classList.remove('leaving'); location.reload(); } });   // a page kept in memory comes back on the street: open it on the beach
     }
   }).catch(() => { document.documentElement.classList.remove('arriving'); });   // no scene: the still picture, not the light
   // 12-08: a curtain into a room that runs in 3D here (data-3d-on, ?3d=1, a preview) opens that room's 3D scene

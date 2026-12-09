@@ -9,6 +9,7 @@ import * as THREE from './vendor/three.min.js';
 import * as kit from './kit.js';
 import { GLTFLoader } from './vendor/gltf.min.js';
 import { doorURL } from '../portal/doors3d.js';
+import { DOOR_S, doorEase, RISE, leaving, handOff } from '../portal/motion.js';
 const V_ = new URL(import.meta.url).searchParams.get('v') || '';   // this build's version: the models are fetched with it, so a new build never meets an old model
 
 const BG = [0.027, 0.024, 0.039];   // the dark between the dots
@@ -54,7 +55,6 @@ void main(){ vec3 s = texture2D(tIn, vUv).rgb * 0.227;
   gl_FragColor = vec4(s, 1.0); }`;
 
 const smooth = (a, b, x) => { const t = kit.clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const easeIO = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const DEG = Math.PI / 180;
 
 // framing(S, id, aspect, fov): the camera's vertical fov, eye height and pitch offset at a spot. At least 50 degrees across;
@@ -233,7 +233,7 @@ export async function mount(root, id, opts = {}) {
     if (held && held !== via && S.passages && S.passages[held]) { const h = held; S.passages[h].open(0); }   // walking off elsewhere: a curtain held open falls shut
     const from0 = via && held === via ? 1 : 0; held = stay ? via : null;
     const a = pos.clone(), b = new THREE.Vector3(...view(to).pos), curve = new THREE.CatmullRomCurve3([a, ...pts, b], false, 'centripetal');
-    const len = curve.getLength(), dur = reduced ? 0 : kit.clamp(len / 2.1, 0.7, 3.2);
+    const dur = reduced ? 0 : DOOR_S;   // (12-09: every way between places at the one door speed, ww/portal/motion.js)
     walk = { to, curve, dur, t: 0, look0: look.clone(), look1: new THREE.Vector3(...view(to).look), fov0: fov, fov1: spots[to].fov || 60, yaw0: yaw, pitch0: pitch, via, stay, from0 };
     at = to; yawTo = 0; pitchTo = 0;
     if (push) { try { history.pushState({ ...(history.state || {}), at: to, sheet: 0 }, ''); } catch {} }
@@ -244,7 +244,7 @@ export async function mount(root, id, opts = {}) {
   function step(dt) {
     if (!walk) return;
     walk.t = walk.dur ? Math.min(1, walk.t + dt / walk.dur) : 1;
-    const k = easeIO(walk.t), turn = smooth(0.15, 0.85, walk.t);
+    const k = doorEase(walk.t), turn = smooth(0.15, 0.85, walk.t);
     pos.copy(walk.curve.getPointAt(k)); look.lerpVectors(walk.look0, walk.look1, turn);
     yaw = walk.yaw0 * (1 - turn); pitch = walk.pitch0 * (1 - turn); fov = walk.fov0 + (walk.fov1 - walk.fov0) * turn;
     if (walk.via && S.passages && S.passages[walk.via]) {   // it parts as you reach it and falls shut behind you (or stays open while you stand in it)
@@ -254,6 +254,12 @@ export async function mount(root, id, opts = {}) {
     if (walk.t >= 1) { const to = walk.to; walk = null; yaw = yawTo = 0; pitch = pitchTo = 0; root.dispatchEvent(new CustomEvent('portal:arrive', { detail: { spot: to } })); if (then) { const t = then; then = null; enter(t); } }
     dirty = true;
   }
+  // a door's light handed over by the last page (opts.arrive, its way in opts.arriveVia): the camera comes onto the spot
+  // over DOOR_S from just off it while the canvas fades in out of that light (boot.js)
+  if (Array.isArray(opts.arrive) && !reduced && !opts.still) {
+    const v = opts.arriveVia, off = v === 'down' ? new THREE.Vector3(0, -RISE, 0) : v === 'up' ? new THREE.Vector3(0, RISE, 0) : new THREE.Vector3().subVectors(pos, look).setY(0).normalize().multiplyScalar(0.8);
+    lean = { t: 0, dur: DOOR_S, arrive: true, off, way: true };
+  }
   if (at !== S.start) try { history.replaceState({ ...(history.state || {}), at }, ''); } catch {}   // so back returns here, not to the start
   addEventListener('popstate', e => { const to = (e.state && e.state.at) || S.start; if (to !== at && !(e.state && e.state.sheet)) walkTo(to, { push: false }); });
 
@@ -262,21 +268,42 @@ export async function mount(root, id, opts = {}) {
     const t = byId[id]; if (!t || walk || lean) return;
     // a door into another scene: through boot.js, which opens that room in 3D when it runs in 3D here (opts.rooms3d) and
     // otherwise the page's 2D world at the place of the spot's name (12-08: a site where only some rooms are 3D)
-    if (t.to) { const href = doorURL(location.href, t.to.scene, t.to.spot); if (href) { location.assign(href); return; } }
+    if (t.to) { const href = doorURL(location.href, t.to.scene, t.to.spot); if (href) { if (reduced) location.assign(href); else leanIn(t, true, href); return; } }
     if (t.go && flat.includes(t.go)) { location.assign(doorURL(location.href, sceneId, t.go, true)); return; }   // a way into a place still in 2D
     if (t.go) { walkTo(t.go); return; }
     if (t.spot && t.spot !== at && spots[t.spot]) { then = id; walkTo(t.spot); return; }   // walk up to it first
-    const c = new THREE.Box3().setFromObject(t.mesh).getCenter(new THREE.Vector3());
-    const way = t.kind === 'up' || t.kind === 'down' || t.kind === 'door';
+    const way = t.kind === 'up' || t.kind === 'down' || t.kind === 'door' || t.kind === 'link';   // the ways out of this page
     if (reduced) return hit(t);
-    lean = { t: 0, dur: way ? 0.7 : 0.35, from: pos.clone(), to: pos.clone().lerp(c, way ? 0.55 : 0.18), look0: look.clone(), look1: c, thing: t, way };
+    leanIn(t, way);
   }
+  // 12-09 (owner: one speed, no jump cuts): a way out leans toward its door for DOOR_S (an up door rises, a down door
+  // sinks) while the screen dissolves into the door's light; the next page opens out of that same light (arrive, below)
+  const vertOf = t => t.kind === 'up' || t.go === 'up' ? 1 : t.kind === 'down' || t.go === 'down' ? -1 : 0;
+  const pitchPx = () => W / Math.max(1, cols);
+  function leanIn(t, way, href) {
+    const c = new THREE.Box3().setFromObject(t.mesh).getCenter(new THREE.Vector3()), vert = way ? vertOf(t) : 0;
+    const d = V2.subVectors(c, pos), to = pos.clone().addScaledVector(d, way ? Math.min(0.55, 2.5 / Math.max(0.01, d.length())) : 0.18);
+    to.y += vert * RISE; const look1 = c.clone(); look1.y += vert * RISE * 1.5;
+    lean = { t: 0, dur: way ? DOOR_S : 0.35, from: pos.clone(), to, look0: look.clone(), look1, thing: t, way, href };
+    if (way) leaving(t.flash || [255, 220, 160], pitchPx());
+  }
+  let unleave = 0;
+  function settle() { document.documentElement.classList.remove('leaving'); lean = null; const v = view(at); pos.set(...v.pos); look.set(...v.look); dirty = true; }
+  addEventListener('pageshow', e => { if (e.persisted) { clearTimeout(unleave); settle(); } });   // back to a page kept in memory: as it was, not mid-door
   function hit(t) { root.dispatchEvent(new CustomEvent('portal:hit', { detail: { id: t.id, kind: t.kind, flash: t.flash || [255, 220, 160] } })); }
   function stepLean(dt) {
     if (!lean) return;
-    lean.t = Math.min(1, lean.t + dt / lean.dur); const k = easeIO(lean.t), back = lean.way ? 1 : Math.sin(Math.PI * k);
+    lean.t = Math.min(1, lean.t + dt / lean.dur); const k = doorEase(lean.t), back = lean.way ? 1 : Math.sin(Math.PI * k);
+    if (lean.arrive) {   // coming in: from just off the spot (below it up a ladder, above it down a hatch, a step back through a door) onto it
+      const v = view(at); pos.set(...v.pos).addScaledVector(lean.off, 1 - k); look.set(...v.look).addScaledVector(lean.off, 1 - k);
+      if (lean.t >= 1) lean = null; dirty = true; return;
+    }
     pos.lerpVectors(lean.from, lean.to, lean.way ? k : back * 1); look.lerpVectors(lean.look0, lean.look1, lean.way ? k : back * 0.4);
-    if (lean.t >= 1) { const t = lean.thing; if (!lean.way) { pos.copy(lean.from); look.copy(lean.look0); } lean = null; hit(t); }
+    if (lean.t >= 1) {
+      const t = lean.thing, href = lean.href, way = lean.way; if (!way) { pos.copy(lean.from); look.copy(lean.look0); } lean = null;
+      if (href) { handOff(t.flash || [255, 220, 160], pitchPx(), vertOf(t) > 0 ? 'down' : vertOf(t) < 0 ? 'up' : ''); location.assign(href); } else hit(t);
+      if (way) { clearTimeout(unleave); unleave = setTimeout(() => { if (!document.hidden) settle(); }, 4000); }   // the page did not go (no link for it): come back
+    }
     dirty = true;
   }
   // bring the spot that sees a thing into view (a pick from the page's list)

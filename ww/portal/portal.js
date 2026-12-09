@@ -17,6 +17,7 @@
 // once per resize or scroll, never per pointer move.
 import { makeGL } from '../dots/gl.js';
 import { makeFlat } from '../dots/flat.js';
+import { DOOR_S, doorEase } from './motion.js';
 const TAU = Math.PI * 2, BG = [11, 10, 18];
 const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace';
 const CLOUD = [[0, 122, 86, 166], [0.45, 206, 96, 150], [0.8, 255, 138, 116], [1, 255, 190, 120]];
@@ -272,7 +273,7 @@ export function mount(root, rooms, opts = {}) {
   // a scene with `places` is a road of them (a line from place to place, each stretch level or upright): the camera rides
   // it. s = how far along. A drag moves it along the stretch that runs the finger's way; letting go settles on a place.
   // offX, offY: how far the camera still is from its road (a drag took it over while it was coming round a corner); it glides in.
-  let PL = false, P = [], cum = [], sPos = 0, sTo = 0, placeAt = -1, wheelOn = false, wheelAcc = 0, wheelT = 0, wheelLast = 0, offX = 0, offY = 0;
+  let glide = null, PL = false, P = [], cum = [], sPos = 0, sTo = 0, placeAt = -1, wheelOn = false, wheelAcc = 0, wheelT = 0, wheelLast = 0, offX = 0, offY = 0;
   const AT = [0, 0];
   let Z = 1, white = 0, flash = [255, 255, 255], anim = null;
   const focus = [0, 0.5], pos = [0, 0];
@@ -665,7 +666,10 @@ export function mount(root, rooms, opts = {}) {
     wasActive = active;
     if (anim) stepAnim();
     if (PL) { const off = offX || offY; if (off) { const k = Math.exp(-6.5 * dt); offX *= k; offY *= k; if (Math.abs(offX) + Math.abs(offY) < 0.0008) offX = offY = 0; }
-      if (!ptr.drag && sPos !== sTo) { sPos += (sTo - sPos) * Math.min(1, dt * 6.5); if (Math.abs(sTo - sPos) < 0.0008) sPos = sTo; along(sPos); } else if (off) along(sPos); }
+      if (ptr.drag) glide = null;
+      if (!ptr.drag && sPos !== sTo) {   // (12-09) one place to the next in DOOR_S on the door curve, however far (ww/portal/motion.js)
+        if (!glide || glide.to !== sTo) glide = { from: sPos, to: sTo, t0: now() };
+        const u = clamp((now() - glide.t0) / DOOR_S, 0, 1); sPos = u >= 1 ? sTo : glide.from + (glide.to - glide.from) * doorEase(u); if (u >= 1) glide = null; along(sPos); } else if (off) along(sPos); }
     else if (!ptr.drag) { cam += (camTo - cam) * Math.min(1, dt * 4.5); if (Math.abs(ptr.vx) > 0.002) { camTo = clamp(camTo + ptr.vx * dt, S.cam.min, S.cam.max); ptr.vx *= Math.pow(0.02, dt); } }
     lookTo = (ptr.on && !ptr.drag && ptr.mouse ? (ptr.x / V.cols - 0.5) * 0.09 : 0) + tilt * 0.13;
     look += (lookTo - look) * Math.min(1, dt * 6);
@@ -729,7 +733,7 @@ export function mount(root, rooms, opts = {}) {
     ripples.push({ x: c, y: r, t0: t }); burst(c, r, h.flash, 22);
     if (h.pick) { busy(2); anim = { kind: 'pick', t0: now(), dur: 0.36, id, done: hit }; kick(); return; }
     whoosh(); busy(3);
-    anim = { kind: 'in', t0: now(), dur: 0.95, id, done: hit };
+    anim = { kind: 'in', t0: now(), dur: DOOR_S, id, done: hit };
     kick();
   }
   function setRoom(name, o = {}) {
@@ -738,7 +742,7 @@ export function mount(root, rooms, opts = {}) {
     if (name !== room) { setScene(name); V = null; if (!fit()) { canvas.hidden = true; return; } }
     if (o.step !== undefined) step = o.step; else if (was !== name) step = PL || S.steps === false ? -1 : 0;
     if (o.place) go(o.place, true);
-    if (was && was !== name && !calm() && anim) { anim = { kind: 'out', t0: now(), dur: 0.6, wait: !!anim.wait }; white = 1; flash = o.flash || flash; busy(2); }
+    if (was && was !== name && !calm() && anim) { anim = { kind: 'out', t0: now(), dur: DOOR_S, wait: !!anim.wait }; white = 1; flash = o.flash || flash; busy(2); }
     else if (anim && anim.kind === 'hold') anim = { kind: 'out', t0: now(), dur: 0.45 };
     kick(); if (calm()) still();
   }
@@ -922,7 +926,7 @@ export function mount(root, rooms, opts = {}) {
   { const r = screen.getBoundingClientRect(); lastW = r.width; lastH = r.height; }
   // arrive: this page was entered through a door on the page before, whose light filled the screen. Start in that same
   // light and let it open into the room, so the way in is one move across the two pages.
-  if (Array.isArray(opts.arrive) && !calm()) { anim = { kind: 'out', t0: now() + 0.12, dur: 0.75, via: opts.arriveVia || '', wait: true }; white = 1; Z = 1.5; flash = opts.arrive; }
+  if (Array.isArray(opts.arrive) && !calm()) { anim = { kind: 'out', t0: now() + 0.12, dur: DOOR_S, via: opts.arriveVia || '', wait: true }; white = 1; Z = 1.5; flash = opts.arrive; }
   // the light opens only once the scene is on the screen: a slow first frame (a phone busy loading, WebGL compiling) must still be the
   // full light the page before handed on, never a light already half open. The WebGL canvas says when its first frame is drawn.
   root.addEventListener('dots:drawn', () => { if (anim && anim.wait) anim.wait = false; });
