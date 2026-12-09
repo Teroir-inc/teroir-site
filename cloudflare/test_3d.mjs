@@ -31,8 +31,14 @@ const load = name => { const f = path.join(ROOT, 'ww/3d/models', `${name}.glb`);
     ok(f.searchParams.get('flat') === '1' && f.searchParams.get('room') === 'shop' && f.hash === '#backroom', 'flat door: /free?room=shop&flat=1#backroom (the 2D shop at its backroom curtain)');
     ok(new URL(doorURL('https://x.test/free?flat=1&room=shop', 'shop', 'front')).searchParams.get('flat') === null, 'a door back into 3D drops the flat mark');
     const bootSrc = fs.readFileSync(path.join(ROOT, 'ww/portal/boot.js'), 'utf8');
-    ok(/const want3d = !!scene3d && rooms3d\.includes\(scene3d\) && !flatHere;/.test(bootSrc) && /else if \(flatHere && rooms3d\.includes\(scene3d\) && webgl2\(\)/.test(bootSrc) && /rooms3d = q\.get\('3d'\) === '0' \? \[\]/.test(bootSrc),
+    ok(/const want3d = !!scene3d && rooms3d\.includes\(scene3d\) && !flatHere && atHere;/.test(bootSrc) && /else if \(flatHere && rooms3d\.includes\(scene3d\) && webgl2\(\)/.test(bootSrc) && /rooms3d = q\.get\('3d'\) === '0' \? \[\]/.test(bootSrc),
       'boot: a flat page keeps only its own room in 2D (the den stays reachable in 3D; ?3d=0 still means all 2D) and its curtain back to the front goes to 3D');
+    // 12-09 (owner): the hub opens on the 2D dusk beach; its 3D starts at the street (data-3d-at), and the alley has a way back out
+    const hub = fs.readFileSync(path.join(ROOT, 'ww/index.html'), 'utf8'), alleySrc = fs.readFileSync(path.join(ROOT, 'ww/3d/scenes/alley.js'), 'utf8'), worldSrc = fs.readFileSync(path.join(ROOT, 'ww/world.js'), 'utf8');
+    ok(/id="world"[^>]*data-3d="alley street"[^>]*data-3d-at="free-street"/.test(hub) && /const atHere = !at3d \|\| scenes3d\.includes\(q\.get\('room'\)\) \|\| location\.hash === '#' \+ at3d;/.test(bootSrc)
+      && /e\.detail\.id !== at3d/.test(bootSrc) && /history\.replaceState\(null, '', out\.pathname \+ out\.search\); location\.assign\(to\.href\)/.test(bootSrc),
+      'hub: / opens the 2D beach; /#free-street, ?room= and the 2D step onto the street open the 3D alley, with the beach left under it in the history');
+    ok(/thing\(\{ id: 'beach', kind: 'link'[^\n]*label: '‹ the beach'/.test(alleySrc) && /if \(id === 'beach'\) return '\/';/.test(worldSrc), 'alley: "‹ the beach" goes out to / (the 2D beach)');
     const eng = fs.readFileSync(path.join(ROOT, 'ww/3d/engine.js'), 'utf8'), shopSrc = fs.readFileSync(path.join(ROOT, 'ww/3d/scenes/shop.js'), 'utf8');
     ok(/if \(flat\.includes\(arrive\) && !opts\.still\) \{ location\.replace\(doorURL\(location\.href, id, arrive, true\)\); return; \}/.test(eng)
       && /if \(t\.go && flat\.includes\(t\.go\)\) \{ location\.assign\(doorURL\(location\.href, sceneId, t\.go, true\)\); return; \}/.test(eng), 'engine: a way or a door into a flat place goes to the 2D page there');

@@ -19,10 +19,15 @@ const q = new URLSearchParams(location.search), scenes3d = root ? (root.dataset[
 const scene3d = scenes3d.includes(q.get('room')) ? q.get('room') : scenes3d[0], on3d = root ? (root.dataset['3dOn'] || '').split(/\s+/) : [];
 const force3d = q.get('3d') === '1' || /\.pages\.dev$/.test(location.hostname), rooms3d = q.get('3d') === '0' ? [] : scenes3d.filter(s => force3d || on3d.includes(s));   // the rooms that run in 3D here
 const flatHere = q.get('flat') === '1';   // a place of this room still in 2D (doors3d flat): this room in 2D, the page's other 3D rooms stay 3D
-const want3d = !!scene3d && rooms3d.includes(scene3d) && !flatHere;
+// 12-09 (owner: the home opens on the 2D dusk beach): a page with data-3d-at="free-street" starts its 3D only at that
+// place (/#free-street, the street door) or when ?room= names a 3D room; a 2D step onto that place goes into the 3D
+const at3d = root && /^[a-z0-9-]+$/.test(root.dataset['3dAt'] || '') ? root.dataset['3dAt'] : '';
+const atHere = !at3d || scenes3d.includes(q.get('room')) || location.hash === '#' + at3d;
+const want3d = !!scene3d && rooms3d.includes(scene3d) && !flatHere && atHere;
 let three = false;
 const webgl2 = () => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } };
 if (want3d) three = webgl2();
+if (three && at3d && location.hash === '#' + at3d) { const u = new URL(location.href); u.hash = ''; u.searchParams.set('room', scene3d); history.replaceState(null, '', u.pathname + u.search); }
 if (three) {
   // (still=1: full detail, no governor: the stills and the screenshots)
   import('../3d/engine.js').then(m => m.mount(root, scene3d, q.get('still') === '1' ? { still: true, tier: 2, rooms3d } : { rooms3d })).then(() => {
@@ -47,6 +52,17 @@ if (three) {
       else requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
+    // the 2D step onto data-3d-at's place goes into the 3D room (after the page's own handler has written the address);
+    // the beach stays in the history under it, so "back" comes out to the beach
+    if (at3d && rooms3d.includes(scene3d) && !flatHere && webgl2()) {
+      let gone = false;
+      root.addEventListener('portal:place', e => {
+        if (gone || !e.detail || e.detail.id !== at3d) return;
+        gone = true; const out = new URL(location.href); out.hash = ''; const to = new URL(out.href); to.searchParams.set('room', scene3d);
+        setTimeout(() => { history.replaceState(null, '', out.pathname + out.search); location.assign(to.href); }, 0);
+      });
+      addEventListener('pageshow', e => { if (e.persisted && gone) location.reload(); });   // a page kept in memory comes back on the street: open it on the beach
+    }
   }).catch(() => { document.documentElement.classList.remove('arriving'); });   // no scene: the still picture, not the light
   // 12-08: a curtain into a room that runs in 3D here (data-3d-on, ?3d=1, a preview) opens that room's 3D scene
   if (rooms3d.length) root.addEventListener('portal:pan', e => {

@@ -17,7 +17,7 @@
 import { TOWER, STREET, EXITS } from '../world-data.js';
 
 export const meta = { id: 'alley', name: 'free.street' };
-export const inventory = ['ground', 'guide-shop', 'shop-window', 'shop-books', 'shop-curtain', 'noren', 'kiosk', 'magazine', 'poster-wall', 'exit-sign', 'tower', 'tower-hoop',
+export const inventory = ['ground', 'guide-shop', 'shop-window', 'shop-books', 'shop-curtain', 'noren', 'kiosk', 'magazine', 'poster-wall', 'exit-sign', 'beach-sign', 'tower', 'tower-hoop',
   'vending', 'crates', 'cat', 'bicycle', 'plants', 'sandwich-board', 'drain', 'pole', 'transformer', 'cables', 'festoon', 'lamp', 'ac-units', 'blade-signs', 'pipes',
   'izakaya', 'stools', 'lanterns', 'slot-1', 'slot-2', 'shutter', 'steam', 'moths', 'viaduct', 'train', 'far-street', 'city-sky', 'city-searchlights'];
 
@@ -411,6 +411,17 @@ export function build(ctx) {
   // steam from a vent low on the kiosk's block
   const VZ = NZ - 1.9; box(0.12, 0.35, 0.5, M.iron, LW - 0.05, 0.55, VZ, { cast: false }); for (let k = 0; k < 5; k++) box(0.13, 0.025, 0.46, kit.mat(ctx, { color: 0x404048, rough: 0.6 }), LW - 0.06, 0.42 + k * 0.065, VZ, { cast: false });
   const steam = kit.particles(ctx, { count: 140, box: { x: [LW - 1.0, LW - 0.1], y: [0.5, 3.6], z: [VZ - 0.5, VZ + 0.5] }, drift: [-0.08, 0.55, 0.02], wobble: 0.18, size: 0.15, color: [225, 215, 235], power: 0.9, twinkle: 0.4, fade: 'top', seed: 16, name: 'steam' }); root.add(steam.points);
+
+  // ======== the way out to the beach (12-09: the hub opens on the 2D dusk beach, and this lane is one step from it): a
+  // small blue enamel street sign on an arm off the right wall, a white arrow pointing back the way you came
+  const beachG = group('beach-sign'), BX = LW - 0.62, BY = 3.0, BZ = -1.7;
+  box(0.62, 0.05, 0.05, M.iron, LW - 0.31, BY + 0.27, BZ, { to: beachG });
+  box(0.86, 0.44, 0.04, kit.mat(ctx, { color: 0x2a5fb0, rough: 0.5, emissive: [70, 140, 255], power: 0.9 }), BX, BY, BZ, { to: beachG, cast: false });
+  { const aM = kit.mat(ctx, { color: 0xffffff, rough: 0.5, emissive: [255, 255, 255], power: 1.4 });
+    box(0.5, 0.06, 0.02, aM, BX + 0.06, BY, BZ + 0.03, { to: beachG, cast: false });
+    for (const sgn of [1, -1]) box(0.2, 0.06, 0.02, aM, BX - 0.13, BY + sgn * 0.06, BZ + 0.03, { to: beachG, cast: false }).rotation.z = sgn * Math.PI / 4; }
+  const beachHit = new THREE.Group(); hitBox(beachHit, 1.0, 0.7, 0.4, BX, BY, BZ); beachG.add(beachHit);
+  thing({ id: 'beach', kind: 'link', mesh: beachHit, label: '‹ the beach', at: [BX, BY - 0.42, BZ + 0.1], flash: [255, 170, 120] });
 
   // ======== the exit sign (EXITS): road green on an arm over the lane near its end, from a pole on the right
   const exitG = group('exit-sign'), EZ = -21;
