@@ -28,6 +28,8 @@
 <link rel="stylesheet" href="/ww/room.css">
 <script>(function(d){d.classList.add('js');try{var a=JSON.parse(sessionStorage.getItem('ww-arrive')||'null');sessionStorage.removeItem('ww-arrive');if(a&&Date.now()-a.t<9000&&a.c&&a.c.length===3&&!matchMedia('(prefers-reduced-motion: reduce)').matches){d.classList.add('arriving');d.style.setProperty('--arrive','rgb('+a.c.map(Number).join(',')+')');d.style.setProperty('--arrive-dot',(Number(a.p)||5)+'px');window.__arrive=a.c.map(Number);window.__arriveVia=/^[a-z]{1,8}$/.test(a.v)?a.v:''}}catch(e){}setTimeout(function(){var p=document.querySelector('.portal');if(!p||!p.portal||(p.classList.contains('room')&&!d.classList.contains('room-on'))){d.classList.add('no-room');d.classList.remove('arriving','sheet-open')}},7000)})(document.documentElement)</script>
 <script type="module" src="/ww/portal/boot.js"></script>
+<!-- 12-09: this page opens in 3D; fetch its engine and scene alongside the page, not after it (the Instagram in-app browser showed the still for seconds) -->
+<link rel="modulepreload" href="/ww/3d/engine.js"><link rel="modulepreload" href="/ww/3d/kit.js"><link rel="modulepreload" href="/ww/3d/vendor/three.min.js"><link rel="modulepreload" href="/ww/3d/vendor/gltf.min.js"><link rel="modulepreload" href="/ww/3d/scenes/lab.js">
 <script type="module" src="/ww/room.js"></script>
 </head>
 <body class="is-room">
