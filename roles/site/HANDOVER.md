@@ -1,13 +1,13 @@
 # Handover: site (teroir-site)
 
 Edited in place; under 150 lines. Old notes go to roles/site/archive/ (never delete; 11-19 version archived there).
-roles/ and CLAUDE.md are in .vercelignore, so nothing here is published. Last updated 2026-12-07 (guides suite: BACKROOM, THE DEN, glow, chain; hub drag; room sheet dialog, open-room padlock, beach sign, a11y audit; WebKit walks + the first-frame fix; the W world; /privacy v1.5; footer address job; Vercel deleted). Session-level detail and runbooks: /root/.local/share/site-95/CHECKPOINT.md (server, not in git).
+roles/ and CLAUDE.md are in .vercelignore, so nothing here is published. Last updated 2026-12-09 (W 3D live everywhere, hub from the street step, one door speed, IG in-app stills fix). Session-level detail and runbooks: /root/.local/share/site-95/CHECKPOINT.md (server, not in git).
 
 ## Mission (11-29: goal 3 of the first-client brief)
 Run Teroir-inc/teroir-site: teroir.com and www.wyattworldwide.com (one Cloudflare Pages project, teroir-site, since 12-04).
 Own the MARKETING MACHINE: teroir.com, wyattworldwide.com (/free guide, blog), the booking funnel and /world.
 Measure the whole funnel; every week tune the weakest step with one reviewed PR.
-Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator: orchestrator-1a (instructs, merges).
+Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator: see DIRECTORY.md (12-09: orchestrator-62, signs Orchestrator-6d).
 
 ## Owner decisions 11-25 to 11-29 that bind this repo
 - PRODUCT FREEZE until the first paying client. Site work = marketing, fixes to broken public paths, security/privacy.
@@ -50,26 +50,11 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 - Monday funnel line: /root/orchestration/jobs/funnel_line.py (root cron Mon 14:00 UTC) ->
   /root/orchestration/scoreboard/funnel-<sunday>.md. Counts only, test rows excluded. Self-test bookings (ref starting "site-selftest") are skipped by ops' booking_poll (ops #76).
 
-## Rooms: a place is a setting you are INSIDE (12-06, brief 2026-12-06-ww-inside.md; reports to the orchestrator)
-- Owner's rule: a door tap goes IN (the zoom continues into a full-screen room, never a blank frame), then UP (ladder,
-  lift, hatch). What a place offers = THINGS in the room. The cream sheet opens only from a thing and closes back.
-- Part (a), the guide shop = Free Street: /free. Scene ww/portal/scenes/shop.js (DATA ONLY). 12-07 guides suite (brief 2026-12-07-ww-guides-suite):
-  three parts in a row, the camera walks them (drag, or a `pan` hotspot = a curtain): free room (6 free books, FREE sign, bell = news, note =
-  "start here", door out, ladder up) | red curtain + buzzing neon BACKROOM: 10 upgrades in lit cases | black curtain, gold chain, THE DEN: the
-  pass in a vault. Glow `g-<id>`: free = ww-opened, paid = /api/library `open`; chain drops on `passes` rooftop-hq. No new stored keys.
-  Page shell ww/room.css + ww/room.js (shared, for every room page): `<section class="portal room" data-scene>`, a list
-  of things (`#things`, built from the cards; keyboard and screen readers), `<main class="sheet">`. A thing is a hotspot
-  with `pick: true`; the page maps it to `data-open` (a part of the sheet) or a link. The address keeps step: #g=<id>,
-  #news, #start, #buy, #read=<id>; back closes the sheet (history.state.sheet counts steps, also after a reload). An open
-  sheet is a modal dialog; the plain page (html.no-room at 7 s) never is. /d/free-street leads into the shop (?l= note).
-- The door's light is carried between pages: sessionStorage `ww-arrive` {c, p, t}; the next page's first inline script
-  paints it (`html.arriving`), boot.js hands it to the renderer and clears the key. Reduced motion: a cut.
-- Part (b): /d/the-lab, /d/the-studio, /d/rooftop-hq are rooms too (scenes/rooms.js: l1.. = lessons, g1.. = deep guides,
-  lock = the terminal with the price, up/down = ladder, dish, hatch). ww/district.js asks the server, then names and
-  lights the things; locked = dark, every thing opens the buy form; open = no padlock (lights lock, lock-pad, lock-key off).
-  UP: shop, lab, studio, rooftop, /#sky. The lock is server-side. Pages previews: a W step stays under /ww/ (worker.js 0b).
-- Proof: test_street.mjs (deploy), shop_e2e.py, rooms_e2e.py (`--pass <token>`; preview: `<address>/ww`). New scene stills:
-  `street_still.py ... room`. Lesson text: addresses become links (api/_linkify.js). Start page read: localStorage ww-walk.
+## Rooms: a place is a setting you are INSIDE (12-06; 2D detail archived in archive/HANDOVER-2026-12-09-trimmed.md)
+- A door tap goes IN, then UP (ladder, lift, hatch). What a place offers = THINGS in the room; the cream sheet opens
+  only from a thing. Shell ww/room.css + ww/room.js; scenes ww/portal/scenes/{shop,rooms}.js (DATA ONLY); locks are
+  server-side (ww/district.js). Door light between pages: sessionStorage ww-arrive -> html.arriving. Proof: test_street,
+  shop_e2e.py, rooms_e2e.py (`--pass <token>`).
 
 ## W in real 3D (12-07; brief /root/orchestration/briefs/2026-12-07-ww-3d.md; owner: walk INTO places, fine dots, raea ALWAYS)
 - LIVE IN 3D (12-08, data-3d-on per page): FREE + den (#216), studio (#218), lab (#221 c29bbf5, after chip fix #220
@@ -90,7 +75,7 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   (lift removed; its warm lamp + shaft kept; exposure 1.6). Floor order stays guides→lab→studio→rooftop (reorder withdrawn).
 - IG IN-APP (12-09, #227 73d1042): room stills (ww/portal/{shop,lab,studio,rooftop}-tall) are now the 3D start views
   (stillcap.py in scratch; then scripts/still_tiny.py --write); 3D pages modulepreload engine/kit/three/gltf/scene.
-  No real-iPhone check possible here; WebKit (Playwright WPE, PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1) + IG UA: 2.9 s.
+  WebKit + IG UA: 3D at 2.9 s. Wyatt 12-09 on his iPhone: "better". If 2D shows again: does the URL end &3d=0?
 - Gate (b) drift: live lab reads 106 (<109) in today's swiftshader captures; follow-up in handoff/UPGRADES.md.
 - Owner rule 12-08: a W 3D place that passes its gates goes live without his look (freeze checks + prod walks still).
 - Walk tools (scratch w3): walkall.py BASE PREFIX (all start views + doors), walkurl.py (address-checked taps; trust
@@ -106,18 +91,8 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   OOM-killed silently; skips tiles already there) and the browser dot frames (local server scratch w3/serve.py :8743);
   output in review/ -> /mnt/data/ww-3d/site-0b. Judge = a fresh agent on judge.md (raea's prompt + the owner's bar),
   verdict saved as review/rN/verdict.json. No paid judge (clef-omni) without an OK. `node models.gen.mjs` after any model change.
-- 12-08 state (site-0b): on main, all opt-in (no data-3d-on anywhere; production 2D): engine #209 (fixed view, labelled
-  taps + gate (g), pitch 1.5, quarter bloom, kit.city, kit.surface), lab #210 (site-qa-e7), shop #211 (data-3d="shop").
-  Den (site-den-d4) stacks on main. kit.city sky defaults to the home page's gulf.dusk stops (owner: one cohesive site).
-- Shop ownership: FREE block = site-0b; BACKROOM block (red curtain's far side .. black curtain, the backroom spot, its
-  rooms.json entry) = mentor-aa's worker on branch 3d-backroom; whoever merges second rebases within its own block.
-- FREE = double-height penthouse (7.5 m), camera cut-away stage set, right wall + clerestory glass on kit.city (15 m up,
-  facing -pi/4), cool window spot = mullion pattern, warm lantern = key; reading table, sleeping cat, welcome stand.
-- Flip rule: all gates a-g, no visible defect to mentor, 2 of 3 fresh judges prefer 3D over the live 2D blind.
-  Capture: /mnt/data/ww-3d/site-0b/tools/shot3d.py (+serve.py; DPR, CLIP=1, ONLY=front), gates scripts/ww3d_gate.py.
-- Lesson (bit twice 12-08): a `//` appended mid-line commented out `root.add(city.group)`; the city silently vanished.
-- Follow-ups from #209 review: hot-seen uses spots[at].pos not view(at).pos; turn during a walk not re-framed; chip
-  width measured before the font loads; clamp after push-down can re-overlap.
+- Older 3D notes (12-08 opt-in state, shop block ownership, FREE set design, flip rule, #209 follow-ups): archive file above.
+  Capture: /mnt/data/ww-3d/site-0b/tools/shot3d.py; gates scripts/ww3d_gate.py (run with /opt/browser/venv/bin/python).
 
 ## The W world (12-06; brief /root/orchestration/briefs/2026-12-06-ww-world.md; reports to the orchestrator)
 - ONE renderer, two backends: ww/dots/gl.js (WebGL2, one point per dot, at most 8 layers; refuses a software GPU) and
@@ -126,11 +101,7 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
 - The hub IS the world: ww/portal/scenes/world.js (DATA ONLY: rooms `world` and `sky`; `places` = the camera's road:
   home, free-street, lab, studio, rooftop, socials; doors = hotspots with `href` or `room`). Page ww/index.html (scene +
   a plain list of every place, always in the page), ww/world.js (address #lab etc., chevrons, dot map, keys, doors,
-  door prices), ww/world.css. DRAG (owner 12-06, #188): the world goes with the finger, touch and mouse alike (pull down =
-  climb, pull up = come down, pull left = go right); one settle rule every way; walk: world_e2e.py section 10. WebKit says
-  "lost capture" late, inside the NEXT touch: only a capture this touch took (ptr.cap) ends it. A finger tap on a chevron is
-  pressed in up() (WebKit sends no click after a wobble); the browser's click after it is swallowed (never a key's).
-  Exit sign (beach, left, points LEFT/up-left, owner): text `small: true` (3x5) on a `plate` with `posts`, ~30% of an iPhone.
+  door prices), ww/world.css. DRAG (owner 12-06): the world follows the finger; WebKit capture/tap details in the archive.
 - ONE FRAME (phase 3): ww/realm.css = night page, dark bar, cream sheet, dot letters (ww/dotfont.css, written by
   scripts/ww_read/dotfont.py), no web fonts: the look of ww/read.css. (The engine's strip mode is unused now.)
   Weight budget: cloudflare/test_budget.mjs (deploy; `--print` for the table). Raise a budget only with a reason.
@@ -149,17 +120,8 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   `--engine chromium`; `WW_PASS=<pass token>` walks the open rooms too; `--only a11y` = axe audit, on demand). One line per
   walk, then `WEBKIT WALK: PASS`/`FAIL`, exit 1 on a miss. About 30 min. Logs: /mnt/data/ww-webkit/ (a running run's folder
   is never cleared; `WW_OUT=` for your own). Runner self-test, no browser: `scripts/ww_webkit_selftest.sh`.
-- IS: Playwright's WebKit build (/mnt/data/pw-browsers), headless, as an iPhone (390x844, touch, Safari's name), WebGL on
-  the CPU. IS NOT iOS Safari on a phone: no sliding toolbar, rubber band, iOS gesture arbitration, in-app browser or
-  Apple GPU; frame rates mean nothing; a finger scroll of a page cannot be tested. One real-phone look still closes a fix.
-- scripts/ww_engine.py: `--engine webkit`; REAL fingers on both engines (`E.drag/swipe/flick/finger`); WebKit touch via
-  scripts/ww_touch.cjs (Playwright 1.64). EVERY walk joins the pool (heavy-run 1500M) and holds the browser lock (ww_lock_selftest.sh).
-- scripts/ww_journey.py records the trip plus a plain open and reload of every page, judging EVERY frame: fails on a
-  black, flat or white one (`--opens N`: only the plain opens, N rounds; a first paint is a race).
-- First frame (12-06): the WebGL canvas is see-through until it has drawn (`dots:drawn`); boot.js keeps the door's light
-  (html.arriving: dots as full as the scene's, world_e2e section 11) or the still until then; first paint = the still's
-  colours as a CSS gradient (new still: old size and weight, then `scripts/still_tiny.py --write`: AVIFs too).
-- Walks read scripts from the tree (switching branches? run a `git archive` copy). A request held back for seconds wedges WebKit.
+- Playwright WebKit headless as an iPhone, WebGL on the CPU. NOT iOS Safari: no in-app browser, Apple GPU or real
+  scroll; frame rates mean nothing; one real-phone look still closes a fix. Engine/touch/journey/first-frame detail: archive.
 
 ## Footer address job (12-06; owner: home address never shown, a mailbox address replaces it; brief 2026-12-06-site-footer-postal)
 - `cloudflare/footer_postal.py` (installed copy site-95/footer_postal.py, root crontab every 15 min, no model) sets the
@@ -167,11 +129,7 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   all three hosts through `/api/footer` (the address is never shown, printed or logged). Failure = server-alert p4.
 - Check by hand: `python3 -I /root/.local/share/site-95/footer_postal.py check`. Details: CHECKPOINT ("FOOTER ADDRESS
   JOB"). After changing the source, install the copy again. server-hardening updates the vault copy after an apply.
-
-## Reading rooms (12-06; brief 2026-12-06-ww-reading)
-- Log, guide reader, locked guide, confirm, unsubscribe, dead link and 404 share ww/read.css (dots band, ways out, cream
-  sheet; inlined by cloudflare/build.py and api/_room.js). Dot font: scripts/ww_read/dotfont.py; test_reading.mjs guards it.
-  Log template scripts/blog_build.js (server publisher site-95/blog/publish.js calls it).
+- Reading rooms (log, reader, 404...) share ww/read.css; dot font scripts/ww_read/dotfont.py; test_reading.mjs.
 
 ## In progress / holds
 - THE LOOP (teroir.com/world), PR #104, branch loop-world, worktree /root/scratch-site/loop/wt. HELD for merge. Wyatt
