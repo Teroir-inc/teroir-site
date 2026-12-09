@@ -338,6 +338,7 @@ export function build(ctx) {
     const upMat = basic({ color: col(PINK), toneMapped: false });
     const ring = mesh(new THREE.TorusGeometry(0.97, 0.035, 8, 48), upMat, { cast: false, receive: false }); ring.rotation.x = Math.PI / 2; ring.position.y = H - 0.55; g.add(ring);
     const lamp = new THREE.PointLight(col(WARM), 6, 6, 1.6); lamp.position.set(0.85 - HX, 2.8, -8.8 - HZ); g.add(lamp);   /* the warm fill the old lift (and its lit glass) gave this corner, kept where it was */
+    const shaft = new THREE.Mesh(keep(beamGeo(ctx, H, 0.72, 0.72, 32)), beamMaterial(ctx, col(PINK), { strength: 0.12, fall: 0.25 })); shaft.rotation.x = Math.PI; shaft.position.y = H; g.add(shaft); disposables.push(shaft.material);   /* the studio's light coming down the column, as it did down the old lift */
     lights.up = switchable(ctx, 'up', { mats: [upMat], lamps: [lamp], on: true, pulse: 0.12 });
     thing('up', 'up', hitBox(ctx, g, 2.0, H, 2.0, 0, H / 2, 0), { label: '↑ the studio', at: [g.position.x + 0.2, 2.6, g.position.z + 1.0], flash: PINK });
     spots.up = { pos: [HX + 0.9, 1.65, HZ + 2.6], look: [HX, 1.9, HZ] };
