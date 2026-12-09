@@ -78,9 +78,11 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   2D (flat: ['backroom'] in shop.js; ?flat=1 doors). ?3d=0 forces all 2D. Doors take two taps (walk up, then go).
 - BACKROOM is LIVE in 3D (#222 ed9551b): own searchlights across the back glass (gate f blind 7.6%, 4 movers); THE DEN's
   curtain always enters the den scene. Prod walk FREE 6 -> backroom 3 -> den 2 -> back -> FREE pass. flat list now empty.
-- HUB LIVE IN 3D (#223 0e7c99c, Wyatt GO 12-08): ww/index.html data-3d-on="alley street": the alley (alley.js) first,
-  "the tower ›" cranes up into the tower view (street.js, ?room=street), "‹ the street" back down. Prod walks: 8 start
-  views, every door, no-WebGL 2D fallback all pass. Details: roles/site-street/HANDOVER.md.
+- HUB (12-09, #225 99a6b44): #223 opened / straight in the 3D alley; rolled back (#224) on Wyatt's rule: the home
+  MUST open on the 2D dusk beach with the Teroir sign. Now ww/index.html has data-3d-at="free-street": boot.js starts
+  the hub's 3D only at /#free-street (the FREE street door), on ?room=alley|street, or on the 2D step onto the street
+  (beach stays under it in history). Alley "‹ the beach" (blue sign, right wall) goes to /. Prod walks all pass.
+  Any future hub change: walkbeach.py BASE PREFIX OUTDIR first (screenshots / = beach), then walkall.py.
 - Owner rule 12-08: a W 3D place that passes its gates goes live without his look (freeze checks + prod walks still).
 - Walk tools (scratch w3): walkall.py BASE PREFIX (all start views + doors), walkurl.py (address-checked taps; trust
   it over walkall's chip-count OK), nogl.py (no-WebGL fallback), shot3dp.py (SEC/PAGE env).
