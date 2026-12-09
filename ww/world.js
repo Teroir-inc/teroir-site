@@ -112,6 +112,7 @@ function locks(api) {
 // for it in the list of places (the same list a screen reader uses), so the two can never disagree.
 const CHANNELS = ['instagram', 'tiktok', 'youtube', 'x', 'video'];   // the stars over the sea, in the order of the socials links
 function href3d(id) {
+  if (id === 'beach') return '/';   // the alley's way out to the beach: the hub itself, which opens in 2D (12-09)
   if (!list) return '';
   const ch = CHANNELS.indexOf(id);
   const a = ch >= 0 ? list.querySelectorAll('li[data-spot="socials"] a')[ch] : list.querySelector(`li[data-spot="${id}"] a`);
