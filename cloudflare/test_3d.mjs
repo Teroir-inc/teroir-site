@@ -46,7 +46,18 @@ const load = name => { const f = path.join(ROOT, 'ww/3d/models', `${name}.glb`);
   }
   const boot = fs.readFileSync(path.join(ROOT, 'ww/portal/boot.js'), 'utf8'), engine = fs.readFileSync(path.join(ROOT, 'ww/3d/engine.js'), 'utf8'), portal = fs.readFileSync(path.join(ROOT, 'ww/portal/portal.js'), 'utf8');
   ok(/addEventListener\('portal:pan'[\s\S]{0,200}panInto3d\(id, rooms3d, webgl2\(\)[\s\S]{0,120}location\.assign\(doorURL\(location\.href, id\)\)/.test(boot), 'boot: the 2D world sends a curtain into a 3D room through doors3d');
-  ok(/if \(t\.to\) \{ const href = doorURL\(location\.href, t\.to\.scene, t\.to\.spot\); if \(href\) \{ location\.assign\(href\); return; \} \}/.test(engine), 'engine: every door into another scene goes through doors3d (3D there, or the 2D world at that place)');
+  ok(/if \(t\.to\) \{ const href = doorURL\(location\.href, t\.to\.scene, t\.to\.spot\); if \(href\) \{ if \(reduced\) location\.assign\(href\); else leanIn\(t, true, href\); return; \} \}/.test(engine)
+    && /if \(href\) \{ handOff\([^\n]*location\.assign\(href\); \}/.test(engine), 'engine: every door into another scene goes through doors3d (3D there, or the 2D world at that place), after its lean');
+  { // 12-09 (owner): every room-to-room transition at the SAME speed: one constant, one curve, used by every door
+    const motion = fs.readFileSync(path.join(ROOT, 'ww/portal/motion.js'), 'utf8'), css = fs.readFileSync(path.join(ROOT, 'ww/portal/portal.css'), 'utf8');
+    const m = await import(pathToFileURL(path.join(ROOT, 'ww/portal/motion.js')).href);
+    ok(m.DOOR_S >= 0.6 && m.DOOR_S <= 1.0 && Math.abs(m.doorEase(0.5) - 0.5) < 1e-9 && m.doorEase(0) === 0 && m.doorEase(1) === 1 && /cubic-bezier\(0\.65, 0, 0\.35, 1\)/.test(motion), `motion: one door speed (${m.DOOR_S} s) on one curve (cubic in-out, the same in CSS)`);
+    ok(/const dur = reduced \? 0 : DOOR_S;/.test(engine) && /dur: way \? DOOR_S : 0\.35/.test(engine) && /lean = \{ t: 0, dur: DOOR_S, arrive: true/.test(engine) && !/kit\.clamp\(len \/ 2\.1/.test(engine),
+      'engine: walks between places, doors out and the way in all take DOOR_S (no more distance-scaled walks)');
+    ok(/kind: 'in', t0: now\(\), dur: DOOR_S/.test(portal) && /kind: 'out', t0: now\(\) \+ 0\.12, dur: DOOR_S/.test(portal) && /kind: 'out', t0: now\(\), dur: DOOR_S, wait/.test(portal) && /\(now\(\) - glide\.t0\) \/ DOOR_S/.test(portal) && !/dt \* 6\.5\); if \(Math\.abs\(sTo - sPos\)/.test(portal),
+      'portal (2D): through a door, out of one, from room to room and from place to place all take DOOR_S');
+    ok(/var\(--door-s,\.8s\) var\(--door-ease,ease\)/.test(css) && /DOOR_S \* 1000 \+ 50/.test(boot) && /calm \? 0 : DOOR_S \* 1000/.test(boot), 'pages: the dissolve out and the fade in run on the same --door-s, set from DOOR_S');
+  }
   ok(/else if \(opts\.place && S\.cam\) \{ const h = hot\.find\(x => x\.id === opts\.place && x\.pan !== undefined\); if \(h\) cam = camTo = clamp\(h\.pan, S\.cam\.min, S\.cam\.max\); \}/.test(portal), 'portal: a room of curtains opens looking through the curtain the address names');
 }
 { // the engine's framing: 50 degrees across by default, a portrait override only on a portrait screen

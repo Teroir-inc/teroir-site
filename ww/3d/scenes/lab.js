@@ -6,7 +6,7 @@
 //   g1, g2, g3  kind 'files'   three bioreactor flasks on the bench (their liquid glows with a pass)
 //   list        kind 'list'    the tablet on its stand by the screens: the lessons by name
 //   lock        kind 'buy'     the terminal by the door: lit, a padlock on its screen, while locked
-//   up          kind 'up'      the glass lift on the left wall, the studio's pink light in it: up, to the studio
+//   up          kind 'up'      the helix's glass column (its pink ring): up, to the studio (owner 12-09: the DNA tube is the ladder)
 //   down        kind 'down'    the hatch in the floor, warm light from the guide shop below: down, to the guides
 // Units are metres. You come in at z = 0 and look along -z to the screens.
 import { canvasTex, gradient, merge, put, beamMaterial, beamGeo, switchable, motes, boxM, hitBox, envGlow, glitterPath } from '../rooms-kit.js';
@@ -331,19 +331,15 @@ export function build(ctx) {
     thing('lock', 'buy', hitBox(ctx, g, 1.1, 1.9, 0.9), { label: 'unlock ›', at: [g.position.x, 2.05, g.position.z], flash: GOLDC });
     spots.lock = { pos: [3.8, 1.65, -5.0], look: [4.45, 1.15, -7.4] };
   }
-  // up: the glass lift on the left wall, the studio's pink light in its shaft
+  // up: the helix's own glass column (owner 12-09: "the lab's ladder should be the dna tube", not a lift beside it): a
+  // lit ring under its cap in the studio's pink, the chip on the column, the hit is the column itself
   {
-    const g = new THREE.Group(); g.position.set(0.85, 0, -8.8); root.add(g);   // the penthouse: by the left wall, before the glass
-    const tube = mesh(new THREE.CylinderGeometry(0.95, 0.95, H, 40, 1, true), kit.glass(ctx, 0xffd8f0), { cast: false, receive: false }); tube.position.y = H / 2; g.add(tube);
-    const ringsG = []; for (const y of [0.04, 2.5, H - 0.05]) ringsG.push(put(new THREE.TorusGeometry(0.96, 0.04, 8, 48), 0, y, 0, { rx: Math.PI / 2 }));
-    g.add(mesh(merge(ctx, ringsG), steel));
-    const car = mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.08, 40), dark); car.position.y = 0.05; g.add(car);
-    const shaftLight = new THREE.Mesh(keep(beamGeo(ctx, H, 0.85, 0.85, 32)), beamMaterial(ctx, col(WARM), { strength: 0.14, fall: 0.25 })); shaftLight.rotation.x = Math.PI; shaftLight.position.y = H; g.add(shaftLight); disposables.push(shaftLight.material);
-    const lamp = new THREE.PointLight(col(WARM), 3, 5, 1.6); lamp.position.set(0, 2.8, 0); g.add(lamp);   /* amber, half: the lift stops competing with the helix (mentor p4) */
-    const arrow = mesh(new THREE.ConeGeometry(0.12, 0.2, 3), basic({ color: col(WARM).multiplyScalar(1.4), toneMapped: false }), { cast: false }); arrow.position.set(0.4, 2.6, 0.92); g.add(arrow);
-    lights.up = switchable(ctx, 'up', { lamps: [lamp], on: true, pulse: 0.12 });
-    thing('up', 'up', hitBox(ctx, g, 2.2, 3.0, 2.2, 0, 1.5, 0), { label: '↑ the studio', at: [g.position.x + 0.3, 2.4, g.position.z + 1.0], flash: PINK });
-    spots.up = { pos: [1.8, 1.65, -6.6], look: [0.85, 1.6, -8.8] };
+    const g = new THREE.Group(); g.position.set(HX, 0, HZ); root.add(g);
+    const upMat = basic({ color: col(PINK), toneMapped: false });
+    const ring = mesh(new THREE.TorusGeometry(0.97, 0.035, 8, 48), upMat, { cast: false, receive: false }); ring.rotation.x = Math.PI / 2; ring.position.y = H - 0.55; g.add(ring);
+    lights.up = switchable(ctx, 'up', { mats: [upMat], on: true, pulse: 0.12 });
+    thing('up', 'up', hitBox(ctx, g, 2.0, H, 2.0, 0, H / 2, 0), { label: '↑ the studio', at: [g.position.x + 0.2, 2.6, g.position.z + 1.0], flash: PINK });
+    spots.up = { pos: [HX + 0.9, 1.65, HZ + 2.6], look: [HX, 1.9, HZ] };
   }
   // down: the hatch in the floor, the guide shop's warm light coming up
   {
