@@ -83,6 +83,15 @@ Brief: /root/orchestration/briefs/2026-11-29-first-client-focus.md. Orchestrator
   the hub's 3D only at /#free-street (the FREE street door), on ?room=alley|street, or on the 2D step onto the street
   (beach stays under it in history). Alley "‹ the beach" (blue sign, right wall) goes to /. Prod walks all pass.
   Any future hub change: walkbeach.py BASE PREFIX OUTDIR first (screenshots / = beach), then walkall.py.
+- DOORS (12-09, #226 2c2dd25): ONE door speed. ww/portal/motion.js DOOR_S 0.8 s + doorEase (cubic in-out; CSS
+  --door-s/--door-ease). Engine walks/leans/arrive, cross-scene `to:` doors (now lean+dissolve, were instant), 2D in/out
+  and place-to-place glide, boot hand-off all read it; test_3d pins it. 3D doors: html.leaving fades the canvas into the
+  door's dot light; next page fades in (canvas .in) while the camera glides on. Lab: the DNA column is "↑ the studio"
+  (lift removed; its warm lamp + shaft kept; exposure 1.6). Floor order stays guides→lab→studio→rooftop (reorder withdrawn).
+- IG IN-APP (12-09, #227 73d1042): room stills (ww/portal/{shop,lab,studio,rooftop}-tall) are now the 3D start views
+  (stillcap.py in scratch; then scripts/still_tiny.py --write); 3D pages modulepreload engine/kit/three/gltf/scene.
+  No real-iPhone check possible here; WebKit (Playwright WPE, PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1) + IG UA: 2.9 s.
+- Gate (b) drift: live lab reads 106 (<109) in today's swiftshader captures; follow-up in handoff/UPGRADES.md.
 - Owner rule 12-08: a W 3D place that passes its gates goes live without his look (freeze checks + prod walks still).
 - Walk tools (scratch w3): walkall.py BASE PREFIX (all start views + doors), walkurl.py (address-checked taps; trust
   it over walkall's chip-count OK), nogl.py (no-WebGL fallback), shot3dp.py (SEC/PAGE env).
