@@ -12,13 +12,14 @@ Counted phrases (any case), in every watched file:
   "all <number>" followed by anything else, and a bare "<number> guides" or "<number> PDFs", are refused: write one of
   the phrases above, or "every guide".
 Generated blocks: the guide cards in the /free carousel (between the "guides" comments: every guide, then the all-access
-pass), the upgrade buy cards on the old teroir.com/free page (the "upgrades" comments), and each district's line on the
+pass), the plain list on /ig (the Instagram bio link, between the "ig" comments; no property-management guide there),
+the upgrade buy cards on the old teroir.com/free page (the "upgrades" comments), and each district's line on the
 hub and on its own page (written once, in api/_districts.js).
 Every guide also needs its two files: guides/<id>.pdf.enc and guides/<id>.html.enc (scripts/guides_web.py)."""
 import json, os, re, subprocess, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-WATCH = ['free.html', 'free.js', 'ww/index.html', 'ww/free.html', 'ww/free.js', 'ww/district.js', 'ww/d',
+WATCH = ['free.html', 'free.js', 'ww/index.html', 'ww/free.html', 'ww/free.js', 'ww/ig.html', 'ww/district.js', 'ww/d',
          'api/_nurture.js', 'api/_share.js', 'api/_districts.js', 'api/_marketing.js']
 WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve',
          'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty']
@@ -132,6 +133,29 @@ def slides(text, f):
     return GUIDES_BLOCK.sub(lambda m: m.group(1) + out + m.group(3), text)
 
 
+# ---- /ig (ww/ig.html, 12-14): the Instagram bio link's page. Plain HTML, no script: each free guide links to its own
+# page (/g/<id>); each upgrade and the all-access pass is a one-tap form to Checkout with src ig-bio (what the old /ig
+# redirect set). Wyatt's social brand leaves property management out, so a guide written for property managers is not listed.
+IG_SKIP = re.compile(r'property manag|tenant|landlord', re.I)
+IG_FREE = '    <li><a href="/g/{id}"><small>{name} · free</small><b>{title}</b><span>{blurb}</span></a></li>\n'
+IG_PAID = ('    <li><form action="/api/checkout" method="post"><input type="hidden" name="item" value="{id}"><input type="hidden" name="src" value="ig-bio">'
+           '<button type="submit"><small>{name} · {tag}</small><b>{title}</b>{blurb}</button></form></li>\n')
+IG_BLOCK = re.compile(r'(<!-- ig:[^>]*-->\n)(.*?)( *<!-- /ig -->)', re.S)
+
+
+def ig_list(text, f):
+    """-> ww/ig.html with its two lists rebuilt from the list (None: the marker pair is missing)."""
+    if len(IG_BLOCK.findall(text)) != 1: return None
+    gs = [g for g in f['guides'] if not IG_SKIP.search(' '.join((g['name'], g['title'], g['blurb'])))]
+    row = lambda g, t: t.format(id=g['id'], name=esc(g['name']), title=esc(g['title']), tag=f'${g.get("price", 0) // 100}',
+                                blurb=f'<span>{esc(g["blurb"])}</span>' if t == IG_PAID and g['blurb'] else esc(g['blurb']))
+    out = ('  <h2 class="shelf-h" id="free-h">free</h2>\n  <ul class="shelf" aria-labelledby="free-h">\n' + ''.join(row(g, IG_FREE) for g in gs if not g.get('price')) + '  </ul>\n'
+           '  <h2 class="shelf-h" id="up-h">upgrades</h2>\n  <ul class="shelf" aria-labelledby="up-h">\n' + ''.join(row(g, IG_PAID) for g in gs if g.get('price'))
+           + row({'id': 'bundle', 'name': 'all access', 'title': f'All {WORDS[f["paid"]]} upgrades in one pass.', 'blurb': '', 'price': f['pass'] * 100}, IG_PAID)
+           + '  </ul>\n')
+    return IG_BLOCK.sub(lambda m: m.group(1) + out + m.group(3), text)
+
+
 def lines(name, text, f):
     """-> text with each district's line (hub panel, district page) set from api/_districts.js."""
     for d in f['districts']:
@@ -148,6 +172,7 @@ def built(name, text, f):
     """-> the page as the lists say it should read."""
     if name in CARD: text = cards(name, text, f) or text
     if name == 'ww/free.html': text = slides(text, f) or text
+    if name == 'ww/ig.html': text = ig_list(text, f) or text
     return fix(lines(name, text, f), f)
 
 
@@ -170,6 +195,8 @@ def run(write=False, repo=REPO):
         elif name in CARD and cards(name, text, f) != text: bad.append(f'{name}: the upgrade cards differ from api/_catalog.js (run --write)')
         if name == 'ww/free.html' and slides(text, f) is None: bad.append(f'{name}: the carousel markers (the "guides" comment pair) are missing')
         elif name == 'ww/free.html' and slides(text, f) != text: bad.append(f'{name}: the carousel cards differ from api/_catalog.js (run --write)')
+        if name == 'ww/ig.html' and ig_list(text, f) is None: bad.append(f'{name}: the list markers (the "ig" comment pair) are missing')
+        elif name == 'ww/ig.html' and ig_list(text, f) != text: bad.append(f'{name}: the guide list differs from api/_catalog.js (run --write)')
         if lines(name, text, f) != text: bad.append(f'{name}: a district line differs from api/_districts.js (run --write)')
     # every district with its own page shows its line there; the hub (one world, few words) links to it and shows its price
     hub = open(os.path.join(repo, 'ww/index.html'), encoding='utf-8').read()
@@ -202,6 +229,11 @@ def selftest():
     assert 'data-guide="bundle" data-label="ALL" data-pass="rooftop-hq"' in out and 'All one upgrades in one pass.' in out and '<span>unlock all · <span class="gc-amt">$499</span></span>' in out, out
     assert 'A &lt;b&gt;' not in out and 'pick this guide' not in out and '<option' not in out, out      # the blurb and the old form are not on a card
     assert slides(out, f) == out and slides('no markers', f) is None
+    ig = ig_list('a\n  <!-- ig: generated -->\n  <li>old</li>\n  <!-- /ig -->\nb', dict(f, guides=f['guides'] + [{'id': 'pm-x', 'name': 'pm', 'title': 'For property managers', 'blurb': 'x'}]))
+    assert 'old' not in ig and 'pm-x' not in ig and ig.count('<li>') == 3, ig
+    assert '<li><a href="/g/f-1"><small>free one · free</small><b>Free &amp; &lt;easy&gt;</b><span>A &lt;b&gt;.</span></a></li>' in ig, ig
+    assert '<input type="hidden" name="item" value="a-b"><input type="hidden" name="src" value="ig-bio"><button type="submit"><small>ab · $49</small><b>A &amp; B: one</b><span>Do &lt;it&gt;.</span></button>' in ig, ig
+    assert '<small>all access · $499</small><b>All one upgrades in one pass.</b></button>' in ig and ig_list(ig, f) == ig and ig_list('none', f) is None, ig
     f = {'paid': 4, 'free': 6, 'lo': 49, 'hi': 97, 'upgrades': up,
          'districts': [{'id': 'the-lab', 'name': 'The Lab', 'status': 'open', 'price': 9700, 'line': 'two lessons, plus one deep guide: A & B.'}]}
     good = 'The pass is all four upgrades, plus all six free guides. $49 to $97 each.'

@@ -377,17 +377,6 @@
    "statusCode": 301
   },
   {
-   "source": "/ig",
-   "has": [
-    {
-     "type": "host",
-     "value": "www.wyattworldwide.com"
-    }
-   ],
-   "destination": "/free?src=ig-bio",
-   "permanent": false
-  },
-  {
    "source": "/tt",
    "has": [
     {
