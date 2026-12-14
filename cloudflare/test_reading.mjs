@@ -117,6 +117,26 @@ for (const p of posts) {
   ok(/<meta name="robots" content="noindex">/.test(html) && /<a class="door" href="\/">/.test(html), '404: not indexed, and a door home');
 }
 
+// ---- /ig (static, 12-14): the Instagram bio link. The guides as a plain list for the in-app browser: no script, no 3D,
+// served AT /ig (no redirect), every guide but the property-management one, each a link to its page or a form to Checkout.
+{
+  const html = read('ww/ig.html'), cat = require('../api/_catalog.js'), vj = JSON.parse(read('vercel.json'));
+  checkPage('/ig', html);
+  ok(!vj.redirects.some(r => /^\/ig(\/|$)/.test(r.source)) && !(vj.rewrites || []).some(r => /^\/ig(\/|$)/.test(r.source)), '/ig: served at its own address (no redirect or rewrite takes it elsewhere)');
+  ok(/<meta name="robots" content="noindex">/.test(html) && !/data-scene|data-3d|class="portal|<canvas|\/ww\/3d\//.test(html), '/ig: not indexed (it repeats /free), and nothing of the 3D world');
+  const body = text(html.slice(html.indexOf('<body')));
+  ok(!/teroir|property|tenant|landlord/i.test(body), '/ig: no Teroir or property management in what the page says');
+  for (const g of cat.GUIDES) {
+    const pm = /property manag|tenant|landlord/i.test(`${g.title} ${g.blurb}`);
+    const free = html.includes(`<a href="/g/${g.id}">`), paid = html.includes(`<input type="hidden" name="item" value="${g.id}"><input type="hidden" name="src" value="ig-bio"><button type="submit">`);
+    if (pm) ok(!free && !paid && !html.includes(g.id), `/ig: ${g.id} (property management) is not listed`);
+    else ok(g.price ? paid && !free : free && !paid, `/ig: ${g.id} is listed as ${g.price ? 'a Checkout button' : 'a link to its page'}`);
+  }
+  ok(html.includes('<input type="hidden" name="item" value="bundle"><input type="hidden" name="src" value="ig-bio">'), '/ig: the all-access pass is there too');
+  ok((html.match(/<form /g) || []).length === (html.match(/<form action="\/api\/checkout" method="post">/g) || []).length, '/ig: every form goes to Checkout, as a plain post');
+  ok(/\.shelf a,\.shelf button\{[^}]*min-height:44px/.test(css), '/ig: every row is at least 44 px to tap');
+}
+
 // ---- the pages the worker writes. Stand-in guide files under this test's own key; Stripe, mail and the store are stubs.
 const crypto = require('node:crypto');
 Object.assign(process.env, { GUIDE_KEY: crypto.randomBytes(32).toString('hex'), STRIPE_SECRET_KEY: 'sk_test_x', RESEND_API_KEY: 'k', KV_REST_API_URL: 'https://store.test', KV_REST_API_TOKEN: 't' });
