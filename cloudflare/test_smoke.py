@@ -2,16 +2,17 @@
 The stand-in answers from the OLD build (no /packs, as on 12-04) for its first `lag` requests, then from the new one."""
 import http.server, os, subprocess, sys, threading, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from smoke import CHECKS, BUILD_HEADER, PAGES
+from smoke import CHECKS, BUILD_HEADER, PAGES, TYPES
 EXTRA = len(PAGES) + 3   # after the paths: each page once (its versions), then one script three ways (what may be kept)
 SMOKE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'smoke.py')
 OLD, NEW = 'a' * 40, 'b' * 40
 
-def site(lag, new_status=None, old_named=True, new_named=True, packs_late=0, links='ok', keep='ok'):
+def site(lag, new_status=None, old_named=True, new_named=True, packs_late=0, links='ok', keep='ok', vcf='text/vcard; charset=utf-8'):
     """-> (base url, counter). new_status overrides a path's status on the new build, e.g. {'/packs': 404}.
     packs_late: the new build answers /packs with 404 that many times first (a new file that is not readable yet).
     links: how the new build's pages name their script: 'ok' (this build's version), 'plain' (none), 'stale' (the old build's).
-    keep: what the new build lets a browser keep: 'ok', 'all' (even a plain script, for four hours), 'none' (nothing for good)."""
+    keep: what the new build lets a browser keep: 'ok', 'all' (even a plain script, for four hours), 'none' (nothing for good).
+    vcf: the Content-Type the new build gives the vCard (TYPES); the old build gives Pages' own text/x-vcard."""
     seen = {'n': 0, 'packs': 0}
     want = dict(CHECKS); want.update(new_status or {})
     class H(http.server.BaseHTTPRequestHandler):
@@ -30,6 +31,7 @@ def site(lag, new_status=None, old_named=True, new_named=True, packs_late=0, lin
                     if seen['packs'] <= packs_late: code = 404
             self.send_response(code)
             if (old_named if old else new_named): self.send_header(BUILD_HEADER, OLD if old else NEW)
+            if self.path in TYPES: self.send_header('content-type', 'text/x-vcard' if old else vcf)
             body = b''
             if code == 200 and self.path in PAGES:
                 v = '' if links == 'plain' and not old else '?v=' + (OLD if old or links == 'stale' else NEW)[:8]
@@ -131,6 +133,15 @@ case('versions, a plain script may be kept four hours', code, 1, out); assert 'w
 base, _ = site(lag=0, keep='none')
 code, out, _ = smoke(base, '--ref', NEW, *FAST)
 case('versions, nothing is kept for good', code, 1, out); assert out.count('FAIL') == 2, out
+
+# 10. the business card's vCard served with Pages' own type (the vercel.json header lost): a miss that says the type
+base, _ = site(lag=0, vcf='text/x-vcard')
+code, out, _ = smoke(base, '--ref', NEW, '--wait', '1', '--every', '0.05')
+case('vCard not served as text/vcard', code, 1, out)
+assert 'FAIL /ww/wyatt.vcf 200 as text/x-vcard (want 200 as text/vcard )' in out and out.count('FAIL /') == 1, out
+base, _ = site(lag=0)
+code, out, _ = smoke(base, '--ref', NEW, *FAST)
+case('vCard as text/vcard', code, 0, out); assert 'ok   /ww/wyatt.vcf 200 as text/vcard; charset=utf-8 (want 200 as text/vcard )' in out, out
 
 # 8. nothing answers: a miss
 code, out, _ = smoke('http://127.0.0.1:9', '--ref', NEW, '--wait', '1', '--every', '0.05')

@@ -201,8 +201,8 @@ const worker = {
       if (LEARN_SRC.has(src) && !BOT_UA.test(ua)) ctx.waitUntil(countLearn(env.DB, src).catch(() => {}));
     }
 
-    // 5. headers (vercel.json), on the visitor's path
-    const extra = HEADERS.filter(hd => path.match(hd.re));
+    // 5. headers (vercel.json), on the visitor's path and host ("has": a header block for one host only, as on Vercel)
+    const extra = HEADERS.filter(hd => hostOk(hd, host) && path.match(hd.re));
     if (extra.length) { resp = new Response(resp.body, resp); extra.forEach(hd => hd.headers.forEach(x => resp.headers.set(x.key, x.value))); }
     return resp;
   },
