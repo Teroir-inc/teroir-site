@@ -12,7 +12,7 @@ import sys, time, urllib.request, urllib.error, urllib.parse
 CHECKS = [('/', 200), ('/plan', 200), ('/packs', 200), ('/learn', 200), ('/privacy', 200), ('/terms', 200), ('/robots.txt', 200),
           ('/nope-smoke-404', 404), ('/api/nope', 404), ('/api/waitlist', 405), ('/api/booking?since=2099-01-01', 401),
           ('/api/guide?check=1', 200),   # this runtime can open a guide (every file is there, one decrypts) and the guide pages' lock holds
-          ('/ww/free', 200), ('/api/library', 200), ('/ww/carousel.css', 200), ('/ww/cards.js', 200),
+          ('/ww/free', 200), ('/ww/ig', 200), ('/api/library', 200), ('/ww/carousel.css', 200), ('/ww/cards.js', 200),
           ('/g/prompting-101', 403), ('/api/g?id=prompting-101&pdf=1', 403), ('/api/g?id=prompting-101&card=1', 403), ('/g/no-such-guide', 404),   # a paid guide without the library cookie is locked: page, PDF, card
           ('/g/repeat-task', 200), ('/api/g?id=repeat-task&card=1', 200), ('/api/g?id=repeat-task&pdf=1', 200),   # a free guide is open to everyone
           ('/api/lesson?d=free-street&s=start-here', 200), ('/api/lesson?d=the-lab&s=what-is-an-agent', 403),   # Free Street's page is open with no pass; The Lab's are not
