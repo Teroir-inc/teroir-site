@@ -127,7 +127,7 @@ for (const p of posts) {
   const body = text(html.slice(html.indexOf('<body')));
   ok(!/teroir|property|tenant|landlord/i.test(body), '/ig: no Teroir or property management in what the page says');
   for (const g of cat.GUIDES) {
-    const pm = /property manag|tenant|landlord/i.test(`${g.title} ${g.blurb}`);
+    const pm = /property manag|tenant|landlord/i.test(`${g.name} ${g.title} ${g.blurb}`);
     const free = html.includes(`<a href="/g/${g.id}">`), paid = html.includes(`<input type="hidden" name="item" value="${g.id}"><input type="hidden" name="src" value="ig-bio"><button type="submit">`);
     if (pm) ok(!free && !paid && !html.includes(g.id), `/ig: ${g.id} (property management) is not listed`);
     else ok(g.price ? paid && !free : free && !paid, `/ig: ${g.id} is listed as ${g.price ? 'a Checkout button' : 'a link to its page'}`);
