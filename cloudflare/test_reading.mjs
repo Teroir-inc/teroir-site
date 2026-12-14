@@ -137,6 +137,28 @@ for (const p of posts) {
   ok(/\.shelf a,\.shelf button\{[^}]*min-height:44px/.test(css), '/ig: every row is at least 44 px to tap');
 }
 
+// ---- /card (static, 12-14): the QR code on his metal business card. His name, "save contact" (the vCard), his socials and
+// his sites. Plain for a phone camera or an in-app browser: no script, no 3D, served AT /card, his personal brand only.
+{
+  const html = read('ww/card.html'), vj = JSON.parse(read('vercel.json'));
+  checkPage('/card', html);
+  ok(!vj.redirects.some(r => /^\/card(\/|$)/.test(r.source)) && !(vj.rewrites || []).some(r => /^\/card(\/|$)/.test(r.source)), '/card: served at its own address (no redirect or rewrite takes it elsewhere)');
+  ok(!/data-scene|data-3d|class="portal|<canvas|\/ww\/3d\//.test(html), '/card: nothing of the 3D world');
+  const body = text(html.slice(html.indexOf('<body')));
+  ok(!/teroir|property|tenant|landlord/i.test(body), '/card: no Teroir or property management in what the page says');
+  ok(!/href="(?:tel|mailto|sms):/.test(html) && !/[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(html.slice(html.indexOf('<body')).replace(/<[^>]+>/g, ' ')), '/card: no phone or email on the page');
+  const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
+  const at = s => main.indexOf(s);
+  ok(at('<h1>wyatt horton</h1>') >= 0 && at('<h1>wyatt horton</h1>') < at('<a class="door" href="/wyatt.vcf"') && at('<a class="door" href="/wyatt.vcf"') < at('id="social-h"') && at('id="social-h"') < at('id="sites-h"'),
+    '/card: top to bottom, his name, then "save contact", then socials, then sites');
+  for (const u of ['https://www.instagram.com/_wyattworldwide_/', 'https://www.youtube.com/channel/UCNuHk2QIYh6yZo_xX4RPTYA', 'https://www.tiktok.com/@wyatt.hortton', 'https://x.com/WyattHorton'])
+    ok(main.includes(`<a href="${u}" rel="me noopener">`), `/card: links ${u}`);
+  ok(main.includes('<a href="/ig">') && main.includes('<a href="/">'), '/card: links the free guides (/ig) and the home page');
+  ok(!/<a class="door"[^>]*\sdownload\b/.test(html), '/card: "save contact" has no download attribute (iPhone Safari would save a file, not open the add-contact sheet)');
+  const vh = vj.headers.filter(h => h.source === '/wyatt.vcf' || h.source === '/ww/wyatt.vcf');
+  ok(vh.length === 2 && vh.every(h => h.headers.some(x => x.key === 'Content-Type' && /^text\/vcard\b/.test(x.value))), '/card: the vCard is served as text/vcard, at /wyatt.vcf and /ww/wyatt.vcf');
+}
+
 // ---- the pages the worker writes. Stand-in guide files under this test's own key; Stripe, mail and the store are stubs.
 const crypto = require('node:crypto');
 Object.assign(process.env, { GUIDE_KEY: crypto.randomBytes(32).toString('hex'), STRIPE_SECRET_KEY: 'sk_test_x', RESEND_API_KEY: 'k', KV_REST_API_URL: 'https://store.test', KV_REST_API_TOKEN: 't' });

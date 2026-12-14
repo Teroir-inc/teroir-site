@@ -1,0 +1,18 @@
+BEGIN:VCARD
+VERSION:3.0
+N:Horton;Wyatt;;;
+FN:Wyatt Horton
+URL:https://www.wyattworldwide.com/card
+X-SOCIALPROFILE;TYPE=instagram:https://www.instagram.com/_wyattworldwide_/
+X-SOCIALPROFILE;TYPE=youtube:https://www.youtube.com/channel/UCNuHk2QIYh6yZo_xX4RPTYA
+X-SOCIALPROFILE;TYPE=tiktok:https://www.tiktok.com/@wyatt.hortton
+X-SOCIALPROFILE;TYPE=twitter:https://x.com/WyattHorton
+item1.URL:https://www.instagram.com/_wyattworldwide_/
+item1.X-ABLabel:Instagram
+item2.URL:https://www.youtube.com/channel/UCNuHk2QIYh6yZo_xX4RPTYA
+item2.X-ABLabel:YouTube
+item3.URL:https://www.tiktok.com/@wyatt.hortton
+item3.X-ABLabel:TikTok
+item4.URL:https://x.com/WyattHorton
+item4.X-ABLabel:X
+END:VCARD

@@ -21,6 +21,38 @@
    ]
   },
   {
+   "source": "/wyatt.vcf",
+   "has": [
+    {
+     "type": "host",
+     "value": "www.wyattworldwide.com"
+    }
+   ],
+   "headers": [
+    {
+     "key": "Content-Type",
+     "value": "text/vcard; charset=utf-8"
+    },
+    {
+     "key": "Content-Disposition",
+     "value": "inline; filename=\"wyatt-horton.vcf\""
+    }
+   ]
+  },
+  {
+   "source": "/ww/wyatt.vcf",
+   "headers": [
+    {
+     "key": "Content-Type",
+     "value": "text/vcard; charset=utf-8"
+    },
+    {
+     "key": "Content-Disposition",
+     "value": "inline; filename=\"wyatt-horton.vcf\""
+    }
+   ]
+  },
+  {
    "source": "/demo/(.*)",
    "headers": [
     {
