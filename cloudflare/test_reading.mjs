@@ -155,6 +155,16 @@ for (const p of posts) {
     ok(main.includes(`<a href="${u}" rel="me noopener">`), `/card: links ${u}`);
   ok(main.includes('<a href="/ig">') && main.includes('<a href="/">'), '/card: links the free guides (/ig) and the home page');
   ok(!/<a class="door"[^>]*\sdownload\b/.test(html), '/card: "save contact" has no download attribute (iPhone Safari would save a file, not open the add-contact sheet)');
+  // 12-15 (owner): all centred, every link a raised key that presses down, heavier dot words. Scoped to body.qr-card so /ig and
+  // the other reading pages keep their look.
+  ok(/<body class="[^"]*\bqr-card\b/.test(html), '/card: the body carries qr-card (the card-only look)');
+  const cardRules = bare.match(/[^{}]*\{[^{}]*\}/g).filter(r => /qr-card/.test(r.slice(0, r.indexOf('{'))));
+  ok(cardRules.every(r => r.slice(0, r.indexOf('{')).split(',').every(sel => sel.trim().startsWith('.qr-card '))), '/card: every card-only rule is scoped under .qr-card');
+  const rule = sel => cardRules.filter(r => r.slice(0, r.indexOf('{')).split(',').map(x => x.trim()).includes(sel)).map(r => r.slice(r.indexOf('{'))).join('');
+  ok(/text-align:center/.test(rule('.qr-card .sheet')), '/card: everything centred');
+  ok(/box-shadow:[^;}]*0 6px 0/.test(rule('.qr-card .shelf a')) && /box-shadow:[^;}]*0 7px 0/.test(rule('.qr-card .door')) && /translateY\(6px\)/.test(rule('.qr-card .shelf a:active')) && /translateY\(6px\)/.test(rule('.qr-card .door:active')), '/card: the links and "save contact" are raised keys that press down');
+  ok(/min-height:(6\d|7\d)px/.test(rule('.qr-card .shelf a')) && /min-height:(6\d|7\d)px/.test(rule('.qr-card .door')), '/card: every key is a big tap target (64px or more)');
+  ok(['.qr-card h1', '.qr-card .shelf-h', '.qr-card .door .sign'].every(sel => /-webkit-text-stroke:\.0\d+em/.test(rule(sel))), '/card: the dot words (name, socials, sites, save contact) are drawn heavier');
   const vh = vj.headers.filter(h => h.source === '/wyatt.vcf' || h.source === '/ww/wyatt.vcf');
   ok(vh.length === 2 && vh.every(h => h.headers.some(x => x.key === 'Content-Type' && /^text\/vcard\b/.test(x.value))), '/card: the vCard is served as text/vcard, at /wyatt.vcf and /ww/wyatt.vcf');
 }
