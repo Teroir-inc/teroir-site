@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Maintenance Agent</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#F6F4EE">
+<meta name="color-scheme" content="light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Maintenance">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="/demo/after/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/demo/after/icon-180.png">
+<link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
+<style>
+/* Unlisted demo (noindex, linked from nowhere): the "after" half of the outreach video. A clickable prototype of the
+   maintenance agent Teroir builds for a property manager. Sample data only: the unit, the vendors and the photos are made up.
+   Steps advance on a tap; the job card has an Auto switch for a hands-free take. Triple-tap the header (or the clock) to restart. */
+:root{--paper:#F6F4EE;--card:#FFFEFA;--soft:#ECEAE3;--sage:#D9E2DC;--ink:#0F2A20;--moss:#3F6A49;--ember:#E2703F;--brick:#9B3D19;
+  --muted:#5E6B64;--line:rgba(15,42,32,.12);--ease:cubic-bezier(.2,.7,.1,1);
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font:400 17px/1.3 var(--sans);-webkit-font-smoothing:antialiased;
+  overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+.app{position:fixed;inset:0;display:flex;flex-direction:column}
+
+/* lock screen */
+.lock{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;
+  padding:calc(env(safe-area-inset-top) + 56px) 12px 0;background:linear-gradient(180deg,#F6F4EE 0%,#E5EBE4 55%,#C9D8CD 100%);
+  transition:transform .45s var(--ease),opacity .45s var(--ease)}
+.lock.gone{transform:translateY(-8%);opacity:0;pointer-events:none}
+.lock .date{font:600 19px var(--sans);color:var(--muted);letter-spacing:.01em}
+.lock .time{font:600 92px/1 var(--sans);letter-spacing:-.03em;margin-top:4px;color:var(--ink);font-variant-numeric:tabular-nums}
+.note{margin-top:auto;margin-bottom:calc(env(safe-area-inset-bottom) + 120px);width:100%;max-width:420px;display:flex;gap:12px;align-items:flex-start;text-align:left;
+  padding:13px 14px;border-radius:22px;background:rgba(255,254,250,.82);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+  box-shadow:0 10px 30px -12px rgba(15,42,32,.28);transform:translateY(24px) scale(.96);opacity:0;transition:transform .5s var(--ease),opacity .5s var(--ease)}
+.note.in{transform:none;opacity:1}
+.note:active{transform:scale(.98)}
+.note img{width:38px;height:38px;border-radius:10px;background:var(--paper);flex:none}
+.note .tx{flex:1;min-width:0}
+.note .row{display:flex;justify-content:space-between;font-size:15px}
+.note .row b{font-weight:600}
+.note .row span{color:var(--muted);font-size:14px}
+.note p{margin:2px 0 0;font-size:15px;line-height:1.3}
+
+/* thread */
+.head{flex:none;position:relative;z-index:5;padding:calc(env(safe-area-inset-top) + 6px) 12px 8px;background:rgba(246,244,238,.94);
+  border-bottom:.5px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:3px}
+.head .back{position:absolute;left:6px;top:calc(env(safe-area-inset-top) + 14px);font-size:34px;line-height:20px;color:var(--moss);font-weight:300}
+.head .av{width:50px;height:50px;border-radius:50%;background:var(--card);box-shadow:0 0 0 .5px var(--line);padding:6px}
+.head .nm{font-size:12px;font-weight:500}
+.head .nm i{font-style:normal;color:var(--muted)}
+.thread{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 12px 18px;display:flex;flex-direction:column;gap:4px;overscroll-behavior:contain}
+.stamp{align-self:center;font-size:12px;color:var(--muted);margin:2px 0 8px}
+.stamp b{font-weight:600}
+.msg{max-width:78%;padding:9px 13px;border-radius:19px;font-size:17px;line-height:1.3;animation:pop .32s var(--ease) both}
+.msg.them{align-self:flex-start;background:var(--soft);border-bottom-left-radius:6px}
+.msg.me{align-self:flex-end;background:var(--moss);color:#fff;border-bottom-right-radius:6px}
+.gap{height:8px;flex:none}
+.photo{align-self:flex-start;width:62%;max-width:250px;border-radius:18px;overflow:hidden;animation:pop .32s var(--ease) both;background:var(--soft)}
+.photo img{display:block;width:100%;height:auto;aspect-ratio:3/4;object-fit:cover}
+.cap{align-self:flex-start;font-size:12px;color:var(--muted);margin:2px 0 4px 6px}
+.typing{align-self:flex-start;background:var(--soft);border-radius:19px;border-bottom-left-radius:6px;padding:12px 14px;display:flex;gap:5px;animation:pop .25s var(--ease) both}
+.typing i{width:8px;height:8px;border-radius:50%;background:#9AA39D;animation:dot 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+.chip{align-self:flex-start;margin:6px 0 2px;padding:10px 16px;border-radius:999px;background:var(--card);box-shadow:0 0 0 1px var(--line),0 4px 14px -8px rgba(15,42,32,.35);
+  font-size:16px;font-weight:600;color:var(--moss);animation:pop .32s var(--ease) both;transition:transform .12s}
+.chip:active{transform:scale(.96)}
+.chip.used{opacity:.45;pointer-events:none}
+.composer{flex:none;padding:8px 12px calc(env(safe-area-inset-bottom) + 8px);background:var(--paper)}
+.composer div{border-radius:20px;box-shadow:inset 0 0 0 1px var(--line);padding:8px 14px;font-size:16px;color:#A3ABA6;background:var(--card)}
+
+/* quotes sheet */
+.dim{position:fixed;inset:0;z-index:20;background:rgba(15,42,32,.28);opacity:0;pointer-events:none;transition:opacity .35s}
+.dim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;height:86%;background:var(--paper);border-radius:14px 14px 0 0;display:flex;flex-direction:column;
+  transform:translateY(105%);transition:transform .42s var(--ease);box-shadow:0 -10px 40px -10px rgba(15,42,32,.3)}
+.sheet.on{transform:none}
+.grab{width:38px;height:5px;border-radius:3px;background:#C9CCC6;margin:7px auto 0;flex:none}
+.sh{padding:12px 18px 10px;flex:none}
+.sh h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em}
+.sh p{margin:3px 0 0;font-size:14px;color:var(--muted)}
+.list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 14px calc(env(safe-area-inset-bottom) + 18px);display:flex;flex-direction:column;gap:12px}
+.q{background:var(--card);border-radius:18px;padding:14px 16px 16px;box-shadow:0 0 0 1px var(--line),0 8px 20px -14px rgba(15,42,32,.35)}
+.q.pick{box-shadow:0 0 0 2px var(--moss),0 8px 20px -12px rgba(15,42,32,.4)}
+.q .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.q .vn{font-size:17px;font-weight:600}
+.q .rt{font-size:14px;color:var(--muted);white-space:nowrap}
+.q .rt b{color:var(--ember);font-weight:600}
+.q .badge{display:inline-block;margin-bottom:8px;font-size:12px;font-weight:600;color:var(--moss);background:var(--sage);padding:3px 9px;border-radius:999px}
+.q .price{font-size:34px;font-weight:700;letter-spacing:-.02em;margin:6px 0 8px}
+.q .facts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.q .facts div{background:var(--paper);border-radius:12px;padding:8px 10px}
+.q .facts small{display:block;font-size:12px;color:var(--muted)}
+.q .facts span{font-size:15px;font-weight:600}
+.btn{display:block;width:100%;padding:13px 0;border-radius:14px;background:var(--moss);color:#fff;font-size:17px;font-weight:600;text-align:center;transition:transform .12s,opacity .2s}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+
+/* job card */
+.job{align-self:stretch;margin:6px 0 2px;background:var(--card);border-radius:20px;padding:14px 16px 16px;box-shadow:0 0 0 1px var(--line),0 10px 26px -16px rgba(15,42,32,.4);animation:pop .35s var(--ease) both}
+.job .jt{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.job .jt small{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.auto{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.auto i{width:30px;height:18px;border-radius:9px;background:#D5D8D3;position:relative;transition:background .2s}
+.auto i::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .2s var(--ease)}
+.auto.on i{background:var(--moss)}.auto.on i::after{transform:translateX(12px)}
+.job h3{margin:6px 0 2px;font-size:19px;font-weight:700}
+.job .sub{font-size:14px;color:var(--muted)}
+.steps{list-style:none;margin:14px 0 0;padding:0}
+.steps li{position:relative;padding:0 0 14px 32px;color:#A3ABA6;transition:color .3s}
+.steps li:last-child{padding-bottom:0}
+.steps li::before{content:"";position:absolute;left:0;top:1px;width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 2px #CDD2CC;background:var(--card);transition:all .3s}
+.steps li::after{content:"";position:absolute;left:9px;top:21px;bottom:1px;width:2px;margin-left:-1px;background:#E2E5E0;transition:background .3s}
+.steps li:last-child::after{display:none}
+.steps li b{display:block;font-size:16px;font-weight:600}
+.steps li span{font-size:13px}
+.steps li.done,.steps li.now{color:var(--ink)}
+.steps li.done span,.steps li.now span{color:var(--muted)}
+.steps li.done::before{background:var(--moss);box-shadow:none}
+.steps li.done::after{background:var(--moss)}
+.steps li.now::before{box-shadow:inset 0 0 0 5px var(--moss)}
+.steps li.done b::after{content:"";position:absolute;left:6px;top:5px;width:5px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.shot{margin:8px 0 2px;border-radius:12px;overflow:hidden;display:none;animation:pop .35s var(--ease) both}
+.shot.on{display:block}
+.shot img{display:block;width:100%;height:150px;object-fit:cover}
+.ba{display:none;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 2px;animation:pop .35s var(--ease) both}
+.ba.on{display:grid}
+.ba figure{margin:0;position:relative;border-radius:12px;overflow:hidden}
+.ba img{display:block;width:100%;height:150px;object-fit:cover}
+.ba figcaption{position:absolute;left:6px;bottom:6px;font-size:11px;font-weight:600;color:#fff;background:rgba(15,42,32,.6);padding:2px 7px;border-radius:999px}
+.job .next{margin-top:14px}
+.job .next.hide{display:none}
+
+/* payment + done */
+.pay{align-self:stretch;margin:6px 0 2px;display:flex;gap:8px;animation:pop .32s var(--ease) both}
+.pay .btn{flex:1}
+.pay .btn.ghost{flex:.6}
+.paid{align-self:stretch;margin:8px 0 2px;background:var(--moss);color:#fff;border-radius:20px;padding:20px 18px;text-align:center;animation:pop .4s var(--ease) both}
+.paid .ck{width:52px;height:52px;margin:0 auto 10px;border-radius:50%;background:rgba(255,255,255,.18);position:relative}
+.paid .ck::after{content:"";position:absolute;left:20px;top:12px;width:11px;height:21px;border:solid #fff;border-width:0 4px 4px 0;transform:rotate(45deg)}
+.paid b{display:block;font-size:20px;font-weight:700;line-height:1.35}
+.paid small{display:block;margin-top:8px;font-size:13px;opacity:.85}
+.flash{position:fixed;inset:0;z-index:50;background:var(--paper);opacity:0;pointer-events:none;transition:opacity .2s}
+.flash.on{opacity:1}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="head" id="head">
+    <span class="back" aria-hidden="true">&#8249;</span>
+    <img class="av" src="/brand/logo-mark.svg" alt="" width="50" height="50">
+    <div class="nm">Maintenance Agent <i>&middot; Teroir</i></div>
+  </header>
+  <main class="thread" id="thread" aria-live="polite"></main>
+  <div class="composer"><div>Message</div></div>
+</div>
+
+<div class="lock" id="lock">
+  <div class="date" id="date"></div>
+  <div class="time" id="clock"></div>
+  <button class="note" id="note" type="button">
+    <img src="/brand/logo-mark.svg" alt="" width="38" height="38">
+    <div class="tx">
+      <div class="row"><b>Maintenance Agent</b><span>now</span></div>
+      <p>Leak reported at Unit 4B by the tenant (photo attached). I've asked 5 plumbers for quotes.</p>
+    </div>
+  </button>
+</div>
+
+<div class="dim" id="dim"></div>
+<section class="sheet" id="sheet" aria-label="Quotes">
+  <div class="grab"></div>
+  <div class="sh"><h2>3 quotes ready</h2><p>Kitchen sink leak &middot; Unit 4B &middot; 5 plumbers asked, 3 replied</p></div>
+  <div class="list" id="list"></div>
+</section>
+<div class="flash" id="flash"></div>
+
+<script>
+(function () {
+  'use strict';
+  var IMG = '/demo/after/';
+  var QUOTES = [
+    {name: 'Kestrel Lane Plumbing', short: 'Kestrel Lane', price: 185, when: 'Today, 2:30 pm', dur: 'About 1 hr', rating: '4.9', jobs: 212, pick: 'Agent pick: soonest at a fair price'},
+    {name: 'Ostrander Pipe Works', short: 'Ostrander', price: 240, when: 'Today, 5:00 pm', dur: 'About 1.5 hr', rating: '4.7', jobs: 96},
+    {name: 'Copperleaf Drain Co.', short: 'Copperleaf', price: 165, when: 'Fri, 8:00 am', dur: 'About 1 hr', rating: '4.4', jobs: 58}
+  ];
+  var STEPS = [
+    ['Open', 'Reported by tenant, photo attached'],
+    ['Scheduled', ''],
+    ['In progress', 'Tech on site, fixing the drain joint'],
+    ['Closed', 'Fixed and dry, before and after photos']
+  ];
+  var $ = function (id) { return document.getElementById(id); };
+  var thread = $('thread'), lock = $('lock'), note = $('note'), sheet = $('sheet'), dim = $('dim');
+  var gen = 0, auto = false, tapWaiter = null, timers = [];
+  var RESET = {};
+
+  // preload the photos so nothing pops in on camera
+  ['tenant', 'working', 'fixed'].forEach(function (n) { var i = new Image(); i.src = IMG + n + '.webp'; });
+
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function wait(ms) {
+    var g = gen;
+    return new Promise(function (res, rej) {
+      timers.push(setTimeout(function () { g === gen ? res() : rej(RESET); }, ms));
+    });
+  }
+  function live(g) { if (g !== gen) throw RESET; }
+  function scrollEnd() { requestAnimationFrame(function () { thread.scrollTo({top: thread.scrollHeight, behavior: 'smooth'}); }); }
+  function add(node) { thread.appendChild(node); scrollEnd(); return node; }
+  function typeTime(text) { return Math.min(1700, 650 + text.length * 14); }
+
+  async function say(text, ms) {
+    var g = gen, t = add(el('div', 'typing', '<i></i><i></i><i></i>'));
+    await wait(ms || typeTime(text)); live(g);
+    t.remove();
+    return add(el('div', 'msg them', text));
+  }
+  function me(text) { add(el('div', 'gap')); var m = add(el('div', 'msg me', text)); add(el('div', 'gap')); return m; }
+  function photo(name, alt) {
+    var p = el('div', 'photo'), i = new Image();
+    i.src = IMG + name + '.webp'; i.alt = alt; i.width = 720; i.height = 960; i.decoding = 'async';
+    p.appendChild(i); return add(p);
+  }
+  // resolves on the next tap on the thread (not on a button), or by itself in Auto
+  function tapOn() {
+    var g = gen;
+    if (auto) return wait(1500);
+    return new Promise(function (res, rej) { tapWaiter = function () { tapWaiter = null; g === gen ? res() : rej(RESET); }; });
+  }
+  function buttonTap(btn) {
+    var g = gen;
+    return new Promise(function (res, rej) {
+      btn.addEventListener('click', function h(e) { e.stopPropagation(); btn.removeEventListener('click', h); g === gen ? res(e) : rej(RESET); });
+    });
+  }
+  thread.addEventListener('click', function (e) { if (tapWaiter && !e.target.closest('button')) tapWaiter(); });
+
+  function clock() {
+    var d = new Date();
+    $('clock').textContent = d.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}).replace(/\s?[AP]M$/i, '');
+    $('date').textContent = d.toLocaleDateString([], {weekday: 'long', month: 'long', day: 'numeric'});
+  }
+  clock(); setInterval(clock, 15000);
+
+  function quoteCard(q, i) {
+    var c = el('article', 'q' + (q.pick ? ' pick' : ''));
+    c.innerHTML = (q.pick ? '<span class="badge">' + q.pick + '</span>' : '') +
+      '<div class="top"><span class="vn">' + q.name + '</span><span class="rt"><b>&#9733; ' + q.rating + '</b> &middot; ' + q.jobs + ' jobs</span></div>' +
+      '<div class="price">$' + q.price + '</div>' +
+      '<div class="facts"><div><small>Earliest arrival</small><span>' + q.when + '</span></div><div><small>Est. duration</small><span>' + q.dur + '</span></div></div>' +
+      '<button class="btn" type="button" data-i="' + i + '">Accept $' + q.price + '</button>';
+    return c;
+  }
+  function pickQuote() {
+    var g = gen, list = $('list');
+    list.innerHTML = ''; list.scrollTop = 0;
+    QUOTES.forEach(function (q, i) { list.appendChild(quoteCard(q, i)); });
+    dim.classList.add('on'); sheet.classList.add('on');
+    return new Promise(function (res, rej) {
+      list.onclick = function (e) {
+        var b = e.target.closest('button[data-i]'); if (!b) return;
+        list.onclick = null; g === gen ? res(QUOTES[+b.dataset.i]) : rej(RESET);
+      };
+    });
+  }
+  function closeSheet() { dim.classList.remove('on'); sheet.classList.remove('on'); }
+
+  function jobCard(q) {
+    var j = el('section', 'job');
+    j.innerHTML = '<div class="jt"><small>Work order 1042</small><button class="auto" type="button"><span>Auto</span><i></i></button></div>' +
+      '<h3>Kitchen sink leak &middot; Unit 4B</h3><div class="sub">' + q.name + ' &middot; $' + q.price + '</div>' +
+      '<ol class="steps">' + STEPS.map(function (s, i) {
+        return '<li><b>' + s[0] + '</b><span>' + (i === 1 ? q.when + ' &middot; ' + q.short : s[1]) + '</span>' +
+          (i === 2 ? '<div class="shot"><img src="' + IMG + 'working.webp" alt="Plumber fixing the drain under the sink"></div>' : '') +
+          (i === 3 ? '<div class="ba"><figure><img src="' + IMG + 'tenant.webp" alt="Before"><figcaption>Before</figcaption></figure><figure><img src="' + IMG + 'fixed.webp" alt="After"><figcaption>After</figcaption></figure></div>' : '') +
+          '</li>';
+      }).join('') + '</ol>' +
+      '<button class="btn ghost next" type="button">Next status</button>';
+    return j;
+  }
+  function setStep(j, n) {
+    j.querySelectorAll('.steps li').forEach(function (li, i) { li.className = i < n ? 'done' : i === n ? 'now' : ''; });
+    if (n === STEPS.length - 1) j.querySelectorAll('.steps li')[n].className = 'done';
+    j.querySelector('.shot').classList.toggle('on', n === 2);
+    j.querySelector('.ba').classList.toggle('on', n === 3);
+    scrollEnd();
+  }
+  // the stepper: tap the card (or Next status) to move on; Auto moves on by itself
+  function runSteps(j) {
+    var g = gen, n = 0, sw = j.querySelector('.auto'), nx = j.querySelector('.next'), tick = null;
+    setStep(j, 0);
+    return new Promise(function (res, rej) {
+      function step() {
+        if (g !== gen) return rej(RESET);
+        if (n >= STEPS.length - 1) return;
+        n++; setStep(j, n);
+        if (n === STEPS.length - 1) { clearInterval(tick); nx.classList.add('hide'); sw.style.visibility = 'hidden'; j.onclick = null; res(); }
+      }
+      function setAuto(on) {
+        auto = on; sw.classList.toggle('on', on); clearInterval(tick);
+        if (on) { tick = setInterval(step, 2400); timers.push(tick); }
+      }
+      sw.addEventListener('click', function (e) { e.stopPropagation(); setAuto(!auto); });
+      j.onclick = function (e) { if (!e.target.closest('.auto')) step(); };
+      if (auto) setAuto(true);
+    });
+  }
+
+  async function play() {
+    var g = gen;
+    await wait(700); note.classList.add('in');
+    await buttonTap(note); live(g);
+    lock.classList.add('gone');
+    var now = new Date();
+    add(el('div', 'stamp', '<b>Today</b> ' + now.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})));
+    await wait(450);
+    await say('Leak reported at Unit 4B by the tenant (photo attached).', 1000);
+    photo('tenant', 'Tenant photo: water leaking under the kitchen sink');
+    add(el('div', 'cap', 'From the tenant'));
+    await wait(500);
+    await say('I’ve asked 5 plumbers for quotes.', 1200);
+    await tapOn(); live(g);
+    await say('3 quotes ready.', 1300);
+    var chip = add(el('button', 'chip', 'View 3 quotes ›'));
+    chip.type = 'button';
+    await (auto ? wait(1000) : buttonTap(chip)); live(g);
+    chip.classList.add('used');
+    var q = await pickQuote(); live(g);
+    closeSheet();
+    await wait(350);
+    me('Accept ' + q.short + ', $' + q.price);
+    await wait(500);
+    await say('Booked. ' + q.name + ' arrives ' + q.when.replace(/^Today, /, 'today at ') + ', ' + q.dur.toLowerCase() + '. I let the tenant know.');
+    await wait(300);
+    var j = add(jobCard(q));
+    await runSteps(j); live(g);
+    await wait(1100);
+    await say('Fixed and dry. Before and after photos are on the job.');
+    await wait(400);
+    await say('Approve payment: $' + q.price + ' to ' + q.name + '?', 1100);
+    var pay = add(el('div', 'pay', '<button class="btn" type="button">Approve $' + q.price + '</button><button class="btn ghost" type="button">Not now</button>'));
+    var ok = pay.querySelector('.btn');
+    await buttonTap(ok); live(g);
+    ok.textContent = 'Paying…'; ok.style.opacity = '.7'; pay.querySelector('.ghost').style.opacity = '.4';
+    await wait(900);
+    pay.style.pointerEvents = 'none';
+    add(el('div', 'paid', '<div class="ck"></div><b>Paid. Job closed.<br>Tenant notified.</b><small>$' + q.price + ' to ' + q.name + ' &middot; Work order 1042</small>'));
+  }
+  function start() { play().catch(function (e) { if (e !== RESET) throw e; }); }
+
+  function reset() {
+    gen++; auto = false; tapWaiter = null;
+    timers.forEach(function (t) { clearTimeout(t); clearInterval(t); }); timers = [];
+    var f = $('flash'); f.classList.add('on');
+    setTimeout(function () {
+      closeSheet(); thread.innerHTML = ''; $('list').onclick = null;
+      note.classList.remove('in'); lock.classList.remove('gone'); clock();
+      f.classList.remove('on'); start();
+    }, 220);
+  }
+  // hidden restart for retakes: triple-tap the header or the lock-screen clock
+  function triple(node) {
+    var n = 0, last = 0;
+    node.addEventListener('click', function () {
+      var t = Date.now(); n = t - last < 500 ? n + 1 : 1; last = t;
+      if (n >= 3) { n = 0; reset(); }
+    });
+  }
+  triple($('head')); triple($('clock'));
+  start();
+})();
+</script>
+</body>
+</html>
