@@ -46,13 +46,13 @@ ok(/@view-transition\{navigation:auto\}/.test(bare), 'rooms opt in to the page t
 const chars = new Set([...read('scripts/ww_read/dotfont.chars.txt')]);
 const TEXT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", '#39': "'", nbsp: ' ' };
 const text = h => h.replace(/<[^>]+>/g, '').replace(/&(#39|[a-z]+);/g, (m, k) => TEXT[k] ?? m);
-function checkPage(name, html, { budget = 14000, sheets: want = ['/ww/read.css'] } = {}) {
+function checkPage(name, html, { budget = 14000, sheets: want = ['/ww/read.css'], pictures = [] } = {}) {
   const head = html.slice(0, html.indexOf('</head>'));
   const sheets = [...head.matchAll(/<link[^>]+rel="stylesheet"[^>]*>/g)].map(m => /href="([^"]+)"/.exec(m[0])[1]);
   ok(sheets.join() === want.join(), `${name}: its stylesheets are ${want.join(' + ')} and no other (found ${sheets.join(', ') || 'none'})`);
   ok(!/<script(?![^>]*type="application\/ld\+json")/.test(html), `${name}: no script`);
   ok(!/fonts\.g(oogleapis|static)\.com|rel="preconnect"/.test(html), `${name}: no web-font request`);
-  ok(!/<img\b|<video\b|<canvas\b|<iframe\b/.test(html.replace(/<div class="post-body[\s\S]*<\/div>(?=[\s\S]*<\/article>)/, '')), `${name}: no image, video or canvas in the page's frame`);
+  ok(!/<img\b|<video\b|<canvas\b|<iframe\b/.test(pictures.reduce((h, src) => h.replace(new RegExp(`<img src="${src.replace(/[.]/g, '\\.')}"[^>]*>`, 'g'), ''), html).replace(/<div class="post-body[\s\S]*<\/div>(?=[\s\S]*<\/article>)/, '')), `${name}: no image, video or canvas in the page's frame` + (pictures.length ? ` (but its own ${pictures.length} pictures)` : ''));
   ok(!/\sstyle="/.test(html), `${name}: no inline styles`);
   ok(html.length <= budget || /class="post-body/.test(html), `${name}: the frame is small (${html.length} bytes)`);
   ok(/<header class="top">[\s\S]*class="band[\s\S]*class="sign"[\s\S]*<nav class="bar"/.test(html) && /<main id="main" class="sheet">/.test(html) && /<a class="skip" href="#main">/.test(html), `${name}: the room's frame (band, ways out, sheet, skip link)`);
@@ -167,6 +167,42 @@ for (const p of posts) {
   ok(['.qr-card h1', '.qr-card .shelf-h', '.qr-card .door .sign'].every(sel => /-webkit-text-stroke:\.0\d+em/.test(rule(sel))), '/card: the dot words (name, socials, sites, save contact) are drawn heavier');
   const vh = vj.headers.filter(h => h.source === '/wyatt.vcf' || h.source === '/ww/wyatt.vcf');
   ok(vh.length === 2 && vh.every(h => h.headers.some(x => x.key === 'Content-Type' && /^text\/vcard\b/.test(x.value))), '/card: the vCard is served as text/vcard, at /wyatt.vcf and /ww/wyatt.vcf');
+}
+
+// ---- /aircats (static, 12-16): the Instagram bio link for AirCats, Wyatt's grandma's handmade mic wind covers. /ig's plain
+// frame and /card's raised key: no script, no 3D. "buy" is the Stripe Payment Link; after paying, Stripe sends the buyer to
+// /aircats/thanks. The pictures are AI preview renders and must say so. His personal brand: no Teroir, no phone or address.
+{
+  const html = read('ww/aircats.html'), thanks = read('ww/aircats/thanks.html'), vj = JSON.parse(read('vercel.json'));
+  const PICS = ['/ww/aircats/beanie.webp', '/ww/aircats/wrap.webp', '/ww/aircats/wrap-on.webp'];
+  checkPage('/aircats', html, { pictures: PICS });
+  checkPage('/aircats/thanks', thanks);
+  for (const [name, page] of [['/aircats', html], ['/aircats/thanks', thanks]]) {
+    const body = page.slice(page.indexOf('<body'));
+    ok(!vj.redirects.some(r => r.source.startsWith('/aircats')) && !(vj.rewrites || []).some(r => r.source.startsWith('/aircats')), `${name}: served at its own address`);
+    ok(/<body class="[^"]*\bqr-card\b[^"]*\baircats\b/.test(page), `${name}: /card's look (qr-card) plus its own (aircats)`);
+    ok(!/data-scene|data-3d|class="portal|<canvas|\/ww\/3d\//.test(page), `${name}: nothing of the 3D world`);
+    ok(!/teroir|property|tenant|landlord/i.test(text(body)) && !/teroir/i.test(body), `${name}: no Teroir or property management (his personal brand)`);
+    ok(!/href="(?:tel|mailto|sms):/.test(page) && !/\d{3}[) .-]+\d{3}[ .-]\d{4}/.test(text(body)) && !/[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(text(body)), `${name}: no phone or email`);
+    ok(!/\bapple\b[^<]*(logo|®|™)|apple-logo|/i.test(page), `${name}: no Apple logo or mark`);
+  }
+  const main = html.slice(html.indexOf('<main'), html.indexOf('</main>')), words = text(main);
+  const buy = [...main.matchAll(/<a class="door" href="([^"]+)"/g)].map(m => m[1]);
+  ok(buy.length === 1 && /^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+$/.test(buy[0]), `/aircats: one big "buy" key, to the Stripe Payment Link (found ${buy.join(' ')})`);
+  ok(/<a class="door"[^>]*><span class="sign">buy<\/span><\/a>/.test(main), '/aircats: the key says "buy" in dots (the /card key)');
+  ok(main.includes('<p class="price">$10 + shipping</p>'), '/aircats: the price is "$10 + shipping"');
+  ok(/for the mic on wired Apple EarPods/.test(words) && /Not made by or affiliated with Apple\./.test(words), '/aircats: "for wired Apple EarPods" (naming what it fits), and not affiliated with Apple');
+  ok(!/EarPods(?:'s|’s|\s+(?:wind|cover|cat|case))/i.test(words) && !/\bEarpods\b|\bearpod\b/.test(words), '/aircats: "EarPods" only as the name of what it fits, spelled as Apple does');
+  ok(/Beanie/.test(words) && /Wrap/.test(words) && /Velcro/.test(words), '/aircats: the two styles, Beanie and Wrap (Velcro)');
+  ok(/Handmade — ships in about 1–2 weeks\./.test(words) && /US only\./.test(words), '/aircats: handmade, ships in about 1–2 weeks, US only');
+  ok(/<figcaption class="note">Preview render — real photos coming<\/figcaption>/.test(main), '/aircats: the pictures are labelled as preview renders');
+  const imgs = [...main.matchAll(/<img\b[^>]*>/g)].map(m => m[0]);
+  ok(imgs.length === PICS.length && imgs.every((t, i) => t.includes(`src="${PICS[i]}"`) && /\swidth="\d+" height="\d+"/.test(t) && /alt="Preview render: /.test(t)), '/aircats: each picture has its size (no jump) and an alt that says it is a render');
+  for (const p of PICS) { const f = path.join(ROOT, p.slice(1)), b = fs.readFileSync(f); ok(b.subarray(0, 4).toString() === 'RIFF' && b.subarray(8, 12).toString() === 'WEBP' && b.length <= 20000, `/aircats: ${p} is a small webp (${b.length} bytes)`); }
+  ok(/<h1>thank you<\/h1>/.test(thanks) && /ships in about 1–2 weeks/.test(text(thanks)) && thanks.includes('<a href="/aircats">'), '/aircats/thanks: thanks, when it ships, and a way back');
+  const arule = sel => bare.match(/[^{}]*\{[^{}]*\}/g).filter(r => r.slice(0, r.indexOf('{')).split(',').map(x => x.trim()).includes(sel)).map(r => r.slice(r.indexOf('{'))).join('');
+  ok(bare.match(/[^{}]*\{[^{}]*\}/g).filter(r => /\.aircats\b/.test(r.slice(0, r.indexOf('{')))).every(r => r.slice(0, r.indexOf('{')).split(',').every(sel => sel.trim().startsWith('.aircats '))), '/aircats: every aircats-only rule is scoped under .aircats');
+  ok(/grid-template-columns:1fr 1fr/.test(arule('.aircats .styles')) && /height:auto/.test(arule('.aircats img')), '/aircats: the two styles side by side, pictures scale to the column');
 }
 
 // ---- the pages the worker writes. Stand-in guide files under this test's own key; Stripe, mail and the store are stubs.
