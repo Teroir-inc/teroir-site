@@ -145,7 +145,8 @@ for (const p of posts) {
   ok(!vj.redirects.some(r => /^\/card(\/|$)/.test(r.source)) && !(vj.rewrites || []).some(r => /^\/card(\/|$)/.test(r.source)), '/card: served at its own address (no redirect or rewrite takes it elsewhere)');
   ok(!/data-scene|data-3d|class="portal|<canvas|\/ww\/3d\//.test(html), '/card: nothing of the 3D world');
   const body = text(html.slice(html.indexOf('<body')));
-  ok(!/teroir|property|tenant|landlord/i.test(body), '/card: no Teroir or property management in what the page says');
+  // 12-17 (owner): a "Teroir" key links teroir.com; that one word is the only Teroir on the page, and no property management
+  ok(!/property|tenant|landlord/i.test(body) && (body.match(/teroir/gi) || []).length === 1, '/card: Teroir only as its one link label, no property management');
   ok(!/href="(?:tel|mailto|sms):/.test(html) && !/[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(html.slice(html.indexOf('<body')).replace(/<[^>]+>/g, ' ')), '/card: no phone or email on the page');
   const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
   const at = s => main.indexOf(s);
@@ -153,7 +154,11 @@ for (const p of posts) {
     '/card: top to bottom, his name, then "save contact", then socials, then sites');
   for (const u of ['https://www.instagram.com/_wyattworldwide_/', 'https://www.youtube.com/channel/UCNuHk2QIYh6yZo_xX4RPTYA', 'https://www.tiktok.com/@wyatt.hortton', 'https://x.com/WyattHorton'])
     ok(main.includes(`<a href="${u}" rel="me noopener">`), `/card: links ${u}`);
-  ok(main.includes('<a href="/ig">') && main.includes('<a href="/">'), '/card: links the free guides (/ig) and the home page');
+  ok(main.includes('<a href="/ig">') && main.includes('<a href="/">') && main.includes('<a href="https://teroir.com" rel="noopener">'), '/card: links the free guides (/ig), the home page and teroir.com');
+  // 12-17 (owner): each key says only the platform or site name; no URL, handle or address shows on a key
+  const keys = [...main.matchAll(/<ul class="shelf"[\s\S]*?<\/ul>/g)].flatMap(m => [...m[0].matchAll(/<a [^>]*>([\s\S]*?)<\/a>/g)].map(a => text(a[1]).trim()));
+  ok(JSON.stringify(keys) === JSON.stringify(['Instagram', 'YouTube', 'TikTok', 'X', 'free AI guides', 'wyattworldwide', 'Teroir']), `/card: the keys read Instagram, YouTube, TikTok, X, free AI guides, wyattworldwide, Teroir (got ${keys.join(' | ')})`);
+  ok(keys.every(k => !/@|\.(?:com|net|org)\b|\/|https?:/i.test(k)), '/card: no URL or handle shows on a key');
   ok(!/<a class="door"[^>]*\sdownload\b/.test(html), '/card: "save contact" has no download attribute (iPhone Safari would save a file, not open the add-contact sheet)');
   // 12-15 (owner): all centred, every link a raised key that presses down, heavier dot words. Scoped to body.qr-card so /ig and
   // the other reading pages keep their look.

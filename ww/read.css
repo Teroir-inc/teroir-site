@@ -168,11 +168,10 @@ form{margin:0}
 .qr-card .plain{margin-top:20px}
 .qr-card .shelf{display:grid;gap:16px;margin:14px 0 8px}
 .qr-card .shelf li + li{background:none}
-.qr-card .shelf a{min-height:64px;padding:11px 16px 13px;text-align:center;border:2px solid var(--ink);border-radius:16px;background:linear-gradient(180deg,#fff 0,#FFF8EE 45%,#FBE5CC 100%);
+.qr-card .shelf a{display:flex;align-items:center;justify-content:center;min-height:64px;padding:11px 16px 13px;text-align:center;border:2px solid var(--ink);border-radius:16px;background:linear-gradient(180deg,#fff 0,#FFF8EE 45%,#FBE5CC 100%);
   box-shadow:inset 0 2px 0 #fff,0 6px 0 var(--ink),0 10px 16px rgba(43,30,63,.22);transition:transform .07s,box-shadow .07s;-webkit-tap-highlight-color:transparent}
 .qr-card .shelf a:active{box-shadow:inset 0 2px 0 #fff,0 0 0 var(--ink),0 1px 3px rgba(43,30,63,.25)}
-.qr-card .shelf small{font-size:14px;font-weight:700;letter-spacing:.06em;color:var(--ink)}
-.qr-card .shelf b{font-size:1.2rem}
+.qr-card .shelf b{margin:0;font-size:1.2rem}
 .qr-card .shelf a:hover b{text-decoration:none}
 
 /* the foot: a few ways out, on the night */
