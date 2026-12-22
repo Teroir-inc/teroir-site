@@ -152,6 +152,8 @@ for (const p of posts) {
   const at = s => main.indexOf(s);
   ok(at('<h1>wyatt horton</h1>') >= 0 && at('<h1>wyatt horton</h1>') < at('<a class="door" href="/wyatt.vcf"') && at('<a class="door" href="/wyatt.vcf"') < at('id="social-h"') && at('id="social-h"') < at('id="sites-h"'),
     '/card: top to bottom, his name, then "save contact", then socials, then sites');
+  // 12-22 (owner): a small muted note directly beneath "save contact", in his exact lowercase words
+  ok(/<span class="sign">save contact<\/span><\/a>\s*<p class="save-hint">scroll to the bottom and tap create contact to add my contact<\/p>/.test(main), '/card: the save-contact note sits directly beneath the button, word for word');
   for (const u of ['https://www.instagram.com/_wyattworldwide_/', 'https://www.youtube.com/channel/UCNuHk2QIYh6yZo_xX4RPTYA', 'https://www.tiktok.com/@wyatt.hortton', 'https://x.com/WyattHorton'])
     ok(main.includes(`<a href="${u}" rel="me noopener">`), `/card: links ${u}`);
   ok(main.includes('<a href="/ig">') && main.includes('<a href="/">') && main.includes('<a href="https://teroir.com" rel="noopener">'), '/card: links the free guides (/ig), the home page and teroir.com');
@@ -166,6 +168,7 @@ for (const p of posts) {
   const cardRules = bare.match(/[^{}]*\{[^{}]*\}/g).filter(r => /qr-card/.test(r.slice(0, r.indexOf('{'))));
   ok(cardRules.every(r => r.slice(0, r.indexOf('{')).split(',').every(sel => sel.trim().startsWith('.qr-card '))), '/card: every card-only rule is scoped under .qr-card');
   const rule = sel => cardRules.filter(r => r.slice(0, r.indexOf('{')).split(',').map(x => x.trim()).includes(sel)).map(r => r.slice(r.indexOf('{'))).join('');
+  ok(/color:var\(--muted\)/.test(rule('.qr-card .save-hint')) && /font:400 1[23]px/.test(rule('.qr-card .save-hint')), '/card: the save-contact note is small, muted helper text');
   ok(/text-align:center/.test(rule('.qr-card .sheet')), '/card: everything centred');
   ok(/box-shadow:[^;}]*0 6px 0/.test(rule('.qr-card .shelf a')) && /box-shadow:[^;}]*0 7px 0/.test(rule('.qr-card .door')) && /translateY\(6px\)/.test(rule('.qr-card .shelf a:active')) && /translateY\(6px\)/.test(rule('.qr-card .door:active')), '/card: the links and "save contact" are raised keys that press down');
   ok(/min-height:(6\d|7\d)px/.test(rule('.qr-card .shelf a')) && /min-height:(6\d|7\d)px/.test(rule('.qr-card .door')), '/card: every key is a big tap target (64px or more)');
