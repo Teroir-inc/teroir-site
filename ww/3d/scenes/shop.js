@@ -1,5 +1,5 @@
 // shop.js: the guide shop in real 3D (brief 2026-12-07-ww-3d, scene a). Three rooms in a line along -z:
-//   the FREE room (z 1.5 .. -5)   six free guides face-out on a bookcase under a FREE neon, the counter (the bell = the
+//   the FREE room (z 1.5 .. -5)   the free guides face-out on a bookcase under a FREE neon, the counter (the bell = the
 //                                  newsletter, the card = start here), the street door, the ladder up to the lab
 //   the BACKROOM (z -5 .. -13)     through a deep red velvet curtain under a buzzing BACKROOM neon: the ten upgrades,
 //                                  each in a glass case under its own warm spotlight, a velvet rope down the middle
@@ -13,7 +13,7 @@ export const meta = { id: 'shop', name: 'free.street' };
 // what a silent miss would hurt (test_3d checks each is built, attached and visible)
 export const inventory = ['curtain-red', 'curtain-black', 'neon-free', 'neon-backroom', 'neon-den', 'shop-bookcase', 'shop-counter', 'lantern', 'counter-lamp', 'motes'];
 export const models = ['shop-bookcase', 'shop-counter', 'shop-bell', 'shop-chair', 'shop-neon-free', 'shop-neon-backroom', 'shop-neon-den', 'shop-case'];
-export const FREE = ['repeat-task', 'run-while-out', 'get-paid', 'ai-starter-kit', 'prompts-small-business', 'maintenance-intake'];
+export const FREE = ['repeat-task', 'run-while-out', 'get-paid', 'ai-starter-kit', 'prompts-small-business'];   // the property-management guide stays off this personal-brand shelf
 export const PAID = ['prompting-101', 'voice-and-brand', 'learning-materials', 'personal-newsline', 'claude-artifacts', 'content-pipeline', 'computer-use', 'harness-engineering', 'agent-engineering', 'remote-dev-setup'];
 const COVERS = [[214, 84, 64], [64, 132, 214], [232, 182, 64], [120, 190, 120], [190, 96, 200], [90, 200, 200], [240, 140, 90], [160, 120, 220], [220, 90, 130], [110, 170, 240], [200, 200, 120], [130, 210, 170], [240, 110, 80], [150, 150, 230], [230, 160, 200], [100, 180, 140]];
 

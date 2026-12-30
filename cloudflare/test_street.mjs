@@ -136,10 +136,11 @@ for (const [name, make] of Object.entries(rooms)) {
   const cards = fs.readFileSync(path.join(ROOT, 'ww/cards.js'), 'utf8');
   ok(/makeFlat/.test(cards) && !/\.arc\(/.test(cards) && /IntersectionObserver/.test(cards) && /visibilitychange/.test(cards), 'the guide cards draw one pixel per dot, only on screen, and never in a hidden tab'); }
 // ---- 5. the shop is the district: what it offers is in the room as things, and the page says what each thing does
-{ const S = rooms.shop(), ids = S.hotspots.map(h => h.id), by = Object.fromEntries(S.hotspots.map(h => [h.id, h]));
+{ const SHELF = C.FREE.filter(g => !/property manag|tenant|landlord/i.test(`${g.title} ${g.blurb}`));   // the personal shelf leaves property management out
+  const S = rooms.shop(), ids = S.hotspots.map(h => h.id), by = Object.fromEntries(S.hotspots.map(h => [h.id, h]));
   const slidesOn = [...shopPage.matchAll(/class="gc-slide"[^>]*data-guide="([a-z0-9-]+)"([^>]*)>/g)].map(m => ({ id: m[1], free: /data-free/.test(m[2]), pass: /data-pass/.test(m[2]) }));
-  ok(slidesOn.length === C.FREE.length + C.UPGRADES.length + 1 && slidesOn.filter(x => x.free).map(x => x.id).join() === C.FREE.map(g => g.id).join(), 'the page holds a card for every guide in the catalog, the free ones first');
-  ok(SHOP_FREE.join() === C.FREE.map(g => g.id).join() && SHOP_PAID.join() === C.UPGRADES.map(g => g.id).join(), 'the books on the shelves are the catalog: the free guides, then the upgrades, in its order');
+  ok(slidesOn.length === SHELF.length + C.UPGRADES.length + 1 && slidesOn.filter(x => x.free).map(x => x.id).join() === SHELF.map(g => g.id).join(), 'the page holds a card for every guide in the catalog, the free ones first');
+  ok(SHOP_FREE.join() === SHELF.map(g => g.id).join() && SHOP_PAID.join() === C.UPGRADES.map(g => g.id).join(), 'the books on the shelves are the catalog: the free guides, then the upgrades, in its order');
   ok(slidesOn.every(x => by[x.id] && by[x.id].kind === 'guide' && by[x.id].pick) && slidesOn.find(x => x.pass).id === 'bundle', 'every card on the page is a thing in the room (a book, or the gold ticket for the pass)');
   ok(ids.length === new Set(ids).size && ids.filter(id => !slidesOn.some(x => x.id === id)).sort().join() === 'back,backroom,den,front,news,note,out,up', 'besides the guides the room has the bell, the note, the door out, the ladder up, and the curtains between its three parts (and their ways back), and nothing else');
   for (const id of SHOP_FREE) ok(S.lights[by[id].light].on === true, `the free guide ${id} is lit on its shelf`);
