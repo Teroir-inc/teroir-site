@@ -122,7 +122,7 @@ const paidEmail = ({ pass, links, library }) => renderEmail({
     ...links.slice(pass ? 0 : 1).map(dl(links, false)),
   ],
   notes: ['These links work for two years. Save the PDFs somewhere you will see them again.',
-    'Questions, or want something like this built for your business? Reply to this email or write support@teroir.com.'],
+    'Questions? Reply to this email.'],
   signoff: ['Wyatt', SIGNOFF],
 });
 
