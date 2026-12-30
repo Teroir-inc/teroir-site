@@ -349,9 +349,12 @@ mails = [];
 { const html = real(new URL('../ww/free.html', import.meta.url), 'utf8'), js = real(new URL('../ww/free.js', import.meta.url), 'utf8');
   ok(!/pick this guide|day pass|share with 3|id="gd-form"|\/api\/claim"/i.test(html), 'the page has no "pick this guide", no day pass, no claim form, no share block');
   ok((html.match(/type="email"/g) || []).length === 1 && html.includes('action="/api/waitlist?list=news"') && html.includes('get new guides first.'), 'the only email ask on the page is the "new guides" box');
-  for (const g of G.GUIDES) ok(html.includes(`<h2>${g.name}</h2>`) && (g.price ? html.includes(`data-guide="${g.id}" data-label=`) && !html.includes(`href="/g/${g.id}"`) : html.includes(`<a class="btn-ghost gc-go" href="/g/${g.id}">unlock `)), `${g.id}: its name is on its card, and ${g.price ? 'it sells' : 'it opens with a plain link too'}`);
-  ok((html.match(/data-free>/g) || []).length === 6 && (html.match(/>unlock · <span class="gc-amt">\$\d+<\/span>/g) || []).length === 10 && html.includes('unlock all · <span class="gc-amt">$499</span>'), 'six cards say unlock, ten say unlock and a price, one says unlock all');
-  ok(!leaks(html) && !leaks(js) && !/"tips"|gc-tiplist">/.test(html), 'no guide text or tips are in the page or its script'); }
+  const PM = /property manag|tenant|landlord/i;   // the personal-brand shelf leaves the property-management guide off (scripts/guide_counts.py)
+  for (const g of G.GUIDES.filter(g => PM.test(`${g.title} ${g.blurb}`))) ok(!html.includes(`data-guide="${g.id}"`) && !html.includes(`/g/${g.id}"`), `${g.id}: not on the personal shelf`);
+  for (const g of G.GUIDES.filter(g => !PM.test(`${g.title} ${g.blurb}`))) ok(html.includes(`<h2>${g.name}</h2>`) && (g.price ? html.includes(`data-guide="${g.id}" data-label=`) && !html.includes(`href="/g/${g.id}"`) : html.includes(`<a class="btn-ghost gc-go" href="/g/${g.id}">unlock `)), `${g.id}: its name is on its card, and ${g.price ? 'it sells' : 'it opens with a plain link too'}`);
+  ok((html.match(/data-free>/g) || []).length === G.GUIDES.filter(g => !g.price && !PM.test(`${g.title} ${g.blurb}`)).length && (html.match(/>unlock · <span class="gc-amt">\$\d+<\/span>/g) || []).length === 10 && html.includes('unlock all · <span class="gc-amt">$499</span>'), 'each free card on the shelf says unlock, ten say unlock and a price, one says unlock all');
+  ok(!leaks(html) && !leaks(js) && !/"tips"|gc-tiplist">/.test(html), 'no guide text or tips are in the page or its script');
+  ok(!/teroir/i.test(html.replace(/https:\/\/teroir\.com\/privacy/g, '')), 'the personal-brand shop names no Teroir (the privacy policy link aside)'); }
 
 fs.readFileSync = real; fs.existsSync = exists;
 console.log(`library: ${n} checks pass (locked pages leak nothing, free guides open with no cookie, paid unlock, passes, old links, ${Object.keys(badCookies).length} bad cookies and ${Object.keys(badLinks).length} bad links refused, Free Street open, new-guides box is double opt-in, self-check catches a broken lock)`);

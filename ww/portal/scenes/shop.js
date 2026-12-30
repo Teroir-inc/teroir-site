@@ -2,7 +2,7 @@
 // DATA ONLY, like every scene: plain shapes in world units for ww/portal/portal.js to turn into dots (1 unit = the
 // screen's width / 0.86 on a phone; y runs down and the bottom row is y = 1). Three rooms in a row, and the drag walks
 // you through them (the camera runs from x = 0 to x = DEN):
-//   the free room (x around 0)   the six free guides under the FREE sign, the bell, the "start here" note, the door out
+//   the free room (x around 0)   the the free guides under the FREE sign, the bell, the "start here" note, the door out
 //                                to the street, the ladder up to the lab, and a red velvet curtain under a buzzing neon
 //                                BACKROOM sign
 //   the backroom (around BACK)   the ten upgrades in glass display cases, each under its own warm spotlight, a velvet
@@ -17,7 +17,7 @@
 import { WARM, CYAN, CREAM, mul, rng } from './kit.js';
 
 // the books, in the catalog's order (cloudflare/test_street.mjs holds this list equal to the cards in ww/free.html)
-export const FREE = ['repeat-task', 'run-while-out', 'get-paid', 'ai-starter-kit', 'prompts-small-business', 'maintenance-intake'];
+export const FREE = ['repeat-task', 'run-while-out', 'get-paid', 'ai-starter-kit', 'prompts-small-business'];   // the property-management guide stays off this personal-brand shelf
 export const PAID = ['prompting-101', 'voice-and-brand', 'learning-materials', 'personal-newsline', 'claude-artifacts', 'content-pipeline', 'computer-use', 'harness-engineering', 'agent-engineering', 'remote-dev-setup'];
 export const BACK = 1.1, DEN = 2.3;                 // where the camera stands to show the backroom and the den
 const COVERS = [[255, 138, 122], [201, 167, 235], [63, 200, 220], [255, 158, 199], [255, 200, 162], [142, 124, 195]];
@@ -93,7 +93,8 @@ export function shop() {
     W(BX - 0.02, SHELF[row] + BOOK_H, BWD + 0.04, 0.018, row ? WOOD : WOOD_LIT);
     W(BX - 0.008, SHELF[row] - 0.03, BWD + 0.016, BOOK_H + 0.03, [30, 18, 34]);
     for (let k = 0; k < 3; k++) {
-      const n = row * 3 + k, id = FREE[n], x = BX + 0.012 + k * SLOT + (SLOT - BOOK_W) / 2, y = SHELF[row], c = COVERS[n % 6];
+      const n = row * 3 + k, id = FREE[n]; if (!id) continue;   // fewer free guides than slots: the slot stays empty
+      const x = BX + 0.012 + k * SLOT + (SLOT - BOOK_W) / 2, y = SHELF[row], c = COVERS[n % 6];
       const l = book(id, x, y, BOOK_W, BOOK_H, n, true);
       hotspots.push({ id, kind: 'guide', pick: true, x: x - (SLOT - BOOK_W) / 2, y: y - 0.02, w: SLOT, h: BOOK_H + 0.04, at: [x + BOOK_W / 2, y - 0.03], light: l, flash: c });
     }

@@ -101,7 +101,7 @@ def cards(name, text, f):
     return BLOCK.sub(lambda m: m.group(1) + want + m.group(3), text) if len(BLOCK.findall(text)) == 1 else None
 
 
-# ---- the /free carousel (ww/free.html): one slide per guide, in list order, then the all-access pass.
+# ---- the /free carousel (ww/free.html): one slide per guide, in list order (minus the property-management guide), then the all-access pass.
 # Each slide is the FRONT of a card: the dot-matrix screen, the guide's short name, its long title, one button.
 # The back (the tips, the way into the full guide) is made by ww/free.js when the card is unlocked: a paid guide's
 # tips are guide text, so they are never in the page.
@@ -123,8 +123,9 @@ GUIDES_BLOCK = re.compile(r'(<!-- guides:[^>]*-->\n)(.*?)( *<!-- /guides -->)', 
 def slides(text, f):
     """-> ww/free.html with the carousel slides rebuilt from the list (None: the marker pair is missing)."""
     if len(GUIDES_BLOCK.findall(text)) != 1: return None
-    N, out = len(f['guides']) + 1, ''
-    for n, g in enumerate(f['guides'], 1):
+    shelf = [g for g in f['guides'] if not IG_SKIP.search(g['title'] + ' ' + g['blurb'])]   # the personal-brand shelf leaves property management out, like /ig
+    N, out = len(shelf) + 1, ''
+    for n, g in enumerate(shelf, 1):
         paid = bool(g.get('price'))
         out += (SLIDE_PAID if paid else SLIDE_FREE).format(n=n, N=N, nn=f'{n:02d}', strip=f'guide.{n:02d}', id=g['id'], name=esc(g['name']), title=esc(g['title']),
                                                            tag=f'${g["price"] // 100}' if paid else 'free', cta='unlock')
@@ -229,6 +230,8 @@ def selftest():
     assert 'data-guide="bundle" data-label="ALL" data-pass="rooftop-hq"' in out and 'All one upgrades in one pass.' in out and '<span>unlock all · <span class="gc-amt">$499</span></span>' in out, out
     assert 'A &lt;b&gt;' not in out and 'pick this guide' not in out and '<option' not in out, out      # the blurb and the old form are not on a card
     assert slides(out, f) == out and slides('no markers', f) is None
+    pm = slides(car, dict(f, guides=f['guides'] + [{'id': 'pm-x', 'name': 'pm', 'title': 'For property managers', 'blurb': 'x'}]))
+    assert pm == out and 'pm-x' not in pm, pm     # the property-management guide stays off the personal shelf
     ig = ig_list('a\n  <!-- ig: generated -->\n  <li>old</li>\n  <!-- /ig -->\nb', dict(f, guides=f['guides'] + [{'id': 'pm-x', 'name': 'pm', 'title': 'For property managers', 'blurb': 'x'}]))
     assert 'old' not in ig and 'pm-x' not in ig and ig.count('<li>') == 3, ig
     assert '<li><a href="/g/f-1"><small>free one · free</small><b>Free &amp; &lt;easy&gt;</b><span>A &lt;b&gt;.</span></a></li>' in ig, ig
