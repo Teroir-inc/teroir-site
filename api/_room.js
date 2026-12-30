@@ -61,7 +61,7 @@ ${blocks ? `<style>${SHEETS.guide.css}</style>\n` : ''}</head>
 ${body}
 </main>
 <footer class="foot">
-  <nav aria-label="Elsewhere"><a href="https://teroir.com/privacy">privacy</a><a href="https://teroir.com/?src=wyattworldwide">teroir.com</a></nav>
+  <nav aria-label="Elsewhere"><a href="https://teroir.com/privacy">privacy</a></nav>
 </footer>
 </body>
 </html>
